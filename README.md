@@ -13,7 +13,7 @@ Install Node.js 24 (or Node.js 22+) and Git. If you use nvm, run `nvm install`
 and `nvm use` to select the version in `.nvmrc`.
 
 ```bash
-git clone --branch ui-refresh https://github.com/mad-hav-22-07/intern-app.git
+git clone https://github.com/mad-hav-22-07/intern-app.git
 cd intern-app
 npm run setup        # locked dependencies, optional LFS pull, env template, build
 npm run dev          # http://localhost:5173
@@ -55,7 +55,7 @@ Local credentials (`.env.local`) and Vercel project settings (`.vercel/`) stay
 ignored. `.env.example` is the committed configuration template.
 The four institute-restricted source PDFs in `Blue_Book/` stay excluded from
 this public repository; the app uses the already committed TypeScript data and
-does not require those PDFs to build or run.
+does not require those PDFs to build or run. See "Files that are not in Git" below.
 
 The forum works immediately with no setup. Without a database it saves to
 `localStorage` and says so on screen. Connect Supabase to share it with the batch.
@@ -64,6 +64,18 @@ The forum works immediately with no setup. Without a database it saves to
 npm run build        # type-checks, then bundles to dist/
 npm run preview      # serve the production build locally
 ```
+
+## Files that are not in Git
+
+Everything the app needs to build and run is on `main`. These four things are kept
+out of the repository on purpose:
+
+| Not in Git | Why | How to get it |
+| --- | --- | --- |
+| `Blue_Book/` (4 PDFs) | IIT Madras Placement Cell documents marked not to be shared outside the institute. Only needed to re-extract the data in `src/data/bluebook/`. | Not distributed through this repo. Ask the maintainer, or get them from the Placement Cell, and place them in `Blue_Book/`. |
+| `.env.local` | Credentials. | `cp .env.example .env.local` and fill in the values; `npm run setup` does the copy. |
+| `.vercel/` | Local Vercel project link. | Recreated by `vercel link`. |
+| `node_modules/`, `dist/` | Build output. | `npm run setup`. |
 
 ## What's real and what isn't
 
