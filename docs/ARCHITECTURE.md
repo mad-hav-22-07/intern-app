@@ -207,9 +207,14 @@ A question goes through `api/src/modules/bluebook/` in this order:
 2. If that explains every word and no company is named, `numbers.ts` works the answer out from all the
    entries. No AI is involved.
 3. If not, `search.ts` finds the 8 closest entries, using those conditions and Postgres text search.
-4. If `BEDROCK_REGION` is set, `claude.ts` sends the question and those entries to Claude, and nothing about
-   the student. An answer that names no entry we sent is thrown away. Each student gets 20 a day.
-5. If Claude is off, fails or is used up, the student sees the closest entries.
+4. If there is a Claude API key, `claude.ts` sends the question and those entries to Claude Haiku 5.5, and
+   nothing about the student. An answer that names no entry we sent is thrown away. Each student gets 20 a day.
+5. If Claude is off, fails or is used up, the student sees the closest entries. A question Claude never worked
+   on doesn't count toward the 20.
+
+`key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
+stay empty. `failure.ts` turns each way Claude can fail into a line for the log that says what to do.
+`npm run try:bluebook` asks ten questions with a real key and prints what they cost.
 
 `search.questions.ts` has questions students ask, with the entries that answer them. A test checks that the
 search finds one of those in its top 5, and lists the one question it is known to miss. When a student asks

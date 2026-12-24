@@ -102,8 +102,8 @@ the server works it out in `POST /exams/:id/submit`.
 | `POST /bluebook/ask` | Ask a question | `askInput` → `askAnswer` |
 
 `mode` in the answer says where it came from. `computed` was counted from the entries, `ai` was written by
-Claude from the entries it lists, and `search` is only the closest entries. A student gets 20 `ai` answers
-a day.
+Claude from the entries it lists, and `search` is only the closest entries. A student can ask Claude 20
+questions a day, and one that Claude never worked on isn't counted.
 
 ## `/admin` (contract: `admin.ts`)
 
