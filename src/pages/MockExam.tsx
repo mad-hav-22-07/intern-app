@@ -1,9 +1,3 @@
-/**
- * Timed problem sets.
- *
- * The timer, question palette, flagging and scoring are all real; only the question
- * bank is sample content. Finishing a paper counts toward the day's streak.
- */
 import { useEffect, useMemo, useState } from 'react'
 import {
   FileCheck2,
@@ -20,7 +14,6 @@ import {
   XCircle,
   Trophy,
   Swords,
-  CalendarClock,
   Code2,
   Terminal,
   Maximize2,
@@ -32,26 +25,25 @@ import { Tabs } from '@/components/ui/Tabs'
 import { Progress, Ring } from '@/components/ui/Progress'
 import { PageHeader, SectionTitle, EmptyState } from '@/components/ui/Page'
 import { Modal } from '@/components/ui/Modal'
-import { EXAMS, FRIENDS, type Exam } from '@/data/exams'
-import { CODING_ROUNDS, LANGS, PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
-import { EXAM_TEMPLATES, toRound } from '@/data/examTemplates'
+import { EXAMS, type Exam } from '@/data/exams'
+import { LANGS, PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
 import { CodingRound } from '@/components/exam/CodingRound'
+import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
+import { ChallengeOutcome } from '@/components/friends/ChallengeOutcome'
+import { ROUNDS, type Paper } from '@/components/friends/papers'
 import { ROLE_MAP } from '@/data/roles'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
-import { Link } from 'react-router-dom'
-import { comingSoon } from '@/lib/comingSoon'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import type { Challenge } from '@shared/contracts/friends'
 
-function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit: () => void }) {
+function Live({ exam, challenge, onExit }: { exam: Exam; challenge?: Challenge; onExit: () => void }) {
   const { logActivity } = useApp()
   const qs = exam.questions
   const [idx, setIdx] = useState(0)
   const [picked, setPicked] = useState<Record<string, number>>({})
   const [flagged, setFlagged] = useState<string[]>([])
-  // Distinct from `picked`: a question you opened and left blank has been seen,
-  // which is not the same claim as one you never scrolled to. The palette used to
-  // conflate the two under "Not visited", so a flagged-but-blank question (which
-  // you plainly did visit, that's how you flagged it) was reported as un-opened.
+  // Questions opened, including those left blank.
   const [visited, setVisited] = useState<string[]>(() => [qs[0].id])
   const [seconds, setSeconds] = useState(exam.minutes * 60)
   const [submitted, setSubmitted] = useState(false)
@@ -85,7 +77,7 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
     const pct = Math.round((score / qs.length) * 100)
     return (
       <div className="space-y-5">
-        <Button variant="ghost" size="sm" onClick={onExit}><ArrowLeft className="size-4" /> Back to exams</Button>
+        <Button variant="ghost" size="sm" onClick={onExit}><ArrowLeft className="size-4" /> {challenge ? 'Back to challenges' : 'Back to exams'}</Button>
 
         <Card>
           <CardHead title="Results" sub={exam.title} icon={<Trophy className="size-4" />} />
@@ -108,15 +100,11 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
                   <Progress value={s.v} />
                 </div>
               ))}
-              {mode === 'vs' && (
-                <div className="rounded-xl border border-accent/25 bg-accent-soft p-3.5">
-                  <p className="text-[13px] font-medium text-accent">
-                    <Swords className="mr-1.5 inline size-3.5" /> Head-to-head
-                  </p>
-                  <p className="mt-1 text-xs text-muted">
-                    You {pct}% · Ananya S 76% · Karthik V 68%. Ananya takes this one.
-                  </p>
-                </div>
+              {challenge && (
+                <ChallengeOutcome
+                  challenge={challenge}
+                  result={{ score, total: qs.length, durationSecs: exam.minutes * 60 - seconds }}
+                />
               )}
             </div>
           </div>
@@ -163,7 +151,7 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Badge tone="danger" className="animate-pulse"><Camera className="size-3" /> Proctoring active</Badge>
-          <Badge tone="neutral">{mode === 'vs' ? 'Head-to-head' : 'Individual'}</Badge>
+          <Badge tone="neutral">{challenge ? `Challenge with ${challenge.opponent.name}` : 'Individual'}</Badge>
         </div>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5">
           <Clock className={cn('size-3.5', seconds < 60 ? 'text-danger' : 'text-accent')} />
@@ -227,9 +215,6 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
               {qs.map((x, i) => {
                 const isAnswered = picked[x.id] !== undefined
                 const isFlagged = flagged.includes(x.id)
-                // A question can be visited and left blank without being flagged —
-                // that is not the same state as one never opened, so it gets its
-                // own colour rather than silently falling into "not visited".
                 const isSkipped = !isAnswered && !isFlagged && visited.includes(x.id)
                 const state = isFlagged ? 'flagged' : isAnswered ? 'answered' : isSkipped ? 'skipped' : 'unvisited'
                 return (
@@ -299,20 +284,40 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
 }
 
 export default function MockExam() {
+  const [params] = useSearchParams()
+  const challengeId = params.get('challenge')
+  return challengeId ? <ChallengePaper key={challengeId} id={challengeId} /> : <ExamList />
+}
+
+function ChallengePaper({ id }: { id: string }) {
+  const navigate = useNavigate()
+  const [started, setStarted] = useState<{ challenge: Challenge; paper: Paper } | null>(null)
+  const exit = () => navigate('/friends?tab=challenges')
+
+  if (!started) return <ChallengeLobby id={id} onStart={(challenge, paper) => setStarted({ challenge, paper })} />
+  const { challenge, paper } = started
+  return paper.kind === 'mcq' ? (
+    <Live exam={paper.exam} challenge={challenge} onExit={exit} />
+  ) : (
+    <CodingRound round={paper.round} challenge={challenge} onExit={exit} />
+  )
+}
+
+function ExamList() {
   const { profile } = useApp()
+  const navigate = useNavigate()
   const [mode, setMode] = useState<'solo' | 'vs'>('solo')
   const [scope, setScope] = useState<'mine' | 'all'>('mine')
   const [active, setActive] = useState<Exam | null>(null)
   const [coding, setCoding] = useState<Round | null>(null)
   const [tier, setTier] = useState<Round['difficulty'] | null>(null)
-  const [challenge, setChallenge] = useState<Exam | null>(null)
 
   const list = useMemo(
     () => (scope === 'mine' ? EXAMS.filter((e) => profile.targetRoles.includes(e.role)) : EXAMS),
     [scope, profile.targetRoles],
   )
 
-  if (active) return <Live exam={active} mode={mode} onExit={() => setActive(null)} />
+  if (active) return <Live exam={active} onExit={() => setActive(null)} />
   if (coding) return <CodingRound round={coding} onExit={() => setCoding(null)} />
 
   return (
@@ -372,13 +377,7 @@ export default function MockExam() {
           ))}
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {/*
-            * Templates first, then the older hand-made rounds. A template is a
-            * designed simulation of a real assessment; the originals are kept
-            * because their problem mixes are still good practice.
-            */}
-          {[...EXAM_TEMPLATES.map(toRound), ...CODING_ROUNDS]
-            .filter((r) => scope === 'all' || profile.targetRoles.includes(r.role))
+          {ROUNDS.filter((r) => scope === 'all' || profile.targetRoles.includes(r.role))
             .filter((r) => !tier || r.difficulty === tier)
             .map((r) => (
             <Card key={r.id} hover className="flex flex-col p-5">
@@ -452,7 +451,7 @@ export default function MockExam() {
               <div>
                 <p className={cn('text-sm font-semibold', mode === 'vs' && 'text-accent')}>Against friends</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
-                  Same paper, same start time, live leaderboard while the clock runs.
+                  Same paper, same start time. You see each other's score once you've both finished.
                 </p>
               </div>
             </div>
@@ -500,12 +499,18 @@ export default function MockExam() {
               </div>
 
               <div className="mt-4 flex gap-2">
-                <Button size="sm" variant="primary" className="flex-1" onClick={() => setActive(e)}>
-                  <Play className="size-3.5" /> Start
-                </Button>
-                {mode === 'vs' && (
-                  <Button size="sm" variant="secondary" onClick={() => setChallenge(e)}>
-                    <Swords className="size-3.5" />
+                {mode === 'solo' ? (
+                  <Button size="sm" variant="primary" className="flex-1" onClick={() => setActive(e)}>
+                    <Play className="size-3.5" /> Start
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    className="flex-1"
+                    onClick={() => navigate(`/friends?tab=challenges&paper=${e.id}`)}
+                  >
+                    <Swords className="size-3.5" /> Challenge a friend
                   </Button>
                 )}
               </div>
@@ -523,52 +528,6 @@ export default function MockExam() {
           action={<Button variant="secondary" onClick={() => setScope('all')}>Show all exams</Button>}
         />
       )}
-
-      <Card className="border-accent/25">
-        <CardHead title="Open weekly exam" sub="Anyone can attend, no shortlist needed" icon={<CalendarClock className="size-4" />} />
-        <div className="flex flex-wrap items-center justify-between gap-4 p-5 pt-3.5">
-          <p className="max-w-md text-xs leading-relaxed text-muted">
-            Every Saturday at 8pm, a mixed set across all seven profiles. Leaderboard published
-            afterwards, and the top ten get a written breakdown of where they lost marks.
-          </p>
-          <Link to={comingSoon('Weekly exam booking', '/mock-exam')}>
-            <Button variant="primary" size="sm">Reserve my slot</Button>
-          </Link>
-        </div>
-      </Card>
-
-      <Modal
-        open={!!challenge}
-        onClose={() => setChallenge(null)}
-        title="Challenge friends"
-        sub={challenge?.title}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setChallenge(null)}>Cancel</Button>
-            <Button variant="primary" onClick={() => setChallenge(null)}>Send challenge</Button>
-          </>
-        }
-      >
-        <div className="space-y-2">
-          {FRIENDS.slice(0, 5).map((f) => (
-            <label key={f.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-3">
-              <input type="checkbox" defaultChecked={f.online} className="size-4 accent-[var(--accent)]" />
-              <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">
-                {f.name.split(' ').map((s) => s[0]).join('')}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-medium">{f.name}</span>
-                <span className="block text-[11px] text-muted">{f.roll} · {f.streak}d streak</span>
-              </span>
-              {f.online && <Badge tone="accent">online</Badge>}
-            </label>
-          ))}
-          <p className="pt-2 text-[11px] leading-relaxed text-muted">
-            Everyone gets the same paper and the same start time. The leaderboard updates live while
-            the clock runs.
-          </p>
-        </div>
-      </Modal>
     </div>
   )
 }

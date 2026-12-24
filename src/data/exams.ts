@@ -87,30 +87,3 @@ export const EXAMS: Exam[] = [
     questions: HOTS_QUESTIONS,
   },
 ]
-
-export type Friend = {
-  id: string
-  name: string
-  roll: string
-  branch: string
-  roles: RoleId[]
-  streak: number
-  weekMinutes: number
-  solved: number
-  online?: boolean
-}
-
-export const FRIENDS: Friend[] = [
-  { id: 'f1', name: 'Ananya S', roll: 'CS22B015', branch: 'CSE', roles: ['sde', 'aiml'], streak: 31, weekMinutes: 640, solved: 412, online: true },
-  { id: 'f2', name: 'Karthik V', roll: 'MA22B027', branch: 'Maths & Computing', roles: ['quant', 'finance'], streak: 24, weekMinutes: 580, solved: 306, online: true },
-  { id: 'f3', name: 'Sneha M', roll: 'ME22B004', branch: 'Mechanical', roles: ['consult'], streak: 18, weekMinutes: 495, solved: 88 },
-  { id: 'f4', name: 'Rohit K', roll: 'EE22B091', branch: 'Electrical', roles: ['sde'], streak: 15, weekMinutes: 460, solved: 351, online: true },
-  { id: 'f5', name: 'Priya N', roll: 'BT23B019', branch: 'Biotech', roles: ['aiml', 'core'], streak: 9, weekMinutes: 310, solved: 142 },
-  { id: 'f6', name: 'Ishaan B', roll: 'CH22B038', branch: 'Chemical', roles: ['consult', 'fmcg'], streak: 7, weekMinutes: 265, solved: 61 },
-  { id: 'f7', name: 'Meera L', roll: 'CS22B044', branch: 'CSE', roles: ['aiml'], streak: 5, weekMinutes: 220, solved: 198 },
-]
-
-export const REQUESTS = [
-  { id: 'rq1', name: 'Vikram T', roll: 'EE23B002', branch: 'Electrical', mutual: 4 },
-  { id: 'rq2', name: 'Rhea D', roll: 'MA23B008', branch: 'Maths & Computing', mutual: 2 },
-]
