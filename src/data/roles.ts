@@ -53,7 +53,7 @@ export const ROLES: Role[] = [
   {
     id: 'sde',
     label: 'SDE',
-    tagline: 'Data structures and algorithms first, then operating systems, networks and databases.',
+    tagline: 'Data structures and algorithms first, then systems, networks and databases.',
     companies: ['Google', 'Microsoft', 'Uber', 'Atlassian', 'Rubrik', 'Adobe'],
     sections: [
       {
@@ -844,7 +844,7 @@ export const ROLES: Role[] = [
   {
     id: 'aiml',
     label: 'AI / ML & Data',
-    tagline: 'Learn how the models work, then build two projects you can explain line by line.',
+    tagline: 'Learn how the models work, then build two projects you can explain.',
     companies: ['American Express', 'Adobe', 'LinkedIn', 'Flipkart', 'Mastercard', 'Fractal'],
     sections: [
       {
@@ -1047,7 +1047,7 @@ export const ROLES: Role[] = [
   {
     id: 'fmcg',
     label: 'FMCG',
-    tagline: 'Aptitude, clear English, and a group discussion you move forward without taking over.',
+    tagline: 'Aptitude, clear English, and moving a group discussion forward.',
     companies: ['Hindustan Unilever', 'Procter & Gamble', 'ITC', 'Nestle'],
     sections: [
       {

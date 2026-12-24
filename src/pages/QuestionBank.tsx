@@ -124,7 +124,7 @@ function Bank({ role }: { role: Role }) {
     <>
       <PageHeader
         title="Question bank"
-        sub={`Questions for ${role.label} on other sites, by topic. Each one opens in a new tab. Tick it here once you’ve solved it.`}
+        sub={`Questions for ${role.label} on other sites, by topic. Each opens in a new tab. Tick the ones you’ve solved.`}
       />
       <FilterBar count={`${doneIn(everything)} of ${everything.length} done`}>
         <SearchField
