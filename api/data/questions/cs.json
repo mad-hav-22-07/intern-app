@@ -1,1 +1,1145 @@
-[]
+[
+  {
+    "id": "cs-001",
+    "topic": "Complexity analysis",
+    "difficulty": "easy",
+    "text": "What is the value of count after this code runs with n = 100?",
+    "code": "count = 0\ni = 1\nwhile i < n:\n    count += 1\n    i = i * 3",
+    "options": [
+      "33",
+      "4",
+      "6",
+      "5"
+    ],
+    "answer": 3,
+    "explain": "i takes the values 1, 3, 9, 27 and 81 inside the loop, then 243 stops it. A loop that multiplies its counter by a constant runs about log n times, not n/3 times."
+  },
+  {
+    "id": "cs-002",
+    "topic": "Complexity analysis",
+    "difficulty": "easy",
+    "text": "A program has a list X with m names and a list Y with n names. For every name in X it scans the whole of Y. After that finishes, it sorts X once with merge sort. What is the total running time?",
+    "options": [
+      "O(mn + m log m)",
+      "O(m + n + m log m)",
+      "O(n² + m log m)",
+      "O(mn log m)"
+    ],
+    "answer": 0,
+    "explain": "Scanning Y once for each name in X costs m × n. The sort happens after the scans, not inside them, so its m log m is added and not multiplied."
+  },
+  {
+    "id": "cs-003",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "A report program takes 3 seconds on 1,000 records and 24 seconds on 2,000 records. If its running time keeps following the same power of n, about how long will it take on 4,000 records?",
+    "options": [
+      "48 seconds",
+      "192 seconds",
+      "45 seconds",
+      "96 seconds"
+    ],
+    "answer": 1,
+    "explain": "Doubling the input made the time 8 times larger, and 8 = 2³, so the time grows like n³. Doubling again multiplies 24 by 8."
+  },
+  {
+    "id": "cs-004",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "A list class stores its items in an array. When the array is full, the class makes a new array with room for 10 more items and copies everything across. Starting from an empty list, what is the total time for n appends?",
+    "options": [
+      "O(n)",
+      "O(log n)",
+      "O(n²)",
+      "O(n log n)"
+    ],
+    "answer": 2,
+    "explain": "There are about n/10 copies, of sizes 10, 20, 30 and so on up to n, which add up to about n²/20. Appends are cheap on average only when the array grows by a factor, such as doubling."
+  },
+  {
+    "id": "cs-005",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "The function below is called as big(a, 0, n - 1) on a list of n numbers. What is its running time?",
+    "code": "def big(a, lo, hi):\n    if lo == hi:\n        return a[lo]\n    mid = (lo + hi) // 2\n    return max(big(a, lo, mid), big(a, mid + 1, hi))",
+    "options": [
+      "O(n log n)",
+      "O(n²)",
+      "O(log n)",
+      "O(n)"
+    ],
+    "answer": 3,
+    "explain": "Each call does constant work and makes two calls on halves, so the calls form a binary tree with n leaves and n - 1 inner nodes. It would be O(n log n) only if every call also did work proportional to its length."
+  },
+  {
+    "id": "cs-006",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "How many times is work() called when n = 1000?",
+    "code": "i = 1\nwhile i <= n:\n    for j in range(i):\n        work()\n    i = i * 2",
+    "options": [
+      "10000",
+      "2000",
+      "1024",
+      "1023"
+    ],
+    "answer": 3,
+    "explain": "i takes the values 1, 2, 4, ..., 512, and the inner loop runs i times for each. The sum 1 + 2 + 4 + ... + 512 is 1023, so the total is O(n), not O(n log n)."
+  },
+  {
+    "id": "cs-007",
+    "topic": "Complexity analysis",
+    "difficulty": "hard",
+    "text": "This function looks for x in a sorted Python list of n numbers. In Python, a slice such as a[:mid] copies the items it covers. What is the worst-case running time?",
+    "code": "def has(a, x):\n    if len(a) == 0:\n        return False\n    mid = len(a) // 2\n    if a[mid] == x:\n        return True\n    if a[mid] < x:\n        return has(a[mid + 1:], x)\n    return has(a[:mid], x)",
+    "options": [
+      "O(n log n)",
+      "O(log n)",
+      "O(n²)",
+      "O(n)"
+    ],
+    "answer": 3,
+    "explain": "The slices copy about n/2, n/4, n/8 and so on, which adds up to about n. Passing index limits instead of slices would bring it down to O(log n)."
+  },
+  {
+    "id": "cs-008",
+    "topic": "Complexity analysis",
+    "difficulty": "hard",
+    "text": "The list a is sorted and has n items, and k ≥ 0. Over the whole run of this code, how many times does the line j += 1 run?",
+    "code": "j = 0\nbest = 0\nfor i in range(n):\n    while j < n and a[j] - a[i] <= k:\n        j += 1\n    best = max(best, j - i)",
+    "options": [
+      "n(n - 1)/2",
+      "n",
+      "n(n + 1)/2",
+      "n²"
+    ],
+    "answer": 1,
+    "explain": "j starts at 0, never goes back and stops at n, so it can rise only n times in total. A loop inside a loop is not always n²: check whether the inner counter is reset."
+  },
+  {
+    "id": "cs-009",
+    "topic": "Arrays and hashing",
+    "difficulty": "easy",
+    "text": "P[i] holds the sum of the first i items of an array, so P[0] = 0. If P = [0, 4, 9, 11, 18, 24], what is the sum of the items at indices 2, 3 and 4 (counting from 0)?",
+    "options": [
+      "14",
+      "15",
+      "11",
+      "9"
+    ],
+    "answer": 1,
+    "explain": "The items at indices 2 to 4 are the first five items without the first two, so the sum is P[5] - P[2] = 24 - 9. Using P[4] leaves out the item at index 4."
+  },
+  {
+    "id": "cs-010",
+    "topic": "Arrays and hashing",
+    "difficulty": "easy",
+    "text": "In the list [3, 5, 1, 7, 4, 3], how many pairs of different positions hold numbers that add up to 8?",
+    "options": [
+      "3",
+      "2",
+      "4",
+      "6"
+    ],
+    "answer": 0,
+    "explain": "The 5 pairs with each of the two 3s, and 1 pairs with 7. The single 4 cannot pair with itself, and each pair is counted once."
+  },
+  {
+    "id": "cs-011",
+    "topic": "Arrays and hashing",
+    "difficulty": "easy",
+    "text": "The array [10, 20, 30, 40, 50, 60, 70, 80] is reversed as a whole. Then its first 3 items are reversed, and then its last 5 items are reversed. What is the result?",
+    "options": [
+      "[60, 70, 80, 10, 20, 30, 40, 50]",
+      "[40, 50, 60, 70, 80, 10, 20, 30]",
+      "[60, 70, 80, 50, 40, 30, 20, 10]",
+      "[80, 70, 60, 10, 20, 30, 40, 50]"
+    ],
+    "answer": 0,
+    "explain": "The full reverse gives 80, 70, 60, 50, 40, 30, 20, 10. Reversing the first 3 and the last 5 puts each part back in order, which moves the array 3 places to the right."
+  },
+  {
+    "id": "cs-012",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "A hash table has 7 slots and uses h(k) = k mod 7. When a slot is taken, it tries the next slot, and so on. The keys 15, 22, 8 and 2 are inserted in that order into an empty table. In which slot does 2 end up?",
+    "options": [
+      "2",
+      "4",
+      "3",
+      "1"
+    ],
+    "answer": 1,
+    "explain": "15 goes to slot 1. 22 and 8 also hash to 1, so they move on to slots 2 and 3. Key 2 finds slots 2 and 3 taken and lands in slot 4."
+  },
+  {
+    "id": "cs-013",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "What is the largest sum of one or more neighbouring items in [-2, 5, -1, 3, -4, 6, -2]?",
+    "options": [
+      "7",
+      "14",
+      "6",
+      "9"
+    ],
+    "answer": 3,
+    "explain": "The best run is 5, -1, 3, -4, 6, which adds to 9. The -4 is worth keeping because the sum before it is 7, which is more than it takes away."
+  },
+  {
+    "id": "cs-014",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "A sorted array of different numbers is searched for two items that add up to a target. Pointer i starts at the left end and j at the right end. At some step a[i] + a[j] is greater than the target. Which item can be ruled out, and why?",
+    "options": [
+      "a[j], because every item before it makes the sum larger",
+      "a[i], because every item after it makes the sum larger",
+      "a[j], because a[i] is the smallest partner it has left",
+      "a[i], because a[j] is the largest partner it has left"
+    ],
+    "answer": 2,
+    "explain": "If a[j] is too large even with the smallest item still in play, it is too large with all the others. So j moves left and no valid pair is lost."
+  },
+  {
+    "id": "cs-015",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "A program groups words that are anagrams of each other, such as \"listen\" and \"silent\", by using a key computed from each word in a hash map. Which key puts two words together exactly when they are anagrams?",
+    "options": [
+      "The sum of the character codes in the word",
+      "The length of the word and its first letter",
+      "The letters of the word in sorted order",
+      "The set of different letters in the word"
+    ],
+    "answer": 2,
+    "explain": "Sorted letters keep both which letters appear and how often. The sum puts \"ad\" with \"bc\", the set puts \"too\" with \"to\", and a key with the first letter separates \"listen\" from \"silent\"."
+  },
+  {
+    "id": "cs-016",
+    "topic": "Arrays and hashing",
+    "difficulty": "hard",
+    "text": "How many contiguous subarrays of [4, 5, 3, 1, 2] have a sum that is divisible by 3?",
+    "options": [
+      "5",
+      "4",
+      "6",
+      "7"
+    ],
+    "answer": 3,
+    "explain": "The running sums 0, 4, 9, 12, 13, 15 leave remainders 0, 1, 0, 0, 1, 0 when divided by 3. Any two equal remainders mark one valid subarray: four 0s give 6 pairs and two 1s give 1 pair."
+  },
+  {
+    "id": "cs-017",
+    "topic": "Trees and graphs",
+    "difficulty": "easy",
+    "text": "The keys 50, 30, 70, 20, 40, 60, 35 are inserted in that order into an empty binary search tree that does no balancing. How many nodes are on the longest path from the root down to a leaf?",
+    "options": [
+      "4",
+      "5",
+      "7",
+      "3"
+    ],
+    "answer": 0,
+    "explain": "35 is less than 50, more than 30 and less than 40, so it goes below 40. The longest path is 50, 30, 40, 35."
+  },
+  {
+    "id": "cs-018",
+    "topic": "Trees and graphs",
+    "difficulty": "easy",
+    "text": "An undirected graph has the edges P–Q, P–R, Q–S, R–S, R–U and S–T. A breadth-first search starts at P and takes neighbours in alphabetical order. In what order are the nodes visited?",
+    "options": [
+      "P, Q, R, S, U, T",
+      "P, Q, S, R, U, T",
+      "P, R, Q, U, S, T",
+      "P, Q, R, S, T, U"
+    ],
+    "answer": 0,
+    "explain": "BFS finishes each distance before the next: Q and R are 1 step away, S and U are 2 steps away, and T is 3. The order P, Q, S, R, U, T is a depth-first search."
+  },
+  {
+    "id": "cs-019",
+    "topic": "Trees and graphs",
+    "difficulty": "easy",
+    "text": "A campus has 20 buildings joined by 15 cables. Each cable joins two buildings, and no set of cables forms a closed loop. A building with no cable counts as a network of its own. How many separate networks are there?",
+    "options": [
+      "10",
+      "5",
+      "15",
+      "6"
+    ],
+    "answer": 1,
+    "explain": "Start with 20 separate buildings. With no loops, every cable joins two networks that were apart, so each one lowers the count by 1, and 20 - 15 = 5."
+  },
+  {
+    "id": "cs-020",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "A binary tree has pre-order A, B, D, E, C, F and in-order D, B, E, A, F, C. What is its post-order?",
+    "options": [
+      "E, D, B, F, C, A",
+      "D, E, B, F, C, A",
+      "D, E, B, C, F, A",
+      "D, B, E, F, C, A"
+    ],
+    "answer": 1,
+    "explain": "Pre-order starts with the root A, and in-order then splits the rest into D, B, E on the left and F, C on the right. B has children D and E, and C has only a left child F. Post-order lists children before their parent."
+  },
+  {
+    "id": "cs-021",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "Five labs can be connected by cables with these costs: A–B 4, A–C 2, B–C 3, B–D 6, C–D 7, C–E 8, D–E 1. What is the lowest total cost that connects all five labs?",
+    "options": [
+      "14",
+      "13",
+      "12",
+      "10"
+    ],
+    "answer": 2,
+    "explain": "Take the cheapest cables that do not close a loop: D–E 1, A–C 2, B–C 3, then B–D 6. The cable A–B costs only 4, but A and B are already connected through C."
+  },
+  {
+    "id": "cs-022",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "A min-heap is stored in the array [3, 8, 5, 12, 9, 7]. The smallest item is removed in the usual way. What does the array hold afterwards?",
+    "options": [
+      "[7, 8, 5, 12, 9]",
+      "[5, 8, 7, 12, 9]",
+      "[5, 7, 8, 9, 12]",
+      "[8, 5, 12, 9, 7]"
+    ],
+    "answer": 1,
+    "explain": "The last item, 7, moves to the root. It is larger than its smaller child 5, so they swap, and then 7 has no children. A heap keeps each parent below its children, but the array need not be sorted."
+  },
+  {
+    "id": "cs-023",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "Directed edges are S→A 4, S→B 6, B→A -5 and A→C 2. Dijkstra's algorithm runs from S and never changes a node after taking it off the queue. What distance does it give for C, and what is the true shortest distance?",
+    "options": [
+      "It gives 6, the true distance is 3",
+      "It gives 6, the true distance is 6",
+      "It gives 8, the true distance is 3",
+      "It gives 3, the true distance is 3"
+    ],
+    "answer": 0,
+    "explain": "A is taken off first with distance 4, so C gets 6. The path S→B→A→C costs 6 - 5 + 2 = 3, but A is already fixed when B is processed. Dijkstra needs edge weights that are not negative."
+  },
+  {
+    "id": "cs-024",
+    "topic": "Trees and graphs",
+    "difficulty": "hard",
+    "text": "Five setup tasks must be done one at a time. A and B must both come before C, C must come before D, and B must come before E. How many different orders are allowed?",
+    "options": [
+      "7",
+      "8",
+      "10",
+      "6"
+    ],
+    "answer": 0,
+    "explain": "A, B, C, D can be ordered in two ways: A, B, C, D or B, A, C, D. E can go anywhere after B, which gives 3 places in the first order and 4 in the second."
+  },
+  {
+    "id": "cs-025",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "In a tree, node 1 has children 2 and 3. Node 2 has children 4 and 5. Node 4 has child 6, and 6 has child 9. Node 5 has child 7, and 7 has child 8. How many edges are on the longest path between any two nodes?",
+    "options": [
+      "4",
+      "6",
+      "7",
+      "5"
+    ],
+    "answer": 1,
+    "explain": "The longest path goes 9, 6, 4, 2, 5, 7, 8 and has 6 edges. It turns at node 2, not at the root: the best path through node 1 has only 5 edges, so every node must be checked as a turning point."
+  },
+  {
+    "id": "cs-026",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "easy",
+    "text": "What does show(3) print?",
+    "code": "def show(n):\n    if n == 0:\n        return\n    show(n - 1)\n    print(n, end=' ')\n    show(n - 1)",
+    "options": [
+      "1 2 1 3 1 2 1",
+      "3 2 1 1 2 1 1",
+      "1 1 2 1 1 2 3",
+      "1 2 3 2 1"
+    ],
+    "answer": 0,
+    "explain": "show(3) prints everything from show(2), then 3, then everything from show(2) again. show(2) prints 1 2 1 by the same rule."
+  },
+  {
+    "id": "cs-027",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "easy",
+    "text": "Neha climbs a staircase of 6 steps. Each move takes her up either 1 step or 3 steps. In how many different ways can she reach the top?",
+    "options": [
+      "9",
+      "6",
+      "8",
+      "13"
+    ],
+    "answer": 1,
+    "explain": "The last move is 1 or 3 steps, so ways(n) = ways(n - 1) + ways(n - 3). Starting from ways(0) = ways(1) = ways(2) = 1, the values go 2, 3, 4, 6."
+  },
+  {
+    "id": "cs-028",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "Counting the first call, how many calls to g are made in total when g(6) runs?",
+    "code": "def g(n):\n    if n <= 2:\n        return 1\n    return g(n - 1) + g(n - 3)",
+    "options": [
+      "11",
+      "7",
+      "9",
+      "6"
+    ],
+    "answer": 0,
+    "explain": "If c(n) is the number of calls, then c(0) = c(1) = c(2) = 1 and c(n) = 1 + c(n - 1) + c(n - 3). This gives 3, 5, 7, 11. The value 6 is what g(6) returns, not how many calls it takes."
+  },
+  {
+    "id": "cs-029",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "A machine gives change using coins of ₹1, ₹7 and ₹10. It always gives the largest coin that still fits. For ₹14, how many more coins does it give than the fewest possible?",
+    "options": [
+      "0",
+      "1",
+      "3",
+      "2"
+    ],
+    "answer": 2,
+    "explain": "The machine gives 10 + 1 + 1 + 1 + 1, which is 5 coins, while 7 + 7 needs only 2. Taking the largest coin first is not always best, so the general problem needs dynamic programming."
+  },
+  {
+    "id": "cs-030",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "What is the length of the longest common subsequence of BATTER and BEATER? The letters must keep their order but need not be next to each other.",
+    "options": [
+      "5",
+      "6",
+      "4",
+      "3"
+    ],
+    "answer": 0,
+    "explain": "B, A, T, E, R appears in order in both words. A length of 6 would need the two words to be the same, so 5 is the maximum."
+  },
+  {
+    "id": "cs-031",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "A hall cannot be booked on two days in a row. The offers for days 1 to 7 are ₹7,000, ₹8,000, ₹6,000, ₹1,000, ₹5,000, ₹9,000 and ₹2,000. What is the most the hall can earn?",
+    "options": [
+      "₹17,000",
+      "₹18,000",
+      "₹20,000",
+      "₹22,000"
+    ],
+    "answer": 3,
+    "explain": "best(d) is the larger of best(d - 1) and best(d - 2) + offer(d), which gives 7, 8, 13, 13, 18, 22, 22 in thousands. Days 1, 3 and 6 earn 22. Picking the largest offers first gives only 18."
+  },
+  {
+    "id": "cs-032",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "best[i][w][c] is the highest value using the first i of n items, with total weight at most w (up to W) and at most c items (up to C). Each entry is worked out from at most two entries at level i - 1. Only the final value is needed. What are the running time and the least memory this method needs?",
+    "options": [
+      "Time O(nWC), memory O(WC)",
+      "Time O(nWC), memory O(n)",
+      "Time O(nWC), memory O(nWC)",
+      "Time O(2ⁿ), memory O(WC)"
+    ],
+    "answer": 0,
+    "explain": "There are about n × W × C entries and each takes constant time. Level i uses only level i - 1, so older levels can be thrown away and one or two W × C tables are enough."
+  },
+  {
+    "id": "cs-033",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "A robot starts on the top-left tile of a 4 × 4 floor and must reach the bottom-right tile. It moves only right or down, one tile at a time. The tile in row 2, column 3 is broken and cannot be used. How many paths are there?",
+    "options": [
+      "20",
+      "9",
+      "11",
+      "17"
+    ],
+    "answer": 2,
+    "explain": "Without the broken tile there are C(6, 3) = 20 paths. Paths through it number 3 to get there times 3 to go on, which is 9, and 20 - 9 = 11. Filling the grid tile by tile gives the same count."
+  },
+  {
+    "id": "cs-034",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "hard",
+    "text": "A panel has 6 lamps in a row, and each is on or off. The fuse blows if three lamps next to each other are all on. How many settings of the panel are safe?",
+    "options": [
+      "56",
+      "44",
+      "48",
+      "60"
+    ],
+    "answer": 1,
+    "explain": "A safe row ends in off, off-on, or off-on-on, so s(n) = s(n - 1) + s(n - 2) + s(n - 3). Starting from s(1) = 2, s(2) = 4 and s(3) = 7, the next values are 13, 24, 44."
+  },
+  {
+    "id": "cs-035",
+    "topic": "Reading code",
+    "difficulty": "easy",
+    "text": "What does this Python code print?",
+    "code": "a = [1, 2, 3]\nb = a\nc = a[:]\nb.append(4)\nc.append(5)\nprint(a, c)",
+    "options": [
+      "[1, 2, 3, 4, 5] [1, 2, 3, 4, 5]",
+      "[1, 2, 3, 4] [1, 2, 3, 4, 5]",
+      "[1, 2, 3, 4] [1, 2, 3, 5]",
+      "[1, 2, 3] [1, 2, 3, 5]"
+    ],
+    "answer": 2,
+    "explain": "b = a gives the same list a second name, so appending through b changes a. The slice a[:] makes a new list before either append, so c gets only the 5."
+  },
+  {
+    "id": "cs-036",
+    "topic": "Reading code",
+    "difficulty": "easy",
+    "text": "What does this C++ code print?",
+    "code": "int a = 7, b = 2;\ndouble x = a / b;\ndouble y = a / (double) b;\ncout << x + y;",
+    "options": [
+      "7.5",
+      "6",
+      "7",
+      "6.5"
+    ],
+    "answer": 3,
+    "explain": "a / b divides two ints, so it gives 3 before being stored as 3.0. In the second line b is turned into a double first, so the result is 3.5."
+  },
+  {
+    "id": "cs-037",
+    "topic": "Reading code",
+    "difficulty": "easy",
+    "text": "What does this Python code print?",
+    "code": "d = {}\nfor w in ['tea', 'bun', 'tea', 'egg', 'bun', 'tea']:\n    d[w] = d.get(w, 0) + 1\nprint(sorted(d, key=lambda k: (-d[k], k))[1])",
+    "options": [
+      "2",
+      "bun",
+      "tea",
+      "egg"
+    ],
+    "answer": 1,
+    "explain": "The counts are tea 3, bun 2 and egg 1. Sorting by the negative count puts the most frequent word first, so index 1 is the second most frequent word."
+  },
+  {
+    "id": "cs-038",
+    "topic": "Reading code",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "def add(x, box=[]):\n    box.append(x)\n    return len(box)\n\nprint(add('pen'), add('cap', []), add('bag'))",
+    "options": [
+      "1 1 1",
+      "1 2 3",
+      "1 1 3",
+      "1 1 2"
+    ],
+    "answer": 3,
+    "explain": "A default list is made once, when the function is defined, and every call that leaves out box shares it. The second call passes its own list, so the third call finds only the pen already there."
+  },
+  {
+    "id": "cs-039",
+    "topic": "Reading code",
+    "difficulty": "medium",
+    "text": "What does this C++ program print?",
+    "code": "void change(int x, int &y) {\n    x = x + y;\n    y = x * 2;\n}\n\nint main() {\n    int p = 3, q = 4;\n    change(p, q);\n    change(q, p);\n    cout << p << \" \" << q;\n}",
+    "options": [
+      "34 14",
+      "3 14",
+      "34 17",
+      "3 4"
+    ],
+    "answer": 0,
+    "explain": "Only y is a reference, so each call changes only its second argument. The first call sets q to (3 + 4) × 2 = 14, and the second sets p to (14 + 3) × 2 = 34."
+  },
+  {
+    "id": "cs-040",
+    "topic": "Reading code",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "a = [0, 5, 0, 2, 9]\nk = 0\nfor x in a:\n    if x != 0:\n        a[k] = x\n        k += 1\nprint(a)",
+    "options": [
+      "[5, 2, 9, 2, 9]",
+      "[0, 0, 5, 2, 9]",
+      "[5, 2, 9]",
+      "[5, 2, 9, 0, 0]"
+    ],
+    "answer": 0,
+    "explain": "The loop copies each non-zero item to the front but never clears the old places. Indices 3 and 4 are not written to, so they still hold 2 and 9."
+  },
+  {
+    "id": "cs-041",
+    "topic": "Reading code",
+    "difficulty": "hard",
+    "text": "What does this Python code print?",
+    "code": "fs = []\nfor i in range(3):\n    fs.append(lambda x: x * i)\nprint(sum(f(10) for f in fs))",
+    "options": [
+      "0",
+      "30",
+      "20",
+      "60"
+    ],
+    "answer": 3,
+    "explain": "Each function looks up i when it is called, not when it is made. By then the loop has ended with i = 2, so all three return 10 × 2 = 20."
+  },
+  {
+    "id": "cs-042",
+    "topic": "Reading code",
+    "difficulty": "hard",
+    "text": "What does this C++ code print?",
+    "code": "int a[] = {4, 8, 15, 16, 23};\nint *p = a + 1;\nint v = *p++;\nv += *(p + 1);\ncout << v + *p;",
+    "options": [
+      "46",
+      "32",
+      "31",
+      "39"
+    ],
+    "answer": 3,
+    "explain": "*p++ gives the value 8 and then moves the pointer, not the value, so p points at 15. Then *(p + 1) is 16 and *p is 15, and 8 + 16 + 15 = 39."
+  },
+  {
+    "id": "cs-043",
+    "topic": "Operating systems",
+    "difficulty": "easy",
+    "text": "Two threads of one process run the same function at the same time. Which of these does each thread get its own copy of, with no extra work by the programmer?",
+    "options": [
+      "A static variable inside the function",
+      "A heap object that a global pointer refers to",
+      "A global variable the function reads",
+      "An ordinary local variable in the function"
+    ],
+    "answer": 3,
+    "explain": "Each thread has its own stack, and ordinary local variables live there. Global data, static data and the heap belong to the process, so all its threads share them."
+  },
+  {
+    "id": "cs-044",
+    "topic": "Operating systems",
+    "difficulty": "easy",
+    "text": "Four print jobs arrive together and need 3, 6, 1 and 2 minutes. One printer runs them one at a time, shortest job first. What is the average time a job waits before it starts?",
+    "options": [
+      "4 minutes",
+      "5.5 minutes",
+      "3 minutes",
+      "2.5 minutes"
+    ],
+    "answer": 3,
+    "explain": "The jobs run in the order 1, 2, 3, 6 and wait 0, 1, 3 and 6 minutes. The total is 10 minutes over 4 jobs. The average of 5.5 minutes is when jobs finish, not how long they wait."
+  },
+  {
+    "id": "cs-045",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "A shared variable balance is 500. One thread runs balance = balance + 100 once and another runs balance = balance - 50 once, with no lock. Each statement reads the value, computes, then writes it back. Which final value is not possible?",
+    "options": [
+      "500",
+      "550",
+      "600",
+      "450"
+    ],
+    "answer": 0,
+    "explain": "If one thread runs fully before the other, the result is 550. If each reads 500 before the other writes, the last write wins and leaves 600 or 450. Some write always happens last, so 500 cannot remain."
+  },
+  {
+    "id": "cs-046",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "A process has 3 memory frames, all empty at the start, and uses pages in the order 1, 2, 3, 1, 4, 2, 5, 1. With least recently used (LRU) replacement, how many page faults occur?",
+    "options": [
+      "6",
+      "7",
+      "5",
+      "4"
+    ],
+    "answer": 1,
+    "explain": "Only the second use of page 1 is a hit. Page 4 then replaces 2, page 2 replaces 3, page 5 replaces 1, and page 1 has to be loaded again. First-in first-out replacement would give 6."
+  },
+  {
+    "id": "cs-047",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "Four processes share a pool of identical tape drives. Each needs 3 drives at the same time to finish, takes them one by one, and returns them only at the end. What is the smallest number of drives that makes deadlock impossible?",
+    "options": [
+      "10",
+      "9",
+      "12",
+      "8"
+    ],
+    "answer": 1,
+    "explain": "The worst case is every process holding 2 drives and waiting for a third, which uses 8. One more drive lets some process finish and return its drives, so 4 × 2 + 1 = 9."
+  },
+  {
+    "id": "cs-048",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "Pages are 2048 bytes. A page table maps page 0 to frame 5, page 1 to frame 3, page 2 to frame 7 and page 3 to frame 1. Which physical address does virtual address 5000 refer to?",
+    "options": [
+      "7048",
+      "14336",
+      "19336",
+      "15240"
+    ],
+    "answer": 3,
+    "explain": "5000 = 2 × 2048 + 904, so it is byte 904 of page 2. That page is in frame 7, so the address is 7 × 2048 + 904. Only the page number changes, and the offset stays the same."
+  },
+  {
+    "id": "cs-049",
+    "topic": "Operating systems",
+    "difficulty": "hard",
+    "text": "How many lines does this C program print if every fork succeeds?",
+    "code": "int main() {\n    fork();\n    if (fork() == 0)\n        fork();\n    printf(\"hi\\n\");\n    return 0;\n}",
+    "options": [
+      "8",
+      "6",
+      "4",
+      "3"
+    ],
+    "answer": 1,
+    "explain": "The first fork makes 2 processes. Each forks again, giving 2 parents and 2 new children, and only the 2 new children pass the if and fork once more. That makes 2 + 4 = 6 processes, and each prints one line."
+  },
+  {
+    "id": "cs-050",
+    "topic": "Operating systems",
+    "difficulty": "hard",
+    "text": "A buffer has 5 empty slots and starts with no items. The semaphores are mutex = 1, empty = 5 and full = 0. If the consumer thread runs first, what happens?",
+    "code": "Producer:              Consumer:\n  wait(empty)            wait(mutex)\n  wait(mutex)            wait(full)\n  add item               remove item\n  signal(mutex)          signal(mutex)\n  signal(full)           signal(empty)",
+    "options": [
+      "The consumer takes a wrong value from an empty slot",
+      "The consumer waits, then takes the first item added",
+      "The producer fills all 5 slots and then waits",
+      "The two threads wait for each other forever"
+    ],
+    "answer": 3,
+    "explain": "The consumer takes mutex and then sleeps on full while still holding it. The producer needs mutex to add an item, so it can never signal full. Wait on full before taking mutex."
+  },
+  {
+    "id": "cs-051",
+    "topic": "Databases and SQL",
+    "difficulty": "easy",
+    "text": "The column rating in the table feedback holds the values 5, NULL, 3, 4, NULL and 4. What does SELECT AVG(rating) FROM feedback return?",
+    "options": [
+      "2.67",
+      "4",
+      "NULL",
+      "3"
+    ],
+    "answer": 1,
+    "explain": "AVG skips NULL values, so it divides the sum 16 by the 4 values that are present, not by the 6 rows."
+  },
+  {
+    "id": "cs-052",
+    "topic": "Databases and SQL",
+    "difficulty": "easy",
+    "text": "A table enrolment(student_id, course_id, semester, grade) records courses taken. A student may repeat a course in a later semester, but takes it at most once in a semester. Which primary key fits?",
+    "options": [
+      "(course_id, semester, grade)",
+      "(student_id, course_id)",
+      "(student_id, course_id, semester)",
+      "(student_id, semester)"
+    ],
+    "answer": 2,
+    "explain": "A repeat gives two rows with the same student and course, so the semester is needed to tell them apart. Student and semester alone would allow only one course in each semester."
+  },
+  {
+    "id": "cs-053",
+    "topic": "Databases and SQL",
+    "difficulty": "easy",
+    "text": "Column k of table A holds 1, 1, 2, 3. Column k of table B holds 1, 2, 2, 4. How many rows does SELECT * FROM A JOIN B ON A.k = B.k return?",
+    "options": [
+      "16",
+      "3",
+      "4",
+      "2"
+    ],
+    "answer": 2,
+    "explain": "Every matching pair of rows gives one result row. Value 1 gives 2 × 1 pairs and value 2 gives 1 × 2 pairs, while 3 and 4 have no match."
+  },
+  {
+    "id": "cs-054",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "Meera is in the students table but has no rows in bookings. What does this query show for her?",
+    "code": "SELECT s.name, COUNT(*)\nFROM students s\nLEFT JOIN bookings b ON b.student_id = s.id\nGROUP BY s.id, s.name;",
+    "options": [
+      "Meera, 0",
+      "No row for Meera",
+      "Meera, 1",
+      "Meera, NULL"
+    ],
+    "answer": 2,
+    "explain": "A left join keeps Meera as one row with NULLs in the booking columns, and COUNT(*) counts rows. COUNT(b.id) skips the NULL and would give 0."
+  },
+  {
+    "id": "cs-055",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "The table orders(id, shop, amount) lists all orders. You want the shops whose orders above ₹100 add up to more than ₹5,000. Orders of ₹100 or less must not count towards the total. Which query is right?",
+    "options": [
+      "SELECT shop FROM orders WHERE amount > 100 AND SUM(amount) > 5000 GROUP BY shop",
+      "SELECT shop FROM orders GROUP BY shop HAVING MIN(amount) > 100 AND SUM(amount) > 5000",
+      "SELECT shop FROM orders WHERE amount > 100 GROUP BY shop HAVING SUM(amount) > 5000",
+      "SELECT shop FROM orders GROUP BY shop HAVING MAX(amount) > 100 AND SUM(amount) > 5000"
+    ],
+    "answer": 2,
+    "explain": "WHERE filters single rows before grouping, and HAVING filters groups after the sums are known. The small orders must go before the sum is taken, so that condition belongs in WHERE."
+  },
+  {
+    "id": "cs-056",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "A library table loan(book_id, member_id, loan_date, member_phone) stores the phone number again on every loan. When a member changes number, many rows must change. Which redesign fixes this and loses no information?",
+    "options": [
+      "Move member_phone to a table phone(loan_date, member_phone)",
+      "Move member_phone to a table member(member_id, member_phone)",
+      "Add member_phone to the primary key of the loan table",
+      "Split loan into one table for each year of loan_date"
+    ],
+    "answer": 1,
+    "explain": "The phone number depends only on the member, not on the book or the date. In a table keyed by member_id it is stored once, and a join on member_id brings it back."
+  },
+  {
+    "id": "cs-057",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "A large table students has one index, on (city, joined) in that order. Which condition gets the least help from this index?",
+    "options": [
+      "WHERE city = 'Pune' AND joined > '2025-01-01'",
+      "WHERE city = 'Pune'",
+      "WHERE joined > '2025-01-01'",
+      "WHERE city = 'Pune' ORDER BY joined"
+    ],
+    "answer": 2,
+    "explain": "The index is sorted by city first and by joined only within each city. Without a city, the matching dates are spread through the whole index, as in a phone book searched by first name."
+  },
+  {
+    "id": "cs-058",
+    "topic": "Databases and SQL",
+    "difficulty": "hard",
+    "text": "The table student has the rows (id, mentor_id): (1, NULL), (2, 1), (3, 1), (4, 2), (5, 2). How many rows does this query return?",
+    "code": "SELECT id FROM student\nWHERE id NOT IN (SELECT mentor_id FROM student);",
+    "options": [
+      "5",
+      "3",
+      "2",
+      "0"
+    ],
+    "answer": 3,
+    "explain": "The subquery result contains a NULL. For id 3, \"3 is not equal to NULL\" is unknown, so NOT IN is never true for any row. Adding WHERE mentor_id IS NOT NULL to the subquery would give 3 rows."
+  },
+  {
+    "id": "cs-059",
+    "topic": "Computer networks",
+    "difficulty": "easy",
+    "text": "An online game sends each player's position 30 times a second. Which is the best reason to send these updates over UDP and not TCP?",
+    "options": [
+      "A lost position is soon replaced by a newer one",
+      "UDP delivers the positions in the order they were sent",
+      "UDP tells the sender when the network is overloaded",
+      "A lost position is sent again by UDP itself"
+    ],
+    "answer": 0,
+    "explain": "With TCP, a lost packet holds back all the newer ones until it is sent again. An old position is useless by then. UDP does not resend, keep order or report overload."
+  },
+  {
+    "id": "cs-060",
+    "topic": "Computer networks",
+    "difficulty": "easy",
+    "text": "A student has logged in correctly and asks the server for another student's marks, which she is not allowed to see. Which HTTP status code describes this best?",
+    "options": [
+      "401",
+      "500",
+      "403",
+      "400"
+    ],
+    "answer": 2,
+    "explain": "403 means the server knows who you are and refuses. 401 is for a missing or failed login, 400 is for a badly formed request, and 500 is for a fault in the server."
+  },
+  {
+    "id": "cs-061",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "A computer has the address 192.168.10.70 with a /27 prefix. Which address can another computer in the same subnet use?",
+    "options": [
+      "192.168.10.90",
+      "192.168.10.126",
+      "192.168.10.100",
+      "192.168.10.60"
+    ],
+    "answer": 0,
+    "explain": "A /27 leaves 5 host bits, so subnets start at multiples of 32: 0, 32, 64, 96 and so on. The address .70 is in the block .64 to .95, and only .90 is inside it."
+  },
+  {
+    "id": "cs-062",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "The DNS record of a website has a time to live of 3600 seconds. A resolver fetched the record from the site's own name server at 9:40 and stored it. The owner changes the address at 10:00. Until when can this resolver keep giving out the old address?",
+    "options": [
+      "10:00",
+      "10:40",
+      "11:00",
+      "11:40"
+    ],
+    "answer": 1,
+    "explain": "The time to live counts from when the resolver stored the record, so its copy expires at 9:40 plus one hour. The resolver is not told about the change at 10:00."
+  },
+  {
+    "id": "cs-063",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "A router has the entries 10.0.0.0/8 to port A, 10.1.0.0/16 to port B, 10.1.2.0/24 to port C, and a default route to port D. Where does it send a packet for 10.1.3.7?",
+    "options": [
+      "Port A",
+      "Port B",
+      "Port C",
+      "Port D"
+    ],
+    "answer": 1,
+    "explain": "The router uses the longest prefix that matches. 10.1.3.7 matches the /8 and the /16, but not the /24, because its third part is 3 and not 2."
+  },
+  {
+    "id": "cs-064",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "A TCP sender starts with a window of 2 segments and doubles it every round trip, with no loss and no other limit. How many round trips does it take to send 40 segments?",
+    "options": [
+      "6",
+      "4",
+      "20",
+      "5"
+    ],
+    "answer": 3,
+    "explain": "The round trips carry 2, 4, 8, 16 and 32 segments. After four round trips only 30 have been sent, so the last 10 go in the fifth."
+  },
+  {
+    "id": "cs-065",
+    "topic": "Computer networks",
+    "difficulty": "hard",
+    "text": "A sender puts 3 packets of 1000 bytes back to back onto a cable to a router, and an equal cable leads on to the receiver. Each cable runs at 8 Mb/s and is 400 km long. Signals travel at 2 × 10⁸ m/s. The router forwards a packet only after receiving all of it. How long after the sender starts does the last packet fully arrive?",
+    "options": [
+      "8 ms",
+      "10 ms",
+      "18 ms",
+      "9 ms"
+    ],
+    "answer": 0,
+    "explain": "Each cable adds 1 ms to push the packet out and 2 ms to travel, so the first packet arrives after 6 ms. The other two follow 1 ms apart, because packets on both cables move at the same time."
+  },
+  {
+    "id": "cs-066",
+    "topic": "Computer networks",
+    "difficulty": "hard",
+    "text": "A sender takes 2 ms to put one frame on a link. The acknowledgement for a frame reaches the sender 18 ms after the frame has been fully sent. What is the smallest sliding window, in frames, that lets the sender transmit without a pause?",
+    "options": [
+      "20",
+      "5",
+      "10",
+      "9"
+    ],
+    "answer": 2,
+    "explain": "The first acknowledgement comes back 2 + 18 = 20 ms after the start. At 2 ms per frame, the sender can send 10 frames in that time. Using 18 / 2 = 9 leaves out the time to send the first frame."
+  },
+  {
+    "id": "cs-067",
+    "topic": "Object-oriented design",
+    "difficulty": "easy",
+    "text": "In which pair does it make sense for the first class to inherit from the second?",
+    "options": [
+      "Engine and Car",
+      "Scooter and Vehicle",
+      "Book and Library",
+      "Seat and Cinema"
+    ],
+    "answer": 1,
+    "explain": "Inheritance fits when every object of the first class is also one of the second. Every scooter is a vehicle. An engine is part of a car, so Car should hold an Engine."
+  },
+  {
+    "id": "cs-068",
+    "topic": "Object-oriented design",
+    "difficulty": "easy",
+    "text": "A Wallet class has a public field balance. Code in several files sets it directly, and it sometimes becomes negative. Which change prevents this best?",
+    "options": [
+      "Make balance private and change it only through methods that check the amount",
+      "Add a comment asking other files to check the amount before they set it",
+      "Make balance static so that all the files share the same checked value",
+      "Check for a negative balance each time the value is shown on the screen"
+    ],
+    "answer": 0,
+    "explain": "If outside code cannot reach the field, the rule is enforced in one place for every change. A check on display finds the problem only after it has happened."
+  },
+  {
+    "id": "cs-069",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "What does this C++ program print?",
+    "code": "struct Ticket {\n    string name() { return \"T\"; }\n    virtual int price() { return 100; }\n};\n\nstruct Pass : Ticket {\n    string name() { return \"P\"; }\n    int price() override { return 60; }\n};\n\nint main() {\n    Ticket *t = new Pass();\n    cout << t->name() << t->price();\n}",
+    "options": [
+      "P60",
+      "T100",
+      "P100",
+      "T60"
+    ],
+    "answer": 3,
+    "explain": "price is virtual, so the call uses the real type of the object, which is Pass. name is not virtual, so the call uses the type of the pointer, which is Ticket."
+  },
+  {
+    "id": "cs-070",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "The class FileStore has read() and remove(). ReadOnlyStore inherits from it, and its remove() throws an error. Code that cleans up any FileStore now crashes at times. Which redesign removes the cause?",
+    "options": [
+      "Make FileStore inherit from ReadOnlyStore and throw an error from its read()",
+      "Check the class name of each store in the clean-up code before calling remove()",
+      "Put read() in a common base type and remove() only in the store that can delete",
+      "Let remove() in ReadOnlyStore do nothing, so that the clean-up code never stops"
+    ],
+    "answer": 2,
+    "explain": "A subclass should work wherever its parent is expected, and a read-only store cannot keep the promise of remove(). Doing nothing hides the failure, and checking class names must be repeated in every caller."
+  },
+  {
+    "id": "cs-071",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "A delivery app works out charges in one long if-else chain, with one branch for each type of delivery. A new type is added almost every month. Which design lets new types be added without editing the existing charge code?",
+    "options": [
+      "Keep the rates in global constants and use them in the if-else chain",
+      "Give each delivery type its own class with a charge() method behind one interface",
+      "Replace the if-else chain with a switch statement on the name of the type",
+      "Move the if-else chain into a static helper that every screen can call"
+    ],
+    "answer": 1,
+    "explain": "With one interface, the calling code only calls charge(), and a new type is a new class. In the other three designs someone still has to add a branch to the same chain."
+  },
+  {
+    "id": "cs-072",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "class Team:\n    members = []\n\n    def __init__(self, name):\n        self.name = name\n\n    def join(self, person):\n        self.members.append(person)\n\na = Team('red')\nb = Team('blue')\na.join('Ravi')\nb.join('Sara')\na.join('John')\nprint(len(b.members))",
+    "options": [
+      "2",
+      "0",
+      "3",
+      "1"
+    ],
+    "answer": 2,
+    "explain": "members is created once in the class body, so all teams share the same list. To give each team its own list, set self.members = [] inside __init__."
+  },
+  {
+    "id": "cs-073",
+    "topic": "Object-oriented design",
+    "difficulty": "hard",
+    "text": "What does this C++ program print?",
+    "code": "struct Shape {\n    virtual int sides() { return 0; }\n};\n\nstruct Square : Shape {\n    int sides() override { return 4; }\n};\n\nint byValue(Shape s) { return s.sides(); }\nint byRef(Shape &s) { return s.sides(); }\n\nint main() {\n    Square q;\n    cout << byValue(q) << \" \" << byRef(q);\n}",
+    "options": [
+      "4 4",
+      "4 0",
+      "0 4",
+      "0 0"
+    ],
+    "answer": 2,
+    "explain": "Passing by value copies only the Shape part of q, so inside byValue the object really is a Shape. A reference still points to the original Square, so the virtual call reaches its version."
+  },
+  {
+    "id": "cs-074",
+    "topic": "Bit manipulation",
+    "difficulty": "easy",
+    "text": "The list 12, 9, 12, 5, 9 holds every number twice except one. What is the XOR of all five numbers?",
+    "options": [
+      "47",
+      "0",
+      "5",
+      "9"
+    ],
+    "answer": 2,
+    "explain": "A number XORed with itself gives 0, and the order does not matter. The two 12s and the two 9s cancel, which leaves the number that appears once."
+  },
+  {
+    "id": "cs-075",
+    "topic": "Bit manipulation",
+    "difficulty": "easy",
+    "text": "If x = 13, what is the value of (x & 6) | (x >> 2)?",
+    "options": [
+      "4",
+      "3",
+      "15",
+      "7"
+    ],
+    "answer": 3,
+    "explain": "13 is 1101 and 6 is 0110, so x & 6 is 0100. Shifting 1101 right by 2 gives 0011. The OR of 0100 and 0011 is 0111."
+  },
+  {
+    "id": "cs-076",
+    "topic": "Bit manipulation",
+    "difficulty": "medium",
+    "text": "What does this code print when n = 44?",
+    "code": "steps = 0\nwhile n > 0:\n    n = n & (n - 1)\n    steps += 1\nprint(steps)",
+    "options": [
+      "4",
+      "44",
+      "3",
+      "6"
+    ],
+    "answer": 2,
+    "explain": "n & (n - 1) clears the lowest 1 bit of n, so the loop runs once for each 1 bit. 44 is 101100 in binary and has three 1 bits. The 6 is the number of binary digits."
+  },
+  {
+    "id": "cs-077",
+    "topic": "Bit manipulation",
+    "difficulty": "medium",
+    "text": "A file stores its permissions as bits in one integer: READ = 1, WRITE = 2, SHARE = 4, ADMIN = 8. Which expression always turns SHARE off and leaves the other bits as they were, even if SHARE is already off?",
+    "options": [
+      "perm & ~SHARE",
+      "perm | ~SHARE",
+      "perm ^ SHARE",
+      "perm - SHARE"
+    ],
+    "answer": 0,
+    "explain": "~SHARE has a 1 in every place except the SHARE bit, so AND keeps the other bits and clears that one. XOR would turn SHARE on if it was off, and subtraction would change other bits."
+  },
+  {
+    "id": "cs-078",
+    "topic": "Bit manipulation",
+    "difficulty": "medium",
+    "text": "A signed 8-bit integer in two's complement holds the bits 11101100. What is its value?",
+    "options": [
+      "-20",
+      "-19",
+      "236",
+      "-108"
+    ],
+    "answer": 0,
+    "explain": "The top bit is worth -128 and the rest add 64 + 32 + 8 + 4 = 108, so the value is -128 + 108. Reading the top bit as only a minus sign gives -108, which is not two's complement."
+  },
+  {
+    "id": "cs-079",
+    "topic": "Bit manipulation",
+    "difficulty": "hard",
+    "text": "What is the XOR of all the integers from 10 to 50, including both ends?",
+    "options": [
+      "51",
+      "1",
+      "0",
+      "50"
+    ],
+    "answer": 3,
+    "explain": "An even number XOR the next number is 1. The numbers 10 to 49 form 20 such pairs, and twenty 1s cancel to 0. That leaves 50."
+  },
+  {
+    "id": "cs-080",
+    "topic": "Bit manipulation",
+    "difficulty": "hard",
+    "text": "For two non-negative integers a and b, a + b = 20 and a XOR b = 10. What is a AND b?",
+    "options": [
+      "10",
+      "15",
+      "5",
+      "30"
+    ],
+    "answer": 2,
+    "explain": "XOR adds the bits without carrying, and each position where both have a 1 adds a carry worth twice its value. So a + b = (a XOR b) + 2 × (a AND b), which gives 10 / 2. For example, a = 15 and b = 5."
+  }
+]

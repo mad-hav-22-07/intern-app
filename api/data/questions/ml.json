@@ -1,1 +1,988 @@
-[]
+[
+  {
+    "id": "ml-001",
+    "topic": "Bias and variance",
+    "difficulty": "easy",
+    "text": "A model that predicts a hostel's daily electricity use has 2% error on training data and 19% error on validation data. Which change is most likely to lower the validation error?",
+    "options": [
+      "Weaken the regularisation",
+      "Add more layers to the model",
+      "Collect more training data",
+      "Train for more epochs"
+    ],
+    "answer": 2,
+    "explain": "A large gap between training and validation error means the model has high variance. More data reduces variance. The other three let the model fit the training set even more closely."
+  },
+  {
+    "id": "ml-002",
+    "topic": "Bias and variance",
+    "difficulty": "medium",
+    "text": "As the training set grows from 5,000 to 50,000 leaf photos, a model's training error and validation error both settle near 18%. People label the same photos with 3% error. What is the best next step?",
+    "options": [
+      "Use a more flexible model",
+      "Stop training earlier",
+      "Strengthen the regularisation",
+      "Collect 50,000 more photos"
+    ],
+    "answer": 0,
+    "explain": "Training error is high and there is almost no gap to validation error, so the problem is bias. More data does not help once the two curves have met. The model needs more capacity or better features."
+  },
+  {
+    "id": "ml-003",
+    "topic": "Bias and variance",
+    "difficulty": "medium",
+    "text": "A model is trained on four equally likely training sets. For one fixed input, the four versions predict 8, 10, 12 and 14. The true value there is 9, and new observations have noise with mean 0 and variance 3. What is the expected squared error against a new observation at this input?",
+    "options": [
+      "10",
+      "12",
+      "8",
+      "9"
+    ],
+    "answer": 1,
+    "explain": "The mean prediction is 11, so bias² = (11 − 9)² = 4. The variance of the predictions is 5 and the noise adds 3, giving 4 + 5 + 3 = 12."
+  },
+  {
+    "id": "ml-004",
+    "topic": "Bias and variance",
+    "difficulty": "easy",
+    "text": "A k-nearest-neighbours classifier with equal votes is trained on 900 emails: 600 normal and 300 spam. If k = 900, what is its accuracy on these same emails?",
+    "options": [
+      "100%",
+      "50%",
+      "About 33%",
+      "About 67%"
+    ],
+    "answer": 3,
+    "explain": "With k = 900 every email gets the votes of the whole training set, so the answer is always \"normal\". That is right for 600 of 900 emails. A very large k gives a model with high bias."
+  },
+  {
+    "id": "ml-005",
+    "topic": "Bias and variance",
+    "difficulty": "hard",
+    "text": "T is an unbiased estimate of a quantity, with variance 4. The true value of the quantity is 4. You report c × T instead of T, for some constant c. Which c gives the smallest mean squared error?",
+    "options": [
+      "0.8",
+      "1",
+      "0.2",
+      "0.5"
+    ],
+    "answer": 0,
+    "explain": "The variance of cT is 4c² and its squared bias is (4c − 4)² = 16(1 − c)². The sum 4c² + 16(1 − c)² is smallest at c = 16/20 = 0.8. A little bias is worth it when it removes more variance."
+  },
+  {
+    "id": "ml-006",
+    "topic": "Regularisation",
+    "difficulty": "easy",
+    "text": "You fit a linear model with 400 features to predict crop yield, and you expect only about 15 of them to matter. Which term, added to the squared error, makes the fit set many weights to exactly zero?",
+    "options": [
+      "λ × largest wᵢ²",
+      "λ × sum of wᵢ²",
+      "λ × sum of |wᵢ|",
+      "λ × (sum of wᵢ)²"
+    ],
+    "answer": 2,
+    "explain": "The absolute-value (L1) penalty pulls on a weight with the same force even when it is tiny, so weak weights reach zero. The pull of a squared penalty fades near zero, so it shrinks weights without removing them."
+  },
+  {
+    "id": "ml-007",
+    "topic": "Regularisation",
+    "difficulty": "easy",
+    "text": "A ridge model is trained with three values of λ. λ = 0.01 gives 4% training error and 15% validation error. λ = 1 gives 9% and 10%. λ = 10 gives 17% and 18%. Which reading is right?",
+    "options": [
+      "All three overfit, as validation error is higher",
+      "λ = 0.01 is best, as its training error is lowest",
+      "λ = 0.01 underfits and λ = 10 overfits",
+      "λ = 0.01 overfits and λ = 10 underfits"
+    ],
+    "answer": 3,
+    "explain": "A small λ lets the model follow the training data closely, which shows as a large gap (4% against 15%). A large λ holds the model back, so both errors are high. λ = 1 has the lowest validation error."
+  },
+  {
+    "id": "ml-008",
+    "topic": "Regularisation",
+    "difficulty": "medium",
+    "text": "You fit y = w·x with no intercept to the points (1, 3), (2, 5) and (3, 9). You minimise the sum of squared errors plus 6w². What is w?",
+    "options": [
+      "5",
+      "2",
+      "40/17",
+      "20/7"
+    ],
+    "answer": 1,
+    "explain": "Setting the derivative to zero gives w = Σxy / (Σx² + λ). Here Σxy = 3 + 10 + 27 = 40 and Σx² = 14, so w = 40 / (14 + 6) = 2. The penalty adds to the denominator, which pulls w down from 40/14."
+  },
+  {
+    "id": "ml-009",
+    "topic": "Regularisation",
+    "difficulty": "medium",
+    "text": "A ridge regression predicts loan size from monthly income in rupees and a few other features. A teammate converts income to thousands of rupees and refits with the same λ, without standardising. What happens to the effect of income on the predictions?",
+    "options": [
+      "It shrinks, because its weight now has to be larger",
+      "It is unchanged, because only the units are different",
+      "It is unchanged, because λ is the same as before",
+      "It grows, because the income values are now smaller"
+    ],
+    "answer": 0,
+    "explain": "To keep the same effect, the weight would have to become 1,000 times larger, and ridge charges for the square of the weight. So the fit shrinks income more than before. This is why features are standardised before ridge or lasso."
+  },
+  {
+    "id": "ml-010",
+    "topic": "Regularisation",
+    "difficulty": "hard",
+    "text": "The columns of X are orthonormal, and ordinary least squares gives the weights (3, −0.5, −2). You now minimise ½‖y − Xw‖² + λ × sum of |wᵢ| with λ = 1. What are the new weights?",
+    "options": [
+      "(1.5, −0.25, −1)",
+      "(3, 0, −2)",
+      "(2, 0, −1)",
+      "(2, −1.5, −3)"
+    ],
+    "answer": 2,
+    "explain": "With orthonormal columns, lasso moves each weight towards zero by λ and stops at zero. So 3 becomes 2, −0.5 becomes 0 and −2 becomes −1. Dividing every weight by 1 + λ is what a ridge penalty of (λ/2)‖w‖² would do."
+  },
+  {
+    "id": "ml-011",
+    "topic": "Linear regression",
+    "difficulty": "easy",
+    "text": "A model predicts monthly rent in rupees as 4,000 + 35 × area in square feet + 2,500 if furnished. Flat A is furnished with 600 sq ft. Flat B is unfurnished with 700 sq ft. How do the predicted rents compare?",
+    "options": [
+      "A is higher by ₹2,500",
+      "B is higher by ₹1,000",
+      "B is higher by ₹6,000",
+      "B is higher by ₹3,500"
+    ],
+    "answer": 1,
+    "explain": "B gains 100 × 35 = 3,500 from its area and A gains 2,500 from being furnished. The difference is 3,500 − 2,500 = 1,000 in favour of B. The constant 4,000 cancels."
+  },
+  {
+    "id": "ml-012",
+    "topic": "Linear regression",
+    "difficulty": "medium",
+    "text": "A least-squares line with an intercept is fitted to the points (1, 2), (2, 3) and (3, 7). What does it predict at x = 4?",
+    "options": [
+      "9.5",
+      "10",
+      "11",
+      "9"
+    ],
+    "answer": 3,
+    "explain": "The means are 2 and 4, and the slope is Σ(x − 2)(y − 4) / Σ(x − 2)² = 5/2. The line passes through (2, 4), so at x = 4 it gives 4 + 2 × 2.5 = 9. It does not have to pass through any data point."
+  },
+  {
+    "id": "ml-013",
+    "topic": "Linear regression",
+    "difficulty": "medium",
+    "text": "The true values are 2, 4, 6 and 8, and a model predicts 3, 4, 5 and 8 for them. What is R²?",
+    "options": [
+      "0.1",
+      "0.8",
+      "0.5",
+      "0.9"
+    ],
+    "answer": 3,
+    "explain": "The squared errors add up to 1 + 0 + 1 + 0 = 2. The squared distances from the mean of 5 add up to 9 + 1 + 1 + 9 = 20. R² = 1 − 2/20 = 0.9."
+  },
+  {
+    "id": "ml-014",
+    "topic": "Linear regression",
+    "difficulty": "medium",
+    "text": "A linear regression without regularisation already uses height in centimetres. You add a column with the same height in inches, converted exactly. What happens to the fit on the training data?",
+    "options": [
+      "Predictions stay the same, but the weights are not unique",
+      "Predictions get worse, because the new column adds noise",
+      "Predictions stay the same, and the new weight must be zero",
+      "R² goes up, because each added column explains more"
+    ],
+    "answer": 0,
+    "explain": "The new column is a multiple of an old one, so it adds no information and the best predictions do not change. The effect of height can be split between the two columns in endless ways, so XᵀX has no inverse."
+  },
+  {
+    "id": "ml-015",
+    "topic": "Linear regression",
+    "difficulty": "hard",
+    "text": "The true relation is y = 3x. You can only record x with a random error that has mean 0, is independent of x and has half the variance of x. You fit y on the recorded x by least squares, using a very large sample. What slope do you get?",
+    "options": [
+      "1.5",
+      "4.5",
+      "2",
+      "3"
+    ],
+    "answer": 2,
+    "explain": "The slope is Cov(recorded x, y) / Var(recorded x). The error leaves the covariance at 3 Var(x) but raises the variance to 1.5 Var(x), so the slope is 3 / 1.5 = 2. Noise in a feature pulls its slope towards zero, however large the sample is."
+  },
+  {
+    "id": "ml-016",
+    "topic": "Logistic regression",
+    "difficulty": "easy",
+    "text": "A logistic regression gives the log-odds of passing a driving test as −6 + 0.5 × hours of practice. How many hours give a 50% chance of passing?",
+    "options": [
+      "6",
+      "12",
+      "13",
+      "3"
+    ],
+    "answer": 1,
+    "explain": "A probability of 0.5 means odds of 1, and ln 1 = 0. So −6 + 0.5h = 0, which gives h = 12. Setting the log-odds to 0.5 instead of 0 is the common mistake."
+  },
+  {
+    "id": "ml-017",
+    "topic": "Logistic regression",
+    "difficulty": "medium",
+    "text": "In a logistic regression, the weight of the yes/no feature \"attended the workshop\" is ln 2. A student who did not attend has a predicted probability of 0.2. With all other features the same, what is the probability if the student had attended?",
+    "options": [
+      "1/4",
+      "2/5",
+      "1/3",
+      "1/2"
+    ],
+    "answer": 2,
+    "explain": "The weight adds ln 2 to the log-odds, so it doubles the odds, not the probability. The odds go from 0.2/0.8 = 1/4 to 1/2. Odds of 1/2 mean a probability of 1/3."
+  },
+  {
+    "id": "ml-018",
+    "topic": "Logistic regression",
+    "difficulty": "medium",
+    "text": "A logistic regression with no intercept starts with weights (0, 0). It takes one gradient descent step on the log loss of a single example, x = (1, 2) with label 1, at learning rate 0.1. What are the new weights?",
+    "options": [
+      "(0.10, 0.20)",
+      "(−0.05, −0.10)",
+      "(0.0125, 0.025)",
+      "(0.05, 0.10)"
+    ],
+    "answer": 3,
+    "explain": "The gradient of the log loss is (p − y)x. With zero weights p = 0.5, so the gradient is −0.5 × (1, 2). The step is w − 0.1 × gradient = (0.05, 0.10)."
+  },
+  {
+    "id": "ml-019",
+    "topic": "Logistic regression",
+    "difficulty": "medium",
+    "text": "Two classes can be separated perfectly by a straight line. You train a logistic regression on them by gradient descent, with no regularisation and a small learning rate, for longer and longer. What happens?",
+    "options": [
+      "The loss starts to rise once all points are correct",
+      "The weights keep growing and the loss gets closer to zero",
+      "The loss reaches exactly zero and the updates stop",
+      "The weights settle at fixed values once all points are correct"
+    ],
+    "answer": 1,
+    "explain": "Even when every point is correct, making the weights larger pushes the probabilities closer to 0 and 1 and lowers the loss a little more. So there is no finite best solution. Regularisation fixes this."
+  },
+  {
+    "id": "ml-020",
+    "topic": "Logistic regression",
+    "difficulty": "hard",
+    "text": "To train faster, a fraud team keeps every fraud case but only 1 in 10 genuine payments, picked at random. Their logistic regression is well calibrated on this reduced data and gives one payment a fraud probability of 1/2. What is that payment's real fraud probability?",
+    "options": [
+      "1/11",
+      "1/20",
+      "1/2",
+      "1/10"
+    ],
+    "answer": 0,
+    "explain": "Dropping 9 in 10 genuine payments makes the odds of fraud 10 times too high. The model gives odds of 1, so the real odds are 1/10, which is a probability of 1/11. The correction applies to the odds, not to the probability."
+  },
+  {
+    "id": "ml-021",
+    "topic": "Trees and ensembles",
+    "difficulty": "easy",
+    "text": "All values of one feature are positive. You replace the feature by its logarithm and train again. Which model is sure to give the same predictions on the training rows?",
+    "options": [
+      "An SVM with an RBF kernel",
+      "A decision tree",
+      "A linear regression",
+      "A k-nearest-neighbours model"
+    ],
+    "answer": 1,
+    "explain": "A tree only uses the order of the values when it picks a split, and the logarithm keeps the order. The other models use the actual sizes or distances, so their fit changes."
+  },
+  {
+    "id": "ml-022",
+    "topic": "Trees and ensembles",
+    "difficulty": "medium",
+    "text": "A tree node holds 16 students: 8 passed and 8 failed. A split sends 4 students who passed to the left and the other 12 students to the right. By how much does this split reduce the Gini impurity?",
+    "options": [
+      "1/3",
+      "1/18",
+      "1/6",
+      "5/18"
+    ],
+    "answer": 2,
+    "explain": "The parent has impurity 1/2. The left child is pure, and the right child has 4 passed and 8 failed, so its impurity is 1 − 1/9 − 4/9 = 4/9. Weighted by size, the children have 12/16 × 4/9 = 1/3, so the reduction is 1/2 − 1/3 = 1/6."
+  },
+  {
+    "id": "ml-023",
+    "topic": "Trees and ensembles",
+    "difficulty": "medium",
+    "text": "A random forest has 300 trees. Each tree is grown on a bootstrap sample of the same size as the training set, which has 10,000 rows. About how many trees never saw one given row?",
+    "options": [
+      "110",
+      "30",
+      "150",
+      "190"
+    ],
+    "answer": 0,
+    "explain": "A row is missed by one draw with probability 1 − 1/n, and by all n draws with probability (1 − 1/n)ⁿ, which is about 1/e ≈ 0.37. So about 0.37 × 300 ≈ 110 trees never saw it. These trees give its out-of-bag prediction."
+  },
+  {
+    "id": "ml-024",
+    "topic": "Trees and ensembles",
+    "difficulty": "medium",
+    "text": "You raise the number of trees from 200 to 5,000 in a random forest and in a gradient boosting model, and change nothing else. What should you expect on validation data?",
+    "options": [
+      "The two models keep improving at about the same rate",
+      "The two models overfit at about the same rate",
+      "The forest may start to overfit, and boosting levels off",
+      "Boosting may start to overfit, and the forest levels off"
+    ],
+    "answer": 3,
+    "explain": "Forest trees are grown separately and then averaged, so extra trees only make the average steadier. Each boosted tree corrects the errors that remain, so after many rounds it starts to fit noise. Use early stopping for boosting."
+  },
+  {
+    "id": "ml-025",
+    "topic": "Trees and ensembles",
+    "difficulty": "medium",
+    "text": "Gradient boosting with squared error starts from the mean of the targets 10, 20 and 60. The first tree puts the rows with targets 10 and 20 in one leaf and the row with 60 in the other. The learning rate is 0.2. What is the new prediction for the row with target 10?",
+    "options": [
+      "15",
+      "27",
+      "26",
+      "33"
+    ],
+    "answer": 1,
+    "explain": "The starting prediction is 30, so the residuals are −20, −10 and 30. The leaf holding the first two rows predicts their mean residual, −15. The new prediction is 30 + 0.2 × (−15) = 27."
+  },
+  {
+    "id": "ml-026",
+    "topic": "Trees and ensembles",
+    "difficulty": "hard",
+    "text": "In a random forest, the prediction of each tree has variance 10, and any two trees have correlation 0.4. What is the variance of the average of 20 trees?",
+    "options": [
+      "4.3",
+      "4",
+      "0.5",
+      "0.2"
+    ],
+    "answer": 0,
+    "explain": "The variance of the average is ρσ² + (1 − ρ)σ²/n = 4 + 6/20 = 4.3. Dividing 10 by 20 would be right only for uncorrelated trees. More trees cannot bring it below 4, which is why forests also try to lower the correlation."
+  },
+  {
+    "id": "ml-027",
+    "topic": "SVMs and kernels",
+    "difficulty": "easy",
+    "text": "A hard-margin linear SVM is trained on 500 points and ends up with 6 support vectors. You delete 50 points, none of them support vectors, and train again. What happens to the decision boundary?",
+    "options": [
+      "It stays only if each class lost 25 points",
+      "It moves, because the margin gets wider",
+      "It stays exactly where it was",
+      "It moves towards the class that lost more points"
+    ],
+    "answer": 2,
+    "explain": "The boundary depends only on the support vectors, the points that touch the margin. Removing points further away changes nothing. Removing a support vector could move it."
+  },
+  {
+    "id": "ml-028",
+    "topic": "SVMs and kernels",
+    "difficulty": "medium",
+    "text": "An SVM uses the kernel exp(−γ‖x − z‖²) and penalty C for margin violations. It scores 100% on training data and 62% on validation data. Which change is most likely to help?",
+    "options": [
+      "Raise γ and raise C",
+      "Raise γ and keep C",
+      "Keep γ and raise C",
+      "Lower γ and lower C"
+    ],
+    "answer": 3,
+    "explain": "The model overfits, so it needs a smoother boundary. A smaller γ lets each point influence a wider area, and a smaller C tolerates more margin violations. Raising either one fits the training points more tightly."
+  },
+  {
+    "id": "ml-029",
+    "topic": "SVMs and kernels",
+    "difficulty": "medium",
+    "text": "For points with two features, the kernel K(x, z) = (x · z)² equals the dot product φ(x) · φ(z). Which map φ(x) does this?",
+    "options": [
+      "(√2·x₁², x₁x₂, √2·x₂²)",
+      "(x₁², x₁x₂, x₂²)",
+      "(x₁², √2·x₁x₂, x₂²)",
+      "(x₁², 2x₁x₂, x₂²)"
+    ],
+    "answer": 2,
+    "explain": "Expanding (x₁z₁ + x₂z₂)² gives x₁²z₁² + 2x₁x₂z₁z₂ + x₂²z₂². The middle term has a factor 2, and it is shared between φ(x) and φ(z), so each one carries √2."
+  },
+  {
+    "id": "ml-030",
+    "topic": "SVMs and kernels",
+    "difficulty": "medium",
+    "text": "A soft-margin linear SVM minimises ½‖w‖² + C × (sum of hinge losses), where the hinge loss of a point is max(0, 1 − y·f(x)). For w = (1, 1) and C = 2, four points have y·f(x) equal to 2, 0.5, 1 and −1. What is the value of the objective?",
+    "options": [
+      "7",
+      "6",
+      "5",
+      "3.5"
+    ],
+    "answer": 1,
+    "explain": "The hinge losses are 0, 0.5, 0 and 2, so the objective is ½ × 2 + 2 × 2.5 = 6. The point with y·f(x) = 0.5 is on the correct side but inside the margin, so it still costs something."
+  },
+  {
+    "id": "ml-031",
+    "topic": "SVMs and kernels",
+    "difficulty": "hard",
+    "text": "For the kernel K(x, z) = exp(−‖x − z‖²), two points have K(x, z) = 0.5. What is the distance between their images φ(x) and φ(z) in the kernel's feature space?",
+    "options": [
+      "1",
+      "√2",
+      "0.5",
+      "√(ln 2)"
+    ],
+    "answer": 0,
+    "explain": "The squared distance is K(x, x) − 2K(x, z) + K(z, z) = 1 − 1 + 1 = 1, so the distance is 1. The value √(ln 2) is the distance between x and z in the original space."
+  },
+  {
+    "id": "ml-032",
+    "topic": "Clustering",
+    "difficulty": "easy",
+    "text": "You run k-means with k = 2 on the numbers 1, 4, 5, 10 and 13. The starting centres are 1 and 5. What are the centres after one round of assigning points and updating the centres?",
+    "options": [
+      "1 and 9",
+      "3.3 and 11.5",
+      "2.5 and 9.3",
+      "1 and 8"
+    ],
+    "answer": 3,
+    "explain": "4 is closer to 5 than to 1, so the groups are {1} and {4, 5, 10, 13}. Their means are 1 and 32/4 = 8. Later rounds move the centres further, but the question asks for one round."
+  },
+  {
+    "id": "ml-033",
+    "topic": "Clustering",
+    "difficulty": "medium",
+    "text": "Points lie on two circles with the same centre, one inside the other. The gap between the circles is much wider than the spacing between neighbours on each circle. Which method can return each circle as one cluster?",
+    "options": [
+      "k-medoids with two clusters",
+      "k-means with two clusters",
+      "Ward linkage with two clusters",
+      "DBSCAN with a suitable radius"
+    ],
+    "answer": 3,
+    "explain": "DBSCAN joins points through chains of close neighbours, so it can follow a circle and stop at the gap. The other three look for compact groups around a centre, and these two circles share the same centre."
+  },
+  {
+    "id": "ml-034",
+    "topic": "Clustering",
+    "difficulty": "medium",
+    "text": "On a number line, cluster P holds 1, 3 and 5, and cluster Q holds 9 and 11. A point's silhouette is (b − a) / max(a, b). Here a is its mean distance to the other points of its own cluster, and b is its mean distance to the points of the nearest other cluster. What is the silhouette of the point 5?",
+    "options": [
+      "0.4",
+      "0.67",
+      "0.6",
+      "0.25"
+    ],
+    "answer": 0,
+    "explain": "For the point 5, a = (4 + 2)/2 = 3 and b = (4 + 6)/2 = 5, so the silhouette is (5 − 3)/5 = 0.4. The point itself is not counted in a, and b uses every point of Q, not only the closest one."
+  },
+  {
+    "id": "ml-035",
+    "topic": "Clustering",
+    "difficulty": "hard",
+    "text": "One cluster has 4 points and another has 6. Their centres are 5 units apart. If you merge them into one cluster, by how much does the total within-cluster sum of squared distances go up?",
+    "options": [
+      "62.5",
+      "250",
+      "60",
+      "25"
+    ],
+    "answer": 2,
+    "explain": "The new centre is the weighted mean, 3 units from the first centre and 2 units from the second. The increase is 4 × 3² + 6 × 2² = 36 + 24 = 60. Placing the new centre halfway would give 62.5, but the larger cluster pulls it closer."
+  },
+  {
+    "id": "ml-036",
+    "topic": "PCA",
+    "difficulty": "easy",
+    "text": "The covariance matrix of a dataset with four features has eigenvalues 12, 5, 2 and 1. What is the smallest number of principal components that keeps at least 90% of the variance?",
+    "options": [
+      "4",
+      "3",
+      "1",
+      "2"
+    ],
+    "answer": 1,
+    "explain": "The total variance is 20. Two components keep 17/20 = 85%, which is not enough. Three keep 19/20 = 95%."
+  },
+  {
+    "id": "ml-037",
+    "topic": "PCA",
+    "difficulty": "medium",
+    "text": "Two centred features each have variance 5, and their covariance is 3. What share of the total variance does the first principal component explain?",
+    "options": [
+      "50%",
+      "60%",
+      "80%",
+      "62.5%"
+    ],
+    "answer": 2,
+    "explain": "The covariance matrix has 5 on the diagonal and 3 off it, so its eigenvalues are 5 + 3 = 8 and 5 − 3 = 2. The first component explains 8/10 = 80%. With no covariance it would be 50%."
+  },
+  {
+    "id": "ml-038",
+    "topic": "PCA",
+    "difficulty": "medium",
+    "text": "The first principal component of a centred dataset is the direction (0.6, 0.8). You keep only this component. How far is the point (5, 10) from its reconstruction?",
+    "options": [
+      "2",
+      "11",
+      "5",
+      "4"
+    ],
+    "answer": 0,
+    "explain": "The projection has length 0.6 × 5 + 0.8 × 10 = 11, so the reconstruction is 11 × (0.6, 0.8) = (6.6, 8.8). The difference is (−1.6, 1.2), which has length 2. The value 4 is the squared error."
+  },
+  {
+    "id": "ml-039",
+    "topic": "PCA",
+    "difficulty": "hard",
+    "text": "Feature A has variance 100 and is independent of the label. Feature B has variance 1 and separates two equal-sized classes perfectly. A and B are uncorrelated. You run PCA without scaling, keep one component and train a classifier on it. What accuracy should you expect on new data?",
+    "options": [
+      "About 75%",
+      "About 50%",
+      "About 99%",
+      "About 100%"
+    ],
+    "answer": 1,
+    "explain": "The first component points along A, because PCA picks the direction with the most variance and never looks at the label. Feature B is thrown away, so the classifier can only guess. Keeping 99% of the variance does not mean keeping what predicts the label."
+  },
+  {
+    "id": "ml-040",
+    "topic": "Evaluation metrics",
+    "difficulty": "easy",
+    "text": "A model checks 200 loan applicants. It flags 30 people who later default and 10 who do not. It passes 20 people who later default and 140 who do not. What is its recall for defaults?",
+    "options": [
+      "0.93",
+      "0.85",
+      "0.75",
+      "0.60"
+    ],
+    "answer": 3,
+    "explain": "Recall asks how many of the real defaulters were caught: 30 out of 30 + 20, which is 0.60. The value 0.75 is precision (30 out of 40 flagged) and 0.85 is accuracy."
+  },
+  {
+    "id": "ml-041",
+    "topic": "Evaluation metrics",
+    "difficulty": "easy",
+    "text": "In a factory, about 1% of machines fail in a month. A model that predicts which machines will fail reports 99% accuracy. What can you conclude from this number alone?",
+    "options": [
+      "About 99% of its failure warnings turn out to be right",
+      "It must be better than always predicting \"no failure\"",
+      "It catches about 99% of the machines that will fail",
+      "It may be no better than always predicting \"no failure\""
+    ],
+    "answer": 3,
+    "explain": "Predicting \"no failure\" for every machine is also right 99% of the time and catches nothing. When one class is rare, look at precision and recall for that class."
+  },
+  {
+    "id": "ml-042",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "You raise the threshold for marking an email as spam from 0.5 to 0.7. The model and the test set stay the same, and some emails are still marked. Which result is certain?",
+    "options": [
+      "Accuracy does not go up",
+      "ROC AUC goes down",
+      "Recall does not go up",
+      "Precision does not go down"
+    ],
+    "answer": 2,
+    "explain": "A higher threshold marks a subset of the emails marked before, so it cannot catch more spam. Precision often rises but can fall if the emails that drop out were mostly spam. ROC AUC covers all thresholds, so it does not change."
+  },
+  {
+    "id": "ml-043",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "A model gives scores 0.9, 0.7 and 0.4 to three positive examples, and 0.6 and 0.3 to two negative examples. What is its ROC AUC?",
+    "options": [
+      "5/6",
+      "3/5",
+      "2/3",
+      "1/6"
+    ],
+    "answer": 0,
+    "explain": "AUC is the share of positive–negative pairs in which the positive has the higher score. There are 3 × 2 = 6 pairs, and only 0.4 against 0.6 is in the wrong order. So the AUC is 5/6."
+  },
+  {
+    "id": "ml-044",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "A bank's model gives well-calibrated fraud probabilities. Missing a fraud costs ₹900. Checking a genuine payment costs ₹100, and checking a fraud costs nothing extra. Above what fraud probability should a payment be checked, to keep the expected cost lowest?",
+    "options": [
+      "0.9",
+      "0.1",
+      "0.5",
+      "0.2"
+    ],
+    "answer": 1,
+    "explain": "Skipping the check costs 900p on average and checking costs 100(1 − p). Checking is cheaper when 900p > 100(1 − p), which means p > 0.1. A costly miss pushes the threshold well below 0.5."
+  },
+  {
+    "id": "ml-045",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "A dataset has 100 patients whose labels were decided by coin tosses, and 10,000 random features. A student uses all 100 patients to pick the 20 features most correlated with the label. A model on these 20 features then gets about 90% in 5-fold cross-validation. What caused this?",
+    "options": [
+      "The model was too flexible for a dataset with 20 features",
+      "The features were picked using the labels of the validation rows",
+      "The five folds were too few for a dataset of only 100 patients",
+      "The five folds had different shares of the two labels"
+    ],
+    "answer": 1,
+    "explain": "With 10,000 random features, some match the labels by luck. Picking them on all rows lets that luck into the validation folds. Feature selection has to be repeated inside each fold, using only its training rows."
+  },
+  {
+    "id": "ml-046",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "On a test set with equal numbers of faulty and good phones, a detector flags 90% of the faulty phones and 10% of the good ones. In the factory only 10% of phones are faulty. Of the phones it flags there, what share is really faulty?",
+    "options": [
+      "10%",
+      "81%",
+      "90%",
+      "50%"
+    ],
+    "answer": 3,
+    "explain": "Out of 100 factory phones, 10 are faulty and 9 of them are flagged. Of the 90 good phones, 9 are also flagged. So half of the flagged phones are faulty. Precision depends on how common the positive class is."
+  },
+  {
+    "id": "ml-047",
+    "topic": "Neural networks",
+    "difficulty": "easy",
+    "text": "A network has 20 inputs, one fully connected hidden layer of 8 units and 3 output units. Every hidden and output unit has a bias. How many trainable parameters does it have?",
+    "options": [
+      "195",
+      "187",
+      "192",
+      "184"
+    ],
+    "answer": 0,
+    "explain": "The hidden layer has 20 × 8 weights and 8 biases, which is 168. The output layer has 8 × 3 weights and 3 biases, which is 27. The total is 195."
+  },
+  {
+    "id": "ml-048",
+    "topic": "Neural networks",
+    "difficulty": "easy",
+    "text": "A network has 10 fully connected layers and no activation functions. Compared with a single linear layer from the same inputs to the same outputs, what more can it represent?",
+    "options": [
+      "Curves with up to 10 bends",
+      "Polynomials up to degree 10",
+      "Nothing more",
+      "Any continuous function"
+    ],
+    "answer": 2,
+    "explain": "A linear function of a linear function is still linear, so the ten weight matrices multiply into one. Depth only adds power when there is a non-linear activation between layers."
+  },
+  {
+    "id": "ml-049",
+    "topic": "Neural networks",
+    "difficulty": "medium",
+    "text": "A tiny network computes ŷ = v × ReLU(u × x), and its loss is (ŷ − t)². With x = 2, u = 3, v = −1 and target t = −4, what is the derivative of the loss with respect to u?",
+    "options": [
+      "8",
+      "−8",
+      "4",
+      "−24"
+    ],
+    "answer": 0,
+    "explain": "ReLU(6) = 6, so ŷ = −6. The chain rule gives 2(ŷ − t) × v × 1 × x = 2 × (−2) × (−1) × 2 = 8. The value −24 is the derivative with respect to v."
+  },
+  {
+    "id": "ml-050",
+    "topic": "Neural networks",
+    "difficulty": "medium",
+    "text": "A network has one hidden layer of tanh units. Every weight starts at 0.5 and every bias at 0. It is trained with plain gradient descent. What happens in the hidden layer?",
+    "options": [
+      "The units become different after a few steps",
+      "All units stay identical to each other",
+      "All units saturate, so the loss cannot change",
+      "All units get zero gradient and never change"
+    ],
+    "answer": 1,
+    "explain": "Units with the same weights give the same output and get the same gradient, so every update keeps them equal. The layer then works like a single unit. Random starting weights break this symmetry."
+  },
+  {
+    "id": "ml-051",
+    "topic": "Neural networks",
+    "difficulty": "medium",
+    "text": "A classifier's logits for three classes are ln 1, ln 2 and ln 5. The true class is the second one. With softmax and cross-entropy loss, what is the derivative of the loss with respect to the second logit?",
+    "options": [
+      "3/4",
+      "1/4",
+      "−3/4",
+      "−4"
+    ],
+    "answer": 2,
+    "explain": "The softmax probability of the second class is 2/(1 + 2 + 5) = 1/4. For softmax with cross-entropy, the derivative with respect to a logit is p − y, which is 1/4 − 1 = −3/4. The value −4 is the derivative with respect to the probability."
+  },
+  {
+    "id": "ml-052",
+    "topic": "Neural networks",
+    "difficulty": "hard",
+    "text": "Five sigmoid units form a chain. Each one takes the previous value, multiplies it by 2, adds a bias and applies the sigmoid. The biases can be anything. What is the largest possible derivative of the chain's output with respect to its input?",
+    "options": [
+      "1/2",
+      "32",
+      "1/1024",
+      "1/32"
+    ],
+    "answer": 3,
+    "explain": "The slope of a sigmoid is at most 1/4, so each unit multiplies the derivative by at most 2 × 1/4 = 1/2. Over five units this gives (1/2)⁵ = 1/32. This shrinking is the vanishing gradient problem."
+  },
+  {
+    "id": "ml-053",
+    "topic": "Neural networks",
+    "difficulty": "hard",
+    "text": "You minimise f(w) = 4w² by gradient descent with a fixed learning rate η, starting from w = 1. What is the full range of η for which w converges to 0?",
+    "options": [
+      "0 < η < 1",
+      "0 < η < 1/2",
+      "0 < η < 1/4",
+      "0 < η ≤ 1/8"
+    ],
+    "answer": 2,
+    "explain": "The gradient is 8w, so each step multiplies w by (1 − 8η). This converges when |1 − 8η| < 1, which gives 0 < η < 1/4. Between 1/8 and 1/4, w jumps over zero each time but still gets closer."
+  },
+  {
+    "id": "ml-054",
+    "topic": "Transformers and attention",
+    "difficulty": "easy",
+    "text": "In a decoder, a causal mask lets each token attend only to itself and to earlier tokens. For a sequence of 5 tokens, how many of the 25 attention weights can be non-zero?",
+    "options": [
+      "10",
+      "5",
+      "20",
+      "15"
+    ],
+    "answer": 3,
+    "explain": "The first token can attend to 1 position, the second to 2, and so on up to 5. The total is 1 + 2 + 3 + 4 + 5 = 15. The answer 10 leaves out each token attending to itself."
+  },
+  {
+    "id": "ml-055",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "In scaled dot-product attention, the keys have size 4. The dot products of a query with two keys are 0 and 2 ln 3. The matching values are 4 and 8. What is the output for this query?",
+    "options": [
+      "7",
+      "6",
+      "7.6",
+      "5"
+    ],
+    "answer": 0,
+    "explain": "Dividing by √4 = 2 gives scores 0 and ln 3, so the softmax weights are 1/4 and 3/4. The output is 1/4 × 4 + 3/4 × 8 = 7. Without the scaling the weights would be 1/10 and 9/10, giving 7.6."
+  },
+  {
+    "id": "ml-056",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "A self-attention layer gets word embeddings with no position information and uses no mask. It reads \"dog chases cat\" and then \"cat chases dog\". How does its output vector for \"dog\" compare between the two sentences?",
+    "options": [
+      "It is the same only if the layer has a single head",
+      "It is the same, because the set of words is the same",
+      "It differs, because the neighbours of \"dog\" moved",
+      "It differs, because \"dog\" is in another position"
+    ],
+    "answer": 1,
+    "explain": "Attention compares \"dog\" with each word and takes a weighted sum, and a sum does not depend on order. So the layer cannot tell who chases whom. This is why transformers add position information."
+  },
+  {
+    "id": "ml-057",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "A self-attention layer has no learned position table. You double the input length from 1,000 to 2,000 tokens. What happens to its number of attention weights and to its number of trainable parameters?",
+    "options": [
+      "Weights × 4, parameters × 2",
+      "Weights × 2, parameters unchanged",
+      "Weights × 2, parameters × 2",
+      "Weights × 4, parameters unchanged"
+    ],
+    "answer": 3,
+    "explain": "Each token attends to each token, so the weights go from 1,000² to 2,000², four times as many. The trainable matrices depend only on the embedding size and are shared by all positions."
+  },
+  {
+    "id": "ml-058",
+    "topic": "Transformers and attention",
+    "difficulty": "hard",
+    "text": "At temperature 1, a language model chooses between two tokens with probabilities 0.9 and 0.1. The logits are divided by the temperature before the softmax. What is the probability of the first token at temperature 2?",
+    "options": [
+      "0.70",
+      "0.45",
+      "0.75",
+      "0.99"
+    ],
+    "answer": 2,
+    "explain": "The odds at temperature 1 are 9 to 1. Dividing the logits by 2 takes the square root of the odds, which gives 3 to 1, or 0.75. A higher temperature moves the probabilities closer together."
+  },
+  {
+    "id": "ml-059",
+    "topic": "Statistics and testing",
+    "difficulty": "easy",
+    "text": "A website compares an old page with a new page, and the new one gets more sign-ups. The p-value for the difference is 0.03. What does this mean?",
+    "options": [
+      "The chance that the new page is better than the old one is 97%",
+      "If the pages were equal, a gap at least this large has a 3% chance",
+      "Given this gap, the chance that the pages are equal is about 3%",
+      "If the test is run again, the chance of finding no gap is 3%"
+    ],
+    "answer": 1,
+    "explain": "A p-value starts by assuming there is no real difference and asks how often a gap at least this large would appear by chance. It does not give the probability that the pages are equal or that the new page is better."
+  },
+  {
+    "id": "ml-060",
+    "topic": "Statistics and testing",
+    "difficulty": "easy",
+    "text": "A survey of 100 commuters estimates the average travel time to within ±6 minutes at 95% confidence. About how many commuters are needed for ±2 minutes at the same confidence?",
+    "options": [
+      "900",
+      "300",
+      "1,200",
+      "600"
+    ],
+    "answer": 0,
+    "explain": "The margin of error shrinks with the square root of the sample size. A margin 3 times smaller needs 3² = 9 times as many people, so 900."
+  },
+  {
+    "id": "ml-061",
+    "topic": "Statistics and testing",
+    "difficulty": "medium",
+    "text": "A team tests 20 unrelated ideas, each at the 5% significance level. In truth, none of the ideas works. What is the chance that at least one test comes out significant? (0.95²⁰ ≈ 0.36)",
+    "options": [
+      "100%",
+      "36%",
+      "64%",
+      "5%"
+    ],
+    "answer": 2,
+    "explain": "Each test avoids a false alarm with probability 0.95, so all 20 avoid it with probability 0.36. The chance of at least one false alarm is 1 − 0.36 = 64%. This is why the level is made stricter when many tests are run."
+  },
+  {
+    "id": "ml-062",
+    "topic": "Statistics and testing",
+    "difficulty": "medium",
+    "text": "A courier firm claims an average delivery time of 30 minutes. A sample of 64 deliveries has mean 32 and standard deviation 8. In a two-sided z-test the cut-offs are 1.96 at the 5% level and 2.58 at the 1% level. What happens to the claim?",
+    "options": [
+      "Rejected at 1%, but not at 5%",
+      "Rejected at 5% and at 1%",
+      "Not rejected at 5% or at 1%",
+      "Rejected at 5%, but not at 1%"
+    ],
+    "answer": 3,
+    "explain": "The standard error of the mean is 8/√64 = 1, so z = (32 − 30)/1 = 2. This is above 1.96 but below 2.58. Dividing by 8 instead of 1 would wrongly give z = 0.25."
+  },
+  {
+    "id": "ml-063",
+    "topic": "Statistics and testing",
+    "difficulty": "medium",
+    "text": "The time between calls at a help desk is modelled as exponential with rate λ calls per minute. Three waiting times are 2, 3 and 7 minutes. What is the maximum likelihood estimate of λ?",
+    "options": [
+      "1/4",
+      "4",
+      "1/12",
+      "1/3"
+    ],
+    "answer": 0,
+    "explain": "The log-likelihood is 3 ln λ − λ(2 + 3 + 7), and its derivative is zero at λ = 3/12 = 1/4. The estimate is one divided by the mean wait of 4 minutes. The mean itself is a time, not a rate."
+  },
+  {
+    "id": "ml-064",
+    "topic": "Statistics and testing",
+    "difficulty": "hard",
+    "text": "Two independent groups have mean scores 10 and 13, each with a standard error of 1. The 95% confidence intervals of the two means overlap a little. Is the difference significant at the 5% level, and why?",
+    "options": [
+      "No, because 3 is less than 1.96 × 2",
+      "Yes, because 3 is more than 1.96 × √2",
+      "No, because the two intervals overlap",
+      "Yes, because 3 is more than 1.96 × 1"
+    ],
+    "answer": 1,
+    "explain": "The standard error of the difference is √(1² + 1²) = √2 ≈ 1.41, so the cut-off is about 2.77 and the gap of 3 is above it. Two 95% intervals can overlap a little even when the difference is significant."
+  },
+  {
+    "id": "ml-065",
+    "topic": "NumPy and pandas",
+    "difficulty": "easy",
+    "text": "What does this NumPy code print?",
+    "code": "import numpy as np\n\na = np.ones((4, 1))\nb = np.ones(3)\nprint((a + b).shape)",
+    "options": [
+      "(4, 4)",
+      "(3, 4)",
+      "(4, 1)",
+      "(4, 3)"
+    ],
+    "answer": 3,
+    "explain": "Shapes are compared from the right, so (3,) is treated as (1, 3). A size of 1 stretches to match the other array, so (4, 1) and (1, 3) give (4, 3)."
+  },
+  {
+    "id": "ml-066",
+    "topic": "NumPy and pandas",
+    "difficulty": "easy",
+    "text": "What does this pandas code print?",
+    "code": "import pandas as pd\n\ndf = pd.DataFrame({'marks': [40, 50, 60, 90]})\nabove = df[df['marks'] > df['marks'].mean()]\nprint(len(above))",
+    "options": [
+      "1",
+      "0",
+      "3",
+      "2"
+    ],
+    "answer": 0,
+    "explain": "The mean of the marks is 240/4 = 60. The filter keeps rows with marks strictly above 60, and only the row with 90 passes. The row with exactly 60 is left out."
+  },
+  {
+    "id": "ml-067",
+    "topic": "NumPy and pandas",
+    "difficulty": "medium",
+    "text": "What does this NumPy code print?",
+    "code": "import numpy as np\n\na = np.arange(6)\ns = a[1:4]\ns[0] = 9\nc = a[[2, 3]]\nc[0] = 7\nprint(a)",
+    "options": [
+      "[0 1 2 3 4 5]",
+      "[9 1 2 3 4 5]",
+      "[0 9 2 3 4 5]",
+      "[0 9 7 3 4 5]"
+    ],
+    "answer": 2,
+    "explain": "The slice a[1:4] is a view, so changing its first item changes a[1]. Indexing with a list, as in a[[2, 3]], makes a copy, so writing 7 into it does not touch a."
+  },
+  {
+    "id": "ml-068",
+    "topic": "NumPy and pandas",
+    "difficulty": "medium",
+    "text": "What does this pandas code print?",
+    "code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'team': ['red', 'red', 'blue', 'blue'],\n    'score': [10, None, 4, 6],\n})\ng = df.groupby('team')['score']\nprint(g.size()['red'], g.count()['red'], g.mean()['red'])",
+    "options": [
+      "2 2 5.0",
+      "2 1 10.0",
+      "2 1 5.0",
+      "2 2 nan"
+    ],
+    "answer": 1,
+    "explain": "size() counts every row in the group, and count() counts only the rows with a value. mean() also skips the missing score, so it is 10/1 = 10.0 and not 10/2."
+  },
+  {
+    "id": "ml-069",
+    "topic": "NumPy and pandas",
+    "difficulty": "medium",
+    "text": "What does this pandas code print?",
+    "code": "import pandas as pd\n\norders = pd.DataFrame({'id': [1, 1, 2], 'item': ['pen', 'book', 'bag']})\npayments = pd.DataFrame({'id': [1, 1, 3], 'amount': [20, 30, 50]})\nprint(len(orders.merge(payments, on='id', how='left')))",
+    "options": [
+      "3",
+      "5",
+      "4",
+      "6"
+    ],
+    "answer": 1,
+    "explain": "Each of the two orders with id 1 matches both payments with id 1, which gives 2 × 2 = 4 rows. A left merge also keeps the order with id 2, with a missing amount, so there are 5 rows. The payment with id 3 is dropped."
+  },
+  {
+    "id": "ml-070",
+    "topic": "NumPy and pandas",
+    "difficulty": "hard",
+    "text": "This code finds the nearest centre for each point. What does it print?",
+    "code": "import numpy as np\n\nX = np.array([[0, 0], [4, 0], [1, 3]])\nC = np.array([[0, 1], [4, 2]])\nd = ((X[:, None] - C) ** 2).sum(axis=2)\nprint(d.shape, d.argmin(axis=1))",
+    "options": [
+      "(3, 2) [0 1]",
+      "(2, 3) [0 1 0]",
+      "(3, 2) [0 1 0]",
+      "(3, 2, 2) [0 1 0]"
+    ],
+    "answer": 2,
+    "explain": "X[:, None] has shape (3, 1, 2), so subtracting C gives shape (3, 2, 2), and summing the last axis leaves one row per point and one column per centre. The rows are [1, 20], [17, 4] and [5, 10], so the nearest centres are 0, 1 and 0."
+  }
+]

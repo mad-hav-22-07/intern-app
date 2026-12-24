@@ -1,1 +1,562 @@
-[]
+[
+  {
+    "id": "verbal-001",
+    "topic": "Sentence correction",
+    "difficulty": "easy",
+    "text": "Which sentence is correct in standard English?",
+    "options": [
+      "The lists of selected candidates is on the notice board.",
+      "The list of selected candidates are on the notice board.",
+      "The list of selected candidates is on the notice board.",
+      "The list of selected candidate are on the notice board."
+    ],
+    "answer": 2,
+    "explain": "The verb goes with \"list\", which is singular, so it must be \"is\". \"Candidates\" is closer to the verb but is not its subject."
+  },
+  {
+    "id": "verbal-002",
+    "topic": "Sentence correction",
+    "difficulty": "easy",
+    "text": "Farida joined a project in March and is still on it. Which sentence says this correctly?",
+    "options": [
+      "She has been working on this project since March.",
+      "She has been working on this project from three months.",
+      "She was working on this project since three months.",
+      "She is working on this project since March."
+    ],
+    "answer": 0,
+    "explain": "Use \"has been working\" for something that began in the past and still continues. \"Since\" goes with a starting point, such as March, and \"for\" goes with a length of time, such as three months."
+  },
+  {
+    "id": "verbal-003",
+    "topic": "Sentence correction",
+    "difficulty": "easy",
+    "text": "Which sentence compares the two routes correctly?",
+    "options": [
+      "This route is more short from the one we took yesterday.",
+      "This route is shorter than the one we took yesterday.",
+      "This route is more shorter than the one we took yesterday.",
+      "This route is shorter then the one we took yesterday."
+    ],
+    "answer": 1,
+    "explain": "\"Shorter\" is already a comparison, so it does not need \"more\". The word that follows a comparison is \"than\"; \"then\" is about time."
+  },
+  {
+    "id": "verbal-004",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "In three of these sentences, the opening phrase is attached to the wrong word. Which sentence is correct?",
+    "options": [
+      "Walking back from the lab, the gate looked locked to the students.",
+      "Walking back from the lab, the locked gate was noticed by the students.",
+      "Walking back from the lab, it was the gate that seemed to be locked.",
+      "Walking back from the lab, the students noticed the locked gate."
+    ],
+    "answer": 3,
+    "explain": "The person or thing named just after the comma must be the one doing the walking. Students can walk back from a lab, but a gate cannot."
+  },
+  {
+    "id": "verbal-005",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "Which sentence keeps all the items in its list in the same grammatical form?",
+    "options": [
+      "The app lets you book a room, cancel a booking and check the opening hours.",
+      "The app lets you booking a room, cancel a booking and check the opening hours.",
+      "The app lets you book a room, cancelling a booking and to check the opening hours.",
+      "The app lets you book a room, cancel a booking and checking the opening hours."
+    ],
+    "answer": 0,
+    "explain": "Each item follows \"lets you\", so each verb must be in its base form: book, cancel, check. Read the start of the sentence with each item in turn to test this."
+  },
+  {
+    "id": "verbal-006",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "Omar missed the start of a meeting because nobody had told him about it. Which sentence is correct in standard English?",
+    "options": [
+      "If I have known about the meeting, I would had come earlier.",
+      "If I had known about the meeting, I would have came earlier.",
+      "If I had knew about the meeting, I would have come earlier.",
+      "If I had known about the meeting, I would have come earlier."
+    ],
+    "answer": 3,
+    "explain": "For a past event that did not happen, use \"if\" + \"had\" + past participle, then \"would have\" + past participle. The past participles here are \"known\" and \"come\", not \"knew\" and \"came\"."
+  },
+  {
+    "id": "verbal-007",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "Which sentence is correct in standard written English?",
+    "options": [
+      "The mentor gave Farah and I two days to finish the report.",
+      "The mentor gave Farah and me two days to finish the report.",
+      "The mentor gave she and I two days to finish the report.",
+      "The mentor gave her and I two days to finish the report."
+    ],
+    "answer": 1,
+    "explain": "Take the other person out to test the pronoun: \"The mentor gave me two days\", not \"gave I\". Adding Farah does not change \"me\" to \"I\"."
+  },
+  {
+    "id": "verbal-008",
+    "topic": "Sentence correction",
+    "difficulty": "hard",
+    "text": "Which of these sentences has the correct word order and verb form after \"hardly\"?",
+    "options": [
+      "Hardly had the talk began when the power failed.",
+      "Hardly did the talk had begun when the power failed.",
+      "Hardly had the talk begun when the power failed.",
+      "Hardly the talk had begun when the power failed."
+    ],
+    "answer": 2,
+    "explain": "When \"hardly\" opens a sentence, the helping verb comes before the subject: \"hardly had the talk\". After \"had\", use the past participle \"begun\", not \"began\"."
+  },
+  {
+    "id": "verbal-009",
+    "topic": "Fill in the blank",
+    "difficulty": "easy",
+    "text": "Choose the word that completes the sentence: \"My interview is ___ Monday at 10 a.m.\"",
+    "options": [
+      "in",
+      "on",
+      "at",
+      "since"
+    ],
+    "answer": 1,
+    "explain": "Use \"on\" with days and dates, \"at\" with clock times and \"in\" with months and years."
+  },
+  {
+    "id": "verbal-010",
+    "topic": "Fill in the blank",
+    "difficulty": "easy",
+    "text": "Choose the word that best completes the sentence: \"The bus was very late, ___ we still reached the exam hall on time.\"",
+    "options": [
+      "because",
+      "or",
+      "but",
+      "so"
+    ],
+    "answer": 2,
+    "explain": "A late bus makes us expect a late arrival, and \"still\" shows that the opposite happened. \"But\" joins two facts that contrast."
+  },
+  {
+    "id": "verbal-011",
+    "topic": "Fill in the blank",
+    "difficulty": "easy",
+    "text": "Choose the word that completes the sentence: \"There is very ___ milk left, so we cannot make tea for everyone.\"",
+    "options": [
+      "little",
+      "less",
+      "fewer",
+      "few"
+    ],
+    "answer": 0,
+    "explain": "Milk is not counted in units, so \"few\" and \"fewer\" do not fit. \"Less\" compares two amounts and is not used after \"very\"."
+  },
+  {
+    "id": "verbal-012",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the phrase that completes the sentence: \"It rained so heavily that the organisers had to ___ the match until Sunday.\"",
+    "options": [
+      "put up",
+      "put down",
+      "put out",
+      "put off"
+    ],
+    "answer": 3,
+    "explain": "\"Put off\" means to move something to a later time, which fits \"until Sunday\". The other phrases have different meanings, such as building something or stopping a fire."
+  },
+  {
+    "id": "verbal-013",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the words that complete the sentence: \"Despite ___ twice, the team submitted its report before the deadline.\"",
+    "options": [
+      "it was delayed",
+      "being delayed",
+      "of being delayed",
+      "to be delayed"
+    ],
+    "answer": 1,
+    "explain": "\"Despite\" is followed directly by a noun or an -ing form. It does not take \"of\", which belongs to \"in spite of\", and it cannot be followed by a full clause such as \"it was delayed\"."
+  },
+  {
+    "id": "verbal-014",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the word that best completes the sentence: \"The instructions were so ___ that three careful readers understood them in three different ways.\"",
+    "options": [
+      "accurate",
+      "straightforward",
+      "ambiguous",
+      "explicit"
+    ],
+    "answer": 2,
+    "explain": "The second half of the sentence describes text with more than one possible meaning, and that is what \"ambiguous\" means. The other words would lead readers to the same meaning."
+  },
+  {
+    "id": "verbal-015",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the pair of words that best completes the sentence: \"The first design turned out to be ___, so the team ___ it and started again from nothing.\"",
+    "options": [
+      "flawed … abandoned",
+      "unsafe … approved",
+      "popular … improved",
+      "reliable … rejected"
+    ],
+    "answer": 0,
+    "explain": "\"Started again from nothing\" shows that the design was given up, so the second word must be \"abandoned\" or \"rejected\". \"So\" needs a reason for this, and being \"reliable\" is not one."
+  },
+  {
+    "id": "verbal-016",
+    "topic": "Fill in the blank",
+    "difficulty": "hard",
+    "text": "Choose the word that best completes the sentence: \"Although Leena is known for being ___, she answered every question that evening with a single short sentence.\"",
+    "options": [
+      "succinct",
+      "taciturn",
+      "laconic",
+      "loquacious"
+    ],
+    "answer": 3,
+    "explain": "\"Although\" signals a contrast with her short answers, so the blank needs a word for someone who talks a lot. \"Loquacious\" means talkative, while the other three describe people who use few words."
+  },
+  {
+    "id": "verbal-017",
+    "topic": "Vocabulary in context",
+    "difficulty": "easy",
+    "text": "\"The shop gave us a substantial discount: a ₹1,000 shirt cost only ₹400.\" What does \"substantial\" mean here?",
+    "options": [
+      "large",
+      "unexpected",
+      "small",
+      "final"
+    ],
+    "answer": 0,
+    "explain": "The example shows a cut of ₹600 on ₹1,000, which is a big one. The sentence says nothing about surprise or about it being the last offer."
+  },
+  {
+    "id": "verbal-018",
+    "topic": "Vocabulary in context",
+    "difficulty": "easy",
+    "text": "\"The talk stopped when the lights went out, and it resumed an hour later.\" What does \"resumed\" mean here?",
+    "options": [
+      "came to an end",
+      "was repeated in full",
+      "started again",
+      "was cancelled"
+    ],
+    "answer": 2,
+    "explain": "To resume is to continue after a break. It does not mean that the talk went back to the beginning."
+  },
+  {
+    "id": "verbal-019",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"The two teams worked separately, but their findings are consistent with each other.\" What does \"consistent\" mean here?",
+    "options": [
+      "equal in length",
+      "hard to believe",
+      "steady over time",
+      "in agreement"
+    ],
+    "answer": 3,
+    "explain": "\"Consistent with\" something means agreeing with it. \"Consistent\" can also mean steady over time, but here two sets of findings are being compared with each other."
+  },
+  {
+    "id": "verbal-020",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"The manager was reluctant to approve the plan, but the results of the trial finally persuaded her.\" What does \"reluctant\" mean here?",
+    "options": [
+      "eager",
+      "unwilling",
+      "unable",
+      "too busy"
+    ],
+    "answer": 1,
+    "explain": "She had to be persuaded, so at first she did not want to approve the plan. Nothing suggests that she lacked the power or the time to do it."
+  },
+  {
+    "id": "verbal-021",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"The new rule is meant to curb noise after 11 p.m., not to ban music altogether.\" What does \"curb\" mean here?",
+    "options": [
+      "measure more carefully",
+      "move elsewhere",
+      "keep within limits",
+      "stop completely"
+    ],
+    "answer": 2,
+    "explain": "The sentence contrasts \"curb\" with \"ban altogether\", so it must mean something weaker than stopping the noise completely. To curb something is to control or limit it."
+  },
+  {
+    "id": "verbal-022",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"Her argument was compelling: even people who had disagreed with her at first changed their minds.\" What does \"compelling\" mean here?",
+    "options": [
+      "entertaining",
+      "convincing",
+      "complicated",
+      "aggressive"
+    ],
+    "answer": 1,
+    "explain": "The words after the colon explain it: people who disagreed were won over. An argument that does this is convincing, whatever its tone or length."
+  },
+  {
+    "id": "verbal-023",
+    "topic": "Vocabulary in context",
+    "difficulty": "hard",
+    "text": "\"The mayor's answer was equivocal, and both supporters and critics of the road claimed that she agreed with them.\" What does \"equivocal\" mean here?",
+    "options": [
+      "open to more than one meaning",
+      "equally fair to both groups",
+      "firm and easy to understand",
+      "agreed on earlier by both groups"
+    ],
+    "answer": 0,
+    "explain": "Two opposite groups heard the same answer and each thought it supported them, so its meaning was not clear. \"Equivocal\" looks like \"equal\", but it is about unclear meaning, not fairness."
+  },
+  {
+    "id": "verbal-024",
+    "topic": "Vocabulary in context",
+    "difficulty": "hard",
+    "text": "\"He gave the form a perfunctory glance before signing it, and so he missed a mistake in his own name.\" What does \"perfunctory\" mean here?",
+    "options": [
+      "slow and full of doubt",
+      "secret and unnoticed",
+      "curious and full of interest",
+      "quick and without real care"
+    ],
+    "answer": 3,
+    "explain": "He missed an error that a careful reader would have seen, so the glance was careless. \"Perfunctory\" describes something done only because it has to be done."
+  },
+  {
+    "id": "verbal-025",
+    "topic": "Sentence ordering",
+    "difficulty": "easy",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. She then poured the tea into four small cups.\nQ. Leela filled a pan with water and put it on the stove.\nR. When the water boiled, she added tea leaves and milk.\nS. Finally, she carried the cups to her guests on a tray.",
+    "options": [
+      "QRSP",
+      "RQPS",
+      "QRPS",
+      "QPRS"
+    ],
+    "answer": 2,
+    "explain": "Q names Leela and puts the water on the stove, and R follows when it boils. Tea can be poured (P) only after it is made, and \"finally\" marks S as the end."
+  },
+  {
+    "id": "verbal-026",
+    "topic": "Sentence ordering",
+    "difficulty": "easy",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. The guard told him that someone had handed it in an hour earlier.\nQ. Arun reached the library and found that his ID card was missing.\nR. Arun thanked him, took the card and went back to the library.\nS. He walked back to the gate to ask whether anyone had found it.",
+    "options": [
+      "QSRP",
+      "SQPR",
+      "QPSR",
+      "QSPR"
+    ],
+    "answer": 3,
+    "explain": "Q introduces Arun and the missing card. He goes to ask about it (S), the guard answers (P), and he then thanks the guard and leaves with the card (R)."
+  },
+  {
+    "id": "verbal-027",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. This cooling is why a wet cloth wrapped around a bottle keeps the water inside it cool.\nQ. Water needs heat to turn into vapour.\nR. When it evaporates from a surface, it takes that heat from the surface.\nS. As a result, the surface becomes cooler.",
+    "options": [
+      "QRSP",
+      "PQRS",
+      "RQSP",
+      "QSRP"
+    ],
+    "answer": 0,
+    "explain": "\"That heat\" in R points back to the heat in Q. \"As a result\" in S needs the cause given in R, and \"this cooling\" in P needs S before it."
+  },
+  {
+    "id": "verbal-028",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. The first version, however, crashed whenever more than fifty people used it.\nQ. A group of students built an app to show how crowded the dining hall was.\nR. Since that repair, the app has served the whole campus without trouble.\nS. They spent a month finding the cause of the crashes and fixing it.",
+    "options": [
+      "QRPS",
+      "QPSR",
+      "QSPR",
+      "PQSR"
+    ],
+    "answer": 1,
+    "explain": "Q introduces the app, and P reports the problem. \"The crashes\" in S needs P before it, and \"that repair\" in R needs S before it."
+  },
+  {
+    "id": "verbal-029",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. That is why a phone sold as 128 GB may show much less free space on its first day.\nQ. The storage printed on the box of a phone is not all yours to use.\nR. Part of it is already taken up by the operating system and the built-in apps.\nS. So before you choose a model, check its free space and not just the number on the box.",
+    "options": [
+      "QRPS",
+      "RQPS",
+      "PRQS",
+      "QSPR"
+    ],
+    "answer": 0,
+    "explain": "\"It\" in R refers to the storage in Q. \"That is why\" in P needs the reason given in R, and S ends with advice based on all of this."
+  },
+  {
+    "id": "verbal-030",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. Yet the same farmers say that they would not go back to their old method.\nQ. Drip irrigation carries water straight to the roots of plants through thin pipes.\nR. These pipes cost more than open channels, and they need regular cleaning.\nS. Farmers who have installed them often complain about both the cost and the cleaning.",
+    "options": [
+      "QPRS",
+      "RQSP",
+      "QRSP",
+      "QRPS"
+    ],
+    "answer": 2,
+    "explain": "\"These pipes\" in R refers to the pipes in Q. \"Both the cost and the cleaning\" in S repeats the two points in R, and \"the same farmers\" in P needs S before it."
+  },
+  {
+    "id": "verbal-031",
+    "topic": "Sentence ordering",
+    "difficulty": "hard",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. That idea, though, did not survive the next set of water tests.\nQ. When a river turned green one summer, residents blamed a dye factory on its bank.\nR. These showed that the colour was just as strong upstream of the factory as downstream.\nS. The real cause turned out to be algae, which grow fast in warm, slow water.\nT. The factory did use a green dye, so the idea seemed reasonable.",
+    "options": [
+      "QTRPS",
+      "QTPRS",
+      "TQPRS",
+      "QTPSR"
+    ],
+    "answer": 1,
+    "explain": "T supports the suspicion raised in Q, and \"though\" in P then turns against it. \"These\" in R refers to the water tests in P, and S gives the real cause once the factory is ruled out."
+  },
+  {
+    "id": "verbal-032",
+    "topic": "Sentence ordering",
+    "difficulty": "hard",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. The second group, which had slept between learning and testing, remembered far more.\nQ. Two groups of volunteers learned the same list of words and were tested twelve hours later.\nR. This difference suggests that sleep does more than rest the body.\nS. The first group learned the words in the morning and stayed awake until the test.\nT. It may also give the brain time to store what it has just learned.",
+    "options": [
+      "QSRPT",
+      "QSPTR",
+      "SQPRT",
+      "QSPRT"
+    ],
+    "answer": 3,
+    "explain": "Q introduces the two groups, and S and P describe them in turn. \"This difference\" in R needs the comparison in P, and \"it may also\" in T continues the point about sleep in R."
+  },
+  {
+    "id": "verbal-033",
+    "topic": "Reading and inference",
+    "difficulty": "easy",
+    "text": "The campus bookshop used to close at 5 p.m., although most classes end at 5.30 p.m. This term it began to stay open until 8 p.m. Its sales have doubled, even though it sells the same items at the same prices as before.\nWhich statement is best supported by the passage?",
+    "options": [
+      "The shop now sells a wider range of items.",
+      "Classes now end later in the day than they used to.",
+      "The old closing time kept some customers away.",
+      "The shop lowered some of its prices when the term began."
+    ],
+    "answer": 2,
+    "explain": "Items and prices did not change, but the hours did, and sales doubled. The likely reason is that students in class could not reach the shop before 5 p.m."
+  },
+  {
+    "id": "verbal-034",
+    "topic": "Reading and inference",
+    "difficulty": "easy",
+    "text": "Nisha takes an umbrella whenever the morning forecast says that it will rain, and leaves it at home on all other days. On Tuesday she read the forecast before leaving. That evening she got wet in heavy rain because her umbrella was at home.\nWhich statement is best supported by the passage?",
+    "options": [
+      "Nisha forgot to read the forecast on Tuesday morning.",
+      "Rain was not forecast on Tuesday morning.",
+      "Nisha ignored a forecast of rain on Tuesday morning.",
+      "The forecast is wrong on most days of the week."
+    ],
+    "answer": 1,
+    "explain": "She always takes the umbrella when rain is forecast, and she did not take it, so rain was not forecast. One wrong forecast does not show that most are wrong."
+  },
+  {
+    "id": "verbal-035",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "Two similar buildings were studied for a year. One had a white roof and the other had a dark one. In summer, the building with the white roof used less electricity for cooling. In winter, it used a little more for heating. Over the whole year, it used less electricity than the other building.\nWhich statement is best supported by the passage?",
+    "options": [
+      "The summer saving was larger than the winter loss.",
+      "The white roof saved electricity in every season of the year.",
+      "White roofs save the most electricity in cold places.",
+      "The dark-roofed building used no electricity for heating."
+    ],
+    "answer": 0,
+    "explain": "The yearly total was lower even though winter use was higher, so the summer saving must have been larger than the winter loss. The passage says nothing about colder places."
+  },
+  {
+    "id": "verbal-036",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "A small company let its staff choose their own working hours. Six months later, work was being finished on time as often as before, but meetings had become hard to arrange. The company then asked everyone to be available from 11 a.m. to 1 p.m. and left the rest of the day as it was.\nWhich statement is best supported by the passage?",
+    "options": [
+      "Staff finished less work when they could choose their hours.",
+      "The company went back to the same fixed hours for everyone.",
+      "Most of the staff preferred to start work before 11 a.m.",
+      "The company wanted one change, not an end to flexible hours."
+    ],
+    "answer": 3,
+    "explain": "The two shared hours are meant to make meetings easier, and staff still choose the rest of their day. Work was finished on time as often as before, so output was not the problem."
+  },
+  {
+    "id": "verbal-037",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "Fishermen in a coastal village used to sell their catch at the nearest market, where prices fell sharply on days when the catch was large. After the village got mobile coverage, they began to call several markets before landing. Prices in the markets along that coast now differ much less from one another.\nWhich statement is best supported by the passage?",
+    "options": [
+      "Fishermen now compare prices before choosing a market.",
+      "The market that is nearest to the village has now closed down.",
+      "Mobile phones cost less in villages along the coast.",
+      "Fishermen now catch more fish than they did before."
+    ],
+    "answer": 0,
+    "explain": "They call several markets before landing, and prices along the coast have moved closer together. Both facts fit fishermen going where the price is better. The size of the catch is not compared."
+  },
+  {
+    "id": "verbal-038",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "A museum made entry free on Sundays. After that, about 400 more people came each Sunday, while the total for the other six days fell by about 380 a week. The director called the plan a success because the Sunday crowds had never been so large.\nWhich statement is best supported by the passage?",
+    "options": [
+      "The museum was closed on Sundays before the plan began.",
+      "Few extra visitors came over the week as a whole.",
+      "The museum now earns more from tickets than it did before.",
+      "Visitors on weekdays did not enjoy what the museum showed."
+    ],
+    "answer": 1,
+    "explain": "The gain of 400 on Sundays is almost cancelled by the loss of 380 on other days, so the week gained only about 20 visitors. The director looked at Sundays alone."
+  },
+  {
+    "id": "verbal-039",
+    "topic": "Reading and inference",
+    "difficulty": "hard",
+    "text": "A researcher compared reviews that buyers wrote in their first week with a product and reviews that the same buyers wrote a year later. The average rating hardly moved. The early reviews, however, were mostly about looks and packaging, while the later ones were mostly about repairs, battery life and customer service.\nWhich statement is best supported by the passage?",
+    "options": [
+      "Early reviews are written by people who have not used the product.",
+      "Products that come in good packaging need fewer repairs later on.",
+      "What buyers judge a product on can change even if its rating does not.",
+      "Buyers become less satisfied with a product after using it for a year."
+    ],
+    "answer": 2,
+    "explain": "The rating stayed about the same while the topics changed, so buyers were judging different things. A steady average rating does not support the idea that they became less satisfied."
+  },
+  {
+    "id": "verbal-040",
+    "topic": "Reading and inference",
+    "difficulty": "hard",
+    "text": "Critics say that a new flyover has failed, because traffic on it moves as slowly as it once did on the old road beside it. However, the old road now carries half as many vehicles as it did before the flyover opened. The two routes together carry a third more vehicles than the old road used to carry alone.\nWhich statement is best supported by the passage?",
+    "options": [
+      "The old road now carries more vehicles than the flyover does.",
+      "Traffic on the flyover moves faster than the critics claim.",
+      "The area now has fewer vehicles than before the flyover opened.",
+      "The flyover now carries more vehicles than the old road does."
+    ],
+    "answer": 3,
+    "explain": "Suppose the old road once carried 600 vehicles. It now carries 300, and the two routes together carry 800, so the flyover carries 500. The passage does not dispute what the critics say about speed."
+  }
+]

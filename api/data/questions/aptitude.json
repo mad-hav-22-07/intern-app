@@ -1,1 +1,1122 @@
-[]
+[
+  {
+    "id": "aptitude-001",
+    "topic": "Percentages",
+    "difficulty": "easy",
+    "text": "A phone battery shows 64% when a film starts. The film uses one quarter of the charge the phone has at that moment. What does the battery show when the film ends?",
+    "options": [
+      "16%",
+      "39%",
+      "48%",
+      "60%"
+    ],
+    "answer": 2,
+    "explain": "One quarter of 64 is 16, so 64 − 16 = 48. Taking away 25 points would be a quarter of a full battery, not of the charge at the start."
+  },
+  {
+    "id": "aptitude-002",
+    "topic": "Percentages",
+    "difficulty": "easy",
+    "text": "A hostel has 400 students, and 35% of them are first-years. Of the first-years, 15% own a bicycle. How many first-years own a bicycle?",
+    "options": [
+      "21",
+      "80",
+      "119",
+      "60"
+    ],
+    "answer": 0,
+    "explain": "There are 35% of 400 = 140 first-years. The 15% applies to these 140, not to all 400, so 21 own a bicycle."
+  },
+  {
+    "id": "aptitude-003",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "The price of cooking oil rises by 25%. A family is willing to let its spending on oil rise by only 10%. By what percentage must it cut the amount of oil it uses?",
+    "options": [
+      "10%",
+      "12%",
+      "15%",
+      "20%"
+    ],
+    "answer": 1,
+    "explain": "Spending = price × amount, so the new amount is 1.10 ÷ 1.25 = 0.88 of the old one. That is a cut of 12%. The 25% and the 10% are taken of different amounts, so 25 − 10 is wrong."
+  },
+  {
+    "id": "aptitude-004",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "A website had 20% more visitors in February than in January. In March it had 30% fewer visitors than in February. The number for March was 4,000 less than the number for January. How many visitors did it have in January?",
+    "options": [
+      "30,000",
+      "40,000",
+      "21,000",
+      "25,000"
+    ],
+    "answer": 3,
+    "explain": "March = 1.2 × 0.7 = 0.84 of January, so the drop from January is 16%. If 16% is 4,000, the full number is 25,000."
+  },
+  {
+    "id": "aptitude-005",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "A 40 kg batch of wet clay is 35% water by weight. It is dried until water makes up 20% of its weight. How much water has it lost?",
+    "options": [
+      "7.5 kg",
+      "8.8 kg",
+      "6 kg",
+      "8 kg"
+    ],
+    "answer": 0,
+    "explain": "The dry part stays at 65% of 40 = 26 kg. After drying, this is 80% of the weight, so the clay weighs 26 ÷ 0.8 = 32.5 kg and has lost 7.5 kg."
+  },
+  {
+    "id": "aptitude-006",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "A hostel has 500 residents. In a vote, 80% of them took part, and 10% of the ballots cast were blank. A proposal passes only if at least 54% of all residents vote yes. What is the smallest percentage of the non-blank ballots that must say yes?",
+    "options": [
+      "67.5%",
+      "54%",
+      "60%",
+      "75%"
+    ],
+    "answer": 3,
+    "explain": "There were 400 ballots, of which 360 were not blank. The proposal needs 54% of 500 = 270 yes votes, and 270 out of 360 is 75%."
+  },
+  {
+    "id": "aptitude-007",
+    "topic": "Percentages",
+    "difficulty": "hard",
+    "text": "In a swimming test, 75% of the beginners and 90% of the regular swimmers passed. Overall, 84% of the people who took the test passed. What percentage of the people who failed were beginners?",
+    "options": [
+      "40%",
+      "62.5%",
+      "25%",
+      "37.5%"
+    ],
+    "answer": 1,
+    "explain": "If b is the share of beginners, 75b + 90(1 − b) = 84 gives b = 0.4. Out of 100 people, 25% of 40 = 10 beginners and 10% of 60 = 6 regular swimmers failed. So 10 of the 16 who failed were beginners."
+  },
+  {
+    "id": "aptitude-008",
+    "topic": "Profit and loss",
+    "difficulty": "easy",
+    "text": "Ravi buys a used study table for ₹1,500, spends ₹300 on repairs and sells it for ₹2,250. What is his profit as a percentage of his total cost?",
+    "options": [
+      "30%",
+      "20%",
+      "25%",
+      "50%"
+    ],
+    "answer": 2,
+    "explain": "His total cost is 1,500 + 300 = ₹1,800, so the profit is ₹450. 450 ÷ 1,800 = 25%."
+  },
+  {
+    "id": "aptitude-009",
+    "topic": "Profit and loss",
+    "difficulty": "easy",
+    "text": "A jacket is marked at ₹2,400. The shop takes 25% off, and a coupon then takes ₹200 off the reduced price. How much does the customer pay?",
+    "options": [
+      "₹1,650",
+      "₹1,600",
+      "₹1,800",
+      "₹2,200"
+    ],
+    "answer": 1,
+    "explain": "After 25% off, the price is ₹1,800. The coupon comes after the discount, so subtract 200 to get ₹1,600."
+  },
+  {
+    "id": "aptitude-010",
+    "topic": "Profit and loss",
+    "difficulty": "medium",
+    "text": "A shop marks its soap at 40% above the cost price and runs an offer: pay for 3 bars and take 4. What is its profit percentage on a sale made under this offer?",
+    "options": [
+      "10%",
+      "20%",
+      "5%",
+      "15%"
+    ],
+    "answer": 2,
+    "explain": "Let each bar cost ₹100, so four bars cost ₹400. The customer pays for three at ₹140 each, which is ₹420. The profit is 20 on 400, or 5%."
+  },
+  {
+    "id": "aptitude-011",
+    "topic": "Profit and loss",
+    "difficulty": "medium",
+    "text": "A stall buys 120 samosas at ₹10 each. 10% of them are damaged and cannot be sold. At what price should each of the others be sold so that the stall makes a 35% profit on everything it spent?",
+    "options": [
+      "₹15",
+      "₹14.85",
+      "₹14.50",
+      "₹13.50"
+    ],
+    "answer": 0,
+    "explain": "The stall spent ₹1,200, so it must collect 1,200 × 1.35 = ₹1,620. Only 108 samosas can be sold, and 1,620 ÷ 108 = ₹15."
+  },
+  {
+    "id": "aptitude-012",
+    "topic": "Profit and loss",
+    "difficulty": "medium",
+    "text": "Selling a lamp for ₹690 gives a loss equal to the profit made by selling it for ₹810. At what price should it be sold to make a 20% profit?",
+    "options": [
+      "₹828",
+      "₹870",
+      "₹972",
+      "₹900"
+    ],
+    "answer": 3,
+    "explain": "The loss and profit are equal, so the cost is halfway between 690 and 810, which is ₹750. Adding 20% gives ₹900."
+  },
+  {
+    "id": "aptitude-013",
+    "topic": "Profit and loss",
+    "difficulty": "hard",
+    "text": "A trader sells a fan at a 10% discount on its marked price and still makes a 26% profit. With a 15% discount instead, his profit would be ₹70 less. What is the cost price of the fan?",
+    "options": [
+      "₹1,400",
+      "₹1,000",
+      "₹1,260",
+      "₹1,190"
+    ],
+    "answer": 1,
+    "explain": "90% of the marked price is 126% of the cost, so the marked price is 1.4 times the cost. The extra 5% discount is 5% of the marked price, which is 7% of the cost. If 7% is ₹70, the cost is ₹1,000."
+  },
+  {
+    "id": "aptitude-014",
+    "topic": "Ratio and mixtures",
+    "difficulty": "easy",
+    "text": "Three friends share a cab and agree to split the fare of ₹360 in the ratio of the distances they travelled: 4 km, 6 km and 8 km. How much does the friend who travelled 6 km pay?",
+    "options": [
+      "₹160",
+      "₹80",
+      "₹120",
+      "₹60"
+    ],
+    "answer": 2,
+    "explain": "The parts add up to 4 + 6 + 8 = 18, so each part is ₹20. Six parts are ₹120."
+  },
+  {
+    "id": "aptitude-015",
+    "topic": "Ratio and mixtures",
+    "difficulty": "easy",
+    "text": "A drink is made from syrup and water in the ratio 2 : 5. How much syrup is needed to make 4.2 litres of the drink?",
+    "options": [
+      "1.2 litres",
+      "3 litres",
+      "2.1 litres",
+      "1.68 litres"
+    ],
+    "answer": 0,
+    "explain": "The drink has 2 + 5 = 7 parts, so each part is 0.6 litres. Syrup is 2 parts, or 1.2 litres. Taking 2/5 of the total is wrong because 5 is only the water."
+  },
+  {
+    "id": "aptitude-016",
+    "topic": "Ratio and mixtures",
+    "difficulty": "medium",
+    "text": "A 40-litre batch of paint contains yellow and white paint in the ratio 3 : 1. How many litres of white paint must be added to make the ratio 3 : 2?",
+    "options": [
+      "20 litres",
+      "6 litres",
+      "16 litres",
+      "10 litres"
+    ],
+    "answer": 3,
+    "explain": "There are 30 litres of yellow and 10 litres of white. Yellow does not change, so a 3 : 2 ratio needs 20 litres of white. That means adding 10 litres."
+  },
+  {
+    "id": "aptitude-017",
+    "topic": "Ratio and mixtures",
+    "difficulty": "medium",
+    "text": "Asha and Bilal have money in the ratio 7 : 3. Asha gives Bilal ₹250, and the ratio becomes 3 : 2. How much did Asha have at first?",
+    "options": [
+      "₹1,750",
+      "₹750",
+      "₹1,500",
+      "₹2,500"
+    ],
+    "answer": 0,
+    "explain": "The total stays the same. Asha goes from 7/10 of it to 3/5, or 6/10, so ₹250 is one tenth of the total. The total is ₹2,500 and Asha had 7/10 of it."
+  },
+  {
+    "id": "aptitude-018",
+    "topic": "Ratio and mixtures",
+    "difficulty": "medium",
+    "text": "A shop mixes rice costing ₹48 per kg with rice costing ₹63 per kg. The mixture costs ₹54 per kg. How many kilograms of the cheaper rice are there in 45 kg of the mixture?",
+    "options": [
+      "18 kg",
+      "22.5 kg",
+      "27 kg",
+      "30 kg"
+    ],
+    "answer": 2,
+    "explain": "The mixture is ₹6 above the cheaper rice and ₹9 below the costlier one, so the amounts are in the ratio 9 : 6, or 3 : 2, with more of the cheaper rice. Three fifths of 45 is 27 kg."
+  },
+  {
+    "id": "aptitude-019",
+    "topic": "Ratio and mixtures",
+    "difficulty": "hard",
+    "text": "A tub holds 50 litres of pure syrup. Some of it is taken out and replaced with the same amount of water, and the tub is stirred well. The same amount is then taken out and replaced with water again. The tub now has 32 litres of syrup. How many litres were taken out each time?",
+    "options": [
+      "9 litres",
+      "18 litres",
+      "8 litres",
+      "10 litres"
+    ],
+    "answer": 3,
+    "explain": "Each step leaves the same fraction f of the syrup, so f² = 32/50 = 0.64 and f = 0.8. One fifth of the tub, or 10 litres, was taken out each time. Halving the 18 litres lost is wrong because the second lot was already diluted."
+  },
+  {
+    "id": "aptitude-020",
+    "topic": "Averages",
+    "difficulty": "easy",
+    "text": "Neha has an average of 16 marks over five quizzes. After the sixth quiz, her average becomes 17. How many marks did she get in the sixth quiz?",
+    "options": [
+      "17",
+      "22",
+      "18",
+      "21"
+    ],
+    "answer": 1,
+    "explain": "Five quizzes give 5 × 16 = 80 marks, and six give 6 × 17 = 102. The difference, 22, is the sixth score."
+  },
+  {
+    "id": "aptitude-021",
+    "topic": "Averages",
+    "difficulty": "easy",
+    "text": "The average weight of 8 boxes is 15 kg. A box weighing 22 kg is taken away. What is the average weight of the boxes that are left?",
+    "options": [
+      "13 kg",
+      "14.5 kg",
+      "14 kg",
+      "12.25 kg"
+    ],
+    "answer": 2,
+    "explain": "The total was 8 × 15 = 120 kg, and 98 kg is left. Divide by the 7 boxes that remain, not by 8, to get 14 kg."
+  },
+  {
+    "id": "aptitude-022",
+    "topic": "Averages",
+    "difficulty": "medium",
+    "text": "The average age of the 12 members of a trekking club is 24 years. Two members aged 30 and 34 leave, and three new members join. The average age is now 23 years. What is the average age of the three new members?",
+    "options": [
+      "20 years",
+      "25 years",
+      "23 years",
+      "22 years"
+    ],
+    "answer": 1,
+    "explain": "The ages add up to 288 at first and to 288 − 64 = 224 after two members leave. The club now has 13 members with a total of 13 × 23 = 299, so the new members add 75, or 25 each."
+  },
+  {
+    "id": "aptitude-023",
+    "topic": "Averages",
+    "difficulty": "medium",
+    "text": "In a test, the 40 students of section A average 62 marks and the 60 students of section B average 72 marks. One mark in section B was then corrected from 47 to 97. What is the correct average of all 100 students?",
+    "options": [
+      "68.5",
+      "67.5",
+      "68",
+      "69"
+    ],
+    "answer": 0,
+    "explain": "The first total is 40 × 62 + 60 × 72 = 6,800. The correction adds 50 marks, so the average is 6,850 ÷ 100 = 68.5. The sections differ in size, so the average is not halfway between 62 and 72."
+  },
+  {
+    "id": "aptitude-024",
+    "topic": "Averages",
+    "difficulty": "medium",
+    "text": "The average of nine consecutive odd numbers is 35. What is the average of the four largest of them?",
+    "options": [
+      "41",
+      "38",
+      "39",
+      "40"
+    ],
+    "answer": 3,
+    "explain": "The middle number is 35, so the four numbers above it are 37, 39, 41 and 43. Their average is 40."
+  },
+  {
+    "id": "aptitude-025",
+    "topic": "Averages",
+    "difficulty": "hard",
+    "text": "A delivery rider has averaged 30 deliveries a day so far. Today he makes 51, which raises his average to 31 a day. How many deliveries must he make tomorrow to raise his average to 32 a day?",
+    "options": [
+      "54",
+      "52",
+      "53",
+      "51"
+    ],
+    "answer": 2,
+    "explain": "Today's 51 is 20 more than the new average, and it raised each earlier day by 1, so there were 20 earlier days. Tomorrow he needs 32 for the day itself and 1 more for each of the 21 days so far, which is 53."
+  },
+  {
+    "id": "aptitude-026",
+    "topic": "Time and work",
+    "difficulty": "easy",
+    "text": "Six volunteers pack 240 food kits in 4 hours. Working at the same rate, how many kits can nine volunteers pack in 3 hours?",
+    "options": [
+      "320",
+      "180",
+      "360",
+      "270"
+    ],
+    "answer": 3,
+    "explain": "One volunteer packs 240 ÷ (6 × 4) = 10 kits an hour. Nine volunteers in 3 hours pack 9 × 3 × 10 = 270."
+  },
+  {
+    "id": "aptitude-027",
+    "topic": "Time and work",
+    "difficulty": "easy",
+    "text": "One printer finishes a batch of forms in 12 minutes. A faster printer finishes the same batch in 6 minutes. How long do they take if they share the batch and start together?",
+    "options": [
+      "4 minutes",
+      "18 minutes",
+      "3 minutes",
+      "9 minutes"
+    ],
+    "answer": 0,
+    "explain": "In one minute they print 1/12 + 1/6 = 1/4 of the batch, so they need 4 minutes. Add the rates, not the times."
+  },
+  {
+    "id": "aptitude-028",
+    "topic": "Time and work",
+    "difficulty": "medium",
+    "text": "Imran can enter a set of library records in 20 days, and Divya can do it in 30 days. They work together for 6 days, and then Imran leaves. How many more days does Divya need to finish?",
+    "options": [
+      "24 days",
+      "15 days",
+      "6 days",
+      "9 days"
+    ],
+    "answer": 1,
+    "explain": "Together they do 1/20 + 1/30 = 1/12 of the work a day, so half is done after 6 days. Divya needs 30 days for all of it, so 15 days for the other half."
+  },
+  {
+    "id": "aptitude-029",
+    "topic": "Time and work",
+    "difficulty": "medium",
+    "text": "A pipe fills a tank in 8 hours. Because of a leak at the bottom, the tank now takes 10 hours to fill. If the pipe is closed, how long does the leak take to empty a full tank?",
+    "options": [
+      "40 hours",
+      "2 hours",
+      "80 hours",
+      "18 hours"
+    ],
+    "answer": 0,
+    "explain": "The leak removes 1/8 − 1/10 = 1/40 of the tank each hour. It needs 40 hours to empty a full tank. The 2 extra hours are a delay, not the time the leak takes."
+  },
+  {
+    "id": "aptitude-030",
+    "topic": "Time and work",
+    "difficulty": "medium",
+    "text": "Kavya works 50% faster than Rohan. Together they finish a job in 12 days. How many days would Kavya take to do the job alone?",
+    "options": [
+      "30 days",
+      "18 days",
+      "20 days",
+      "24 days"
+    ],
+    "answer": 2,
+    "explain": "Their rates are in the ratio 3 : 2, so in 12 days the job takes (3 + 2) × 12 = 60 units of work. Kavya does 3 units a day and needs 20 days."
+  },
+  {
+    "id": "aptitude-031",
+    "topic": "Time and work",
+    "difficulty": "hard",
+    "text": "Anu can paint a hall alone in 12 days, and Bala can do it alone in 18 days. They work on alternate days, one person a day, and Anu starts. After how many days of work is the hall finished?",
+    "options": [
+      "14⅖ days",
+      "14⅓ days",
+      "14½ days",
+      "15 days"
+    ],
+    "answer": 1,
+    "explain": "Take the job as 36 units: Anu does 3 a day and Bala does 2, so every two days they do 5. After 14 days they have done 35 units. Anu is next and needs 1/3 of a day for the last unit."
+  },
+  {
+    "id": "aptitude-032",
+    "topic": "Time and work",
+    "difficulty": "hard",
+    "text": "A road must be finished in 40 days. After 20 days, 30 workers have done 40% of it. The last 2 days must be kept free for inspection, with no work done. How many extra workers are needed to finish on time, if everyone works at the same rate?",
+    "options": [
+      "50",
+      "25",
+      "15",
+      "20"
+    ],
+    "answer": 3,
+    "explain": "40% of the road took 30 × 20 = 600 worker-days, so the other 60% needs 900. Only 18 working days are left, so 900 ÷ 18 = 50 workers are needed. That is 20 more than now."
+  },
+  {
+    "id": "aptitude-033",
+    "topic": "Speed and distance",
+    "difficulty": "easy",
+    "text": "A train 150 m long passes a man standing on a platform in 6 seconds. What is its speed in km/h?",
+    "options": [
+      "108 km/h",
+      "54 km/h",
+      "90 km/h",
+      "25 km/h"
+    ],
+    "answer": 2,
+    "explain": "The train covers its own length, so its speed is 150 ÷ 6 = 25 m/s. Multiply by 3.6 to get 90 km/h."
+  },
+  {
+    "id": "aptitude-034",
+    "topic": "Speed and distance",
+    "difficulty": "easy",
+    "text": "Priya cycles to college at 12 km/h and takes 25 minutes. How long would the same trip take in a bus that moves at 30 km/h without stopping?",
+    "options": [
+      "12 minutes",
+      "10 minutes",
+      "15 minutes",
+      "8 minutes"
+    ],
+    "answer": 1,
+    "explain": "The distance is 12 × 25/60 = 5 km. At 30 km/h, 5 km takes 1/6 of an hour, or 10 minutes."
+  },
+  {
+    "id": "aptitude-035",
+    "topic": "Speed and distance",
+    "difficulty": "medium",
+    "text": "A van covers the first quarter of its route at 30 km/h and the rest at 60 km/h. What is its average speed for the whole route?",
+    "options": [
+      "48 km/h",
+      "45 km/h",
+      "50 km/h",
+      "52.5 km/h"
+    ],
+    "answer": 0,
+    "explain": "Take the route as 120 km. The first 30 km takes 1 hour and the other 90 km takes 1.5 hours. The average speed is 120 ÷ 2.5 = 48 km/h."
+  },
+  {
+    "id": "aptitude-036",
+    "topic": "Speed and distance",
+    "difficulty": "medium",
+    "text": "Two trains, 140 m and 160 m long, run towards each other on parallel tracks at 48 km/h and 60 km/h. How long do they take to pass each other completely, from the moment their fronts meet?",
+    "options": [
+      "90 seconds",
+      "18 seconds",
+      "5 seconds",
+      "10 seconds"
+    ],
+    "answer": 3,
+    "explain": "They approach at 48 + 60 = 108 km/h, which is 30 m/s. To pass completely they must cover both lengths, 300 m, and 300 ÷ 30 = 10 seconds."
+  },
+  {
+    "id": "aptitude-037",
+    "topic": "Speed and distance",
+    "difficulty": "medium",
+    "text": "A boat travels 24 km downstream in 2 hours and returns over the same distance in 3 hours. How long would it take to travel 30 km in still water?",
+    "options": [
+      "3 hours",
+      "3 hours 45 minutes",
+      "3 hours 30 minutes",
+      "2 hours 30 minutes"
+    ],
+    "answer": 0,
+    "explain": "Its speed is 12 km/h downstream and 8 km/h upstream. The speed in still water is halfway between them, 10 km/h, so 30 km takes 3 hours."
+  },
+  {
+    "id": "aptitude-038",
+    "topic": "Speed and distance",
+    "difficulty": "hard",
+    "text": "If Farhan walks to the station at 4 km/h, he arrives 15 minutes after his train is due to leave. If he jogs at 6 km/h, he arrives 15 minutes before it. At what steady speed would he arrive exactly at the departure time?",
+    "options": [
+      "5.2 km/h",
+      "4.8 km/h",
+      "5 km/h",
+      "4.5 km/h"
+    ],
+    "answer": 1,
+    "explain": "The two trips differ by 30 minutes, so d/4 − d/6 = 1/2 and d = 6 km. At 4 km/h he takes 90 minutes, so he has 75 minutes in all. 6 km in 75 minutes is 4.8 km/h."
+  },
+  {
+    "id": "aptitude-039",
+    "topic": "Speed and distance",
+    "difficulty": "hard",
+    "text": "Two runners start together from the same point on a 300 m circular track and run in the same direction at 5 m/s and 2 m/s. After how many seconds are they first together again at the starting point?",
+    "options": [
+      "210 seconds",
+      "150 seconds",
+      "300 seconds",
+      "100 seconds"
+    ],
+    "answer": 2,
+    "explain": "Their laps take 60 and 150 seconds, and both are at the start only at common multiples of these times. The smallest is 300 seconds. After 100 seconds they do meet, but at a different point on the track."
+  },
+  {
+    "id": "aptitude-040",
+    "topic": "Simple and compound interest",
+    "difficulty": "easy",
+    "text": "A deposit of ₹8,000 grows to ₹9,920 in 3 years at simple interest. What is the yearly rate of interest?",
+    "options": [
+      "6%",
+      "12%",
+      "24%",
+      "8%"
+    ],
+    "answer": 3,
+    "explain": "The interest is ₹1,920 over 3 years, or ₹640 a year. 640 ÷ 8,000 = 8%."
+  },
+  {
+    "id": "aptitude-041",
+    "topic": "Simple and compound interest",
+    "difficulty": "easy",
+    "text": "Two people each invest ₹10,000 for 2 years at 10% a year. One earns simple interest, and the other earns interest compounded yearly. How much more does the second person earn?",
+    "options": [
+      "₹1,000",
+      "₹210",
+      "₹200",
+      "₹100"
+    ],
+    "answer": 3,
+    "explain": "Simple interest gives 1,000 + 1,000 = ₹2,000. With compounding, the second year also pays 10% on the first ₹1,000 of interest, which adds ₹100."
+  },
+  {
+    "id": "aptitude-042",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "At simple interest, a sum of money doubles in 8 years. At the same rate, how many years does it take to become five times the original sum?",
+    "options": [
+      "40 years",
+      "32 years",
+      "24 years",
+      "20 years"
+    ],
+    "answer": 1,
+    "explain": "Doubling means that the interest equals the original sum, which takes 8 years. To reach five times, the interest must be four times the sum, so it takes 4 × 8 = 32 years."
+  },
+  {
+    "id": "aptitude-043",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "A sum invested at interest compounded yearly becomes ₹12,100 after 2 years and ₹13,310 after 3 years. What was the sum invested?",
+    "options": [
+      "₹9,680",
+      "₹11,000",
+      "₹10,000",
+      "₹9,900"
+    ],
+    "answer": 2,
+    "explain": "The third year adds 1,210 on 12,100, so the rate is 10%. Going back two years, 12,100 ÷ 1.1 ÷ 1.1 = ₹10,000."
+  },
+  {
+    "id": "aptitude-044",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "Sana puts part of ₹15,000 in a deposit that pays 6% a year and the rest in one that pays 9% a year. Together they earn ₹1,110 in one year. How much did she put in the 9% deposit?",
+    "options": [
+      "₹7,000",
+      "₹5,000",
+      "₹7,500",
+      "₹8,000"
+    ],
+    "answer": 0,
+    "explain": "If all of it earned 6%, the interest would be ₹900. The extra ₹210 comes from the additional 3% on the second deposit, so that deposit is 210 ÷ 0.03 = ₹7,000."
+  },
+  {
+    "id": "aptitude-045",
+    "topic": "Simple and compound interest",
+    "difficulty": "hard",
+    "text": "Arjun borrows ₹42,000 for a laptop at 10% a year, compounded yearly. He repays it in two equal payments, one at the end of each of the first two years. How much is each payment?",
+    "options": [
+      "₹25,410",
+      "₹25,200",
+      "₹24,200",
+      "₹23,100"
+    ],
+    "answer": 2,
+    "explain": "After one year he owes 42,000 × 1.1 = 46,200 and pays x. The rest grows by 10% and must equal the second payment: (46,200 − x) × 1.1 = x. This gives 2.1x = 50,820, so x = ₹24,200."
+  },
+  {
+    "id": "aptitude-046",
+    "topic": "Number systems",
+    "difficulty": "easy",
+    "text": "Three warning lights blink every 12, 18 and 30 seconds. They all blink together at exactly 9:00 p.m. When do they next blink together?",
+    "options": [
+      "9:02 p.m.",
+      "9:06 p.m.",
+      "9:01 p.m.",
+      "9:03 p.m."
+    ],
+    "answer": 3,
+    "explain": "They blink together at common multiples of 12, 18 and 30. The smallest is 180 seconds, which is 3 minutes."
+  },
+  {
+    "id": "aptitude-047",
+    "topic": "Number systems",
+    "difficulty": "easy",
+    "text": "A floor measuring 4.2 m by 5.4 m is to be covered with identical square tiles, without cutting any tile. What is the longest side each tile can have?",
+    "options": [
+      "90 cm",
+      "60 cm",
+      "20 cm",
+      "30 cm"
+    ],
+    "answer": 1,
+    "explain": "The side must divide both 420 cm and 540 cm exactly. Their highest common factor is 60."
+  },
+  {
+    "id": "aptitude-048",
+    "topic": "Number systems",
+    "difficulty": "medium",
+    "text": "What is the last digit of 7⁸³ + 3⁵⁰?",
+    "options": [
+      "2",
+      "8",
+      "6",
+      "0"
+    ],
+    "answer": 0,
+    "explain": "Last digits of powers of 7 repeat as 7, 9, 3, 1, and 83 leaves remainder 3 when divided by 4, so 7⁸³ ends in 3. In the same way, 3⁵⁰ ends in 9. 3 + 9 = 12, which ends in 2."
+  },
+  {
+    "id": "aptitude-049",
+    "topic": "Number systems",
+    "difficulty": "medium",
+    "text": "When a whole number n is divided by 24, the remainder is 17. What is the remainder when 5n is divided by 12?",
+    "options": [
+      "7",
+      "1",
+      "5",
+      "10"
+    ],
+    "answer": 1,
+    "explain": "n is a multiple of 24 plus 17, so dividing n by 12 leaves 17 − 12 = 5. Then 5n leaves the same remainder as 5 × 5 = 25, which is 1."
+  },
+  {
+    "id": "aptitude-050",
+    "topic": "Number systems",
+    "difficulty": "medium",
+    "text": "The five-digit number 4A27B is divisible by both 8 and 9, where A and B are single digits. What is A?",
+    "options": [
+      "3",
+      "2",
+      "6",
+      "5"
+    ],
+    "answer": 0,
+    "explain": "For 8, the last three digits 27B must be divisible by 8, and only 272 works, so B = 2. For 9, the digit sum 4 + A + 2 + 7 + 2 = 15 + A must be a multiple of 9, so A = 3."
+  },
+  {
+    "id": "aptitude-051",
+    "topic": "Number systems",
+    "difficulty": "hard",
+    "text": "How many of the factors of 7,200 are multiples of 12?",
+    "options": [
+      "30",
+      "18",
+      "54",
+      "24"
+    ],
+    "answer": 3,
+    "explain": "7,200 = 2⁵ × 3² × 5². A multiple of 12 needs at least 2² and 3¹, which leaves 4 choices for the power of 2, 2 for the power of 3 and 3 for the power of 5. That gives 4 × 2 × 3 = 24."
+  },
+  {
+    "id": "aptitude-052",
+    "topic": "Number systems",
+    "difficulty": "hard",
+    "text": "A box holds fewer than 500 screws. Packed in bags of 8, bags of 10 or bags of 12, they always leave 5 screws over. Packed in bags of 7, they leave none over. How many screws are in the box?",
+    "options": [
+      "125",
+      "365",
+      "245",
+      "485"
+    ],
+    "answer": 2,
+    "explain": "The number is 5 more than a multiple of 120, the lowest common multiple of 8, 10 and 12. Below 500 that means 5, 125, 245, 365 or 485. Only 245 is divisible by 7, since 7 × 35 = 245."
+  },
+  {
+    "id": "aptitude-053",
+    "topic": "Counting and probability",
+    "difficulty": "easy",
+    "text": "A canteen lunch has one of 3 rice dishes and one of 4 curries. A student may also add one of 2 desserts or skip dessert. How many different lunches are possible?",
+    "options": [
+      "24",
+      "12",
+      "36",
+      "9"
+    ],
+    "answer": 2,
+    "explain": "There are 3 choices of dessert, because skipping it is also a choice. The total is 3 × 4 × 3 = 36."
+  },
+  {
+    "id": "aptitude-054",
+    "topic": "Counting and probability",
+    "difficulty": "easy",
+    "text": "A box holds 5 red, 4 blue and 3 black pens. One pen is taken out without looking. What is the probability that it is not blue?",
+    "options": [
+      "2/3",
+      "1/3",
+      "3/4",
+      "5/12"
+    ],
+    "answer": 0,
+    "explain": "8 of the 12 pens are not blue, so the probability is 8/12 = 2/3."
+  },
+  {
+    "id": "aptitude-055",
+    "topic": "Counting and probability",
+    "difficulty": "medium",
+    "text": "A team of 4 is to be chosen from 6 second-year and 5 third-year students. The team must have at least 3 third-years. In how many ways can it be chosen?",
+    "options": [
+      "150",
+      "60",
+      "80",
+      "65"
+    ],
+    "answer": 3,
+    "explain": "Three third-years and one second-year can be chosen in 10 × 6 = 60 ways, and four third-years in 5 ways, giving 65. Fixing three third-years and then adding any other student counts some teams more than once."
+  },
+  {
+    "id": "aptitude-056",
+    "topic": "Counting and probability",
+    "difficulty": "medium",
+    "text": "Five different books are placed in a row on a shelf. Two of them are dictionaries, and they must not stand next to each other. How many arrangements are possible?",
+    "options": [
+      "48",
+      "72",
+      "60",
+      "96"
+    ],
+    "answer": 1,
+    "explain": "Without the rule there are 5! = 120 arrangements. Treating the two dictionaries as one block gives 2 × 4! = 48 with them side by side. 120 − 48 = 72."
+  },
+  {
+    "id": "aptitude-057",
+    "topic": "Counting and probability",
+    "difficulty": "medium",
+    "text": "Two fair six-sided dice are rolled, and the higher of the two numbers is noted. If the numbers are equal, that number is noted. What is the probability that the noted number is 4?",
+    "options": [
+      "7/36",
+      "11/36",
+      "4/9",
+      "1/6"
+    ],
+    "answer": 0,
+    "explain": "Both dice show 4 or less in 4 × 4 = 16 ways, and both show 3 or less in 3 × 3 = 9 ways. The noted number is 4 in the other 16 − 9 = 7 of the 36 outcomes."
+  },
+  {
+    "id": "aptitude-058",
+    "topic": "Counting and probability",
+    "difficulty": "hard",
+    "text": "How many four-digit even numbers can be made from the digits 0, 1, 2, 3, 4 and 5 if no digit is repeated within a number?",
+    "options": [
+      "144",
+      "120",
+      "180",
+      "156"
+    ],
+    "answer": 3,
+    "explain": "If the last digit is 0, the other three places can be filled in 5 × 4 × 3 = 60 ways. If it is 2 or 4, the first place cannot be 0, giving 2 × 4 × 4 × 3 = 96 ways. The total is 156."
+  },
+  {
+    "id": "aptitude-059",
+    "topic": "Counting and probability",
+    "difficulty": "hard",
+    "text": "A box has 10 bulbs, and 3 of them are faulty. The bulbs are tested one at a time without being put back. What is the probability that the second faulty bulb is found on exactly the third test?",
+    "options": [
+      "1/15",
+      "7/120",
+      "7/60",
+      "7/40"
+    ],
+    "answer": 2,
+    "explain": "The first two tests must find one good and one faulty bulb, in either order: 2 × (7 × 3)/(10 × 9) = 7/15. The third bulb is then faulty with probability 2/8. Multiplying gives 7/60."
+  },
+  {
+    "id": "aptitude-060",
+    "topic": "Algebra",
+    "difficulty": "easy",
+    "text": "An online course charges a joining fee and then the same amount every month. In all, 3 months cost ₹2,300 and 7 months cost ₹4,300. What is the joining fee?",
+    "options": [
+      "₹1,300",
+      "₹800",
+      "₹300",
+      "₹500"
+    ],
+    "answer": 1,
+    "explain": "The 4 extra months cost ₹2,000, so each month costs ₹500. Three months cost ₹1,500, which leaves 2,300 − 1,500 = ₹800 as the joining fee."
+  },
+  {
+    "id": "aptitude-061",
+    "topic": "Algebra",
+    "difficulty": "easy",
+    "text": "Meena is 18 years older than her nephew. In 4 years, she will be twice as old as he is then. How old is Meena now?",
+    "options": [
+      "28 years",
+      "32 years",
+      "36 years",
+      "14 years"
+    ],
+    "answer": 1,
+    "explain": "The gap is always 18 years, so she is twice his age when he is 18 and she is 36. That is 4 years from now, so she is 32 today."
+  },
+  {
+    "id": "aptitude-062",
+    "topic": "Algebra",
+    "difficulty": "medium",
+    "text": "If x − 1/x = 4, what is the value of x² + 1/x²?",
+    "options": [
+      "14",
+      "20",
+      "18",
+      "16"
+    ],
+    "answer": 2,
+    "explain": "Squaring both sides gives x² − 2 + 1/x² = 16, because the middle term is 2 × x × 1/x = 2. Adding 2 to both sides gives 18."
+  },
+  {
+    "id": "aptitude-063",
+    "topic": "Algebra",
+    "difficulty": "medium",
+    "text": "One root of the equation x² − 9x + k = 0 is twice the other. What is the value of k?",
+    "options": [
+      "18",
+      "9",
+      "27",
+      "36"
+    ],
+    "answer": 0,
+    "explain": "The roots are r and 2r, and they add up to 9, so r = 3. The roots are 3 and 6, and k is their product, 18."
+  },
+  {
+    "id": "aptitude-064",
+    "topic": "Algebra",
+    "difficulty": "medium",
+    "text": "Pens cost ₹12 each and notebooks cost ₹35 each. Varun buys some of both and spends exactly ₹330. How many items does he buy in all?",
+    "options": [
+      "18",
+      "17",
+      "15",
+      "16"
+    ],
+    "answer": 3,
+    "explain": "In 12p + 35n = 330, both 12p and 330 are multiples of 6, so n must be a multiple of 6 too. He buys at least one notebook, and 12 of them would already cost ₹420, so n = 6. That leaves 330 − 210 = ₹120, which buys 10 pens. The total is 16."
+  },
+  {
+    "id": "aptitude-065",
+    "topic": "Algebra",
+    "difficulty": "medium",
+    "text": "The first row of a hall has 14 seats, and each row after it has 3 more seats than the row in front. How many seats are there in the first 10 rows?",
+    "options": [
+      "410",
+      "290",
+      "275",
+      "260"
+    ],
+    "answer": 2,
+    "explain": "The 10th row has 14 + 9 × 3 = 41 seats, because the increase happens 9 times. The average row has (14 + 41) ÷ 2 = 27.5 seats, so 10 rows have 275."
+  },
+  {
+    "id": "aptitude-066",
+    "topic": "Algebra",
+    "difficulty": "hard",
+    "text": "At a ticket price of ₹500, a workshop gets 80 participants. Each cut of ₹10 in the price brings 4 more participants. Which price brings in the most money from tickets?",
+    "options": [
+      "₹450",
+      "₹400",
+      "₹300",
+      "₹350"
+    ],
+    "answer": 3,
+    "explain": "After k cuts, the income is (500 − 10k)(80 + 4k) = 40(50 − k)(20 + k). The two brackets add up to a fixed 70, so their product is largest when both are 35. That gives k = 15 and a price of ₹350."
+  },
+  {
+    "id": "aptitude-067",
+    "topic": "Geometry and mensuration",
+    "difficulty": "easy",
+    "text": "A lawn is 12 m long and 8 m wide. A path 1 m wide is laid all around the outside of it. What is the area of the path?",
+    "options": [
+      "40 m²",
+      "44 m²",
+      "20 m²",
+      "21 m²"
+    ],
+    "answer": 1,
+    "explain": "The path adds 1 m on both sides, so the outer rectangle is 14 m by 10 m. The path covers 140 − 96 = 44 m²."
+  },
+  {
+    "id": "aptitude-068",
+    "topic": "Geometry and mensuration",
+    "difficulty": "easy",
+    "text": "A ladder 6.5 m long leans against a vertical wall. Its foot is 2.5 m from the wall, on level ground. How high up the wall does it reach?",
+    "options": [
+      "6 m",
+      "4 m",
+      "5.5 m",
+      "5 m"
+    ],
+    "answer": 0,
+    "explain": "The ladder is the longest side of a right triangle, so the height is √(6.5² − 2.5²) = √36 = 6 m."
+  },
+  {
+    "id": "aptitude-069",
+    "topic": "Geometry and mensuration",
+    "difficulty": "medium",
+    "text": "A cone-shaped cup has a radius of 6 cm and a height of 10 cm. It is filled with water, which is then poured into an empty cylinder of radius 4 cm. How high does the water stand in the cylinder?",
+    "options": [
+      "7.5 cm",
+      "22.5 cm",
+      "5 cm",
+      "15 cm"
+    ],
+    "answer": 0,
+    "explain": "The cone's volume is (1/3) × π × 36 × 10 = 120π cm³. The base of the cylinder is 16π cm², so the height is 120 ÷ 16 = 7.5 cm."
+  },
+  {
+    "id": "aptitude-070",
+    "topic": "Geometry and mensuration",
+    "difficulty": "medium",
+    "text": "The radius of a cylinder is increased by 20%, and its height is reduced by 25%. What happens to its volume?",
+    "options": [
+      "10% decrease",
+      "5% decrease",
+      "15% increase",
+      "8% increase"
+    ],
+    "answer": 3,
+    "explain": "The radius counts twice, because volume depends on r²: 1.2 × 1.2 × 0.75 = 1.08. The volume goes up by 8%."
+  },
+  {
+    "id": "aptitude-071",
+    "topic": "Geometry and mensuration",
+    "difficulty": "medium",
+    "text": "In triangle ABC, AB = AC and angle A = 40°. D is a point on side AC, different from C, such that BD = BC. What is angle ABD?",
+    "options": [
+      "20°",
+      "40°",
+      "30°",
+      "35°"
+    ],
+    "answer": 2,
+    "explain": "Angles B and C are each (180° − 40°) ÷ 2 = 70°. In triangle BDC, BD = BC, so angle BDC is also 70° and angle DBC is 40°. Angle ABD = 70° − 40° = 30°."
+  },
+  {
+    "id": "aptitude-072",
+    "topic": "Geometry and mensuration",
+    "difficulty": "medium",
+    "text": "A woman 1.6 m tall stands 6 m from the foot of a lamp post, and the lamp throws a shadow of her that is 2 m long. The ground is level. How high is the lamp?",
+    "options": [
+      "8 m",
+      "6.4 m",
+      "4.8 m",
+      "5.6 m"
+    ],
+    "answer": 1,
+    "explain": "The tip of the shadow is 6 + 2 = 8 m from the post. The two triangles have the same shape, so height ÷ 8 = 1.6 ÷ 2 and the lamp is 6.4 m high."
+  },
+  {
+    "id": "aptitude-073",
+    "topic": "Geometry and mensuration",
+    "difficulty": "hard",
+    "text": "A tank with a flat 25 cm by 20 cm base holds water 6 cm deep. A solid metal cube of side 10 cm is placed flat on the bottom. How deep is the water now?",
+    "options": [
+      "6.5 cm",
+      "7.5 cm",
+      "10 cm",
+      "8 cm"
+    ],
+    "answer": 1,
+    "explain": "There are 25 × 20 × 6 = 3,000 cm³ of water. Around the cube, the water has a base area of only 500 − 100 = 400 cm², so it rises to 7.5 cm. The top of the cube stays above the water, so adding its full volume would be wrong."
+  },
+  {
+    "id": "aptitude-074",
+    "topic": "Data interpretation",
+    "difficulty": "easy",
+    "text": "A canteen sold 180 plates on Monday, 150 on Tuesday, 210 on Wednesday, 160 on Thursday and 200 on Friday. On how many of these days did it sell more than the average for the five days?",
+    "options": [
+      "3",
+      "1",
+      "2",
+      "4"
+    ],
+    "answer": 2,
+    "explain": "The total is 900, so the average is 180. Only Wednesday and Friday are above it. Monday is equal to the average, not more."
+  },
+  {
+    "id": "aptitude-075",
+    "topic": "Data interpretation",
+    "difficulty": "easy",
+    "text": "A student spends ₹12,000 a month: 40% on rent, 30% on food, 10% on travel, 5% on books and the rest on other things. How much more goes on food than on travel and books together?",
+    "options": [
+      "₹3,600",
+      "₹2,400",
+      "₹3,000",
+      "₹1,800"
+    ],
+    "answer": 3,
+    "explain": "Travel and books together take 15%, and food takes 30%. The difference is 15% of 12,000, which is ₹1,800."
+  },
+  {
+    "id": "aptitude-076",
+    "topic": "Data interpretation",
+    "difficulty": "medium",
+    "text": "A workshop made 240 chairs in 2020, 300 in 2021, 390 in 2022, 500 in 2023 and 620 in 2024. In which year was the percentage increase over the previous year the highest?",
+    "options": [
+      "2022",
+      "2021",
+      "2023",
+      "2024"
+    ],
+    "answer": 0,
+    "explain": "Divide each increase by the previous year: 60/240 = 25%, 90/300 = 30%, 110/390 is about 28%, and 120/500 = 24%. The largest increase in chairs came in 2024, but the largest percentage came in 2022."
+  },
+  {
+    "id": "aptitude-077",
+    "topic": "Data interpretation",
+    "difficulty": "medium",
+    "text": "Of the 600 students in a college, 35% come by bus, 25% cycle, 30% walk and 10% use other means. Next year 150 new students join and all of them cycle, while nobody else changes. What percentage of the students cycle then?",
+    "options": [
+      "35%",
+      "45%",
+      "40%",
+      "50%"
+    ],
+    "answer": 2,
+    "explain": "150 students cycle now, and 300 will cycle next year. The college will then have 750 students, and 300 out of 750 is 40%. Dividing by the old total of 600 gives the wrong answer of 50%."
+  },
+  {
+    "id": "aptitude-078",
+    "topic": "Data interpretation",
+    "difficulty": "medium",
+    "text": "A solar plant produced an average of 84 units a day from Monday to Friday. It produced 90 units on Monday, 76 on Tuesday and 74 on Thursday. The amounts for Wednesday and Friday were in the ratio 4 : 5. How many units did it produce on Friday?",
+    "options": [
+      "100",
+      "180",
+      "80",
+      "84"
+    ],
+    "answer": 0,
+    "explain": "The five-day total is 5 × 84 = 420, and the three known days add up to 240. The other 180 units split 4 : 5 into 80 on Wednesday and 100 on Friday."
+  },
+  {
+    "id": "aptitude-079",
+    "topic": "Data interpretation",
+    "difficulty": "medium",
+    "text": "Online orders made up 40% of the sales of a bakery last year, and shop sales made up the rest. This year online orders grew by 50%, and total sales grew by 26%. By what percentage did shop sales grow?",
+    "options": [
+      "6%",
+      "10%",
+      "2%",
+      "24%"
+    ],
+    "answer": 1,
+    "explain": "Let last year's sales be 100: 40 online and 60 in the shop. This year the total is 126 and online is 60, so the shop sold 66. Growth from 60 to 66 is 10%."
+  },
+  {
+    "id": "aptitude-080",
+    "topic": "Data interpretation",
+    "difficulty": "hard",
+    "text": "In a group of 120 students, 60 know Python, 50 know Java and 40 know C++. 20 know both Python and Java, 15 know both Java and C++, and 10 know both Python and C++. These counts include the 5 students who know all three. How many students know exactly one of the languages?",
+    "options": [
+      "110",
+      "105",
+      "60",
+      "75"
+    ],
+    "answer": 3,
+    "explain": "Only Python is 60 − 20 − 10 + 5 = 35, where the 5 is added back because it was subtracted twice. In the same way, only Java is 20 and only C++ is 20. The total is 75."
+  }
+]

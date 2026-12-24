@@ -1,5 +1,845 @@
 [
   {
+    "id": "probability-001",
+    "topic": "Counting",
+    "difficulty": "easy",
+    "text": "A canteen thali has 2 different sabzis out of 5 on offer, 1 dal out of 3, and 1 bread out of 2. How many different thalis can a student order?",
+    "options": [
+      "30",
+      "60",
+      "15",
+      "120"
+    ],
+    "answer": 1,
+    "explain": "The two sabzis form a pair with no order, so there are 5 × 4 ÷ 2 = 10 choices. Multiply by the independent choices of dal and bread: 10 × 3 × 2 = 60."
+  },
+  {
+    "id": "probability-002",
+    "topic": "Counting",
+    "difficulty": "easy",
+    "text": "A locker PIN has 4 digits, each from 0 to 9. No two neighbouring digits may be equal, but a digit can appear again later. How many PINs are allowed?",
+    "options": [
+      "6,561",
+      "5,040",
+      "9,000",
+      "7,290"
+    ],
+    "answer": 3,
+    "explain": "The first digit has 10 choices. Each later digit only has to differ from the one just before it, so it has 9 choices: 10 × 9 × 9 × 9 = 7,290."
+  },
+  {
+    "id": "probability-003",
+    "topic": "Counting",
+    "difficulty": "medium",
+    "text": "A teacher gives 12 identical notebooks to 4 students. Every student must get at least 1, and Asha, who is one of the four, must get at least 3. In how many ways can the notebooks be shared out?",
+    "options": [
+      "84",
+      "455",
+      "165",
+      "56"
+    ],
+    "answer": 0,
+    "explain": "Hand out the required 3 + 1 + 1 + 1 = 6 notebooks first. The other 6 can go to the 4 students in any way, which gives C(6 + 3, 3) = 84."
+  },
+  {
+    "id": "probability-004",
+    "topic": "Counting",
+    "difficulty": "medium",
+    "text": "Four first-year students and three second-year students stand in a row for a photo. No two second-year students may stand next to each other. How many different rows are possible?",
+    "options": [
+      "1,440",
+      "144",
+      "240",
+      "4,320"
+    ],
+    "answer": 0,
+    "explain": "Place the 4 first-years in 4! = 24 ways, which leaves 5 gaps including the two ends. Put the second-years into 3 different gaps in 5 × 4 × 3 = 60 ways, so 24 × 60 = 1,440."
+  },
+  {
+    "id": "probability-005",
+    "topic": "Counting",
+    "difficulty": "medium",
+    "text": "A delivery robot goes from a gate to a hostel that is 5 blocks east and 4 blocks north of it. It moves only east or north along the grid. The crossing 2 blocks east and 2 blocks north of the gate is closed. How many routes can it take?",
+    "options": [
+      "66",
+      "126",
+      "120",
+      "60"
+    ],
+    "answer": 0,
+    "explain": "Without the closure there are C(9, 4) = 126 routes. Routes through the closed crossing number C(4, 2) × C(5, 2) = 6 × 10 = 60, so 126 − 60 = 66 remain."
+  },
+  {
+    "id": "probability-006",
+    "topic": "Counting",
+    "difficulty": "medium",
+    "text": "A manager has five different reports to assign to three interns. Each report goes to one intern, and every intern must get at least one report. In how many ways can this be done?",
+    "options": [
+      "147",
+      "243",
+      "60",
+      "150"
+    ],
+    "answer": 3,
+    "explain": "There are 3⁵ = 243 assignments in total. Subtract the 3 × 2⁵ = 96 that leave out a chosen intern, then add back the 3 where one intern gets everything, because those were subtracted twice: 243 − 96 + 3 = 150."
+  },
+  {
+    "id": "probability-007",
+    "topic": "Counting",
+    "difficulty": "hard",
+    "text": "Five friends, including twins Isha and Neel, each bring one gift. The gifts are given out so that each person gets one, nobody gets their own, Isha does not get Neel’s and Neel does not get Isha’s. In how many ways can this be done?",
+    "options": [
+      "44",
+      "24",
+      "42",
+      "22"
+    ],
+    "answer": 1,
+    "explain": "There are 44 ways for nobody to get their own gift. In 11 of them Isha gets Neel’s, in 11 Neel gets Isha’s, and in 2 both happen, so 44 − 11 − 11 + 2 = 24."
+  },
+  {
+    "id": "probability-008",
+    "topic": "Counting",
+    "difficulty": "hard",
+    "text": "A weekly plan marks each of the seven days as gym or rest, and the same plan repeats every week. No two rest days may be next to each other, and Sunday counts as next to Monday. A plan with no rest days is allowed. How many plans are possible?",
+    "options": [
+      "28",
+      "21",
+      "29",
+      "34"
+    ],
+    "answer": 2,
+    "explain": "Split on Monday. If Monday is rest, Tuesday and Sunday are gym, and the 4 days between them can be filled in 8 ways. If Monday is gym, the other 6 days in a row can be filled in 21 ways, so the total is 29."
+  },
+  {
+    "id": "probability-009",
+    "topic": "Conditional probability",
+    "difficulty": "easy",
+    "text": "A fair die is rolled twice and the total is at least 10. What is the probability that both rolls showed the same number?",
+    "options": [
+      "1/6",
+      "1/2",
+      "1/3",
+      "1/18"
+    ],
+    "answer": 2,
+    "explain": "Six ordered outcomes give at least 10: (4,6), (6,4), (5,5), (5,6), (6,5) and (6,6). Two of them are doubles, so the probability is 2/6 = 1/3."
+  },
+  {
+    "id": "probability-010",
+    "topic": "Conditional probability",
+    "difficulty": "easy",
+    "text": "In a class of 60 students, 36 play cricket, 24 play chess and 12 play both. One student is picked at random from those who play at least one of the two games. What is the probability that this student plays both?",
+    "options": [
+      "1/4",
+      "1/2",
+      "1/5",
+      "1/3"
+    ],
+    "answer": 0,
+    "explain": "The group we pick from has 36 + 24 − 12 = 48 students, not 60. Of these, 12 play both, so the probability is 12/48 = 1/4."
+  },
+  {
+    "id": "probability-011",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "In one inbox, 20% of messages are spam. A filter flags 90% of the spam and, by mistake, 10% of the genuine messages. A message has been flagged. What is the probability that it is spam?",
+    "options": [
+      "9/50",
+      "9/13",
+      "9/10",
+      "13/50"
+    ],
+    "answer": 1,
+    "explain": "Out of 100 messages, 18 are flagged spam and 8 are flagged genuine messages. So 18 of the 26 flagged messages are spam, which is 9/13."
+  },
+  {
+    "id": "probability-012",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "Bag A has 3 red balls and 1 blue. Bag B has 1 red ball and 3 blue. You pick a bag at random, draw a ball, see that it is red, and put it back. You then draw again from the same bag. What is the probability that the second ball is also red?",
+    "options": [
+      "3/4",
+      "5/8",
+      "1/2",
+      "5/16"
+    ],
+    "answer": 1,
+    "explain": "After a red ball, bag A has probability 3/4 and bag B has 1/4. The next ball is red with probability (3/4)(3/4) + (1/4)(1/4) = 10/16 = 5/8."
+  },
+  {
+    "id": "probability-013",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "One of six closed boxes holds a prize. You choose a box. The host, who knows where the prize is, opens three of the other boxes and always shows empty ones. You then switch to one of the two other closed boxes, chosen at random. What is the probability that you win?",
+    "options": [
+      "1/6",
+      "1/3",
+      "1/2",
+      "5/12"
+    ],
+    "answer": 3,
+    "explain": "Your first box is right with probability 1/6, and the host’s choice does not change that. The remaining 5/6 is shared equally by the two other closed boxes, so each has 5/12."
+  },
+  {
+    "id": "probability-014",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "One part in ten from a machine is defective. A test flags a defective part with probability 4/5 and a good part with probability 1/5. For a given part, repeated tests are independent. A part is tested twice and is flagged both times. What is the probability that it is defective?",
+    "options": [
+      "4/5",
+      "16/17",
+      "16/25",
+      "4/13"
+    ],
+    "answer": 2,
+    "explain": "Defective and flagged twice has probability 0.1 × 0.64 = 0.064. Good and flagged twice has probability 0.9 × 0.04 = 0.036. The answer is 0.064 ÷ 0.100 = 16/25."
+  },
+  {
+    "id": "probability-015",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "Ravi draws one of ten cards numbered 1 to 10 in private and tells you the number. He tells the truth with probability 3/5. When he lies, he names one of the nine wrong numbers, each equally likely. He says he drew the 7. What is the probability that he did?",
+    "options": [
+      "3/5",
+      "1/7",
+      "1/10",
+      "3/50"
+    ],
+    "answer": 0,
+    "explain": "A true “7” has probability 1/10 × 3/5 = 3/50. A false “7” needs another card, a lie, and 7 as the number he names: 9/10 × 2/5 × 1/9 = 2/50. So the answer is (3/50) ÷ (3/50 + 2/50) = 3/5. Leaving out the 1/9 gives the wrong answer 1/7."
+  },
+  {
+    "id": "probability-016",
+    "topic": "Conditional probability",
+    "difficulty": "hard",
+    "text": "A box has three coins. Two are fair and one has heads on both sides. You take a coin at random and toss it three times, getting three heads. What is the probability that the fourth toss of the same coin is also heads?",
+    "options": [
+      "2/3",
+      "1/2",
+      "4/5",
+      "9/10"
+    ],
+    "answer": 3,
+    "explain": "Three heads has probability 2/3 × 1/8 = 1/12 with a fair coin and 1/3 with the two-headed coin, so the coin is two-headed with probability 4/5. The next toss is heads with probability 4/5 + 1/5 × 1/2 = 9/10."
+  },
+  {
+    "id": "probability-017",
+    "topic": "Conditional probability",
+    "difficulty": "hard",
+    "text": "A bag has 4 balls. The number of red balls in it is equally likely to be 0, 1, 2, 3 or 4, and the rest are blue. You draw two balls without putting any back, and both are red. What is the probability that all four balls are red?",
+    "options": [
+      "1/5",
+      "1/4",
+      "3/5",
+      "1/3"
+    ],
+    "answer": 2,
+    "explain": "With 2, 3 or 4 red balls, the chance of drawing two reds is 1/6, 3/6 or 6/6. These cases started out equally likely, so their weights are 1 : 3 : 6 and the last one has probability 6/10 = 3/5."
+  },
+  {
+    "id": "probability-018",
+    "topic": "Expected value",
+    "difficulty": "easy",
+    "text": "A test has 20 questions with four options each, only one of them right. A right answer earns 4 marks and a wrong answer loses 1 mark. A student guesses every answer at random. What is the expected total score?",
+    "options": [
+      "20",
+      "10",
+      "0",
+      "5"
+    ],
+    "answer": 3,
+    "explain": "One guess earns 4 × 1/4 − 1 × 3/4 = 1/4 mark on average. Over 20 questions that is 20 × 1/4 = 5 marks."
+  },
+  {
+    "id": "probability-019",
+    "topic": "Expected value",
+    "difficulty": "easy",
+    "text": "The six faces of a die are marked 1, 2, 2, 3, 3 and 3. The die is rolled twice and the two results are added. What is the expected sum?",
+    "options": [
+      "14/3",
+      "4",
+      "7",
+      "7/3"
+    ],
+    "answer": 0,
+    "explain": "The six faces add up to 14, so one roll averages 14/6 = 7/3. Two rolls average twice that, 14/3. Averaging just 1, 2 and 3 is wrong because those values are not equally likely."
+  },
+  {
+    "id": "probability-020",
+    "topic": "Expected value",
+    "difficulty": "easy",
+    "text": "A stall runs a spinning wheel. A spin pays nothing with probability 1/2, ₹30 with probability 1/3 and ₹90 with probability 1/6. The stall wants an average profit of ₹5 per spin. What should it charge for a spin?",
+    "options": [
+      "₹30",
+      "₹45",
+      "₹40",
+      "₹25"
+    ],
+    "answer": 0,
+    "explain": "The average payout is 30 × 1/3 + 90 × 1/6 = 10 + 15 = ₹25. Adding the ₹5 profit gives a price of ₹30."
+  },
+  {
+    "id": "probability-021",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "Three pairs of roommates, six people in all, sit in a row of six chairs in random order. What is the expected number of roommate pairs who sit next to each other?",
+    "options": [
+      "1/2",
+      "1/3",
+      "1",
+      "3/5"
+    ],
+    "answer": 2,
+    "explain": "For one pair, 5 of the 15 possible pairs of chairs are neighbours, so they sit together with probability 1/3. Expected values add even when the events affect each other, so the answer is 3 × 1/3 = 1."
+  },
+  {
+    "id": "probability-022",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "A snack pack contains one of four toys, each equally likely and independent of other packs. Kabir already has two different toys. What is the expected number of further packs he must open to have all four?",
+    "options": [
+      "8",
+      "4",
+      "2",
+      "6"
+    ],
+    "answer": 3,
+    "explain": "With two toys missing, a pack helps with probability 2/4, so he needs 2 packs on average. With one missing it helps with probability 1/4, so he needs 4 more. The total is 2 + 4 = 6."
+  },
+  {
+    "id": "probability-023",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "A student passes a driving test with probability 1/2 on each attempt, independently. She stops when she passes, or after her fourth attempt even if she has not passed. What is the expected number of attempts?",
+    "options": [
+      "2",
+      "5/2",
+      "15/8",
+      "13/8"
+    ],
+    "answer": 2,
+    "explain": "She makes a second attempt with probability 1/2, a third with probability 1/4 and a fourth with probability 1/8. Adding the chances that each attempt happens gives 1 + 1/2 + 1/4 + 1/8 = 15/8."
+  },
+  {
+    "id": "probability-024",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "A fair die is rolled three times. What is the expected number of different values that appear?",
+    "options": [
+      "125/36",
+      "8/3",
+      "91/36",
+      "5/2"
+    ],
+    "answer": 2,
+    "explain": "A given value is missing from all three rolls with probability (5/6)³ = 125/216, so it appears with probability 91/216. Adding this over the six values gives 6 × 91/216 = 91/36."
+  },
+  {
+    "id": "probability-025",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "You roll a fair die again and again and add up the numbers. The first time a 1 appears you stop, and that 1 is not added. What is the expected total?",
+    "options": [
+      "20",
+      "35/2",
+      "21",
+      "24"
+    ],
+    "answer": 0,
+    "explain": "A 1 takes 6 rolls on average, so there are 5 rolls before it on average. Each of those shows 2 to 6, with an average of 4, so the expected total is 5 × 4 = 20."
+  },
+  {
+    "id": "probability-026",
+    "topic": "Expected value",
+    "difficulty": "hard",
+    "text": "Four people of different heights stand in a line in random order, all facing a camera. A person is seen in the photo if they are taller than everyone in front of them, and hidden otherwise. The person at the front is always seen. What is the expected number of people who can be seen?",
+    "options": [
+      "13/12",
+      "25/12",
+      "5/2",
+      "2"
+    ],
+    "answer": 1,
+    "explain": "The person in position k is seen if they are the tallest of the first k people, which has probability 1/k. Adding over the four positions gives 1 + 1/2 + 1/3 + 1/4 = 25/12."
+  },
+  {
+    "id": "probability-027",
+    "topic": "Distributions",
+    "difficulty": "easy",
+    "text": "A quiz player gets each question right with probability 1/3, independently. What is the probability that she gets exactly 2 of 4 questions right?",
+    "options": [
+      "4/81",
+      "8/27",
+      "8/81",
+      "11/27"
+    ],
+    "answer": 1,
+    "explain": "One particular order of 2 right and 2 wrong has probability (1/3)² × (2/3)² = 4/81. There are C(4, 2) = 6 such orders, so the answer is 24/81 = 8/27."
+  },
+  {
+    "id": "probability-028",
+    "topic": "Distributions",
+    "difficulty": "easy",
+    "text": "A bus arrives at a time spread evenly between 8:00 and 8:20. You have been at the stop since 8:00, and at 8:05 it has still not come. What is the probability that it comes by 8:10?",
+    "options": [
+      "1/2",
+      "2/3",
+      "1/4",
+      "1/3"
+    ],
+    "answer": 3,
+    "explain": "Given that it has not come by 8:05, the arrival time is spread evenly over the 15 minutes that remain. The next 5 minutes are 5/15 = 1/3 of that."
+  },
+  {
+    "id": "probability-029",
+    "topic": "Distributions",
+    "difficulty": "easy",
+    "text": "The weights of food packets are independent, with a mean of 500 g and a standard deviation of 8 g. A carton holds 16 packets. What is the standard deviation of the total weight of the packets in a carton?",
+    "options": [
+      "8 g",
+      "32 g",
+      "2 g",
+      "128 g"
+    ],
+    "answer": 1,
+    "explain": "For independent amounts, variances add, not standard deviations. The total variance is 16 × 8² = 1,024, and its square root is 32 g."
+  },
+  {
+    "id": "probability-030",
+    "topic": "Distributions",
+    "difficulty": "easy",
+    "text": "A box has 10 phones, and 3 of them are faulty. Three phones are picked at random without putting any back. What is the probability that exactly one of them is faulty?",
+    "options": [
+      "7/40",
+      "441/1000",
+      "17/24",
+      "21/40"
+    ],
+    "answer": 3,
+    "explain": "Choose 1 faulty phone in 3 ways and 2 good phones in C(7, 2) = 21 ways. Out of C(10, 3) = 120 possible picks, 63 work, and 63/120 = 21/40."
+  },
+  {
+    "id": "probability-031",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "The daily gains of two shares have standard deviations of ₹3 and ₹5, and their correlation is 1/2. You hold one of each. What is the standard deviation of your total daily gain?",
+    "options": [
+      "₹√34",
+      "₹7",
+      "₹√19",
+      "₹8"
+    ],
+    "answer": 1,
+    "explain": "The variance of a sum is 3² + 5² + 2 × (1/2) × 3 × 5 = 9 + 25 + 15 = 49. The square root is ₹7. Simply adding 3 and 5 would be right only if the correlation were 1."
+  },
+  {
+    "id": "probability-032",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "Calls reach a help desk as a Poisson process, with an average of 3 calls an hour. What is the probability of exactly 2 calls in a period of 40 minutes?",
+    "options": [
+      "e⁻²",
+      "(9/2)e⁻³",
+      "4e⁻²",
+      "2e⁻²"
+    ],
+    "answer": 3,
+    "explain": "Scale the mean to the period first: 40 minutes is 2/3 of an hour, so the mean is 2 calls. The probability of exactly 2 is then e⁻² × 2²/2! = 2e⁻²."
+  },
+  {
+    "id": "probability-033",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "The waiting time for the next red taxi is exponential with a mean of 4 minutes. For the next blue taxi it is exponential with a mean of 12 minutes, independent of the red one. What is the probability that a blue taxi comes first?",
+    "options": [
+      "1/4",
+      "1/2",
+      "1/3",
+      "3/4"
+    ],
+    "answer": 0,
+    "explain": "Red taxis come at a rate of 1/4 per minute and blue ones at 1/12 per minute. The chance that blue is first is its share of the total rate: (1/12) ÷ (1/4 + 1/12) = 1/4."
+  },
+  {
+    "id": "probability-034",
+    "topic": "Distributions",
+    "difficulty": "hard",
+    "text": "A fair die is rolled, and a fair coin is then tossed as many times as the number shown. What is the variance of the number of heads? The variance of one die roll is 35/12.",
+    "options": [
+      "77/48",
+      "7/8",
+      "35/48",
+      "35/24"
+    ],
+    "answer": 0,
+    "explain": "For a fixed number N of tosses the variance of the heads is N/4, which averages 3.5/4 = 7/8. The mean number of heads, N/2, also varies, and its variance is (35/12)/4 = 35/48. Together they give 42/48 + 35/48 = 77/48."
+  },
+  {
+    "id": "probability-035",
+    "topic": "Distributions",
+    "difficulty": "hard",
+    "text": "Arun and Bhavna each reach a café at a random time between 5:00 and 6:00, spread evenly and independent of each other. Arun waits 15 minutes and Bhavna waits 30 minutes, even past 6:00. What is the probability that they meet?",
+    "options": [
+      "7/16",
+      "3/8",
+      "19/32",
+      "3/4"
+    ],
+    "answer": 2,
+    "explain": "Draw both arrival times as a square with sides of 1 hour. They miss if Bhavna is over 15 minutes after Arun, a triangle of area (1/2)(3/4)² = 9/32, or if Arun is over 30 minutes after Bhavna, area (1/2)(1/2)² = 4/32. So they meet with probability 1 − 13/32 = 19/32."
+  },
+  {
+    "id": "probability-036",
+    "topic": "Random walks and stopping",
+    "difficulty": "easy",
+    "text": "Meera has ₹30. She bets ₹10 at a time on the toss of a fair coin, winning or losing ₹10 each time. She stops when she has ₹100 or nothing. What is the probability that she stops with ₹100?",
+    "options": [
+      "3/7",
+      "1/2",
+      "3/10",
+      "7/10"
+    ],
+    "answer": 2,
+    "explain": "The game is fair, so her expected final amount equals the ₹30 she started with. If p is the chance of ending with ₹100, then 100p = 30 and p = 3/10."
+  },
+  {
+    "id": "probability-037",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "A strip has 9 tiles in a row, and an ant starts on the middle one. Each second it moves one tile left or right with equal probability. When it steps off either end of the strip, it is gone. What is the expected number of seconds until this happens?",
+    "options": [
+      "20",
+      "25",
+      "5",
+      "16"
+    ],
+    "answer": 1,
+    "explain": "The ant is gone when it is 5 steps from the start, because the last tile is 4 steps away and it must take one more. A fair walk takes a × b steps on average to leave when the exits are a and b steps away, so 5 × 5 = 25."
+  },
+  {
+    "id": "probability-038",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "A fair coin is tossed until the same face has come up three times in a row, either three heads or three tails. What is the expected number of tosses?",
+    "options": [
+      "8",
+      "14",
+      "7",
+      "6"
+    ],
+    "answer": 2,
+    "explain": "Let the current run have length 1 after the first toss. From a run of 2 the expected number of further tosses is x = 1 + y/2, and from a run of 1 it is y = 1 + x/2 + y/2. This gives x = 4 and y = 6, so the total is 1 + 6 = 7."
+  },
+  {
+    "id": "probability-039",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "Five chairs stand in a circle and a token is on one of them. Each move takes the token to one of the two neighbouring chairs with equal probability. What is the expected number of moves until the token is back on the chair where it started?",
+    "options": [
+      "25",
+      "2",
+      "5",
+      "4"
+    ],
+    "answer": 2,
+    "explain": "After one move the token is 1 step from the start going one way and 4 steps going the other way. A fair walk needs 1 × 4 = 4 more moves on average to reach either end of that stretch, so the total is 1 + 4 = 5."
+  },
+  {
+    "id": "probability-040",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "A printer that works today is broken tomorrow with probability 1/4. A printer that is broken today works tomorrow with probability 1/2. Over a very long time, on what fraction of days does it work?",
+    "options": [
+      "3/4",
+      "2/3",
+      "4/5",
+      "1/2"
+    ],
+    "answer": 1,
+    "explain": "In the long run, moves from working to broken must balance moves from broken to working. If w is the fraction of working days, then w × 1/4 = (1 − w) × 1/2, which gives w = 2/3."
+  },
+  {
+    "id": "probability-041",
+    "topic": "Random walks and stopping",
+    "difficulty": "hard",
+    "text": "A player wins each round with probability 2/3 and loses it with probability 1/3. She starts with 1 point, gains 1 for a win and loses 1 for a loss. She stops at 3 points or at 0. What is the probability that she reaches 3?",
+    "options": [
+      "4/9",
+      "4/7",
+      "2/3",
+      "1/3"
+    ],
+    "answer": 1,
+    "explain": "Let x and y be her chances from 1 point and 2 points. Then x = (2/3)y and y = 2/3 + (1/3)x. Substituting gives x = 4/9 + (2/9)x, so x = 4/7."
+  },
+  {
+    "id": "probability-042",
+    "topic": "Random walks and stopping",
+    "difficulty": "hard",
+    "text": "A fair coin is tossed 6 times. What is the probability that at no point during the tosses has the number of tails been greater than the number of heads?",
+    "options": [
+      "5/64",
+      "21/32",
+      "1/2",
+      "5/16"
+    ],
+    "answer": 3,
+    "explain": "Count the sequences step by step, keeping track of heads minus tails and dropping any path that goes below 0. After 6 tosses 5 paths end at 0, 9 at 2, 5 at 4 and 1 at 6. That is 20 out of 64, or 5/16."
+  },
+  {
+    "id": "probability-043",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "Two teams play a set of games until one of them wins two games in a row. The Reds win each game with probability 2/3 and the Blues with probability 1/3. What is the probability that the Reds are the team that wins two in a row?",
+    "options": [
+      "4/9",
+      "16/21",
+      "4/5",
+      "2/3"
+    ],
+    "answer": 1,
+    "explain": "Let r and b be the Reds’ chances when the last game was won by the Reds or by the Blues. Then r = 2/3 + b/3 and b = (2/3)r, so r = 6/7 and b = 4/7. Before the first game the chance is (2/3)(6/7) + (1/3)(4/7) = 16/21."
+  },
+  {
+    "id": "probability-044",
+    "topic": "Order statistics",
+    "difficulty": "easy",
+    "text": "Two fair dice are rolled. What is the probability that the larger of the two numbers is exactly 4? If the dice match, the larger number is that value.",
+    "options": [
+      "2/9",
+      "4/9",
+      "7/36",
+      "1/6"
+    ],
+    "answer": 2,
+    "explain": "Both dice are at most 4 in 16 of the 36 outcomes, and both are at most 3 in 9 of them. The larger number is exactly 4 in the other 16 − 9 = 7 outcomes."
+  },
+  {
+    "id": "probability-045",
+    "topic": "Order statistics",
+    "difficulty": "easy",
+    "text": "Three friends each reach a cinema at a random time between 6:00 and 7:00, spread evenly and independent of each other. What is the probability that the last of them arrives after 6:45?",
+    "options": [
+      "1/64",
+      "27/64",
+      "37/64",
+      "3/4"
+    ],
+    "answer": 2,
+    "explain": "The last arrival is by 6:45 only if all three arrive by then, which has probability (3/4)³ = 27/64. The opposite event has probability 1 − 27/64 = 37/64."
+  },
+  {
+    "id": "probability-046",
+    "topic": "Order statistics",
+    "difficulty": "medium",
+    "text": "Five runners each finish a race at a random time between 10 and 16 minutes, spread evenly and independent of each other. What is the expected time of the fastest runner?",
+    "options": [
+      "10.6 minutes",
+      "11.2 minutes",
+      "13 minutes",
+      "11 minutes"
+    ],
+    "answer": 3,
+    "explain": "Five random times cut the 6-minute range into 6 gaps, and by symmetry every gap has the same average length of 1 minute. The fastest time is one gap after the start, at 10 + 1 = 11 minutes."
+  },
+  {
+    "id": "probability-047",
+    "topic": "Order statistics",
+    "difficulty": "medium",
+    "text": "Nine cards are numbered 1 to 9. You draw 4 of them at random without putting any back. What is the expected value of the largest number drawn?",
+    "options": [
+      "8",
+      "7.5",
+      "7.2",
+      "6"
+    ],
+    "answer": 0,
+    "explain": "The 4 drawn cards split the 5 undrawn cards into 5 groups, and each group has 1 card on average. So on average one undrawn card is above the largest drawn card, which puts the largest at 9 − 1 = 8."
+  },
+  {
+    "id": "probability-048",
+    "topic": "Order statistics",
+    "difficulty": "medium",
+    "text": "Three numbers are picked independently, each spread evenly between 0 and 1. What is the probability that the middle one in size is greater than 2/3?",
+    "options": [
+      "2/9",
+      "1/27",
+      "7/27",
+      "1/3"
+    ],
+    "answer": 2,
+    "explain": "The middle number is above 2/3 when at least two of the three are. Exactly two has probability 3 × (1/3)² × (2/3) = 6/27 and all three has probability 1/27, which adds to 7/27."
+  },
+  {
+    "id": "probability-049",
+    "topic": "Order statistics",
+    "difficulty": "hard",
+    "text": "A shuffled pack of 24 cards contains 4 gold cards. The cards are turned over one at a time from the top. What is the expected number of cards turned over up to and including the second gold card?",
+    "options": [
+      "10",
+      "12",
+      "9.6",
+      "5"
+    ],
+    "answer": 0,
+    "explain": "The 20 other cards fall into 5 groups: before the first gold card, between gold cards, and after the last. By symmetry each group has 4 cards on average. Up to the second gold card there are 2 groups and 2 gold cards, so 4 + 4 + 2 = 10."
+  },
+  {
+    "id": "probability-050",
+    "topic": "Games and betting",
+    "difficulty": "easy",
+    "text": "You pay a fixed fee and roll a fair die once. If the result is even you receive ₹12 times the number shown, and if it is odd you receive nothing. What fee makes the game fair?",
+    "options": [
+      "₹21",
+      "₹42",
+      "₹48",
+      "₹24"
+    ],
+    "answer": 3,
+    "explain": "The payouts are ₹24, ₹48 and ₹72 for 2, 4 and 6, and nothing for the other three faces. The average over all six faces is 144/6 = ₹24."
+  },
+  {
+    "id": "probability-051",
+    "topic": "Games and betting",
+    "difficulty": "easy",
+    "text": "A bet costs ₹200. If you win, you receive ₹500 in total, which includes your ₹200 back. If you lose, you receive nothing. What is the smallest probability of winning at which you do not lose money on average?",
+    "options": [
+      "2/5",
+      "3/5",
+      "2/7",
+      "2/3"
+    ],
+    "answer": 0,
+    "explain": "You pay ₹200 every time and receive ₹500 with probability p. Break-even needs 500p = 200, so p = 2/5. The 2/7 answer wrongly treats the full ₹500 as profit on top of the stake."
+  },
+  {
+    "id": "probability-052",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "A spinner lands on ₹10, ₹20, ₹30 or ₹40 with equal probability. You may spin up to three times. After each spin you either take that amount and stop, or give it up and spin again. You must take the result of the third spin. What is the expected amount if you play in the best way?",
+    "options": [
+      "₹25.00",
+      "₹32.50",
+      "₹35.00",
+      "₹30.00"
+    ],
+    "answer": 1,
+    "explain": "Work backwards. The last spin is worth ₹25, so on the second you keep 30 or 40, which makes it worth (30 + 40 + 25 + 25)/4 = ₹30. On the first spin you keep 40 or 30 and otherwise go on with ₹30: (40 + 30 + 30 + 30)/4 = ₹32.50."
+  },
+  {
+    "id": "probability-053",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "Two equally strong teams play until one of them has won 4 matches. There are no draws. Team A leads by 2 wins to 1. What is the probability that team A wins the series?",
+    "options": [
+      "11/16",
+      "5/8",
+      "3/4",
+      "2/3"
+    ],
+    "answer": 0,
+    "explain": "At most 4 more matches are needed, and A must win at least 2 of them. Out of 16 equally likely results, 1 gives A no wins and 4 give A one win. The other 11 are enough."
+  },
+  {
+    "id": "probability-054",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "In a dice game you add up your rolls of a fair die, but a 1 or a 2 wipes out your whole total and ends your turn. You can stop before any roll and keep the total so far. At which total does making exactly one more roll and then stopping leave your expected total unchanged?",
+    "options": [
+      "6",
+      "12",
+      "18",
+      "9"
+    ],
+    "answer": 3,
+    "explain": "With a total of S, the rolls 3, 4, 5 and 6 add 18 between them, and the two bad rolls each lose S. The average change is (18 − 2S)/6, which is zero when S = 9."
+  },
+  {
+    "id": "probability-055",
+    "topic": "Games and betting",
+    "difficulty": "hard",
+    "text": "Asha secretly picks a red or a blue card and Bilal guesses the colour. A wrong guess means Bilal pays Asha ₹2. If he guesses red correctly, Asha pays him ₹1. If he guesses blue correctly, she pays him ₹3. With what probability should Asha pick red so that her average result is the same whatever Bilal guesses?",
+    "options": [
+      "1/2",
+      "5/8",
+      "3/8",
+      "3/4"
+    ],
+    "answer": 1,
+    "explain": "Let p be the probability of red. If Bilal guesses red, Asha averages −p + 2(1 − p) = 2 − 3p. If he guesses blue, she averages 2p − 3(1 − p) = 5p − 3. These are equal when 8p = 5, so p = 5/8."
+  },
+  {
+    "id": "probability-056",
+    "topic": "Brainteasers",
+    "difficulty": "easy",
+    "text": "A drawer holds 10 black, 8 brown and 4 white socks, all loose. You take socks out in the dark. What is the smallest number that makes sure you have two pairs? The socks in a pair must match, and the two pairs may be of the same colour.",
+    "options": [
+      "4",
+      "6",
+      "5",
+      "8"
+    ],
+    "answer": 1,
+    "explain": "The worst case is to hold only one pair for as long as possible: 3 socks of one colour and 1 of each of the other two, which is 5 socks. Any sixth sock completes a second pair."
+  },
+  {
+    "id": "probability-057",
+    "topic": "Brainteasers",
+    "difficulty": "medium",
+    "text": "Exactly one of five scratch cards wins. You take one card at random. A friend, who does not know which card wins, scratches two of the other four at random, and both turn out to be losing cards. What is the probability that your card wins?",
+    "options": [
+      "1/2",
+      "1/5",
+      "1/3",
+      "2/5"
+    ],
+    "answer": 2,
+    "explain": "Your friend could have scratched the winning card, so seeing two losing cards is real information. The three unscratched cards were picked in the same random way, so each now has probability 1/3. It would stay 1/5 only if your friend had known which cards to avoid."
+  },
+  {
+    "id": "probability-058",
+    "topic": "Brainteasers",
+    "difficulty": "medium",
+    "text": "Two players take turns to remove 1, 2 or 4 coins from a pile of 23. The player who takes the last coin wins. The first player wants to be certain of winning. How many coins should she take on her first turn?",
+    "options": [
+      "4 coins",
+      "1 coin",
+      "It does not matter, as the second player can always win",
+      "2 coins"
+    ],
+    "answer": 3,
+    "explain": "A player who faces a multiple of 3 loses, because removing 1, 2 or 4 never leaves a multiple of 3 and the opponent can always get back to one. Since 23 = 21 + 2, she should take 2 coins and leave 21."
+  },
+  {
+    "id": "probability-059",
+    "topic": "Brainteasers",
+    "difficulty": "medium",
+    "text": "Five coins are tossed together. Four of them are bent and land heads with probability 9/10 each. The fifth is fair. What is the probability that the total number of heads is odd?",
+    "options": [
+      "9/10",
+      "2/5",
+      "1/10",
+      "1/2"
+    ],
+    "answer": 3,
+    "explain": "Look at the four bent coins first. Whether they show an odd or an even number of heads, the fair coin makes the total odd with probability 1/2. So the bent coins do not affect the answer."
+  },
+  {
+    "id": "probability-060",
+    "topic": "Brainteasers",
+    "difficulty": "hard",
+    "text": "Ten students enter an exam hall in the order 1 to 10, and desk n is meant for student n. Student 1 sits at a random desk. Each later student takes their own desk if it is free, and otherwise a random free desk. What is the probability that student 9 gets their own desk?",
+    "options": [
+      "2/3",
+      "1/5",
+      "1/2",
+      "9/10"
+    ],
+    "answer": 0,
+    "explain": "Student 9 loses their desk only if student 1 or a displaced student picks it. Each of those students is equally likely to pick desk 1, 9 or 10, and the first of these three to be picked settles the matter. It is desk 9 with probability 1/3, so student 9 is safe with probability 2/3."
+  },
+  {
     "id": "probability-hots-1",
     "topic": "Logic",
     "difficulty": "medium",
@@ -18,7 +858,12 @@
     "topic": "Series",
     "difficulty": "easy",
     "text": "Registration tokens are numbered from 1 to 100. What is the sum of every token number, 1 + 2 + 3 + … + 100?",
-    "options": ["5000", "5050", "5100", "10100"],
+    "options": [
+      "5000",
+      "5050",
+      "5100",
+      "10100"
+    ],
     "answer": 1,
     "explain": "Pair the numbers from the outside in: 1 + 100, 2 + 99, …, 50 + 51. That is 50 pairs of 101, or 5050. In general the sum is n(n + 1)/2; forgetting the halving gives 10100, and using n²/2 gives 5000. (Modelled on Heard on the Street, Q1.4.)"
   }

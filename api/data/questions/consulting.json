@@ -1,1 +1,422 @@
-[]
+[
+  {
+    "id": "consulting-001",
+    "topic": "Market sizing",
+    "difficulty": "easy",
+    "text": "A campus has 8,000 students, and 3 out of 4 live in hostels. Each hostel student buys 2 packets of instant noodles a week, for 40 weeks a year, at ₹15 a packet. Other students buy none. How much do students on this campus spend on instant noodles in a year?",
+    "options": [
+      "₹96 lakh",
+      "₹72 lakh",
+      "₹36 lakh",
+      "₹54 lakh"
+    ],
+    "answer": 1,
+    "explain": "Start with the students who actually buy: 3/4 of 8,000 is 6,000. Each spends 2 × 40 × ₹15 = ₹1,200 a year, so the total is 6,000 × ₹1,200 = ₹72,00,000."
+  },
+  {
+    "id": "consulting-002",
+    "topic": "Market sizing",
+    "difficulty": "medium",
+    "text": "A city has 12 lakh households, and the number is not changing. 60% of them own one washing machine each. Every machine is replaced after 10 years, and the machines in use are spread evenly by age. This year, 5% of the households without a machine will also buy their first one. How many washing machines will be sold in the city this year?",
+    "options": [
+      "1,32,000",
+      "96,000",
+      "72,000",
+      "1,44,000"
+    ],
+    "answer": 1,
+    "explain": "Split sales into replacements and first purchases. Owners number 7.2 lakh and a tenth of them replace a machine, which is 72,000. The 4.8 lakh households without one buy 5% of 4.8 lakh = 24,000, so the total is 96,000."
+  },
+  {
+    "id": "consulting-003",
+    "topic": "Market sizing",
+    "difficulty": "medium",
+    "text": "A tea stall is open 16 hours a day, 25 days a month. In 4 of those hours it is busy and sells 90 cups an hour. In the other hours it sells 30 cups an hour. A cup costs ₹12. What are the stall’s sales in a month?",
+    "options": [
+      "₹4,32,000",
+      "₹2,16,000",
+      "₹2,88,000",
+      "₹1,08,000"
+    ],
+    "answer": 1,
+    "explain": "Treat busy and quiet hours separately: 4 × 90 + 12 × 30 = 720 cups a day. That is ₹8,640 a day and ₹2,16,000 in 25 days. Using the simple average of 60 cups an hour is wrong because there are more quiet hours than busy ones."
+  },
+  {
+    "id": "consulting-004",
+    "topic": "Market sizing",
+    "difficulty": "medium",
+    "text": "A city has 20,000 electric scooters. Each runs 40 km a day and uses 1 unit of electricity for every 40 km. Owners take 75% of this electricity at home and the rest at public chargers. A public charger supplies 2 units an hour and is in use for 10 hours a day. How many public chargers does the city need?",
+    "options": [
+      "250",
+      "1,000",
+      "750",
+      "500"
+    ],
+    "answer": 0,
+    "explain": "The scooters use 20,000 units a day, and only 25% of that, 5,000 units, comes from public chargers. One charger supplies 2 × 10 = 20 units a day, so 5,000 ÷ 20 = 250 are needed."
+  },
+  {
+    "id": "consulting-005",
+    "topic": "Market sizing",
+    "difficulty": "medium",
+    "text": "A town has 3,00,000 people, and an average household has 4 people. 40% of households order food online, 3 times a month each, at an average of ₹250 an order. One app handles a third of these orders and keeps 20% of the order value as commission. What commission does it earn in a month?",
+    "options": [
+      "₹45 lakh",
+      "₹75 lakh",
+      "₹15 lakh",
+      "₹60 lakh"
+    ],
+    "answer": 2,
+    "explain": "There are 75,000 households, and 30,000 of them place 3 orders of ₹250 each, which is ₹2.25 crore a month. The app handles a third of that, ₹75 lakh, and keeps 20% of it, ₹15 lakh."
+  },
+  {
+    "id": "consulting-006",
+    "topic": "Market sizing",
+    "difficulty": "hard",
+    "text": "In a city, people want to make 3,00,000 cinema visits a month, 60% of them on the 8 weekend days and the rest on the 22 weekdays. The city has 30 screens with 150 seats each, and every screen runs 4 shows a day. Demand is spread evenly within weekends and within weekdays. Anyone who cannot get a weekend seat does not go at all. How many tickets are sold in a month?",
+    "options": [
+      "3,24,000",
+      "2,64,000",
+      "5,40,000",
+      "3,00,000"
+    ],
+    "answer": 1,
+    "explain": "The city can seat 30 × 150 × 4 = 18,000 people a day. Weekend demand is 1,80,000 but 8 days can hold only 1,44,000. Weekday demand of 1,20,000 is far below capacity, so sales are 1,44,000 + 1,20,000 = 2,64,000."
+  },
+  {
+    "id": "consulting-007",
+    "topic": "Structuring an estimate",
+    "difficulty": "easy",
+    "text": "You want to estimate how many haircuts are given in a town in a month. Nobody comes from outside the town for a haircut, and nobody leaves it for one. Which calculation gives the right quantity?",
+    "options": [
+      "Salons in the town × chairs per salon × hours open in a month",
+      "People in the town × salons per person × price of a haircut",
+      "Salons in the town × price of a haircut × days open in a month",
+      "People in the town × average haircuts per person in a month"
+    ],
+    "answer": 3,
+    "explain": "Check the units of each product. People × haircuts per person gives haircuts. The others give an amount of money that is not based on haircuts, or a number of chair-hours that still needs the haircuts done per hour."
+  },
+  {
+    "id": "consulting-008",
+    "topic": "Structuring an estimate",
+    "difficulty": "easy",
+    "text": "You know the number of cars in a city, the distance a car runs in a year, and the distance a tyre lasts. Each car runs on 4 tyres, and all 4 wear at the same rate. Which calculation gives the number of replacement tyres needed in a year?",
+    "options": [
+      "Cars × 4 × distance per year ÷ distance a tyre lasts",
+      "Cars × distance a tyre lasts ÷ (4 × distance per year)",
+      "Cars × distance per year ÷ distance a tyre lasts",
+      "Cars × 4 × distance a tyre lasts ÷ distance per year"
+    ],
+    "answer": 0,
+    "explain": "One wheel uses up (distance per year ÷ distance a tyre lasts) tyres in a year. Multiply by 4 wheels and by the number of cars. A longer-lasting tyre must give a smaller answer, so its distance belongs in the division."
+  },
+  {
+    "id": "consulting-009",
+    "topic": "Structuring an estimate",
+    "difficulty": "medium",
+    "text": "You estimate yearly sales of a snack as households × share that buy × packs a year × price. Households are known to within 2% either way. The share that buys is between 20% and 30%, packs a year are between 10 and 12, and the price is between ₹45 and ₹50. You have time to check only one of these exactly. Which one narrows your estimate the most?",
+    "options": [
+      "The price of one pack of the snack",
+      "The number of households in the city",
+      "The number of packs bought in a year",
+      "The share of households that buy"
+    ],
+    "answer": 3,
+    "explain": "In a product, what matters is the ratio of the high value to the low value. The share can vary by a factor of 1.5, packs by 1.2, price by about 1.1 and households by about 1.04. Checking the share removes the most doubt."
+  },
+  {
+    "id": "consulting-010",
+    "topic": "Structuring an estimate",
+    "difficulty": "medium",
+    "text": "In a district, 2,000 women and 2,000 men get married this year, all to each other. The total cost of one wedding, paid by the two families together, is ₹5 lakh. An analyst multiplies 4,000 people by ₹5 lakh to estimate what is spent on weddings. What is wrong with the estimate?",
+    "options": [
+      "It is four times the right figure, as people and cost are both doubled",
+      "Nothing is wrong, as every person who marries has a wedding to pay for",
+      "It is half the right figure, as two families pay for each wedding",
+      "It is twice the right figure, as each wedding is counted for two people"
+    ],
+    "answer": 3,
+    "explain": "4,000 people make 2,000 weddings, and ₹5 lakh already covers both families. The right figure is 2,000 × ₹5 lakh = ₹100 crore. The analyst’s figure is ₹200 crore, which is twice that."
+  },
+  {
+    "id": "consulting-011",
+    "topic": "Structuring an estimate",
+    "difficulty": "hard",
+    "text": "You estimate a city’s daily milk sales in two ways. From people: 10 lakh people × 0.6 litres = 6 lakh litres. From shops: 1,200 shops × 400 litres = 4.8 lakh litres. Which one of these facts, if true, would fully explain the gap?",
+    "options": [
+      "Each shop sells 20% less milk a day than the 400 litres you assumed",
+      "There are 20% more shops in the city than the 1,200 you counted",
+      "One-fifth of all milk is delivered to homes without passing through shops",
+      "People drink 25% less milk a day than the 0.6 litres you assumed"
+    ],
+    "answer": 2,
+    "explain": "The shops figure is 4.8 ÷ 6 = 80% of the people figure, so the missing 20% must be milk that shops do not sell. Drinking 25% less gives 4.5 lakh, and 20% more shops gives 5.76 lakh, so neither closes the gap exactly."
+  },
+  {
+    "id": "consulting-012",
+    "topic": "Break-even",
+    "difficulty": "easy",
+    "text": "A student group sells T-shirts at ₹150 each. Each T-shirt costs ₹90 to print, and the group pays ₹90,000 for a stall, whatever it sells. How many T-shirts must it sell to break even?",
+    "options": [
+      "1,000",
+      "600",
+      "1,500",
+      "375"
+    ],
+    "answer": 2,
+    "explain": "Each T-shirt leaves ₹150 − ₹90 = ₹60 towards the stall. The group needs 90,000 ÷ 60 = 1,500 sales. Dividing by the full price of ₹150 forgets the printing cost."
+  },
+  {
+    "id": "consulting-013",
+    "topic": "Break-even",
+    "difficulty": "easy",
+    "text": "Printer A costs ₹500 a month to rent plus ₹2 a page. Printer B has no rent and costs ₹4.50 a page. At how many pages a month do the two cost the same?",
+    "options": [
+      "200",
+      "250",
+      "125",
+      "111"
+    ],
+    "answer": 0,
+    "explain": "Printer B costs ₹2.50 more for each page, and printer A costs ₹500 more to start with. The costs are equal at 500 ÷ 2.50 = 200 pages. Above that, printer A is cheaper."
+  },
+  {
+    "id": "consulting-014",
+    "topic": "Break-even",
+    "difficulty": "medium",
+    "text": "A bag costs ₹100 to make and sells at ₹200. The maker cuts the price by 10%. Fixed costs do not change. By how much must the number of bags sold rise for profit to stay the same?",
+    "options": [
+      "25%",
+      "11%",
+      "10%",
+      "20%"
+    ],
+    "answer": 0,
+    "explain": "The money left per bag falls from ₹100 to ₹80, because the whole price cut comes out of the margin. To keep the same total, sales must be 100/80 = 1.25 times as high, a rise of 25%."
+  },
+  {
+    "id": "consulting-015",
+    "topic": "Break-even",
+    "difficulty": "medium",
+    "text": "A coaching centre spends ₹1,20,000 on each batch, whatever its size, plus ₹500 on study material for each student. The fee is ₹4,500 a student. What is the smallest number of students for which a batch makes a profit of at least ₹80,000?",
+    "options": [
+      "30",
+      "50",
+      "40",
+      "45"
+    ],
+    "answer": 1,
+    "explain": "Each student leaves ₹4,500 − ₹500 = ₹4,000. That must cover the fixed ₹1,20,000 and the ₹80,000 profit, so the batch needs 2,00,000 ÷ 4,000 = 50 students. With 30 students it only breaks even."
+  },
+  {
+    "id": "consulting-016",
+    "topic": "Break-even",
+    "difficulty": "hard",
+    "text": "A tiffin service earns ₹40 on each meal after paying for food. Rent is ₹30,000 a month. It needs one cook for every 1,000 meals a month or part of that, so 1,001 meals need two cooks. A cook is paid ₹18,000 a month. What is the smallest number of meals a month at which the service does not make a loss?",
+    "options": [
+      "750",
+      "1,200",
+      "1,650",
+      "2,100"
+    ],
+    "answer": 2,
+    "explain": "With one cook the fixed cost is ₹48,000, which needs 1,200 meals, but one cook can make only 1,000. With two cooks the fixed cost is ₹66,000, which needs 1,650 meals. Two cooks can make that many, so the answer is 1,650."
+  },
+  {
+    "id": "consulting-017",
+    "topic": "Profitability",
+    "difficulty": "easy",
+    "text": "A company has sales of ₹80 lakh. It spends ₹50 lakh on materials and ₹18 lakh on everything else. What is its profit as a percentage of sales?",
+    "options": [
+      "24%",
+      "37.5%",
+      "22.5%",
+      "15%"
+    ],
+    "answer": 3,
+    "explain": "Profit is 80 − 50 − 18 = ₹12 lakh, and 12/80 = 15%. The 37.5% figure takes off only the materials, and 24% divides the profit by the material cost instead of by sales."
+  },
+  {
+    "id": "consulting-018",
+    "topic": "Profitability",
+    "difficulty": "medium",
+    "text": "A shop sells spices at a margin of 40% of sales and rice at 10% of sales. Last year it sold ₹6 lakh of spices and ₹4 lakh of rice. This year total sales and both margins are the same, but spices and rice sold ₹5 lakh each. What happened to the shop’s overall margin?",
+    "options": [
+      "It rose from 25% to 28%",
+      "It fell from 28% to 22%",
+      "It fell from 28% to 25%",
+      "It stayed at 25%"
+    ],
+    "answer": 2,
+    "explain": "Last year the margin was ₹2.4 lakh + ₹0.4 lakh = ₹2.8 lakh on ₹10 lakh of sales, or 28%. This year it is ₹2 lakh + ₹0.5 lakh = ₹2.5 lakh, or 25%. More of the sales now come from the product with the lower margin."
+  },
+  {
+    "id": "consulting-019",
+    "topic": "Profitability",
+    "difficulty": "medium",
+    "text": "A company’s accounts show that one product loses ₹2 lakh a year. That is after charging the product ₹5 lakh as its share of the office rent. The rent stays the same if the product is dropped, and nothing would replace it. If the company drops the product, what happens to its yearly profit?",
+    "options": [
+      "It falls by ₹5 lakh",
+      "It rises by ₹2 lakh",
+      "It falls by ₹3 lakh",
+      "It rises by ₹3 lakh"
+    ],
+    "answer": 2,
+    "explain": "Before the rent charge, the product brings in ₹5 lakh − ₹2 lakh = ₹3 lakh more than it costs. If it is dropped, that ₹3 lakh is lost, while the full rent still has to be paid."
+  },
+  {
+    "id": "consulting-020",
+    "topic": "Profitability",
+    "difficulty": "medium",
+    "text": "An online seller charges ₹1,000 for a lamp that costs ₹600. Sending it costs ₹80. One order in five is returned. The seller then refunds the full ₹1,000, pays another ₹80 to bring the lamp back, and can sell it again as new. What is the average profit per order?",
+    "options": [
+      "₹256",
+      "₹320",
+      "₹240",
+      "₹224"
+    ],
+    "answer": 3,
+    "explain": "An order that is kept earns 1,000 − 600 − 80 = ₹320. A returned order loses the two delivery charges, ₹160. The average is 0.8 × 320 − 0.2 × 160 = 256 − 32 = ₹224."
+  },
+  {
+    "id": "consulting-021",
+    "topic": "Profitability",
+    "difficulty": "hard",
+    "text": "A bakery’s oven runs 50 hours a week. A batch of cakes earns ₹900 and takes 3 hours, a batch of biscuits earns ₹500 and takes 1 hour, and a batch of bread earns ₹800 and takes 2 hours. The bakery can sell at most 30 batches of biscuits and 10 of bread a week, and any number of cakes. What is the most it can earn in a week?",
+    "options": [
+      "₹23,000",
+      "₹20,000",
+      "₹17,000",
+      "₹25,000"
+    ],
+    "answer": 0,
+    "explain": "Oven time is what runs out, so compare earnings per oven hour: biscuits ₹500, bread ₹400, cakes ₹300. Bake 30 batches of biscuits in 30 hours for ₹15,000, then 10 of bread in 20 hours for ₹8,000. That fills the oven and earns ₹23,000."
+  },
+  {
+    "id": "consulting-022",
+    "topic": "Growth and share",
+    "difficulty": "easy",
+    "text": "A market is worth ₹400 crore, and a company has 15% of it. A year later the market is worth ₹500 crore and the company’s sales are ₹70 crore. What is the company’s share now?",
+    "options": [
+      "16%",
+      "14%",
+      "15%",
+      "17.5%"
+    ],
+    "answer": 1,
+    "explain": "Divide the new sales by the new market: 70/500 = 14%. Sales rose from ₹60 crore to ₹70 crore, but the market grew faster, so the share fell."
+  },
+  {
+    "id": "consulting-023",
+    "topic": "Growth and share",
+    "difficulty": "easy",
+    "text": "A company’s sales rise by 50% in one year and fall by 30% in the next. How do sales after the two years compare with sales at the start?",
+    "options": [
+      "5% higher",
+      "15% higher",
+      "5% lower",
+      "20% higher"
+    ],
+    "answer": 0,
+    "explain": "Multiply the changes instead of adding them: 1.5 × 0.7 = 1.05, which is 5% higher. The 30% fall is taken from the larger amount, so it removes more than 30% of the starting sales."
+  },
+  {
+    "id": "consulting-024",
+    "topic": "Growth and share",
+    "difficulty": "medium",
+    "text": "A company’s sales revenue grew by 26% in a year. Over the same year it raised its price by 5%. It sells one product. By how much did the number of units sold grow?",
+    "options": [
+      "20%",
+      "31%",
+      "21%",
+      "24%"
+    ],
+    "answer": 0,
+    "explain": "Revenue is price × units, so the growth factors multiply: 1.26 = 1.05 × units factor. That gives 1.26 ÷ 1.05 = 1.20, a rise of 20%. Subtracting 5 from 26 is only a rough answer."
+  },
+  {
+    "id": "consulting-025",
+    "topic": "Growth and share",
+    "difficulty": "medium",
+    "text": "A company sells only in the north and the south. This year its sales grew by 10% in the north, by 30% in the south and by 16% overall. What share of last year’s sales came from the south?",
+    "options": [
+      "70%",
+      "40%",
+      "50%",
+      "30%"
+    ],
+    "answer": 3,
+    "explain": "Overall growth is an average weighted by last year’s sales. If the south’s share was s, then 10 + 20s = 16, so s = 0.3. The result is closer to 10% than to 30%, so the north must have been larger."
+  },
+  {
+    "id": "consulting-026",
+    "topic": "Growth and share",
+    "difficulty": "medium",
+    "text": "Company A sells 800 machines this year and will sell 200 more each year than the year before. Company B sells 400 this year, and its sales will grow by 50% a year. After how many years will B’s yearly sales first be higher than A’s?",
+    "options": [
+      "2",
+      "4",
+      "5",
+      "3"
+    ],
+    "answer": 1,
+    "explain": "A’s sales go 800, 1,000, 1,200, 1,400, 1,600. B’s go 400, 600, 900, 1,350, 2,025. After 3 years B is still just behind, 1,350 against 1,400, and after 4 years it is ahead."
+  },
+  {
+    "id": "consulting-027",
+    "topic": "Reading data",
+    "difficulty": "easy",
+    "text": "A shop sold 40 bicycles in January, 60 in February, 80 in March, 110 in April and 140 in May. In which month was the percentage rise over the month before the largest?",
+    "options": [
+      "February",
+      "April",
+      "May",
+      "March"
+    ],
+    "answer": 0,
+    "explain": "Divide each rise by the month before it: February 20/40 = 50%, March 20/60 = 33%, April 30/80 = 37.5% and May 30/110 = 27%. April and May have larger rises in units, but from a higher base."
+  },
+  {
+    "id": "consulting-028",
+    "topic": "Reading data",
+    "difficulty": "medium",
+    "text": "Four stores report monthly sales, employees and floor area. P: ₹24 lakh, 8 employees, 1,200 sq ft. Q: ₹30 lakh, 12 employees, 1,000 sq ft. R: ₹18 lakh, 5 employees, 900 sq ft. S: ₹28 lakh, 10 employees, 1,400 sq ft. Which statement do these figures support?",
+    "options": [
+      "The store with the most employees has the lowest sales per sq ft",
+      "Store Q has the highest sales per employee",
+      "Store R has the highest sales per employee",
+      "Store P has higher sales per sq ft than store R"
+    ],
+    "answer": 2,
+    "explain": "Sales per employee are ₹3 lakh in P, ₹2.5 lakh in Q, ₹3.6 lakh in R and ₹2.8 lakh in S. Sales per sq ft are ₹3,000 in Q and ₹2,000 in the other three. So R is best per employee, although its total sales are the lowest."
+  },
+  {
+    "id": "consulting-029",
+    "topic": "Reading data",
+    "difficulty": "medium",
+    "text": "Last month a shopping site had 10,000 visitors. Of these, 2,500 added an item to the cart, 1,500 of those started to pay, and 1,200 of those finished paying. This month the four numbers are 10,000, 2,000, 800 and 600. At which step did the share of people who continue fall the most?",
+    "options": [
+      "From starting to pay to finishing",
+      "From visiting to adding to the cart",
+      "It fell by the same amount at each step",
+      "From adding to the cart to starting to pay"
+    ],
+    "answer": 3,
+    "explain": "Work out the share who continue at each step. Visit to cart went from 25% to 20%, cart to payment from 60% to 40%, and payment to finish from 80% to 75%. The middle step fell by 20 percentage points, the others by 5."
+  },
+  {
+    "id": "consulting-030",
+    "topic": "Reading data",
+    "difficulty": "hard",
+    "text": "Two call centres handle simple and complex calls. Centre A solved 180 of 200 simple calls and 50 of 100 complex calls. Centre B solved 95 of 100 simple calls and 120 of 200 complex calls. Which reading of these figures is right?",
+    "options": [
+      "A is better at each type of call and solves a larger share overall",
+      "B is better at each type of call, but A solves a larger share overall",
+      "B is better at each type of call and solves a larger share overall",
+      "A is better at simple calls only, and B solves a larger share overall"
+    ],
+    "answer": 1,
+    "explain": "On simple calls A solves 90% and B 95%, and on complex calls A solves 50% and B 60%. Overall A solves 230 of 300 and B 215 of 300. A looks better in total only because two-thirds of its calls are the simple kind."
+  }
+]

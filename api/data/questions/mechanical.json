@@ -1,1 +1,842 @@
-[]
+[
+  {
+    "id": "mechanical-001",
+    "topic": "Strength of materials",
+    "difficulty": "easy",
+    "text": "A thin-walled cylindrical air tank has an inside diameter of 800 mm and a wall 8 mm thick. The air inside is at 1.5 MPa gauge. What is the hoop stress in the wall?",
+    "options": [
+      "75 MPa",
+      "150 MPa",
+      "37.5 MPa",
+      "300 MPa"
+    ],
+    "answer": 0,
+    "explain": "Cut the tank along its length: pressure on the width d is held by two walls, so hoop stress = pd/(2t) = 1.5 × 800/16. The stress along the length is pd/(4t), which is half of this."
+  },
+  {
+    "id": "mechanical-002",
+    "topic": "Strength of materials",
+    "difficulty": "easy",
+    "text": "A plank has a 50 mm × 150 mm cross-section. It carries the same load over the same span, first lying flat (150 mm wide) and then standing on edge (150 mm deep). How many times stiffer is it in bending when on edge?",
+    "options": [
+      "27",
+      "81",
+      "3",
+      "9"
+    ],
+    "answer": 3,
+    "explain": "Bending stiffness depends on I = bd³/12. Turning the plank makes the depth 3 times larger and the width 3 times smaller, so I changes by 27/3 = 9."
+  },
+  {
+    "id": "mechanical-003",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A simply supported beam of span 4 m carries a load of 12 kN at its centre. The section is a rectangle 60 mm wide and 200 mm deep. Ignoring its own weight, what is the largest bending stress?",
+    "options": [
+      "100 MPa",
+      "15 MPa",
+      "60 MPa",
+      "30 MPa"
+    ],
+    "answer": 3,
+    "explain": "The largest moment is WL/4 = 12 kN·m. The section modulus is bd²/6 = 60 × 200²/6 = 400,000 mm³, and 12,000,000 N·mm divided by this is 30 MPa. Swapping width and depth gives the wrong value of 100."
+  },
+  {
+    "id": "mechanical-004",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A solid shaft carries a fixed power at 1600 rpm. The drive is changed so that a new solid shaft carries the same power at 200 rpm. By what factor must the diameter grow to keep the same maximum shear stress?",
+    "options": [
+      "2√2",
+      "2",
+      "4",
+      "8"
+    ],
+    "answer": 1,
+    "explain": "Power is torque times speed, so at one-eighth of the speed the torque is 8 times larger. Shear stress is 16T/(πd³), so d³ must be 8 times larger, which makes d twice as large."
+  },
+  {
+    "id": "mechanical-005",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A steel bar 1 m long lies between two rigid walls with a total gap of 0.3 mm. It is heated by 50°C. Take E = 200 GPa and a thermal expansion coefficient of 12 × 10⁻⁶ per °C. What is the compressive stress in the bar?",
+    "options": [
+      "60 MPa",
+      "0 MPa",
+      "180 MPa",
+      "120 MPa"
+    ],
+    "answer": 0,
+    "explain": "Free expansion would be 12 × 10⁻⁶ × 1000 × 50 = 0.6 mm. The gap takes 0.3 mm, so only the other 0.3 mm is squeezed back. That is a strain of 0.0003, and 0.0003 × 200,000 MPa = 60 MPa."
+  },
+  {
+    "id": "mechanical-006",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "At a point in a loaded plate, σx = 70 MPa, σy = -10 MPa and the shear stress is 30 MPa. What is the largest principal stress?",
+    "options": [
+      "80 MPa",
+      "60 MPa",
+      "70 MPa",
+      "50 MPa"
+    ],
+    "answer": 0,
+    "explain": "Mohr's circle has its centre at (70 - 10)/2 = 30 MPa and radius √(40² + 30²) = 50 MPa. The largest principal stress is centre plus radius. The 50 MPa alone is the largest shear stress in the plane."
+  },
+  {
+    "id": "mechanical-007",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A slender column with both ends pinned buckles at 40 kN. A new column has the same section and material but is twice as long, with both ends fully fixed. What is its buckling load?",
+    "options": [
+      "10 kN",
+      "40 kN",
+      "80 kN",
+      "160 kN"
+    ],
+    "answer": 1,
+    "explain": "Fixing both ends halves the effective length, so the new column has 0.5 × 2L = L, the same as before. The Euler load π²EI/Le² does not change."
+  },
+  {
+    "id": "mechanical-008",
+    "topic": "Strength of materials",
+    "difficulty": "hard",
+    "text": "A steel rod (area 300 mm², E = 210 GPa) and an aluminium rod (area 900 mm², E = 70 GPa) of equal length stand side by side between two rigid plates that stay parallel. A compressive load of 90 kN acts on the plates. What is the stress in the steel?",
+    "options": [
+      "50 MPa",
+      "75 MPa",
+      "100 MPa",
+      "150 MPa"
+    ],
+    "answer": 3,
+    "explain": "Both rods shorten equally, so the load divides in the ratio of AE. Here 300 × 210 = 900 × 70, so each carries 45 kN, and the steel stress is 45,000/300. Load over total area, 75 MPa, ignores the different stiffness."
+  },
+  {
+    "id": "mechanical-009",
+    "topic": "Strength of materials",
+    "difficulty": "hard",
+    "text": "A simply supported beam AB is 6 m long. A uniform load of 4 kN/m acts only on the 3 m next to A. How far from A is the largest bending moment?",
+    "options": [
+      "2.25 m",
+      "3 m",
+      "2.5 m",
+      "1.5 m"
+    ],
+    "answer": 0,
+    "explain": "The total load is 12 kN acting 1.5 m from A, so the reaction at A is 12 × 4.5/6 = 9 kN. The bending moment peaks where the shear force is zero, and 9 - 4x = 0 gives x = 2.25 m."
+  },
+  {
+    "id": "mechanical-010",
+    "topic": "Thermodynamics",
+    "difficulty": "easy",
+    "text": "A gas in a cylinder takes in 50 kJ of heat and does 30 kJ of work. It is then compressed with 20 kJ of work while it gives out 35 kJ of heat. What is the total change in its internal energy?",
+    "options": [
+      "65 kJ",
+      "5 kJ",
+      "35 kJ",
+      "15 kJ"
+    ],
+    "answer": 1,
+    "explain": "The change in internal energy is heat in minus work done by the gas. The first step gives 50 - 30 = 20 kJ and the second gives -35 + 20 = -15 kJ, because work done on the gas adds energy."
+  },
+  {
+    "id": "mechanical-011",
+    "topic": "Thermodynamics",
+    "difficulty": "easy",
+    "text": "An engine takes in heat at a rate of 100 kW from a source at 327°C and rejects heat to surroundings at 27°C. What is the greatest power it could deliver?",
+    "options": [
+      "92 kW",
+      "8 kW",
+      "50 kW",
+      "100 kW"
+    ],
+    "answer": 2,
+    "explain": "The limit is the Carnot efficiency, 1 - Tcold/Thot, with temperatures in kelvin: 1 - 300/600 = 0.5. Using 27 and 327 in °C gives the wrong value of about 92 kW."
+  },
+  {
+    "id": "mechanical-012",
+    "topic": "Thermodynamics",
+    "difficulty": "easy",
+    "text": "A room air conditioner removes heat from the room at 9 kW and uses 3 kW of electric power. How much heat does it release outside, and what is its coefficient of performance (COP) for cooling?",
+    "options": [
+      "12 kW and COP 4",
+      "9 kW and COP 3",
+      "6 kW and COP 2",
+      "12 kW and COP 3"
+    ],
+    "answer": 3,
+    "explain": "Energy in equals energy out, so the outdoor unit releases 9 + 3 = 12 kW. For cooling, the useful effect is the heat removed from the room, so COP = 9/3. The value 4 would apply if it were used for heating."
+  },
+  {
+    "id": "mechanical-013",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "An insulated rigid box is divided by a thin wall. One side is 2 m³ and holds air at 3 bar and 300 K. The other side is 4 m³ and is empty (a vacuum). The wall breaks. Treating air as an ideal gas, what is its final state?",
+    "options": [
+      "1 bar and 100 K",
+      "1 bar and 300 K",
+      "1.5 bar and 300 K",
+      "1.5 bar and 150 K"
+    ],
+    "answer": 1,
+    "explain": "No heat enters and the air pushes against nothing, so its internal energy and temperature stay the same. At constant temperature pV is fixed, and the volume goes from 2 to 6 m³, so the pressure falls to one third."
+  },
+  {
+    "id": "mechanical-014",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "Steam enters an insulated nozzle at a very low speed. Its enthalpy falls by 45 kJ/kg across the nozzle. What is its speed at the exit?",
+    "options": [
+      "212 m/s",
+      "300 m/s",
+      "9.5 m/s",
+      "150 m/s"
+    ],
+    "answer": 1,
+    "explain": "With no heat or shaft work, the enthalpy drop becomes kinetic energy, so v²/2 = 45,000 J/kg and v = √90,000. Leaving the enthalpy in kJ gives 9.5, and forgetting the factor 2 gives 212."
+  },
+  {
+    "id": "mechanical-015",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "Steam enters a turbine with an enthalpy of 3160 kJ/kg and leaves wet with a dryness fraction of 0.9. At the exit pressure, hf = 200 kJ/kg and hfg = 2400 kJ/kg. The flow is 5 kg/s. Ignoring heat loss and changes in speed, what is the power output?",
+    "options": [
+      "14.8 MW",
+      "2.8 MW",
+      "5 MW",
+      "4 MW"
+    ],
+    "answer": 3,
+    "explain": "The exit enthalpy is hf + x × hfg = 200 + 0.9 × 2400 = 2360 kJ/kg. The drop of 800 kJ/kg times 5 kg/s is 4000 kW. Treating the exit steam as dry gives only 2.8 MW."
+  },
+  {
+    "id": "mechanical-016",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "600 kJ of heat flows directly from a large body at 600 K to another large body at 300 K. Both temperatures stay constant. What is the total entropy generated?",
+    "options": [
+      "2 kJ/K",
+      "0 kJ/K",
+      "1 kJ/K",
+      "3 kJ/K"
+    ],
+    "answer": 2,
+    "explain": "The hot body loses 600/600 = 1 kJ/K and the cold body gains 600/300 = 2 kJ/K. The total rises by 1 kJ/K. Heat flow through a real temperature difference always creates entropy."
+  },
+  {
+    "id": "mechanical-017",
+    "topic": "Thermodynamics",
+    "difficulty": "hard",
+    "text": "An ideal gas expands along a straight line on a p–V diagram, from 3 bar and 1 m³ to 1 bar and 3 m³. What is the net heat added to it over the whole process?",
+    "options": [
+      "200 kJ",
+      "400 kJ",
+      "0 kJ",
+      "300 kJ"
+    ],
+    "answer": 1,
+    "explain": "pV is the same at both ends, so the temperatures are equal and the internal energy does not change. The net heat then equals the work, which is the area under the line: average pressure 200 kPa × 2 m³."
+  },
+  {
+    "id": "mechanical-018",
+    "topic": "Heat transfer",
+    "difficulty": "easy",
+    "text": "The surface of an oven door rises from 27°C to 327°C, and its emissivity does not change. By what factor does the power it radiates rise?",
+    "options": [
+      "2",
+      "16",
+      "12",
+      "8"
+    ],
+    "answer": 1,
+    "explain": "Radiated power is proportional to T⁴ with T in kelvin. The temperature goes from 300 K to 600 K, so the factor is 2⁴. The ratio of the values in °C has no meaning here."
+  },
+  {
+    "id": "mechanical-019",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "The wall of a drying room has 0.2 m of brick (k = 1 W/m·K) on the inside and 0.04 m of insulation (k = 0.05 W/m·K) on the outside. The inner face is at 60°C and the outer face is at 10°C. What is the temperature where the two layers meet?",
+    "options": [
+      "35°C",
+      "50°C",
+      "20°C",
+      "40°C"
+    ],
+    "answer": 1,
+    "explain": "The resistances L/k are 0.2 and 0.8 m²·K/W, so the brick takes one fifth of the 50°C drop, which is 10°C. Most of the drop is across the layer with the larger resistance, not the thicker one."
+  },
+  {
+    "id": "mechanical-020",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "A wire of radius 4 mm is kept at a fixed temperature above the air around it. It is given a plastic cover with k = 0.1 W/m·K, and h = 10 W/m²·K on the outside. As the cover thickness grows from 0 to 10 mm, what happens to the heat loss?",
+    "options": [
+      "It falls over the whole range",
+      "It falls until 6 mm, then rises",
+      "It rises until 6 mm, then falls",
+      "It rises over the whole range"
+    ],
+    "answer": 2,
+    "explain": "The critical radius is k/h = 0.1/10 = 10 mm. Up to that outer radius, the larger surface helps more than the added plastic hinders. It is reached at a thickness of 10 - 4 = 6 mm."
+  },
+  {
+    "id": "mechanical-021",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "In a counterflow heat exchanger, oil cools from 100°C to 60°C while water warms from 20°C to 60°C. The heat transferred is 100 kW and U = 500 W/m²·K. What area is needed?",
+    "options": [
+      "10 m²",
+      "2.5 m²",
+      "5 m²",
+      "20 m²"
+    ],
+    "answer": 2,
+    "explain": "In counterflow, one end has 100 - 60 = 40°C and the other has 60 - 20 = 40°C, so the mean difference is 40°C. Then A = 100,000/(500 × 40). Using the 80°C gap between the two inlets gives half this area."
+  },
+  {
+    "id": "mechanical-022",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "A small copper ball at 100°C hangs in still air at 20°C. It cools to 60°C in 6 minutes. The ball has one uniform temperature at any moment and h is constant. How much longer does it take to reach 30°C?",
+    "options": [
+      "6 minutes",
+      "18 minutes",
+      "4.5 minutes",
+      "12 minutes"
+    ],
+    "answer": 3,
+    "explain": "The difference from the air fell from 80°C to 40°C in 6 minutes, so it halves every 6 minutes. Going from 40°C to 10°C above the air takes two more halvings. The rate slows down, so a straight-line estimate is too short."
+  },
+  {
+    "id": "mechanical-023",
+    "topic": "Heat transfer",
+    "difficulty": "hard",
+    "text": "Water flows through a heated pipe in fully turbulent flow, where Nu is proportional to Re^0.8 × Pr^0.4. The pipe is replaced by one of half the diameter with the same mass flow rate and the same water properties. By what factor does the heat transfer coefficient h change?",
+    "options": [
+      "2^1.6",
+      "2^0.8",
+      "2^2.6",
+      "2^1.8"
+    ],
+    "answer": 3,
+    "explain": "At a fixed mass flow, Re = 4m/(πDμ), so half the diameter doubles Re and Nu grows by 2^0.8. Since h = Nu × k/D, the smaller D gives another factor of 2. The total is 2^0.8 × 2."
+  },
+  {
+    "id": "mechanical-024",
+    "topic": "Fluid mechanics",
+    "difficulty": "easy",
+    "text": "An open tank holds 1 m of water with 2 m of oil (relative density 0.8) floating on top. Taking g = 10 m/s², what is the gauge pressure at the bottom?",
+    "options": [
+      "30 kPa",
+      "26 kPa",
+      "28 kPa",
+      "24 kPa"
+    ],
+    "answer": 1,
+    "explain": "Each layer adds its own ρgh: the oil gives 800 × 10 × 2 = 16 kPa and the water gives 1000 × 10 × 1 = 10 kPa. Swapping the two depths gives 28 kPa."
+  },
+  {
+    "id": "mechanical-025",
+    "topic": "Fluid mechanics",
+    "difficulty": "easy",
+    "text": "A wooden block floats in water with 3/4 of its volume below the surface. The same block is placed in oil of relative density 0.9. What fraction of its volume is below the surface now?",
+    "options": [
+      "27/40",
+      "9/10",
+      "3/4",
+      "5/6"
+    ],
+    "answer": 3,
+    "explain": "A floating body pushes aside its own weight of liquid, so the fraction below the surface is block density over liquid density. The block has relative density 0.75, and 0.75/0.9 = 5/6. It sinks deeper in the lighter liquid."
+  },
+  {
+    "id": "mechanical-026",
+    "topic": "Fluid mechanics",
+    "difficulty": "easy",
+    "text": "A flat plate of area 0.5 m² slides at 2 m/s over a fixed surface on an oil film 1 mm thick. The oil has a viscosity of 0.1 Pa·s, and the speed changes evenly across the film. What force keeps the plate moving?",
+    "options": [
+      "0.1 N",
+      "200 N",
+      "100 N",
+      "50 N"
+    ],
+    "answer": 2,
+    "explain": "Shear stress is viscosity times speed over film thickness: 0.1 × 2/0.001 = 200 Pa. The force is this stress times the area of 0.5 m². Leaving the film thickness in mm gives 0.1 N."
+  },
+  {
+    "id": "mechanical-027",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "Water flows through a horizontal pipe whose area narrows from 40 cm² to 20 cm². The speed in the wide part is 3 m/s. Ignoring friction, how much does the pressure drop between the two parts?",
+    "options": [
+      "4.5 kPa",
+      "27 kPa",
+      "13.5 kPa",
+      "18 kPa"
+    ],
+    "answer": 2,
+    "explain": "Half the area means the speed doubles to 6 m/s. The drop is ½ρ(v₂² - v₁²) = 500 × (36 - 9). Squaring the difference in speeds, (6 - 3)², gives the wrong value of 4.5."
+  },
+  {
+    "id": "mechanical-028",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "Thick oil flows slowly through a pipe, and the flow is laminar. The pipe is replaced by one with half the diameter and the same length. If the flow rate is the same and still laminar, by what factor does the pressure drop rise?",
+    "options": [
+      "4",
+      "2",
+      "16",
+      "8"
+    ],
+    "answer": 2,
+    "explain": "For laminar flow, the pressure drop is 128μLQ/(πD⁴). Half the diameter gives 2⁴. The mean speed alone rises only 4 times, but the velocity gradient at the wall also becomes steeper."
+  },
+  {
+    "id": "mechanical-029",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "A water jet with an area of 0.002 m² and a speed of 20 m/s hits a flat plate at right angles. The plate is moving away from the jet at 5 m/s. What force does the water exert on the plate?",
+    "options": [
+      "450 N",
+      "1250 N",
+      "800 N",
+      "600 N"
+    ],
+    "answer": 0,
+    "explain": "Both the water reaching the plate each second and its change in speed depend on the relative speed, 20 - 5 = 15 m/s. So F = ρA(V - u)² = 1000 × 0.002 × 225. Using the full 20 m/s for the mass flow gives 600 N."
+  },
+  {
+    "id": "mechanical-030",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "A ship will travel at 10 m/s. Its wave resistance is tested on a 1:25 scale model in a water tank. At what speed should the model be towed?",
+    "options": [
+      "50 m/s",
+      "0.4 m/s",
+      "250 m/s",
+      "2 m/s"
+    ],
+    "answer": 3,
+    "explain": "Waves are driven by gravity, so the Froude number V/√(gL) must match. The model length is 25 times smaller, so its speed must be √25 = 5 times smaller. Matching the Reynolds number in water would need 250 m/s."
+  },
+  {
+    "id": "mechanical-031",
+    "topic": "Fluid mechanics",
+    "difficulty": "hard",
+    "text": "A pump lifts 0.06 m³/s of water by 18 m through a pipe with an area of 0.03 m². All pipe losses together equal 10 × V²/(2g), where V is the speed in the pipe. The pump efficiency is 75%, and g = 10 m/s². What shaft power does the pump need?",
+    "options": [
+      "16 kW",
+      "14.4 kW",
+      "12 kW",
+      "9 kW"
+    ],
+    "answer": 0,
+    "explain": "V = 0.06/0.03 = 2 m/s, so the losses are 10 × 4/20 = 2 m and the total head is 20 m. The water receives ρgQH = 12 kW. The shaft must supply more than the water receives, so divide by 0.75."
+  },
+  {
+    "id": "mechanical-032",
+    "topic": "Machine design",
+    "difficulty": "easy",
+    "text": "A pin joins a rod to a fork, so the pin is in double shear. The pin has a cross-sectional area of 100 mm² and the rod pulls with 16 kN. What is the average shear stress in the pin?",
+    "options": [
+      "80 MPa",
+      "320 MPa",
+      "40 MPa",
+      "160 MPa"
+    ],
+    "answer": 0,
+    "explain": "In double shear the pin would have to be cut at two sections, so the load is shared by 2 × 100 mm². The stress is 16,000/200. Using one section gives 160 MPa."
+  },
+  {
+    "id": "mechanical-033",
+    "topic": "Machine design",
+    "difficulty": "medium",
+    "text": "A deep-groove ball bearing has a rated life of 40 million revolutions under a load of 6 kN. What is its rated life under 12 kN?",
+    "options": [
+      "80 million revolutions",
+      "5 million revolutions",
+      "20 million revolutions",
+      "10 million revolutions"
+    ],
+    "answer": 1,
+    "explain": "For ball bearings, life is proportional to 1/P³. Doubling the load cuts the life by 2³ = 8, and 40/8 = 5. A small rise in load costs a lot of life."
+  },
+  {
+    "id": "mechanical-034",
+    "topic": "Machine design",
+    "difficulty": "medium",
+    "text": "A helical compression spring has a stiffness of 5 N/mm. It is cut into two equal halves, and the halves are placed side by side under one flat plate that moves straight down. What is the stiffness of the pair? Ignore end effects.",
+    "options": [
+      "5 N/mm",
+      "20 N/mm",
+      "2.5 N/mm",
+      "10 N/mm"
+    ],
+    "answer": 1,
+    "explain": "Stiffness is inversely proportional to the number of active coils, so each half has 10 N/mm. Springs side by side share the load, and their stiffnesses add to give 20 N/mm."
+  },
+  {
+    "id": "mechanical-035",
+    "topic": "Machine design",
+    "difficulty": "medium",
+    "text": "A bracket is held by two fillet welds parallel to the load. Each weld is 100 mm long with a leg of 10 mm. The allowable shear stress is 80 MPa. Taking the throat as 0.7 × leg, what is the largest safe load?",
+    "options": [
+      "56 kN",
+      "160 kN",
+      "112 kN",
+      "80 kN"
+    ],
+    "answer": 2,
+    "explain": "A fillet weld fails across its throat, the thinnest section, which is 0.7 × 10 = 7 mm. The total throat area is 2 × 7 × 100 = 1400 mm², and 1400 × 80 = 112,000 N. Using the leg size gives an unsafe 160 kN."
+  },
+  {
+    "id": "mechanical-036",
+    "topic": "Machine design",
+    "difficulty": "hard",
+    "text": "The stress in a machine part goes up and down between 40 MPa and 160 MPa. Its endurance limit, with all corrections included, is 200 MPa and its ultimate strength is 500 MPa. What is the factor of safety by the Goodman line?",
+    "options": [
+      "3.3",
+      "2",
+      "5",
+      "3.1"
+    ],
+    "answer": 1,
+    "explain": "The mean stress is 100 MPa and the alternating part is 60 MPa. The Goodman line gives 1/n = 60/200 + 100/500 = 0.5. Using only the peak stress, or only the alternating part, misses the other effect."
+  },
+  {
+    "id": "mechanical-037",
+    "topic": "Machine design",
+    "difficulty": "hard",
+    "text": "A bolt clamps two plates with a preload of 20 kN. The clamped plates are 3 times as stiff as the bolt. An outside force of 12 kN then tries to pull the plates apart, but they stay in contact. What is the tension in the bolt now?",
+    "options": [
+      "32 kN",
+      "29 kN",
+      "20 kN",
+      "23 kN"
+    ],
+    "answer": 3,
+    "explain": "The bolt and plates stretch together, so the 12 kN divides by stiffness: the bolt takes 1/(1 + 3) of it, which is 3 kN. The other 9 kN only reduces the squeeze between the plates."
+  },
+  {
+    "id": "mechanical-038",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "easy",
+    "text": "Gear A has 20 teeth and turns clockwise at 500 rpm. It drives gear B with 40 teeth, and B drives gear C with 50 teeth. Each gear is on its own shaft. How does C turn?",
+    "options": [
+      "Clockwise at 200 rpm",
+      "Clockwise at 250 rpm",
+      "Anticlockwise at 200 rpm",
+      "Anticlockwise at 250 rpm"
+    ],
+    "answer": 0,
+    "explain": "B is an idler, so its number of teeth cancels: C turns at 500 × 20/50 = 200 rpm. Each mesh reverses the direction, and two meshes bring it back to clockwise."
+  },
+  {
+    "id": "mechanical-039",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "easy",
+    "text": "A flat linkage has 5 links, counting the fixed frame, and 5 simple pin joints. How many independent inputs are needed to control its motion?",
+    "options": [
+      "2",
+      "1",
+      "0",
+      "3"
+    ],
+    "answer": 0,
+    "explain": "The planar mobility formula gives 3(5 - 1) - 2 × 5 = 2. With only one motor, a five-bar loop would still have one free motion, unlike a four-bar loop."
+  },
+  {
+    "id": "mechanical-040",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "easy",
+    "text": "A machine placed on springs presses them down by 25 mm when at rest. Taking g = 10 m/s², what is its natural frequency for vertical motion?",
+    "options": [
+      "400 rad/s",
+      "3.2 rad/s",
+      "0.63 rad/s",
+      "20 rad/s"
+    ],
+    "answer": 3,
+    "explain": "At rest, kδ = mg, so k/m = g/δ and the natural frequency is √(g/δ) = √(10/0.025) = √400. Neither the mass nor the stiffness is needed on its own. The value 3.2 is the same frequency in Hz."
+  },
+  {
+    "id": "mechanical-041",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "medium",
+    "text": "A four-bar linkage has links of 40 mm, 70 mm, 90 mm and 100 mm. The 40 mm link is the fixed frame. What type of motion does it have?",
+    "options": [
+      "Double crank",
+      "Rigid, with no motion",
+      "Crank-rocker",
+      "Double rocker"
+    ],
+    "answer": 0,
+    "explain": "Shortest plus longest is 140 mm, which is less than the other two together, 160 mm, so the shortest link can turn fully relative to the others. When that link is fixed, the links joined to it both make full turns."
+  },
+  {
+    "id": "mechanical-042",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "medium",
+    "text": "A motor with a small unbalance sits on springs with almost no damping. It runs at 3 times the natural frequency of the mounting. What fraction of the shaking force reaches the floor?",
+    "options": [
+      "1/8",
+      "1/10",
+      "1/9",
+      "1/3"
+    ],
+    "answer": 0,
+    "explain": "With no damping, the transmitted fraction is 1/(r² - 1) when the speed ratio r is above 1. For r = 3 this is 1/(9 - 1). Springs reduce the force only when r is greater than √2."
+  },
+  {
+    "id": "mechanical-043",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "medium",
+    "text": "A punching machine has a flywheel that must absorb and give back 1000 J in each cycle. Its mean speed is 50 rad/s. The difference between its highest and lowest speeds must be 2% of the mean. What moment of inertia is needed?",
+    "options": [
+      "10 kg·m²",
+      "40 kg·m²",
+      "20 kg·m²",
+      "0.8 kg·m²"
+    ],
+    "answer": 2,
+    "explain": "The energy change is ½I(ω₁² - ω₂²) = I × ω² × Cs, where ω is the mean speed and Cs is 0.02. So I = 1000/(2500 × 0.02). The ½ disappears because ω₁ + ω₂ is twice the mean speed."
+  },
+  {
+    "id": "mechanical-044",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "hard",
+    "text": "In an epicyclic gear set, the sun gear has 30 teeth and the ring gear has 70 teeth. The ring is fixed and the sun turns at 100 rpm. At what speed does the planet carrier turn?",
+    "options": [
+      "50 rpm",
+      "70 rpm",
+      "30 rpm",
+      "43 rpm"
+    ],
+    "answer": 2,
+    "explain": "Seen from the carrier, the sun and ring turn in opposite directions in the ratio 70 to 30: (100 - c)/(0 - c) = -70/30. This gives c = 100 × 30/(30 + 70). The value 43 is the ring speed if the carrier were fixed."
+  },
+  {
+    "id": "mechanical-045",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "hard",
+    "text": "A slider moves outward at a constant 0.4 m/s along a straight rod. The rod turns about one end at a constant 5 rad/s. What is the size of the acceleration of the slider when it is 0.12 m from the pivot?",
+    "options": [
+      "4 m/s²",
+      "7 m/s²",
+      "3.6 m/s²",
+      "5 m/s²"
+    ],
+    "answer": 3,
+    "explain": "There are two parts at right angles: ω²r = 25 × 0.12 = 3 m/s² towards the pivot, and the Coriolis part 2ωv = 2 × 5 × 0.4 = 4 m/s² across the rod. Together they give √(3² + 4²). Leaving out the 2 gives 3.6."
+  },
+  {
+    "id": "mechanical-046",
+    "topic": "Manufacturing",
+    "difficulty": "easy",
+    "text": "A bar is turned on a lathe over a length of 300 mm in one pass. The spindle runs at 500 rpm and the feed is 0.2 mm per revolution. How long does the cut take?",
+    "options": [
+      "0.6 minutes",
+      "5 minutes",
+      "3 minutes",
+      "1.2 minutes"
+    ],
+    "answer": 2,
+    "explain": "The tool moves 0.2 × 500 = 100 mm along the bar each minute, so 300 mm takes 3 minutes. The feed is given per revolution, so it must be multiplied by the spindle speed."
+  },
+  {
+    "id": "mechanical-047",
+    "topic": "Manufacturing",
+    "difficulty": "easy",
+    "text": "A hole may measure from 25.00 mm to 25.02 mm. The shaft that goes in it may measure from 24.97 mm to 24.99 mm. What are the smallest and largest clearances?",
+    "options": [
+      "0.03 mm and 0.05 mm",
+      "0.01 mm and 0.05 mm",
+      "0.02 mm and 0.04 mm",
+      "0.01 mm and 0.03 mm"
+    ],
+    "answer": 1,
+    "explain": "The tightest pair is the smallest hole with the largest shaft: 25.00 - 24.99. The loosest pair is the largest hole with the smallest shaft: 25.02 - 24.97."
+  },
+  {
+    "id": "mechanical-048",
+    "topic": "Manufacturing",
+    "difficulty": "medium",
+    "text": "A cutting tool follows Taylor's tool life equation V × T^0.5 = C. At 40 m/min it lasts 60 minutes. How long does it last at 80 m/min?",
+    "options": [
+      "42 minutes",
+      "30 minutes",
+      "120 minutes",
+      "15 minutes"
+    ],
+    "answer": 3,
+    "explain": "Twice the speed means T^0.5 must be halved, so T becomes one quarter of 60. Tool life falls much faster than the speed rises."
+  },
+  {
+    "id": "mechanical-049",
+    "topic": "Manufacturing",
+    "difficulty": "medium",
+    "text": "Two solid cubes of the same metal are cast in the same type of sand mould. The small cube has 40 mm sides and solidifies in 3 minutes. The large cube has 80 mm sides. About how long does it take to solidify?",
+    "options": [
+      "6 minutes",
+      "12 minutes",
+      "24 minutes",
+      "48 minutes"
+    ],
+    "answer": 1,
+    "explain": "Solidification time is proportional to (volume/surface area)². For a cube, volume/area is side/6, so doubling the side doubles this ratio and makes the time 4 times longer."
+  },
+  {
+    "id": "mechanical-050",
+    "topic": "Manufacturing",
+    "difficulty": "medium",
+    "text": "A plate is cold rolled from 20 mm to 13 mm between rolls of 500 mm diameter. The coefficient of friction is 0.1. The largest thickness reduction in one pass is μ²R, where R is the roll radius. What is the smallest number of passes needed?",
+    "options": [
+      "4",
+      "3",
+      "7",
+      "2"
+    ],
+    "answer": 1,
+    "explain": "With R = 250 mm, one pass can remove at most 0.01 × 250 = 2.5 mm. The total reduction is 7 mm, and 7/2.5 = 2.8, so 3 passes are needed. Using the diameter in place of the radius gives 2."
+  },
+  {
+    "id": "mechanical-051",
+    "topic": "Manufacturing",
+    "difficulty": "hard",
+    "text": "Round discs of 50.0 mm diameter are blanked from sheet steel, and the discs are the product. The clearance is 0.1 mm on each side. What should the punch and die diameters be?",
+    "options": [
+      "Punch 49.8 mm, die 50.0 mm",
+      "Punch 50.0 mm, die 50.2 mm",
+      "Punch 49.9 mm, die 50.0 mm",
+      "Punch 49.9 mm, die 50.1 mm"
+    ],
+    "answer": 0,
+    "explain": "A blanked disc takes the size of the die opening, so the die is 50.0 mm. The punch is smaller by the clearance on both sides, 2 × 0.1 mm. If the hole were the product, the punch would be 50.0 mm."
+  },
+  {
+    "id": "mechanical-052",
+    "topic": "Engineering mechanics",
+    "difficulty": "easy",
+    "text": "A 20 kg box rests on a level floor. The coefficient of static friction is 0.4 and that of sliding friction is 0.25. A person pushes the box sideways with 60 N. Taking g = 10 m/s², what is the friction force on the box?",
+    "options": [
+      "20 N",
+      "50 N",
+      "80 N",
+      "60 N"
+    ],
+    "answer": 3,
+    "explain": "Static friction can reach at most 0.4 × 200 = 80 N, which is more than the push, so the box stays still. Friction then only balances the push. The value 80 N is the limit, not the actual force."
+  },
+  {
+    "id": "mechanical-053",
+    "topic": "Engineering mechanics",
+    "difficulty": "easy",
+    "text": "A lamp weighing 300 N hangs from a ring held by two wires. The wires go up to the left and right, each at 30° to the horizontal. What is the tension in each wire?",
+    "options": [
+      "300 N",
+      "150 N",
+      "173 N",
+      "600 N"
+    ],
+    "answer": 0,
+    "explain": "Only the vertical parts of the tensions hold the lamp, so 2T sin 30° = 300 N and T = 300 N. Using cos 30° gives 173 N, which would be right only if 30° were measured from the vertical."
+  },
+  {
+    "id": "mechanical-054",
+    "topic": "Engineering mechanics",
+    "difficulty": "medium",
+    "text": "A 2 kg block on a smooth level table is tied to a light string. The string passes over a light, frictionless pulley to a 3 kg block that hangs freely. Taking g = 10 m/s², what is the tension in the string after release?",
+    "options": [
+      "12 N",
+      "30 N",
+      "20 N",
+      "18 N"
+    ],
+    "answer": 0,
+    "explain": "The hanging weight of 30 N moves both blocks, 5 kg in total, so the acceleration is 6 m/s². The string alone pulls the 2 kg block, so T = 2 × 6. It is less than 30 N because the hanging block is accelerating down."
+  },
+  {
+    "id": "mechanical-055",
+    "topic": "Engineering mechanics",
+    "difficulty": "medium",
+    "text": "A 2 kg trolley moving at 6 m/s hits a 4 kg trolley at rest, and they stick together. How much kinetic energy is lost?",
+    "options": [
+      "12 J",
+      "0 J",
+      "24 J",
+      "36 J"
+    ],
+    "answer": 2,
+    "explain": "Momentum is conserved, so the joined speed is 2 × 6/6 = 2 m/s. The kinetic energy falls from ½ × 2 × 36 = 36 J to ½ × 6 × 4 = 12 J. The 12 J is what remains, not what is lost."
+  },
+  {
+    "id": "mechanical-056",
+    "topic": "Engineering mechanics",
+    "difficulty": "hard",
+    "text": "A solid cylinder starts from rest and rolls down a ramp without slipping. Its centre drops by 2.7 m. Taking g = 10 m/s², what is the speed of its centre at the bottom?",
+    "options": [
+      "4.2 m/s",
+      "5.2 m/s",
+      "6 m/s",
+      "7.3 m/s"
+    ],
+    "answer": 2,
+    "explain": "The energy mgh goes into moving and spinning: ½mv² + ½(½mr²)(v/r)² = ¾mv². So v² = 4gh/3 = 36. A block sliding without friction would reach 7.3 m/s, and a thin ring 5.2 m/s."
+  },
+  {
+    "id": "mechanical-057",
+    "topic": "Materials",
+    "difficulty": "easy",
+    "text": "Steel X yields at 250 MPa and stretches 30% before it breaks. Steel Y yields at 900 MPa and breaks after stretching 2%. Which steel suits a roadside crash barrier that must absorb a lot of energy, and why?",
+    "options": [
+      "Y, because a higher yield stress means more energy absorbed",
+      "Y, because the area under its stress-strain curve is larger",
+      "X, because the area under its stress-strain curve is larger",
+      "X, because a lower yield stress means a stiffer material"
+    ],
+    "answer": 2,
+    "explain": "Energy absorbed per unit volume is the area under the curve. It is roughly 250 × 0.30 = 75 MJ/m³ for X and 900 × 0.02 = 18 MJ/m³ for Y. High strength with little stretch does not absorb much energy."
+  },
+  {
+    "id": "mechanical-058",
+    "topic": "Materials",
+    "difficulty": "medium",
+    "text": "An alloy contains 40% B by mass. At a certain temperature it is part solid and part liquid. The solid contains 20% B and the liquid contains 70% B. What fraction of the alloy is solid?",
+    "options": [
+      "0.5",
+      "0.2",
+      "0.4",
+      "0.6"
+    ],
+    "answer": 3,
+    "explain": "By the lever rule, the solid fraction is the distance from the alloy to the liquid line over the full distance: (70 - 40)/(70 - 20). The alloy is closer to the solid composition, so more than half is solid."
+  },
+  {
+    "id": "mechanical-059",
+    "topic": "Materials",
+    "difficulty": "medium",
+    "text": "A chisel of 0.6% carbon steel is heated to 850°C and quenched in water. It is very hard, but its edge chips at the first light blow. What should be done to the next one to reduce chipping and keep most of the hardness?",
+    "options": [
+      "Quench it in colder salt water instead",
+      "Cool it slowly in the furnace instead",
+      "Reheat it to about 250°C after the quench",
+      "Reheat it to 850°C and quench it again"
+    ],
+    "answer": 2,
+    "explain": "Quenching leaves hard, brittle martensite with high internal stress. Tempering at a low temperature relieves stress and adds toughness for a small loss of hardness. Slow cooling would make the edge soft."
+  },
+  {
+    "id": "mechanical-060",
+    "topic": "Materials",
+    "difficulty": "hard",
+    "text": "The yield strength of a metal follows σ = σ₀ + k/√d, where d is the grain size. It is 150 MPa at d = 100 µm and 200 MPa at d = 25 µm. What is the yield strength at d = 4 µm?",
+    "options": [
+      "350 MPa",
+      "300 MPa",
+      "214 MPa",
+      "250 MPa"
+    ],
+    "answer": 0,
+    "explain": "1/√d is 0.1 at 100 µm and 0.2 at 25 µm, so a rise of 0.1 adds 50 MPa. That gives k = 500 and σ₀ = 100 MPa. At 4 µm, 1/√d is 0.5, so the strength is 100 + 250."
+  }
+]

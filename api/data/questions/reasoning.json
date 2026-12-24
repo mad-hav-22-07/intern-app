@@ -1,1 +1,562 @@
-[]
+[
+  {
+    "id": "reasoning-001",
+    "topic": "Arrangements",
+    "difficulty": "easy",
+    "text": "Asha, Bharat, Chitra, Dev and Esha sit in a row, all facing north. Chitra is in the middle seat. Asha is immediately to the left of Chitra. Dev is at the right end. Bharat is not next to Asha. Who sits at the left end?",
+    "options": [
+      "Bharat",
+      "Asha",
+      "Esha",
+      "Dev"
+    ],
+    "answer": 2,
+    "explain": "Asha is in seat 2, Chitra in seat 3 and Dev in seat 5, so seats 1 and 4 are open. Seat 1 is next to Asha, so Bharat must take seat 4 and Esha seat 1."
+  },
+  {
+    "id": "reasoning-002",
+    "topic": "Arrangements",
+    "difficulty": "easy",
+    "text": "In a queue, Farhan is 9th from the front and Gauri is 7th from the back. Gauri is behind Farhan, with exactly 4 people between them. How many people are in the queue?",
+    "options": [
+      "20",
+      "21",
+      "19",
+      "16"
+    ],
+    "answer": 0,
+    "explain": "Gauri’s position from the front is 9 + 4 + 1 = 14. Being 7th from the back means 6 people are behind her, so the queue has 14 + 6 = 20 people."
+  },
+  {
+    "id": "reasoning-003",
+    "topic": "Arrangements",
+    "difficulty": "medium",
+    "text": "Six people P, Q, R, S, T and U sit evenly spaced around a round table, all facing the centre. Q is directly opposite P. R is immediately to the right of P. T is directly opposite R. S is not next to R. Who sits immediately to the left of P?",
+    "options": [
+      "Q",
+      "U",
+      "T",
+      "S"
+    ],
+    "answer": 3,
+    "explain": "Going round from P towards the right, the seats are P, R, ?, Q, T, ?. The first gap is next to R, so S cannot take it. S takes the last seat, which is on the immediate left of P."
+  },
+  {
+    "id": "reasoning-004",
+    "topic": "Arrangements",
+    "difficulty": "medium",
+    "text": "Six people A, B, C, D, E and F live on six floors of a building, one on each floor. Exactly two floors lie between those of A and B. C lives directly above B and somewhere below A. D lives above A but not on the top floor. E does not live on the top floor. Who lives on the top floor?",
+    "options": [
+      "A",
+      "F",
+      "C",
+      "D"
+    ],
+    "answer": 1,
+    "explain": "C is above B and below A, so A is above both and cannot be on top, since D is higher. D and E are ruled out by the clues, and only F is left for the top floor."
+  },
+  {
+    "id": "reasoning-005",
+    "topic": "Arrangements",
+    "difficulty": "medium",
+    "text": "Five talks are held from Monday to Friday, one a day. The finance talk is exactly two days after the robotics talk. The history talk is on an earlier day than the design talk. The design and music talks are not on Friday. The music talk is not on the day just before or just after the history talk. Which talk is on Thursday?",
+    "options": [
+      "Design",
+      "Music",
+      "Robotics",
+      "Finance"
+    ],
+    "answer": 1,
+    "explain": "History comes before design and robotics before finance, so only finance can be on Friday, which puts robotics on Wednesday. Monday, Tuesday and Thursday are left. History must be before design and not next to music, so history is on Monday, design on Tuesday and music on Thursday."
+  },
+  {
+    "id": "reasoning-006",
+    "topic": "Arrangements",
+    "difficulty": "hard",
+    "text": "Kiran, Leena, Manoj and Nisha sit in seats 1 to 4 from left to right. They study civil, chemical, mechanical and electrical engineering, one each. The mechanical student is in seat 1. The civil student is immediately to the left of Nisha. The chemical student is somewhere to the right of the electrical student and is not Nisha. Leena is not next to Nisha. Manoj is somewhere to the right of Kiran. Who studies chemical engineering?",
+    "options": [
+      "Leena",
+      "Manoj",
+      "Kiran",
+      "Nisha"
+    ],
+    "answer": 1,
+    "explain": "Seat 1 is mechanical, so civil is in seat 2 or 3 and Nisha is in seat 3 or 4. If Nisha were in seat 4, electrical would be in seat 2 and she would study chemical, which is ruled out. So the seats are mechanical, civil, Nisha (electrical), chemical. Leena must be in seat 1, and Manoj, being to the right of Kiran, is in seat 4."
+  },
+  {
+    "id": "reasoning-007",
+    "topic": "Syllogisms",
+    "difficulty": "easy",
+    "text": "All interns are badge holders. No badge holder is a visitor. Which statement must be true?",
+    "options": [
+      "No intern is a visitor",
+      "All badge holders are interns",
+      "Some badge holders are not interns",
+      "Some visitors are interns"
+    ],
+    "answer": 0,
+    "explain": "Every intern is inside the group of badge holders, and that group has no visitors in it. So no intern can be a visitor. The statements do not say whether anyone besides interns holds a badge."
+  },
+  {
+    "id": "reasoning-008",
+    "topic": "Syllogisms",
+    "difficulty": "medium",
+    "text": "Some poets are runners. All runners are early risers. No early riser is a smoker. Which statement must be true?",
+    "options": [
+      "Some poets are not smokers",
+      "No poet is a smoker",
+      "All poets are early risers",
+      "Some early risers are not poets"
+    ],
+    "answer": 0,
+    "explain": "The poets who are runners are early risers, so they do not smoke. That proves something about some poets only. Other poets may not be runners, and they could smoke."
+  },
+  {
+    "id": "reasoning-009",
+    "topic": "Syllogisms",
+    "difficulty": "medium",
+    "text": "A student gets a hostel room only if the student has paid the fees. Every student who has paid the fees has a receipt. Arjun has a receipt and Meena does not. Which statement must be true?",
+    "options": [
+      "Arjun has paid the fees",
+      "Arjun has got a hostel room",
+      "Meena has not got a hostel room",
+      "Meena has paid but lost her receipt"
+    ],
+    "answer": 2,
+    "explain": "Meena has no receipt, so she has not paid, and without paying she cannot have a room. Nothing is certain about Arjun, because the rules do not say that a receipt proves payment or that payment guarantees a room."
+  },
+  {
+    "id": "reasoning-010",
+    "topic": "Syllogisms",
+    "difficulty": "hard",
+    "text": "All painters are club members. Some painters are drummers. No drummer is a juror. Some club members are jurors. Which statement must be true?",
+    "options": [
+      "No painter is a juror",
+      "Some painters are not jurors",
+      "Some jurors are painters",
+      "Some drummers are not club members"
+    ],
+    "answer": 1,
+    "explain": "The painters who are drummers cannot be jurors, so at least some painters are not jurors. The members who are jurors may or may not be painters, so nothing more can be said about painters and jurors."
+  },
+  {
+    "id": "reasoning-011",
+    "topic": "Sequences",
+    "difficulty": "easy",
+    "text": "What number comes next? 5, 11, 23, 47, ?",
+    "options": [
+      "71",
+      "93",
+      "95",
+      "94"
+    ],
+    "answer": 2,
+    "explain": "Each number is twice the one before it plus 1. So the next is 47 × 2 + 1 = 95. The gaps 6, 12, 24 also double, which gives 47 + 48 = 95."
+  },
+  {
+    "id": "reasoning-012",
+    "topic": "Sequences",
+    "difficulty": "easy",
+    "text": "What letter comes next? B, E, I, N, ?",
+    "options": [
+      "U",
+      "T",
+      "S",
+      "R"
+    ],
+    "answer": 1,
+    "explain": "The letters are numbers 2, 5, 9 and 14 in the alphabet, so the steps are 3, 4 and 5. The next step is 6, and letter 14 + 6 = 20 is T."
+  },
+  {
+    "id": "reasoning-013",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "What number comes next? 4, 50, 8, 45, 16, 40, 32, ?",
+    "options": [
+      "64",
+      "35",
+      "36",
+      "30"
+    ],
+    "answer": 1,
+    "explain": "Two sequences take turns. The first, third, fifth and seventh numbers double: 4, 8, 16, 32. The others go down by 5: 50, 45, 40, so the next number is 35."
+  },
+  {
+    "id": "reasoning-014",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "What number comes next? 2, 6, 15, 31, 56, ?",
+    "options": [
+      "92",
+      "81",
+      "87",
+      "105"
+    ],
+    "answer": 0,
+    "explain": "The gaps are 4, 9, 16 and 25, which are the squares of 2, 3, 4 and 5. The next gap is 6² = 36, and 56 + 36 = 92."
+  },
+  {
+    "id": "reasoning-015",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "One number in this sequence is wrong: 1440, 720, 240, 60, 15, 2. Which one is it?",
+    "options": [
+      "720",
+      "240",
+      "15",
+      "60"
+    ],
+    "answer": 2,
+    "explain": "The numbers are divided by 2, then 3, then 4, then 5, then 6. After 60 the sequence should give 60 ÷ 5 = 12, and then 12 ÷ 6 = 2. So 15 is wrong and should be 12."
+  },
+  {
+    "id": "reasoning-016",
+    "topic": "Sequences",
+    "difficulty": "hard",
+    "text": "What number comes next? 14, 19, 29, 40, 44, 52, ?",
+    "options": [
+      "61",
+      "57",
+      "60",
+      "59"
+    ],
+    "answer": 3,
+    "explain": "Each number is the one before it plus the sum of its digits. For example, 19 + 1 + 9 = 29 and 29 + 2 + 9 = 40. So the next number is 52 + 5 + 2 = 59."
+  },
+  {
+    "id": "reasoning-017",
+    "topic": "Blood relations",
+    "difficulty": "easy",
+    "text": "Rohan points to a photo and says, “This girl is the daughter of my parents’ only child.” How is the girl related to Rohan?",
+    "options": [
+      "Daughter",
+      "Sister",
+      "Cousin",
+      "Niece"
+    ],
+    "answer": 0,
+    "explain": "The only child of Rohan’s parents is Rohan himself. So the girl is his own daughter. She cannot be a niece, because Rohan has no brothers or sisters."
+  },
+  {
+    "id": "reasoning-018",
+    "topic": "Blood relations",
+    "difficulty": "medium",
+    "text": "Lata has a son, Mohan, and a daughter, Nila. Nila is married to Omkar, and Mohan is married to Omkar’s sister Pallavi. Mohan and Pallavi have a son, Kabir. How is Omkar related to Kabir?",
+    "options": [
+      "Mother’s brother",
+      "Cousin",
+      "Father’s brother",
+      "Mother’s father"
+    ],
+    "answer": 0,
+    "explain": "Kabir’s mother is Pallavi, and Omkar is her brother. So Omkar is Kabir’s mother’s brother. He is also married to Kabir’s father’s sister, but he is not the brother of Kabir’s father."
+  },
+  {
+    "id": "reasoning-019",
+    "topic": "Blood relations",
+    "difficulty": "medium",
+    "text": "In a code, “P + Q” means P is the father of Q, “P − Q” means P is the sister of Q, and “P × Q” means P is the wife of Q. Everyone in the family has married only once, and brothers and sisters share both parents. If A × B + C − D is true, how is A related to D?",
+    "options": [
+      "Sister",
+      "Mother",
+      "Aunt",
+      "Grandmother"
+    ],
+    "answer": 1,
+    "explain": "A is the wife of B, and B is the father of C, so A is the mother of C. C is the sister of D, so they have the same mother, and A is the mother of D as well."
+  },
+  {
+    "id": "reasoning-020",
+    "topic": "Blood relations",
+    "difficulty": "hard",
+    "text": "A family of six has Uma, her husband Vikram, their two children, the husband or wife of one of those children, and one grandchild. The other four people are Priya, Rahul, Sonal and Tarun. Rahul is the brother of Sonal’s mother. Tarun is not a blood relative of Vikram. How is Tarun related to Rahul?",
+    "options": [
+      "Brother",
+      "Sister’s son",
+      "Wife’s brother",
+      "Sister’s husband"
+    ],
+    "answer": 3,
+    "explain": "Tarun is not related to Vikram by blood, so he is the one who married into the family. Rahul is Sonal’s mother’s brother, so Sonal is the grandchild and her mother is Uma’s daughter. That is Priya, so Tarun is the husband of Rahul’s sister."
+  },
+  {
+    "id": "reasoning-021",
+    "topic": "Directions",
+    "difficulty": "easy",
+    "text": "From the hostel gate, Zoya walks 90 m south, turns left and walks 120 m, then turns left again and walks 40 m to the library. How far is the library from the gate in a straight line?",
+    "options": [
+      "170 m",
+      "250 m",
+      "130 m",
+      "150 m"
+    ],
+    "answer": 2,
+    "explain": "Facing south, a left turn is east, and the next left turn is north. She ends up 90 − 40 = 50 m south and 120 m east of the gate. The distance is √(50² + 120²) = 130 m."
+  },
+  {
+    "id": "reasoning-022",
+    "topic": "Directions",
+    "difficulty": "easy",
+    "text": "Harish faces north-west. He turns 90° clockwise, then 180°, and then 45° anticlockwise. Which direction does he face now?",
+    "options": [
+      "South-east",
+      "North",
+      "West",
+      "South"
+    ],
+    "answer": 3,
+    "explain": "From north-west, 90° clockwise takes him to north-east, and 180° takes him to south-west. Turning 45° anticlockwise from south-west brings him to south."
+  },
+  {
+    "id": "reasoning-023",
+    "topic": "Directions",
+    "difficulty": "medium",
+    "text": "Soon after sunrise, Kavya and Imran stand facing each other. Kavya’s shadow falls exactly to her left. Which direction is Imran facing?",
+    "options": [
+      "East",
+      "North",
+      "South",
+      "West"
+    ],
+    "answer": 2,
+    "explain": "The morning sun is in the east, so shadows point west. Kavya’s left is west, which means she faces north. Imran faces her, so he looks south."
+  },
+  {
+    "id": "reasoning-024",
+    "topic": "Directions",
+    "difficulty": "medium",
+    "text": "On a badly printed campus map, the arrow marked “north” actually points to the south-east. Everything else on the map is turned by the same angle. The map shows the library to the west of the hostel. In which direction from the hostel is the library really?",
+    "options": [
+      "North-west",
+      "South-west",
+      "South-east",
+      "North-east"
+    ],
+    "answer": 3,
+    "explain": "North has become south-east, which is a turn of 135° clockwise. Turning west by 135° clockwise goes past north-west and north and ends at north-east."
+  },
+  {
+    "id": "reasoning-025",
+    "topic": "Directions",
+    "difficulty": "hard",
+    "text": "Asma and Bimal start from the same point. Asma walks 3 km north, turns right and walks 4 km, then turns right and walks 8 km. Bimal walks 5 km west, turns right and walks 2 km, turns left and walks 3 km, then turns left and walks 2 km. How far apart are they now in a straight line?",
+    "options": [
+      "13 km",
+      "15 km",
+      "12 km",
+      "17 km"
+    ],
+    "answer": 0,
+    "explain": "Asma ends 4 km east and 5 km south of the start. Bimal’s 2 km north and 2 km south cancel, so he ends 8 km west. They are 12 km apart east to west and 5 km north to south, and √(12² + 5²) = 13."
+  },
+  {
+    "id": "reasoning-026",
+    "topic": "Coding and decoding",
+    "difficulty": "easy",
+    "text": "In a code, LAMP is written as NCOR. How is DESK written in the same code?",
+    "options": [
+      "FGTM",
+      "EFTL",
+      "BCQI",
+      "FGUM"
+    ],
+    "answer": 3,
+    "explain": "Each letter moves two places forward: L to N, A to C, M to O, P to R. Doing the same to D, E, S and K gives F, G, U and M."
+  },
+  {
+    "id": "reasoning-027",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a code, FROG is written as HPSG and CUP is written as QVD. How is LAMB written in the same code?",
+    "options": [
+      "CNBM",
+      "ALZK",
+      "BMAL",
+      "MBNC"
+    ],
+    "answer": 0,
+    "explain": "The word is reversed and then each letter moves one place forward: FROG becomes GORF and then HPSG. LAMB reversed is BMAL, and moving each letter forward gives CNBM."
+  },
+  {
+    "id": "reasoning-028",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a code, “ta po mi” means “fresh mango juice”, “po ki ra” means “mango is sweet”, and “mi su ra” means “sweet fresh lime”. The code words may be in any order. Which of these can mean “juice is sweet”?",
+    "options": [
+      "mi ki ra",
+      "po ki ra",
+      "ta ki ra",
+      "ta su ra"
+    ],
+    "answer": 2,
+    "explain": "Compare phrases that share a word: “mango” is po, “fresh” is mi and “sweet” is ra. That leaves ta for “juice” and ki for “is”, so the phrase uses ta, ki and ra."
+  },
+  {
+    "id": "reasoning-029",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a code, CAB is written as 18, BED as 33 and FACE as 60. What is the code for HEAD?",
+    "options": [
+      "54",
+      "68",
+      "18",
+      "72"
+    ],
+    "answer": 3,
+    "explain": "Add the positions of the letters in the alphabet and multiply by the number of letters. CAB gives (3 + 1 + 2) × 3 = 18 and FACE gives 15 × 4 = 60. HEAD gives (8 + 5 + 1 + 4) × 4 = 72."
+  },
+  {
+    "id": "reasoning-030",
+    "topic": "Coding and decoding",
+    "difficulty": "hard",
+    "text": "In a code, PENCIL is written as NIMBOK and CUP is written as BAN. How is SUGAR written in the same code?",
+    "options": [
+      "TAHES",
+      "RTFZQ",
+      "RAFEQ",
+      "ROFUQ"
+    ],
+    "answer": 2,
+    "explain": "Vowels and consonants follow different rules. Each vowel becomes the next vowel, with U going back to A, and each consonant becomes the consonant before it, so P becomes N. This turns S, U, G, A, R into R, A, F, E, Q."
+  },
+  {
+    "id": "reasoning-031",
+    "topic": "Data sufficiency",
+    "difficulty": "easy",
+    "text": "What is the price of one pen? Statement 1: 3 pens and 2 notebooks cost ₹110 together. Statement 2: a notebook costs ₹25 more than a pen. Which is correct?",
+    "options": [
+      "Each statement alone is enough",
+      "Even the two statements together are not enough",
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "The two together are enough, but neither one alone is"
+    ],
+    "answer": 3,
+    "explain": "Each statement alone links two unknown prices, so many prices fit it. Together they give 3p + 2(p + 25) = 110, so 5p = 60 and a pen costs ₹12."
+  },
+  {
+    "id": "reasoning-032",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "n is a positive whole number. Is n even? Statement 1: 3n + 1 is odd. Statement 2: n² + n is even. Which is correct?",
+    "options": [
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "The two together are enough, but neither one alone is",
+      "Each statement alone is enough"
+    ],
+    "answer": 0,
+    "explain": "If 3n + 1 is odd then 3n is even, so n must be even. The second statement is true for every whole number, because n² + n = n(n + 1) always has an even factor, so it tells us nothing."
+  },
+  {
+    "id": "reasoning-033",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "Asha, Bina, Chetan and Deepa all have different heights. Who is the tallest? Statement 1: Asha is taller than Bina and taller than Chetan. Statement 2: Deepa is taller than Chetan. Which is correct?",
+    "options": [
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "The two together are enough, but neither one alone is",
+      "Even the two statements together are not enough",
+      "Statement 2 alone is enough, but statement 1 alone is not"
+    ],
+    "answer": 2,
+    "explain": "With both statements, Bina and Chetan are ruled out because Asha is taller than each of them. Nothing compares Asha with Deepa, so either of them could be the tallest."
+  },
+  {
+    "id": "reasoning-034",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "On which day of the week is Rhea’s exam? Statement 1: the exam is exactly 100 days after a Sunday. Statement 2: the day three days after the exam is a Friday. Which is correct?",
+    "options": [
+      "The two together are enough, but neither one alone is",
+      "Each statement alone is enough",
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "Statement 2 alone is enough, but statement 1 alone is not"
+    ],
+    "answer": 1,
+    "explain": "100 days is 14 weeks and 2 days, so statement 1 alone gives Tuesday. Going back three days from Friday also gives Tuesday, so statement 2 alone is enough too."
+  },
+  {
+    "id": "reasoning-035",
+    "topic": "Data sufficiency",
+    "difficulty": "hard",
+    "text": "x and y are positive whole numbers. What is the value of x + y? Statement 1: xy = 12. Statement 2: x² + y² = 40. Which is correct?",
+    "options": [
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "The two together are enough, but neither one alone is",
+      "Even the two statements together are not enough",
+      "Each statement alone is enough"
+    ],
+    "answer": 0,
+    "explain": "From xy = 12 the sum could be 13, 8 or 7. For x² + y² = 40, try the squares 1, 4, 9, 16, 25 and 36: only 4 + 36 works, so the numbers are 2 and 6 and the sum is 8. Statement 2 needs no help from statement 1."
+  },
+  {
+    "id": "reasoning-036",
+    "topic": "Logic puzzles",
+    "difficulty": "easy",
+    "text": "In a quiz league of 4 teams, each team plays every other team once. A win earns 3 points, a draw earns 1 point for each team, and a loss earns 0. At the end the four teams have 16 points in total. How many matches were drawn?",
+    "options": [
+      "3",
+      "4",
+      "1",
+      "2"
+    ],
+    "answer": 3,
+    "explain": "There are 6 matches. A match with a winner adds 3 points to the total and a draw adds 2. With no draws the total would be 18, and each draw lowers it by 1, so 16 points means 2 draws."
+  },
+  {
+    "id": "reasoning-037",
+    "topic": "Logic puzzles",
+    "difficulty": "easy",
+    "text": "One of four friends ate the last laddoo. Asif says, “Bela ate it.” Bela says, “I did not eat it.” Chand says, “I did not eat it.” Deepa says, “Asif ate it.” Exactly one of these statements is true. Who ate the laddoo?",
+    "options": [
+      "Deepa",
+      "Bela",
+      "Asif",
+      "Chand"
+    ],
+    "answer": 3,
+    "explain": "Asif and Bela contradict each other, so exactly one of them is telling the truth. That is the only true statement, so Chand’s is false and Chand ate it."
+  },
+  {
+    "id": "reasoning-038",
+    "topic": "Logic puzzles",
+    "difficulty": "medium",
+    "text": "A goods lift can carry at most 100 kg in one trip. Seven boxes weigh 20, 30, 35, 45, 50, 60 and 60 kg. What is the smallest number of trips needed to take all of them up?",
+    "options": [
+      "6",
+      "4",
+      "3",
+      "5"
+    ],
+    "answer": 1,
+    "explain": "The total is 300 kg, so 3 trips would need every trip to carry exactly 100 kg. The two 60 kg boxes go in different trips, and no other boxes add up to 40 kg, so 3 is impossible. Four trips work, for example 60 + 35, 60 + 30, 50 + 45 and 20."
+  },
+  {
+    "id": "reasoning-039",
+    "topic": "Logic puzzles",
+    "difficulty": "medium",
+    "text": "Rina, Sahil and Tara each either always tell the truth or always lie. Rina says, “Sahil is lying.” Sahil says, “Tara is lying.” Tara says, “Rina and Sahil are both lying.” Who tells the truth?",
+    "options": [
+      "Only Rina",
+      "Only Sahil",
+      "Rina and Tara",
+      "Only Tara"
+    ],
+    "answer": 1,
+    "explain": "If Tara told the truth, Sahil would be lying, which would make Rina’s statement true, but Tara says Rina lies. So Tara is lying, Sahil is right about her, and Rina is wrong about Sahil."
+  },
+  {
+    "id": "reasoning-040",
+    "topic": "Logic puzzles",
+    "difficulty": "hard",
+    "text": "A lock code has three different digits, each from 1 to 7. In the guess 763, only one digit is in the code, and it is in the right place. The same is true of the guess 734. In the guess 514, only one digit is in the code, and it is in the wrong place. The same is true of the guess 412. What is the code?",
+    "options": [
+      "715",
+      "721",
+      "725",
+      "752"
+    ],
+    "answer": 2,
+    "explain": "If 7 were not in the code, the guess 734 would need 3 in second place or 4 in third, which the guesses 763 and 514 rule out. So 7 is first, and 6, 3 and 4 are out. If 1 were in the code, 5 and 2 would be out too, leaving too few digits. So the code uses 2 and 5, in places the last two guesses allow: 725."
+  }
+]
