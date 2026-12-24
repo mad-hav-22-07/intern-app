@@ -3,7 +3,7 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
 import { DataStack } from '../data-stack'
-import { APP, DATA, DEPLOY_POLICIES, FUNCTION_LIMIT, PermissionsStack } from '../permissions-stack'
+import { APP, DATA, DEPLOY_POLICIES, FUNCTION_LIMIT, NEVER, PERMISSIONS, PermissionsStack } from '../permissions-stack'
 import { COPIES, REGION } from '../settings'
 
 /* Works out AWS's yes or no from the policies themselves, for everything a deploy does. */
@@ -11,14 +11,20 @@ import { COPIES, REGION } from '../settings'
 const ACCOUNT = '000000000000'
 const app = new App()
 const env = { account: ACCOUNT, region: REGION }
-const permissionsStack = new PermissionsStack(app, 'internapp-permissions', { env })
+const permissionsStack = new PermissionsStack(app, PERMISSIONS, { env, othersNetworks: ['vpc-shop', 'vpc-blog'] })
 const data = new DataStack(app, DATA, { env, copies: COPIES })
 const ours = [data, new AppStack(app, APP, { env, data, copies: COPIES })]
 Tags.of(app).add('project', 'internapp')
 const permissions = Template.fromStack(permissionsStack)
 const templates = ours.map((stack) => Template.fromStack(stack))
 
-type Statement = { Action: string | string[]; Resource: string | string[]; Condition?: Record<string, Record<string, unknown>> }
+type Statement = {
+  Effect: 'Allow' | 'Deny'
+  Action: string | string[]
+  Resource?: string | string[]
+  NotResource?: string | string[]
+  Condition?: Record<string, Record<string, unknown>>
+}
 const policy = (name: string): Statement[] => {
   const [found] = Object.values(permissions.findResources('AWS::IAM::ManagedPolicy', { Properties: { ManagedPolicyName: name } }))
   return found.Properties.PolicyDocument.Statement
@@ -34,7 +40,7 @@ type Facts = Record<string, string | undefined>
 function holds(condition: Statement['Condition'], facts: Facts) {
   return Object.entries(condition ?? {}).every(([operator, wanted]) =>
     Object.entries(wanted).every(([key, value]) => {
-      expect(['StringEquals', 'StringEqualsIfExists']).toContain(operator)
+      expect(['StringEquals', 'StringEqualsIfExists', 'ArnEquals']).toContain(operator)
       if (facts[key] === undefined) return operator === 'StringEqualsIfExists'
       // The only reference in a condition is the limit's own address.
       const allowed = [value].flat().map((v) => (typeof v === 'string' ? v : LIMIT))
@@ -42,13 +48,17 @@ function holds(condition: Statement['Condition'], facts: Facts) {
     }),
   )
 }
+const matches = (s: Statement, action: string, resource: string, facts: Facts) =>
+  [s.Action].flat().some((a) => fits(a, action)) &&
+  (s.NotResource
+    ? ![s.NotResource].flat().some((r) => fits(r, resource))
+    : [s.Resource!].flat().some((r) => fits(r, resource))) &&
+  holds(s.Condition, facts)
+const refuses = (statements: Statement[], action: string, resource: string, facts: Facts = {}) =>
+  statements.some((s) => s.Effect === 'Deny' && matches(s, action, resource, facts))
 const allows = (statements: Statement[], action: string, resource: string, facts: Facts = {}) =>
-  statements.some(
-    (s) =>
-      [s.Action].flat().some((a) => fits(a, action)) &&
-      [s.Resource].flat().some((r) => fits(r, resource)) &&
-      holds(s.Condition, facts),
-  )
+  statements.some((s) => s.Effect === 'Allow' && matches(s, action, resource, facts)) &&
+  !refuses(statements, action, resource, facts)
 
 const at = (service: string, resource: string) => `arn:aws:${service}:${REGION}:${ACCOUNT}:${resource}`
 const global = (service: string, resource: string) => `arn:aws:${service}::${ACCOUNT}:${resource}`
@@ -263,8 +273,7 @@ describe.each(Object.entries(NEEDS))('CloudFormation and %s', (_type, { on: [min
 
   test.runIf(anothers)("it can't change or delete another project's", () => {
     const tagged = [...words(create), ...words(later)].filter((action) => allows(deploy, action, anothers, { ...NEW, ...ANOTHERS }))
-    // Making a network part with a name of its own changes nothing that is there.
-    expect(tagged.filter((action) => !/^ec2:Create(Vpc|Subnet|RouteTable|SecurityGroup)$/.test(action))).toEqual([])
+    expect(tagged).toEqual([])
     const removes = words(later).filter((action) => /Delete|Disassociate/.test(action))
     expect(removes.filter((action) => allows(deploy, action, anothers))).toEqual([])
   })
@@ -280,6 +289,67 @@ test('it finds its files, its own version number and its first role from AWS', (
   for (const group of ['cluster-pg:default.aurora-postgresql17', 'pg:default.aurora-postgresql17', 'og:default:aurora-postgresql-17']) {
     expect(allows(deploy, 'rds:CreateDBInstance', at('rds', group))).toBe(true)
   }
+})
+
+test('another project’s network can’t be changed, even with no tag on it', () => {
+  const inTheirs = { 'ec2:Vpc': at('ec2', 'vpc/vpc-shop') }
+  const parts: [string, string][] = [
+    ['CreateTags', 'subnet/s'], ['ModifySubnetAttribute', 'subnet/s'], ['CreateSubnet', 'subnet/*'],
+    ['AssociateRouteTable', 'route-table/r'], ['CreateTags', 'security-group/g'],
+    ['AuthorizeSecurityGroupIngress', 'security-group/g'], ['RevokeSecurityGroupEgress', 'security-group/g'],
+  ]
+  for (const [action, part] of parts) {
+    expect(allows(deploy, `ec2:${action}`, at('ec2', part), { ...NEW, ...inTheirs })).toBe(false)
+    expect(allows(deploy, `ec2:${action}`, at('ec2', part), { ...NEW, 'ec2:Vpc': at('ec2', 'vpc/vpc-ours') })).toBe(true)
+  }
+  for (const action of ['CreateTags', 'ModifyVpcAttribute', 'DeleteVpc', 'CreateSecurityGroup']) {
+    expect(allows(deploy, `ec2:${action}`, at('ec2', 'vpc/vpc-blog'), OURS)).toBe(false)
+  }
+})
+
+test('CloudFormation’s own tags can go on first', () => {
+  expect(allows(deploy, 'ec2:CreateTags', at('ec2', 'vpc/vpc-1'))).toBe(true)
+  expect(allows(deploy, 'ec2:CreateTags', at('ec2', 'vpc/vpc-1'), ANOTHERS)).toBe(false)
+})
+
+test('some things stay refused, whatever else a role is given later', () => {
+  const everything: Statement[] = [{ Effect: 'Allow', Action: '*', Resource: '*' }, ...policy(NEVER)]
+  const never: [string, string][] = [
+    ['ec2:RunInstances', at('ec2', 'instance/*')],
+    ['ec2:TerminateInstances', at('ec2', 'instance/i-1')],
+    ['ec2:DeleteVpc', at('ec2', 'vpc/vpc-shop')],
+    ['rds:DeleteDBInstance', at('rds', 'db:shop')],
+    ['rds:ModifyDBCluster', at('rds', 'cluster:shop')],
+    ['rds:StopDBInstance', at('rds', 'db:shop')],
+    ['s3:DeleteBucket', 'arn:aws:s3:::shop'],
+    ['s3:PutObject', 'arn:aws:s3:::shop/photo.jpg'],
+    ['lambda:UpdateFunctionCode', at('lambda', 'function:shop')],
+    ['dynamodb:DeleteTable', at('dynamodb', 'table/shop')],
+    ['secretsmanager:GetSecretValue', at('secretsmanager', 'secret:shop-x')],
+    ['iam:AttachRolePolicy', global('iam', `role/${APP}-ApiRole-x`)],
+    ['iam:CreateAccessKey', global('iam', 'user/someone')],
+    ['cloudformation:DeleteStack', at('cloudformation', 'stack/shop/1')],
+    // Nor its own limits.
+    ['cloudformation:UpdateStack', at('cloudformation', `stack/${PERMISSIONS}/1`)],
+    ['iam:CreatePolicyVersion', LIMIT],
+  ]
+  expect(never.filter(([action, resource]) => allows(everything, action, resource)).map(([action]) => action)).toEqual([])
+  for (const stack of [DATA, APP]) {
+    for (const action of ['CreateChangeSet', 'ExecuteChangeSet', 'DeleteChangeSet', 'DeleteStack', 'UpdateTerminationProtection']) {
+      expect(allows(everything, `cloudformation:${action}`, at('cloudformation', `stack/${stack}/1`))).toBe(true)
+    }
+  }
+})
+
+test('no name is so long that CloudFormation would cut our stack’s name off', () => {
+  templates.forEach((template, i) => {
+    for (const [id, { Type }] of Object.entries(template.toJSON().Resources as Record<string, { Type: string }>)) {
+      // A final backup adds "Snapshot-", and a random end is 13 long. 63 is the shortest limit AWS has.
+      if (/^AWS::(RDS|S3::Bucket$|IAM::Role|Lambda::Function|DynamoDB)/.test(Type)) {
+        expect(`${ours[i].stackName}-Snapshot-${id}`.length + 13, id).toBeLessThanOrEqual(63)
+      }
+    }
+  })
 })
 
 test('it can start no server, and give nobody more rights', () => {
@@ -307,6 +377,7 @@ test('it can start no server, and give nobody more rights', () => {
 })
 
 test("the functions' own rights fit inside their limit, which allows nothing outside ours", () => {
+  expect(allows(limit, 'kms:Decrypt', at('kms', 'key/1'))).toBe(true)
   const samples: Record<string, string> = {
     logs: at('logs', `log-group:${APP}-ApiLogs-x:*`),
     'rds-data': NEEDS['AWS::RDS::DBCluster'].on[0],
@@ -328,6 +399,11 @@ test("the functions' own rights fit inside their limit, which allows nothing out
       expect(JSON.stringify(role.Properties.PermissionsBoundary)).toContain(`${ACCOUNT}:policy/${FUNCTION_LIMIT}`)
     }
   }
+})
+
+test('the limits are made with the sign-in of whoever runs it, since CDK’s roles aren’t there yet and may not change them', () => {
+  const { assumeRoleArn, cloudFormationExecutionRoleArn, stackTemplateAssetObjectUrl } = app.synth().getStackByName(PERMISSIONS)
+  expect({ assumeRoleArn, cloudFormationExecutionRoleArn, stackTemplateAssetObjectUrl }).toEqual({})
 })
 
 test('each policy is short enough for AWS', () => {

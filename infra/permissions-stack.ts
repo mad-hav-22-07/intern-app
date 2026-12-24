@@ -1,28 +1,43 @@
-import { BootstraplessSynthesizer, Stack, type StackProps } from 'aws-cdk-lib'
-import { ManagedPolicy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
+import { LegacyStackSynthesizer, Stack, type StackProps } from 'aws-cdk-lib'
+import { Effect, ManagedPolicy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import type { Construct } from 'constructs'
 
 /** The names of our two stacks. CloudFormation starts the name of nearly everything it makes with them. */
 export const DATA = 'internapp-data'
 export const APP = 'internapp-app'
+export const PERMISSIONS = 'internapp-permissions'
 
 /** The most a function of ours can ever do, whatever its own role says. */
 export const FUNCTION_LIMIT = 'internapp-function-limit'
-/** What CloudFormation may do for us. Two, because AWS allows 6,144 characters in each. */
-export const DEPLOY_POLICIES = ['internapp-deploy-named', 'internapp-deploy-tagged']
+/** What must never happen. AWS lets a "never" win over any permission given later, by us or anyone else. */
+export const NEVER = 'internapp-deploy-never'
+/** What CloudFormation may do for us. Several, because AWS allows 6,144 characters in each. */
+export const DEPLOY_POLICIES = ['internapp-deploy-named', 'internapp-deploy-tagged', NEVER]
+
+type Props = StackProps & {
+  /** The ids of the networks that other projects have in our region. `npm run bootstrap` looks them up. */
+  othersNetworks: string[]
+}
 
 /**
  * Who may do what, made with your own sign-in before anything else. CDK normally gives CloudFormation
  * full control of the account. Here it can only change what has our name or our tag, because other
  * projects live in the same account. Every action comes from the lists AWS publishes per resource type,
  * and `test/permissions.test.ts` goes through them for each type we use.
+ *
+ * AWS has no names or tags for two CloudFront types, origin access controls and response headers policies,
+ * so CloudFormation could change another project's. It also can't tell a thing we just made from another
+ * project's that has no `project` tag. For networks the list of the others' closes that gap. For a user pool
+ * or a CloudFront site of theirs it stays: a template that names theirs could put our tag on it.
  */
 export class PermissionsStack extends Stack {
-  constructor(scope: Construct, id: string, props: StackProps) {
-    super(scope, id, { ...props, synthesizer: new BootstraplessSynthesizer() })
+  constructor(scope: Construct, id: string, { othersNetworks, ...props }: Props) {
+    // This one deploys with your own sign-in. The usual ones go through CDK's roles, which aren't there yet.
+    super(scope, id, { ...props, synthesizer: new LegacyStackSynthesizer() })
     const limit = this.functionLimit()
     new ManagedPolicy(this, 'DeployNamed', { managedPolicyName: DEPLOY_POLICIES[0], statements: this.named(limit) })
     new ManagedPolicy(this, 'DeployTagged', { managedPolicyName: DEPLOY_POLICIES[1], statements: this.tagged() })
+    new ManagedPolicy(this, 'DeployNever', { managedPolicyName: NEVER, statements: this.never(othersNetworks) })
   }
 
   /** An address in our region and account, such as `rds` and `cluster:internapp-data-*`. */
@@ -31,23 +46,38 @@ export class PermissionsStack extends Stack {
 
   private ours = (service: string, kind: string) => this.at(service, `${kind}${DATA}-*`, `${kind}${APP}-*`)
 
+  /** What we may change freely, because its name can only be ours. */
+  private byName = {
+    databases: this.at('rds', ...['cluster', 'db', 'subgrp', 'cluster-snapshot'].map((kind) => `${kind}:${DATA}-*`)),
+    // AWS's own default settings, which a new database has to name.
+    databaseDefaults: this.at('rds', 'cluster-pg:default.*', 'pg:default.*', 'og:default:*'),
+    tables: this.at('dynamodb', `table/${DATA}-*`),
+    functions: this.ours('lambda', 'function:'),
+    logs: this.ours('logs', 'log-group:'),
+    // Secrets are named after their place in our code, not after the stack. Both of ours start like this.
+    secrets: this.at('secretsmanager', 'secret:internapp*'),
+    buckets: [`arn:aws:s3:::${APP}-*`],
+  }
+
+  /** What CDK uploads before a deploy. */
+  private uploads = `arn:aws:s3:::cdk-internapp-assets-${this.account}-${this.region}`
+
   private functionLimit() {
     return new ManagedPolicy(this, 'FunctionLimit', {
       managedPolicyName: FUNCTION_LIMIT,
       statements: [
         new PolicyStatement({
           actions: ['logs:CreateLogStream', 'logs:PutLogEvents', 'logs:StartQuery', 'logs:GetQueryResults'],
-          resources: this.ours('logs', 'log-group:'),
+          resources: this.byName.logs,
         }),
         new PolicyStatement({ actions: ['rds-data:*'], resources: this.at('rds', `cluster:${DATA}-*`) }),
         new PolicyStatement({
           actions: ['secretsmanager:GetSecretValue', 'secretsmanager:DescribeSecret'],
-          resources: this.at('secretsmanager', 'secret:internapp*'),
+          resources: this.byName.secrets,
         }),
-        new PolicyStatement({
-          actions: ['dynamodb:PutItem', 'dynamodb:UpdateItem'],
-          resources: this.at('dynamodb', `table/${DATA}-*`),
-        }),
+        new PolicyStatement({ actions: ['dynamodb:PutItem', 'dynamodb:UpdateItem'], resources: this.byName.tables }),
+        // AWS's own keys let the account's functions open secrets and settings. This limit must not get in the way.
+        new PolicyStatement({ actions: ['kms:Decrypt'], resources: this.at('kms', 'key/*') }),
         new PolicyStatement({ actions: ['cloudwatch:GetMetricData'], resources: ['*'] }),
       ],
     })
@@ -56,52 +86,18 @@ export class PermissionsStack extends Stack {
   /** Things whose name starts with one of our stacks' names, so AWS can limit by name. */
   private named(limit: ManagedPolicy) {
     const roles = [`arn:aws:iam::${this.account}:role/${DATA}-*`, `arn:aws:iam::${this.account}:role/${APP}-*`]
-    const databases = ['cluster', 'db', 'subgrp', 'cluster-snapshot'].map((kind) => `${kind}:${DATA}-*`)
-    const bucket = `arn:aws:s3:::${APP}-*`
+    const { databases, databaseDefaults, tables, functions, logs, secrets, buckets } = this.byName
     return [
+      new PolicyStatement({ actions: ['rds:*'], resources: databases }),
       new PolicyStatement({
-        actions: [
-          'rds:CreateDBSubnetGroup', 'rds:ModifyDBSubnetGroup', 'rds:DeleteDBSubnetGroup',
-          'rds:CreateDBCluster', 'rds:ModifyDBCluster', 'rds:DeleteDBCluster', 'rds:CreateDBClusterSnapshot',
-          'rds:CreateDBInstance', 'rds:ModifyDBInstance', 'rds:DeleteDBInstance', 'rds:RebootDBInstance',
-          'rds:EnableHttpEndpoint', 'rds:DisableHttpEndpoint',
-          'rds:AddTagsToResource', 'rds:RemoveTagsFromResource',
-        ],
-        // The last three are AWS's own default settings, which a new database has to name.
-        resources: this.at('rds', ...databases, 'cluster-pg:default.*', 'pg:default.*', 'og:default:*'),
+        actions: ['rds:CreateDBCluster', 'rds:CreateDBInstance', 'rds:ModifyDBCluster', 'rds:ModifyDBInstance'],
+        resources: databaseDefaults,
       }),
-      new PolicyStatement({ actions: ['dynamodb:*'], resources: this.at('dynamodb', `table/${DATA}-*`) }),
-      new PolicyStatement({
-        actions: [
-          'lambda:CreateFunction', 'lambda:CreateFunctionUrlConfig', 'lambda:Get*', 'lambda:ListTags',
-          'lambda:UpdateFunction*', 'lambda:DeleteFunction*', 'lambda:PutFunction*', 'lambda:PutRuntimeManagementConfig',
-          'lambda:AddPermission', 'lambda:RemovePermission', 'lambda:TagResource', 'lambda:UntagResource',
-        ],
-        resources: this.ours('lambda', 'function:'),
-      }),
-      new PolicyStatement({
-        actions: [
-          'logs:CreateLogGroup', 'logs:DeleteLogGroup', 'logs:PutRetentionPolicy', 'logs:DeleteRetentionPolicy',
-          'logs:GetDataProtectionPolicy', 'logs:TagResource', 'logs:UntagResource', 'logs:ListTagsForResource',
-        ],
-        resources: this.ours('logs', 'log-group:'),
-      }),
-      new PolicyStatement({
-        actions: [
-          's3:CreateBucket', 's3:DeleteBucket', 's3:ListBucket', 's3:GetBucket*', 's3:PutBucket*', 's3:DeleteBucketPolicy',
-          's3:Get*Configuration', 's3:PutEncryptionConfiguration', 's3:TagResource', 's3:UntagResource', 's3:ListTagsForResource',
-        ],
-        resources: [bucket],
-      }),
-      new PolicyStatement({
-        actions: [
-          // Secrets are named after their place in our code, not after the stack. Both of ours start like this.
-          'secretsmanager:CreateSecret', 'secretsmanager:DescribeSecret', 'secretsmanager:GetSecretValue',
-          'secretsmanager:PutSecretValue', 'secretsmanager:UpdateSecret', 'secretsmanager:DeleteSecret',
-          'secretsmanager:TagResource', 'secretsmanager:UntagResource',
-        ],
-        resources: this.at('secretsmanager', 'secret:internapp*'),
-      }),
+      new PolicyStatement({ actions: ['dynamodb:*'], resources: tables }),
+      new PolicyStatement({ actions: ['lambda:*'], resources: functions }),
+      new PolicyStatement({ actions: ['logs:*'], resources: logs }),
+      new PolicyStatement({ actions: ['s3:*'], resources: buckets }),
+      new PolicyStatement({ actions: ['secretsmanager:*'], resources: secrets }),
       new PolicyStatement({
         actions: [
           'cloudfront:PublishFunction', 'cloudfront:UpdateFunction', 'cloudfront:DeleteFunction',
@@ -117,7 +113,7 @@ export class PermissionsStack extends Stack {
       }),
       new PolicyStatement({
         actions: [
-          'iam:GetRole', 'iam:GetRolePolicy', 'iam:ListRolePolicies', 'iam:ListAttachedRolePolicies',
+          'iam:GetRole', 'iam:GetRolePolicy', 'iam:ListRolePolicies', 'iam:ListAttachedRolePolicies', 'iam:ListRoleTags',
           'iam:UpdateRole', 'iam:UpdateRoleDescription', 'iam:UpdateAssumeRolePolicy', 'iam:TagRole', 'iam:UntagRole',
           'iam:DeleteRole', 'iam:DeleteRolePolicy', 'iam:DetachRolePolicy',
         ],
@@ -137,8 +133,20 @@ export class PermissionsStack extends Stack {
         },
       }),
       new PolicyStatement({
+        // Only while one of these services uses the key for us, on something this policy already allows.
+        actions: ['kms:Encrypt', 'kms:Decrypt', 'kms:GenerateDataKey*', 'kms:CreateGrant'],
+        resources: this.at('kms', 'key/*'),
+        conditions: {
+          StringEquals: {
+            'kms:ViaService': ['rds', 's3', 'secretsmanager', 'lambda', 'dynamodb'].map(
+              (service) => `${service}.${this.region}.amazonaws.com`,
+            ),
+          },
+        },
+      }),
+      new PolicyStatement({
         actions: ['s3:GetObject', 's3:GetObjectVersion'],
-        resources: [`arn:aws:s3:::cdk-internapp-assets-${this.account}-${this.region}/*`],
+        resources: [`${this.uploads}/*`],
       }),
       new PolicyStatement({
         actions: ['ssm:GetParameters'],
@@ -162,16 +170,10 @@ export class PermissionsStack extends Stack {
           'rds:Describe*', 'rds:ListTagsForResource',
           'logs:DescribeLogGroups', 'logs:DescribeIndexPolicies', 'logs:DescribeResourcePolicies',
           'cloudfront:Get*', 'cloudfront:DescribeFunction', 'cloudfront:ListTagsForResource',
-          'dynamodb:ListTables', 'application-autoscaling:Describe*', 'kms:DescribeKey',
+          'dynamodb:ListTables', 'iam:ListRoles', 'application-autoscaling:Describe*', 'kms:DescribeKey',
           'secretsmanager:GetRandomPassword', 'cloudwatch:PutMetricData',
         ],
         resources: ['*'],
-      }),
-      // Making something new can't change what is there.
-      new PolicyStatement({ actions: ['ec2:CreateVpc'], resources: this.at('ec2', 'vpc/*') }),
-      new PolicyStatement({
-        actions: ['ec2:CreateSubnet', 'ec2:CreateRouteTable', 'ec2:CreateSecurityGroup'],
-        resources: this.at('ec2', 'subnet/*', 'route-table/*', 'security-group/*'),
       }),
       new PolicyStatement({
         actions: [
@@ -182,20 +184,13 @@ export class PermissionsStack extends Stack {
         ],
         resources: ['*'],
       }),
-      // Our tag, on something that has no project yet.
-      new PolicyStatement({
-        actions: ['ec2:CreateTags', 'cognito-idp:TagResource', 'cloudfront:TagResource'],
-        resources: [
-          ...network,
-          ...this.at('cognito-idp', 'userpool/*'),
-          `arn:aws:cloudfront::${this.account}:distribution/*`,
-        ],
-        conditions: { ...notAnothers, StringEquals: { 'aws:RequestTag/project': 'internapp' } },
-      }),
-      // CloudFormation finishes a new network with these, and AWS doesn't say whether its tag is on by then.
+      // Making and finishing something new. AWS doesn't say whether our tag is on it by then, or whether
+      // CloudFormation's own tags come first, so this allows what has no project yet.
       new PolicyStatement({
         actions: [
+          'ec2:CreateVpc', 'ec2:CreateSubnet', 'ec2:CreateRouteTable', 'ec2:CreateSecurityGroup',
           'ec2:ModifyVpcAttribute', 'ec2:ModifySubnetAttribute',
+          'ec2:AssociateRouteTable', 'ec2:ReplaceRouteTableAssociation',
           'ec2:AuthorizeSecurityGroupEgress', 'ec2:AuthorizeSecurityGroupIngress',
           'ec2:RevokeSecurityGroupEgress', 'ec2:RevokeSecurityGroupIngress',
         ],
@@ -203,12 +198,21 @@ export class PermissionsStack extends Stack {
         conditions: notAnothers,
       }),
       new PolicyStatement({
+        actions: ['ec2:CreateTags', 'cognito-idp:TagResource', 'cloudfront:TagResource'],
+        resources: [
+          ...network,
+          ...this.at('cognito-idp', 'userpool/*'),
+          `arn:aws:cloudfront::${this.account}:distribution/*`,
+        ],
+        conditions: {
+          StringEqualsIfExists: { 'aws:ResourceTag/project': 'internapp', 'aws:RequestTag/project': 'internapp' },
+        },
+      }),
+      new PolicyStatement({
         actions: [
-          'ec2:CreateSubnet', 'ec2:CreateRouteTable', 'ec2:CreateSecurityGroup',
-          'ec2:AssociateRouteTable', 'ec2:DisassociateRouteTable', 'ec2:ReplaceRouteTableAssociation',
           'ec2:DeleteVpc', 'ec2:DeleteSubnet', 'ec2:DeleteRouteTable', 'ec2:DeleteSecurityGroup',
+          'ec2:DisassociateRouteTable', 'ec2:DeleteTags',
           'ec2:UpdateSecurityGroupRuleDescriptionsEgress', 'ec2:UpdateSecurityGroupRuleDescriptionsIngress',
-          'ec2:CreateTags', 'ec2:DeleteTags',
         ],
         resources: network,
         conditions: oursOnly,
@@ -217,7 +221,7 @@ export class PermissionsStack extends Stack {
         actions: [
           'cognito-idp:DescribeUserPool', 'cognito-idp:UpdateUserPool', 'cognito-idp:DeleteUserPool',
           'cognito-idp:GetUserPoolMfaConfig', 'cognito-idp:SetUserPoolMfaConfig', 'cognito-idp:AddCustomAttributes',
-          'cognito-idp:TagResource', 'cognito-idp:UntagResource', 'cognito-idp:ListTagsForResource',
+          'cognito-idp:UntagResource', 'cognito-idp:ListTagsForResource',
           'cognito-idp:CreateUserPoolClient', 'cognito-idp:DescribeUserPoolClient', 'cognito-idp:UpdateUserPoolClient',
           'cognito-idp:DeleteUserPoolClient', 'cognito-idp:ListUserPoolClientSecrets',
         ],
@@ -225,13 +229,52 @@ export class PermissionsStack extends Stack {
         conditions: oursOnly,
       }),
       new PolicyStatement({
-        actions: [
-          'cloudfront:UpdateDistribution', 'cloudfront:DeleteDistribution',
-          'cloudfront:TagResource', 'cloudfront:UntagResource',
-        ],
+        actions: ['cloudfront:UpdateDistribution', 'cloudfront:DeleteDistribution', 'cloudfront:UntagResource'],
         resources: [`arn:aws:cloudfront::${this.account}:distribution/*`],
         conditions: oursOnly,
       }),
+    ]
+  }
+
+  /** Goes on CloudFormation's role and on the role that starts it, which CDK lets touch every stack in the account. */
+  private never(othersNetworks: string[]) {
+    const networks = this.at('ec2', ...othersNetworks.map((id) => `vpc/${id}`))
+    const refuse = (actions: string[], rest: object) => new PolicyStatement({ effect: Effect.DENY, actions, ...rest })
+    return [
+      refuse(
+        [
+          'ec2:RunInstances', 'ec2:StartInstances', 'ec2:StopInstances', 'ec2:RebootInstances', 'ec2:TerminateInstances',
+          'ec2:ModifyInstanceAttribute', 'ec2:CreateFleet', 'ec2:RequestSpot*', 'ec2:CreateNatGateway',
+          'iam:*User*', 'iam:*AccessKey*', 'iam:*LoginProfile*', 'iam:AttachRolePolicy', 'iam:DeleteRolePermissionsBoundary',
+          'iam:CreatePolicy*', 'iam:DeletePolicy*', 'iam:SetDefaultPolicyVersion',
+        ],
+        { resources: ['*'] },
+      ),
+      refuse(
+        [
+          'rds:Delete*', 'rds:Modify*', 'rds:Start*', 'rds:Stop*', 'rds:Reboot*', 'rds:Restore*', 'rds:Failover*',
+          'dynamodb:Delete*', 'dynamodb:Update*', 'dynamodb:Put*', 'lambda:Delete*', 'lambda:Update*', 'lambda:Put*',
+          'logs:Delete*', 'logs:Put*', 's3:Delete*', 's3:Put*', 'secretsmanager:Delete*', 'secretsmanager:Put*',
+          'secretsmanager:Update*', 'secretsmanager:GetSecretValue',
+          'cloudformation:CreateStack*', 'cloudformation:UpdateStack', 'cloudformation:DeleteStack',
+          'cloudformation:CreateChangeSet', 'cloudformation:DeleteChangeSet', 'cloudformation:Execute*',
+          'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback', 'cloudformation:UpdateTerminationProtection',
+        ],
+        {
+          notResources: [
+            ...Object.values(this.byName).flat(),
+            this.uploads,
+            `${this.uploads}/*`,
+            ...this.at('cloudformation', `stack/${DATA}/*`, `stack/${APP}/*`),
+          ],
+        },
+      ),
+      ...(networks.length
+        ? [
+            refuse(['ec2:*'], { resources: networks }),
+            refuse(['ec2:*'], { resources: ['*'], conditions: { ArnEquals: { 'ec2:Vpc': networks } } }),
+          ]
+        : []),
     ]
   }
 }
