@@ -1,31 +1,12 @@
-/**
- * One study track, with a checkbox against every item in it.
- *
- * Ticks are stored in the same `done` list the dashboard resource rows use, so a
- * puzzle solved here counts toward the day exactly like anything else. Item ids
- * come from `data/quant.ts` and must stay stable: renaming one silently clears
- * that tick for everybody.
- */
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  ChevronRight,
-  Dumbbell,
-  Info,
-  Filter,
-  Laptop,
-  Library,
-  RotateCcw,
-} from 'lucide-react'
-import { Card, CardHead } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Progress, Ring } from '@/components/ui/Progress'
+import { Card } from '@/components/ui/Card'
+import { CheckMark } from '@/components/ui/Field'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Progress } from '@/components/ui/Progress'
+import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import {
   KIND_WORD,
@@ -34,425 +15,290 @@ import {
   TRACK_MAP,
   trackDifficulties,
   trackItemIds,
-  trackTotal,
   type ItemDifficulty,
   type StudyTrack,
   type TrackGroup,
   type TrackItem,
-  type TrackKind,
 } from '@/data/quant'
 import { cn } from '@/lib/cn'
 
-const KIND_ICON: Record<TrackKind, typeof BookOpen> = {
-  book: Library,
-  notes: BookOpen,
-  platform: Laptop,
-  drill: Dumbbell,
+const DIFFICULTY_COLOR: Record<ItemDifficulty, string> = {
+  Easy: 'text-accent',
+  Medium: 'text-warn',
+  Hard: 'text-danger',
+  Deadly: 'text-danger',
 }
 
-const DIFF_TONE: Record<ItemDifficulty, 'neutral' | 'warn' | 'danger'> = {
-  Easy: 'neutral',
-  Medium: 'warn',
-  Hard: 'danger',
-  Deadly: 'danger',
-}
-
-/* --------------------------------------------------------------------- pieces */
-
-function GroupHeader({
-  group,
-  doneCount,
-  onAll,
-  onNone,
-}: {
-  group: TrackGroup
-  doneCount: number
-  onAll: () => void
-  onNone: () => void
-}) {
-  const total = group.items.length
-  const pct = total ? Math.round((doneCount / total) * 100) : 0
-  return (
-    <div className="mb-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-sm font-semibold tracking-tight">{group.title}</h3>
-        <div className="flex items-center gap-3">
-          <span className="tabular-nums text-[11px] text-muted">
-            {doneCount}/{total}
-          </span>
-          {doneCount < total ? (
-            <button onClick={onAll} className="text-[11px] text-muted transition-colors hover:text-accent">
-              Mark all
-            </button>
-          ) : (
-            <button onClick={onNone} className="flex items-center gap-1 text-[11px] text-muted transition-colors hover:text-ink">
-              <RotateCcw className="size-3" /> Clear
-            </button>
-          )}
-        </div>
-      </div>
-      {group.note && <p className="mt-1 text-xs leading-relaxed text-muted">{group.note}</p>}
-      <Progress className="mt-2" value={pct} />
-    </div>
-  )
-}
-
-function ListRow({
+function ItemRow({
   item,
   showDifficulty,
   isDone,
   onToggle,
 }: {
   item: TrackItem
-  /** Hidden when the whole group is one difficulty — the heading already said it. */
   showDifficulty: boolean
   isDone: boolean
   onToggle: () => void
 }) {
-  const { label, title, url } = item
+  const { label, title = label, url, topic, difficulty } = item
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors',
-        isDone ? 'border-accent/30 bg-accent-soft/40' : 'border-line bg-surface-2 hover:border-accent/30',
-      )}
-    >
+    <li className="flex h-10 items-center gap-3 px-4 text-sm transition-colors duration-150 hover:bg-surface-2">
       <button
+        type="button"
+        role="checkbox"
+        aria-checked={isDone}
         onClick={onToggle}
-        className={cn(
-          'grid size-5 shrink-0 place-items-center rounded-md border transition-colors',
-          isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface hover:border-accent',
-        )}
-        aria-label={isDone ? `Mark ${title ?? label} as not done` : `Mark ${title ?? label} as done`}
+        className="flex h-full min-w-0 flex-1 items-center gap-3 text-left -outline-offset-2"
       >
-        {isDone && <Check className="size-3.5" strokeWidth={3} />}
+        <CheckMark checked={isDone} />
+        {title !== label && <span className="w-8 shrink-0 text-xs tabular-nums text-muted">{label}</span>}
+        <span className={cn('truncate', isDone && 'text-muted')}>{title}</span>
       </button>
-
-      <span className="w-9 shrink-0 tabular-nums text-[11px] text-muted">{label}</span>
-
-      <span className={cn('min-w-0 flex-1 truncate text-[13px]', isDone && 'text-muted line-through')}>
-        {title ?? label}
-      </span>
-
-      {item.topic && (
-        <span className="hidden shrink-0 text-[11px] text-muted sm:inline">{item.topic}</span>
+      {topic && <span className="shrink-0 text-xs text-muted">{topic}</span>}
+      {showDifficulty && difficulty && (
+        <span className={cn('w-14 shrink-0 text-xs font-medium', DIFFICULTY_COLOR[difficulty])}>{difficulty}</span>
       )}
-      {showDifficulty && item.difficulty && (
-        <Badge tone={DIFF_TONE[item.difficulty]} className="shrink-0">
-          {item.difficulty}
-        </Badge>
-      )}
-
       {url && (
         <a
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="shrink-0 text-muted transition-colors hover:text-accent"
-          aria-label="Open"
+          className="grid size-7 shrink-0 place-items-center rounded-lg text-muted transition-colors duration-150 hover:text-ink"
+          aria-label={`Open ${title} in a new tab`}
         >
           <ArrowUpRight className="size-4" />
         </a>
       )}
-    </div>
+    </li>
   )
 }
 
-function FilterChip({
-  active,
-  onClick,
-  children,
+function Group({
+  group,
+  shown,
+  doneSet,
 }: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
+  group: TrackGroup
+  /** The items left after filtering. "Mark all" only touches these. */
+  shown: TrackItem[]
+  doneSet: Set<string>
 }) {
+  const { toggleDone, setManyDone } = useApp()
+  const total = group.items.length
+  const doneCount = group.items.filter((i) => doneSet.has(i.id)).length
+  const allShownDone = shown.every((i) => doneSet.has(i.id))
+  const mixed = new Set(group.items.map((i) => i.difficulty)).size > 1
+
   return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
-        active
-          ? 'border-accent/50 bg-accent-soft text-accent'
-          : 'border-line bg-surface-2 text-muted hover:text-ink',
+    <section>
+      <div className="mb-3 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{group.title}</h2>
+          {group.note && <p className="mt-0.5 text-xs text-muted">{group.note}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-3 text-xs">
+          <span className="tabular-nums text-muted">
+            {doneCount} of {total}
+          </span>
+          <button
+            type="button"
+            onClick={() => setManyDone(shown.map((i) => i.id), !allShownDone)}
+            className="font-medium text-accent hover:underline"
+          >
+            {allShownDone ? 'Clear all' : 'Mark all done'}
+          </button>
+        </div>
+      </div>
+
+      {group.layout === 'grid' ? (
+        <div className="flex flex-wrap gap-1.5">
+          {shown.map((item) => {
+            const isDone = doneSet.has(item.id)
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="checkbox"
+                aria-checked={isDone}
+                aria-label={item.title ?? `${group.title}, ${item.label}`}
+                onClick={() => toggleDone(item.id)}
+                className={cn(
+                  'grid size-9 place-items-center rounded-lg border text-xs tabular-nums transition-colors duration-150',
+                  isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line hover:bg-surface-2',
+                )}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <ul className="divide-y divide-line-soft">
+            {shown.map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                showDifficulty={mixed}
+                isDone={doneSet.has(item.id)}
+                onToggle={() => toggleDone(item.id)}
+              />
+            ))}
+          </ul>
+        </Card>
       )}
-    >
-      {children}
-    </button>
+    </section>
   )
 }
 
-/* -------------------------------------------------------------------- the page */
+function TrackList({ tracks, doneSet }: { tracks: StudyTrack[]; doneSet: Set<string> }) {
+  return (
+    <ul className="space-y-0.5">
+      {tracks.map((track) => {
+        const ids = trackItemIds(track)
+        return (
+          <li key={track.id}>
+            <Link
+              to={`/study/${track.id}`}
+              className="-mx-3 flex items-baseline justify-between gap-3 rounded-lg px-3 py-2 transition-colors duration-150 hover:bg-surface-2"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm">{track.title}</span>
+                {track.by && <span className="block truncate text-xs text-muted">{track.by}</span>}
+              </span>
+              {ids.length > 0 && (
+                <span className="shrink-0 text-xs tabular-nums text-muted">
+                  {ids.filter((id) => doneSet.has(id)).length}/{ids.length}
+                </span>
+              )}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 export default function StudyTrackPage() {
   const { trackId } = useParams()
-  const { done, toggleDone, setManyDone } = useApp()
-  const track = trackId ? TRACK_MAP[trackId] : undefined
-  const [showAllOther, setShowAllOther] = useState(false)
-  const [diffFilter, setDiffFilter] = useState<ItemDifficulty | null>(null)
+  const { done } = useApp()
+  const [difficulty, setDifficulty] = useState<ItemDifficulty | 'All'>('All')
   const [hideDone, setHideDone] = useState(false)
-
   const doneSet = useMemo(() => new Set(done), [done])
 
+  const track = trackId ? TRACK_MAP[trackId] : undefined
   if (!track) {
     return (
-      <div className="space-y-6">
-        <PageHeader title="Study tracker" icon={<Library className="size-5" />} />
-        <EmptyState
-          icon={<Library className="size-6" />}
-          title="No such track"
-          sub="It may have been renamed. Pick one from the list below."
-          action={
-            <Link to="/">
-              <Button variant="secondary">Back to the dashboard</Button>
-            </Link>
-          }
-        />
-        <div className="grid gap-3 md:grid-cols-2">
-          {STUDY_TRACKS.map((t) => (
-            <TrackCard key={t.id} track={t} doneSet={doneSet} />
-          ))}
-        </div>
+      <div className="max-w-xl">
+        <PageHeader title="There is no tracker at this address" sub="It may have been renamed. These are the ones we have." />
+        <TrackList tracks={STUDY_TRACKS} doneSet={doneSet} />
       </div>
     )
   }
 
   const ids = trackItemIds(track)
-  const total = ids.length
   const doneCount = ids.filter((id) => doneSet.has(id)).length
-  const pct = total ? Math.round((doneCount / total) * 100) : 0
-  const Icon = KIND_ICON[track.kind]
-  const others = STUDY_TRACKS.filter((t) => t.id !== track.id)
   const difficulties = trackDifficulties(track)
-
-  /*
-   * Filtering is a *view*. "Mark all" on a filtered group still marks only what
-   * you can see — marking rows that scrolled out of view because of a filter you
-   * set two minutes ago is exactly the kind of surprise that makes people stop
-   * trusting a tracker.
-   */
-  const visibleItems = (g: TrackGroup) =>
-    g.items.filter(
-      (i) =>
-        (!diffFilter || i.difficulty === diffFilter) && (!hideDone || !doneSet.has(i.id)),
-    )
+  const groups = track.groups
+    .map((group) => ({
+      group,
+      shown: group.items.filter(
+        (i) => (difficulty === 'All' || i.difficulty === difficulty) && !(hideDone && doneSet.has(i.id)),
+      ),
+    }))
+    .filter(({ shown }) => shown.length > 0)
 
   return (
-    <div className="space-y-6">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> Back to the prep track
+    <>
+      <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
+        <ArrowLeft className="size-3.5" /> Dashboard
       </Link>
+      <PageHeader title={track.title} sub={track.blurb} />
 
-      <PageHeader
-        title={track.title}
-        icon={<Icon className="size-5" />}
-        sub={track.blurb}
-        actions={
-          <div className="flex items-center gap-2">
-            <Badge tone="neutral">{KIND_WORD[track.kind]}</Badge>
-            {track.effort && <Badge tone="outline">{track.effort}</Badge>}
-          </div>
-        }
-      />
-
-      {track.by && <p className="-mt-3 text-xs text-muted">{track.by}</p>}
-
-      {(difficulties.length > 1 || total > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {difficulties.length > 1 && (
-            <>
-              <FilterChip active={diffFilter === null} onClick={() => setDiffFilter(null)}>
-                All
-              </FilterChip>
-              {difficulties.map((d) => {
-                const n = track.groups.flatMap((g) => g.items).filter((i) => i.difficulty === d).length
-                return (
-                  <FilterChip key={d} active={diffFilter === d} onClick={() => setDiffFilter(d)}>
-                    {d} <span className="tabular-nums opacity-60">{n}</span>
-                  </FilterChip>
-                )
-              })}
-              <span className="mx-1 h-4 w-px bg-line" />
-            </>
-          )}
-          <FilterChip active={hideDone} onClick={() => setHideDone((v) => !v)}>
-            <Filter className="size-3" /> Hide done
-          </FilterChip>
-        </div>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="min-w-0 space-y-5 lg:order-1">
-          {track.groups.length === 0 ? (
-            <EmptyState
-              icon={<Info className="size-6" />}
-              title="Nothing to tick here"
-              sub="This one is open-ended. Use the links and come back to the tracked sets."
-            />
-          ) : (
-            track.groups.map((g) => {
-              const shown = visibleItems(g)
-              const gIds = shown.map((i) => i.id)
-              const gDone = g.items.filter((i) => doneSet.has(i.id)).length
-              // One difficulty for the whole group? The heading already said it.
-              const mixed = new Set(g.items.map((i) => i.difficulty)).size > 1
-              if (!shown.length) return null
-              return (
-                <Card key={g.id} className="p-5">
-                  <GroupHeader
-                    group={g}
-                    doneCount={gDone}
-                    onAll={() => setManyDone(gIds, true)}
-                    onNone={() => setManyDone(gIds, false)}
-                  />
-
-                  {g.layout === 'grid' ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {shown.map((it) => {
-                        const isDone = doneSet.has(it.id)
-                        return (
-                          <button
-                            key={it.id}
-                            onClick={() => toggleDone(it.id)}
-                            aria-pressed={isDone}
-                            className={cn(
-                              'grid size-9 place-items-center rounded-lg border tabular-nums text-[11px] transition-colors',
-                              isDone
-                                ? 'border-accent bg-accent text-accent-fg'
-                                : 'border-line bg-surface-2 text-muted hover:border-accent/50 hover:text-ink',
-                            )}
-                          >
-                            {it.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {shown.map((it) => (
-                        <ListRow
-                          key={it.id}
-                          item={it}
-                          showDifficulty={mixed}
-                          isDone={doneSet.has(it.id)}
-                          onToggle={() => toggleDone(it.id)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </Card>
-              )
-            })
-          )}
-        </div>
-
-        <div className="min-w-0 space-y-4 lg:order-2">
-          <Card className="p-5">
-            <div className="flex flex-col items-center gap-3">
-              <Ring value={pct} label={`${doneCount}/${total}`} sub={`${pct}%`} />
-              <p className="text-center text-[11px] leading-relaxed text-muted">
-                {doneCount === 0
-                  ? 'Nothing ticked yet.'
-                  : doneCount === total
-                    ? 'Finished. Go back through the ones that took you longest.'
-                    : `${total - doneCount} left.`}
+      <div className="grid grid-cols-[1fr_17rem] items-start gap-10">
+        <div className="min-w-0 space-y-8">
+          {ids.length > 0 && (
+            <div className="flex items-center gap-4">
+              <Progress className="flex-1" value={(doneCount / ids.length) * 100} />
+              <p className="text-xs tabular-nums text-muted">
+                <span className="font-medium text-ink">{doneCount}</span> of {ids.length} done
               </p>
             </div>
-          </Card>
+          )}
 
-          <Card>
-            <CardHead title="Where to get it" icon={<BookOpen className="size-4" />} />
-            <div className="space-y-2 p-5 pt-3.5">
+          {ids.length > 0 && (
+            <div className="flex items-center justify-between">
+              {difficulties.length > 1 ? (
+                <Tabs
+                  label="Difficulty"
+                  value={difficulty}
+                  onChange={setDifficulty}
+                  items={(['All', ...difficulties] as const).map((d) => ({
+                    value: d,
+                    label: d,
+                    count: d === 'All' ? undefined : track.groups.flatMap((g) => g.items).filter((i) => i.difficulty === d).length,
+                  }))}
+                />
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={hideDone}
+                onClick={() => setHideDone((v) => !v)}
+                className="flex items-center gap-2 text-xs"
+              >
+                <CheckMark checked={hideDone} /> Hide finished
+              </button>
+            </div>
+          )}
+
+          {groups.map(({ group, shown }) => (
+            <Group key={group.id} group={group} shown={shown} doneSet={doneSet} />
+          ))}
+          {!groups.length &&
+            (ids.length ? (
+              <EmptyState
+                title="Everything here is finished"
+                action={<Button onClick={() => { setHideDone(false); setDifficulty('All') }}>Show all items</Button>}
+              />
+            ) : (
+              <EmptyState title="Nothing to tick here" sub="This one is open-ended. Use the links on the right." />
+            ))}
+        </div>
+
+        <aside className="space-y-8">
+          <section>
+            <SectionTitle>Get it</SectionTitle>
+            <p className="-mt-1 mb-3 text-xs text-muted">
+              {[KIND_WORD[track.kind], track.by, track.effort].filter(Boolean).join(' · ')}
+            </p>
+            <ul className="space-y-3">
               {track.links.map((l) => (
-                <a
-                  key={l.url}
-                  href={l.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block rounded-xl border border-line bg-surface-2 p-3 transition-colors hover:border-accent/40"
-                >
-                  <span className="flex items-center gap-2">
-                    <Badge tone={l.kind === 'buy' ? 'warn' : 'accent'}>{LINK_WORD[l.kind]}</Badge>
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{l.label}</span>
-                    <ArrowUpRight className="size-3.5 shrink-0 text-muted" />
-                  </span>
-                  {l.note && <span className="mt-1.5 block text-[11px] leading-relaxed text-muted">{l.note}</span>}
-                </a>
-              ))}
-            </div>
-          </Card>
-
-          {track.provenance && (
-            <Card className="p-4">
-              <p className="flex gap-2 text-[11px] leading-relaxed text-muted">
-                <Info className="mt-px size-3.5 shrink-0" />
-                {track.provenance}
-              </p>
-            </Card>
-          )}
-
-          <div>
-            <SectionTitle
-              right={
-                others.length > 3 && (
-                  <button
-                    onClick={() => setShowAllOther((v) => !v)}
-                    className="text-[11px] text-muted hover:text-ink"
+                <li key={l.url} className="text-sm">
+                  <a
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                   >
-                    {showAllOther ? 'Show fewer' : `All ${others.length}`}
-                  </button>
-                )
-              }
-            >
-              Other tracks
-            </SectionTitle>
-            <div className="space-y-2">
-              {(showAllOther ? others : others.slice(0, 3)).map((t) => (
-                <TrackCard key={t.id} track={t} doneSet={doneSet} compact />
+                    {l.label}
+                    <ArrowUpRight className="size-3.5 shrink-0" aria-label="Opens in a new tab" />
+                  </a>
+                  <p className="text-xs text-muted">{[LINK_WORD[l.kind], l.note].filter(Boolean).join('. ')}</p>
+                </li>
               ))}
-            </div>
-          </div>
-        </div>
+            </ul>
+            {track.provenance && <p className="mt-4 text-xs text-muted">{track.provenance}</p>}
+          </section>
+
+          <section>
+            <SectionTitle>Other trackers</SectionTitle>
+            <TrackList tracks={STUDY_TRACKS.filter((t) => t.id !== track.id)} doneSet={doneSet} />
+          </section>
+        </aside>
       </div>
-    </div>
-  )
-}
-
-function TrackCard({
-  track,
-  doneSet,
-  compact,
-}: {
-  track: StudyTrack
-  doneSet: Set<string>
-  compact?: boolean
-}) {
-  const total = trackTotal(track)
-  const doneCount = trackItemIds(track).filter((id) => doneSet.has(id)).length
-  const Icon = KIND_ICON[track.kind]
-
-  return (
-    <Link to={`/study/${track.id}`} className="block">
-      <Card hover className={cn('p-4', !compact && 'p-5')}>
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-            <Icon className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium">{track.title}</p>
-            {track.by && <p className="truncate text-[11px] text-muted">{track.by}</p>}
-            {total > 0 && (
-              <div className="mt-2 flex items-center gap-2">
-                <Progress className="flex-1" value={total ? (doneCount / total) * 100 : 0} />
-                <span className="shrink-0 tabular-nums text-[10px] text-muted">
-                  {doneCount}/{total}
-                </span>
-              </div>
-            )}
-          </div>
-          <ChevronRight className="mt-1 size-4 shrink-0 text-muted" />
-        </div>
-      </Card>
-    </Link>
+    </>
   )
 }
