@@ -17,7 +17,8 @@ reason to change a consistent screen.
 
 **Decoration**
 - No gradient text, glows, coloured shadows or background blobs.
-- Elevation is `shadow-card` at rest, `shadow-raised` on hover, `shadow-float` for menus and dialogs.
+- Cards are flat: a border and no shadow. `shadow-card` marks the selected tab, `shadow-raised` a button
+  floating over a list, `shadow-float` menus, dialogs and notices.
 - No thick coloured stripe down the edge of a card. Mark status with a `Badge`.
 
 **Structure**
@@ -26,8 +27,7 @@ reason to change a consistent screen.
 - A stat is a label, a number and what it compares with: "Solved, 14, 3 more than last week". No icon.
   If there is nothing real to compare with, leave the comparison out.
 - Number items only when the order matters.
-- Leave the optional `icon` off `PageHeader`, `CardHead` and `EmptyState` unless it helps someone find
-  the thing.
+- `PageHeader`, `CardHead` and `EmptyState` accept an `icon` but don't draw it. Don't pass one.
 
 **Text**
 - No small label above a heading, and no uppercase or wide-tracked text.
@@ -40,14 +40,13 @@ reason to change a consistent screen.
 
 **Motion**
 - Name what changes: `transition-colors`, `transition-transform`. Never `transition-all`.
-- No bounce, no looping pulse, no fade-up on each section. `Shell.tsx` already fades the page in on
-  every route change, so anything more plays twice.
+- No bounce, no looping pulse, no fade-up on a page or section. Pages appear at once. The `anim-*`
+  classes are for things that appear because of a click.
 
-Some existing code, and the motion list in `docs/ARCHITECTURE.md`, predates these rules:
-`SectionTitle` is uppercase, `Button`, `Tabs` and `Field` use `transition-all`, `anim-pop` overshoots,
-and a few lists use `stagger`. Keep using the shared components, but don't copy those classes into new
-code. Fix them once in `src/components/ui/`, as a separate change, after checking who owns the file in
-`docs/team/`.
+The shared components follow these rules. Some older screens still have an uppercase label or a size
+like `text-[11px]`: don't copy those. Sizes, radii, shadows and the `anim-*` classes are set in
+`src/index.css`. Change a shared component once, in `src/components/ui/`, as a separate change, after
+checking who owns the file in `docs/team/`.
 
 ## Principles
 

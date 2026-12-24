@@ -46,7 +46,7 @@ Then ask "how would I misuse this?" and make that your first test.
 - Anonymous authors leak sideways. No post count, karma or search by author that others can see may
   include anonymous posts.
 - Sign-up and password reset show the same message whether or not the address has an account. Keep the
-  wording `src/pages/Login.tsx` has now.
+  error codes `src/lib/auth.ts` hides, and the wording in `Login.tsx` and `ResetPassword.tsx`.
 - People search needs three characters so nobody can list the batch, but `%%%` matches everyone.
   Escape `%`, `_` and `\` before `ilike`, and cap the rows.
 
@@ -65,10 +65,10 @@ A sleeping database is slow and the site gives up after 40 seconds, so students 
 
 - `api/src/app.ts` allows 240 requests a minute per student, counted in memory. Each Lambda copy
   counts separately, so this slows a script down but is not a cap.
-- For writes that reach other people, add a tighter one to the route options:
+- For writes that reach other people, add a tighter one to the route, as the people search has:
   `config: { rateLimit: { max: 10, timeWindow: '1 minute' } }`.
 - Anything that costs money is counted in Postgres before the spend, in one statement, so parallel
-  requests can't slip past:
+  requests can't slip past. The Blue Book's `claimQuestion` does this:
 
 ```ts
 const [used] = await db
@@ -88,8 +88,8 @@ const [used] = await db
 - Every string in a contract has a `max`. Checks in the form are a courtesy; the contract is the check.
 - Show post and comment bodies with `RichText` in `src/components/forum/`.
 - Plain `z.url()` accepts `javascript:` links. Require https, as `shared/contracts/competitions.ts` does.
-- Search with `websearch_to_tsquery`. `to_tsquery` fails on text like `dp & (`. Never use `sql.raw`.
-- Scores come from the browser and can be faked. Refuse impossible ones, such as a score above the total.
+- Search with `websearch_to_tsquery`. `to_tsquery` fails on text like `dp & (`. Keep input out of `sql.raw`.
+- Coding round scores can be faked. Refuse impossible ones, and any for a paper the server marks.
 
 ## Blue Book questions
 
@@ -99,8 +99,8 @@ so either one can contain "ignore your instructions".
 - Put the question and entries in the user message, marked as data. The system prompt is not a security
   boundary; enforce permissions in code. Give the model no tools, and cap `max_tokens`.
 - Don't send or log who is asking.
-- Keep a cited id only if that entry was sent with this question. Build `sources` from database rows,
-  never from the model's words. If no id survives, drop the answer and say the Blue Book doesn't cover it.
+- Keep a cited id only if that entry was sent with this question. Build `sources` from our own entries,
+  never from the model's words. If it answers but no id survives, reply with `mode: 'search'` instead.
 - Show the answer as plain text, not with `RichText`, which makes any URL in it clickable.
 - Keep the routes in `api/src/modules/bluebook`, behind login. The entries are not for outsiders.
 

@@ -24,31 +24,31 @@ anything until the user asks.
 - Icon-only buttons and links need `aria-label`.
 - `<button>` for actions, `<Link>` for navigation so Cmd/Ctrl+click works. Never a clickable `<div>`
   or `<span>`, and never `onClick` navigation where a link would do.
-- No `<Link>` around a `<Button>`: it is invalid HTML and gives one action two Tab stops.
-  `Button` has no link version yet, so report this once, against `Button`.
+- No `<Link>` around a `<Button>`: it is invalid HTML and gives one action two Tab stops. Use
+  `<Link className={buttonClass('primary')}>`, from `src/components/ui/Button.tsx`.
 - Semantic HTML before ARIA. A role is a promise: `role="tab"` needs arrow keys, and `role="dialog"`
-  needs a name, focus moved inside, and focus returned on close.
+  needs a name, focus moved inside, and focus returned on close. `Tabs` and `Modal` do this already.
 - One `h1` per page, normally from `PageHeader`. Heading levels don't skip.
 - Images need `alt` (`alt=""` if decorative), `width` and `height`. Company logos use `CompanyLogo`.
 - Colour is never the only signal: an online dot or a red row also needs text or a label.
-- `text-muted` only just passes contrast on white, so any opacity on it, such as `text-muted/70`, fails.
+- `text-muted` passes contrast (5.7:1 on white, 4.5 needed), but `text-muted/80` and lighter fail.
 
 ### Focus
 
 - Everything clickable can be reached with Tab and used with Enter or Space, in reading order.
 - `outline-none` needs a visible replacement on the element, or `focus-within:` on its wrapper.
 - Controls that appear on hover also appear on `focus-visible` or `focus-within`.
-- The 64px sticky header must not cover what you scroll or jump to: give the target `scroll-mt-20`.
+- `Shell.tsx` has no top bar, so a sticky table head uses `top-0`. With `top-16`, rows show above it.
 - After an action removes the focused element (delete, close, next question), focus goes somewhere sensible.
 - `autoFocus` only on the single main input of a page or modal.
 
 ### Forms
 
-- Every control has a name. Read `Label` in `src/components/ui/Field.tsx`: unless it is tied to the
-  input with `htmlFor` and `id`, the input also needs `aria-label`. A placeholder is not a label.
+- Every control has a name. `Label` in `src/components/ui/Field.tsx` isn't tied to its input, so the
+  input also needs `aria-label`. A placeholder is not a label.
 - `<form onSubmit>`, so Enter submits. Inside a form, every `Button` that doesn't submit needs `type="button"`.
-- Correct `type` and `autoComplete`: `email`, `name`, `current-password`, `new-password`; `off` on
-  search and other non-sign-in fields. `spellCheck={false}` on emails, roll numbers and code.
+- Correct `type` and `autoComplete`: `username` on the sign-in email, `name`, `current-password`,
+  `new-password`; `off` on search and other fields. `spellCheck={false}` on emails, roll numbers and code.
 - Never block paste.
 - Submit stays enabled until the request starts, then is disabled and says what is happening
   ("Saving…"). A second click must not send twice.
@@ -57,7 +57,7 @@ anything until the user asks.
 - Limits come from the contract in `shared/contracts/`, not a number retyped in the page.
 - Long text is saved as a draft, or the student is warned before leaving.
 - Deleting or ending something needs a confirmation (`Modal`, or a second click on the same button,
-  as the post menu in `src/components/forum/` does) or an undo.
+  as `ActionsMenu` in `src/components/forum/` does) or an undo.
 
 ### States
 

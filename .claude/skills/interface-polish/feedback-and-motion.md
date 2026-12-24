@@ -34,18 +34,17 @@ icon and its checkmark the same size so nothing moves.
 ## Loading
 
 - Match the placeholder to the real content's padding and line heights. `PostRowSkeleton` sits beside
-  `PostRow` for this reason. The `Skeleton` shimmer is the only decorative loop allowed.
+  `PostRow` for this reason. `Skeleton` is a still grey block; don't make it shimmer or pulse.
 - During a refresh, keep the current results on screen with a small spinner, as `Forum.tsx` does.
 - Try a slow, an empty and a failed response. Each should end in a different, clear state.
 
 ## Hover and press
 
-- `Button` already presses to 0.97. Don't add a second press effect. Large rows and toolbar buttons
-  only change background.
+- Buttons and rows only change colour on hover. Nothing scales, lifts or moves, on hover or press.
 - Show row actions by default. If a dense list needs them hidden, put `group` on the row and use
   `opacity-0 group-hover:opacity-100 group-focus-within:opacity-100`. The space stays reserved, so the
   title never jumps.
-- `Card hover` lifts the card. Use it only when the whole card is one link.
+- `Card hover` darkens the border. Use it only when the whole card is one link.
 - Icon buttons are at least `size-8`, like the close button in `Modal`, with an `aria-label`.
 
 ## Choose the motion
@@ -53,14 +52,11 @@ icon and its checkmark the same size so nothing moves.
 | Interaction | Use |
 | --- | --- |
 | Keystroke, row hover, tab change | Instant, or `transition-colors` at 150ms |
-| Chevron turning, press | `transition-transform` at 150ms |
+| Chevron turning | `transition-transform` at 150ms |
 | Something appearing in place, a menu | `anim-in` or `anim-fade`, once |
 | Reordering, filtering, a list loading | Nothing |
 
 - Put the transition on the resting state so releasing early reverses it.
-- In Tailwind 4, `scale-*` sets the `scale` property. A custom list has to name it:
-  `transition-[background-color,scale]`, without spaces.
-- For a menu, set the origin to the corner nearest its trigger, such as `origin-top-left`, before
-  adding any scale. Unmount a closed menu, so Tab can't reach it.
+- Unmount a closed menu, as `ActionsMenu` in `src/components/forum/` does, so Tab can't reach it.
 - `src/index.css` already cuts all motion under `prefers-reduced-motion`. Check that the state is still
   visible without it.

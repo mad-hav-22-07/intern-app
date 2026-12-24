@@ -1,7 +1,7 @@
 # API
 
 Every path starts with `/api`. Request and response shapes are the Zod schemas in `shared/contracts/`,
-named in the last column. Every route except `/health` needs `Authorization: Bearer <token>`.
+named in the last column. Every route except `GET /api/health` needs `Authorization: Bearer <token>`.
 
 On your laptop, `dev.me23b042` is a valid token for that roll number, and any other works the same way:
 
@@ -9,63 +9,87 @@ On your laptop, `dev.me23b042` is a valid token for that roll number, and any ot
 curl -H 'Authorization: Bearer dev.me23b042' http://127.0.0.1:8787/api/me
 ```
 
+A request that works answers 200 with JSON, or 204 with nothing. Fields the schema doesn't name are
+dropped from the answer.
+
 Errors always look like `{ "error": { "code": "not_found", "message": "Post not found." } }`, and the
 message is safe to show. Days are calendar days in India, decided by the server.
+
+Each student gets 240 requests a minute, and 100 people searches an hour. After that the answer is 429.
+Live, each running copy of the API counts for itself, so the real limit can be higher.
 
 ## `/me` (contract: `me.ts`)
 
 | Route | Does | In → out |
 | --- | --- | --- |
 | `GET /me` | Everything about the signed-in student | → `me` |
-| `PATCH /me/profile` | Edit profile | `profileUpdate` → `profile` |
+| `PATCH /me/profile` | Edit name, branch, year, CGPA or target roles | `profileUpdate` → `profile` |
 | `PATCH /me/settings` | Set the daily goal | `settingsUpdate` → 204 |
 | `PUT /me/items` | Tick or clear items | `itemsUpdate` → `todayCount` |
-| `POST /me/activity` | Count one activity toward today | `activityLog` → `todayCount` |
-| `POST /me/import` | Copy old browser progress in, once | `browserImport` → `me` |
+| `POST /me/activity` | Count one activity toward today, up to a daily limit | `activityLog` → `todayCount` |
+| `POST /me/import` | Copy in progress saved in the browser before accounts | `browserImport` → `me` |
+
+## `/exams` (contract: `exams.ts`)
+
+The multiple-choice papers. Coding rounds aren't here: they are in `src/data/` and scored in the browser.
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /exams` | Papers that have enough questions behind them | → `examPaper[]` |
+| `POST /exams/:id/start` | Draw the questions, without their answers | `examStart` → `startedExam` |
+| `POST /exams/:id/submit` | Mark the answers and explain each one | `examSubmission` → `examResult` |
+
+Send back the `seed` and `version` that `start` gave. If the question files changed in between, `submit`
+answers 409 and the paper has to be started again. With a `challengeId`, both students get the same
+questions, and `submit` also saves the score to the challenge.
 
 ## `/forum` (contract: `forum.ts`)
 
 | Route | Does | In → out |
 | --- | --- | --- |
-| `GET /forum/posts` | List, filter and search | `postQuery` → `forumPost[]` |
-| `GET /forum/topics` | Posts per topic | → `Record<topicId, number>` |
+| `GET /forum/posts` | List, filter and search. Bodies are cut to 300 characters | `postQuery` → `forumPost[]` |
+| `GET /forum/topics` | Posts per topic | → `topicCounts` |
 | `GET /forum/stats` | My posts, comments and karma | → `forumStats` |
 | `POST /forum/posts` | New post | `postInput` → `forumPost` |
 | `GET /forum/posts/:id` | A post with its comments | → `thread` |
 | `PATCH /forum/posts/:id` | Edit my post | `postEdit` → `forumPost` |
 | `DELETE /forum/posts/:id` | Delete my post, or any post as admin | → 204 |
-| `PUT /forum/posts/:id/accepted` | Accept an answer on my post | `acceptInput` → 204 |
+| `PUT /forum/posts/:id/accepted` | Accept an answer on my post, or clear it with null | `acceptInput` → 204 |
 | `POST /forum/posts/:id/comments` | Comment or reply | `commentInput` → `forumComment` |
 | `PATCH /forum/comments/:id` | Edit my comment | `commentEdit` → `forumComment` |
-| `DELETE /forum/comments/:id` | Delete my comment, or any as admin | → 204 |
-| `PUT /forum/votes` | Vote, or clear with 0 | `voteInput` → `{ score }` |
+| `DELETE /forum/comments/:id` | Delete my comment, or any as admin. One with replies only loses its text | → 204 |
+| `PUT /forum/votes` | Vote, or clear with 0 | `voteInput` → `voteResult` |
 | `POST /forum/reports` | Report a post or comment | `reportInput` → 204 |
-| `GET /forum/reports` | Admin: reported posts | → `reportedPost[]` |
-| `POST /forum/reports/:postId/dismiss` | Admin: keep the post | → 204 |
+| `GET /forum/reports` | Admin: posts with open reports, on them or their comments | → `reportedPost[]` |
+| `POST /forum/reports/:id/dismiss` | Admin: keep the post. `:id` is the post's | → 204 |
 
 ## `/friends` (contract: `friends.ts`)
 
 | Route | Does | In → out |
 | --- | --- | --- |
 | `GET /friends` | Friends and pending requests | → `friendsOverview` |
-| `GET /friends/people?q=` | Find a student by name or roll number | `peopleQuery` → `personResult[]` |
-| `POST /friends/requests` | Send a request | `{ userId }` → `friendRequest` |
+| `GET /friends/people?q=` | Find a student by name or roll number, 3 characters or more | `peopleQuery` → `personResult[]` |
+| `POST /friends/requests` | Send a request, or accept theirs if they asked first | `friendRequestInput` → `friendRequest` |
 | `POST /friends/requests/:id/accept` | Accept a request sent to me | → 204 |
 | `DELETE /friends/requests/:id` | Ignore or cancel a request | → 204 |
-| `DELETE /friends/:userId` | Unfriend | → 204 |
-| `GET /friends/leaderboard` | Me and my friends, ranked | `leaderboardQuery` → `leaderboardRow[]` |
+| `DELETE /friends/:userId` | Unfriend, and drop unanswered challenges between us | → 204 |
+| `GET /friends/leaderboard?range=` | Me and my friends, ranked for the `week` or for `all` time | `leaderboardQuery` → `leaderboardRow[]` |
 | `GET /friends/challenges` | My challenges | → `challenge[]` |
-| `POST /friends/challenges` | Challenge a friend to a mock exam | `challengeInput` → `challenge` |
-| `POST /friends/challenges/:id/accept` | Accept, or `/decline` | → `challenge` |
-| `POST /friends/challenges/:id/result` | Submit my result, once | `challengeResult` → `challenge` |
+| `POST /friends/challenges` | Challenge a friend, starting within 14 days | `challengeInput` → `challenge` |
+| `POST /friends/challenges/:id/accept` | Accept a challenge sent to me | → `challenge` |
+| `POST /friends/challenges/:id/decline` | Decline it | → `challenge` |
+| `POST /friends/challenges/:id/result` | Send my coding round score, once | `challengeResult` → `challenge` |
+
+Results count until 24 hours after the start. A multiple-choice paper's score can't be sent to `/result`:
+the server works it out in `POST /exams/:id/submit`.
 
 ## `/competitions` (contract: `competitions.ts`)
 
 | Route | Does | In → out |
 | --- | --- | --- |
-| `GET /competitions` | Listings that haven't closed | → `competition[]` |
+| `GET /competitions` | Listings that haven't closed, soonest first | → `competition[]` |
 | `POST /competitions` | Admin: add | `competitionInput` → `competition` |
-| `PATCH /competitions/:id` | Admin: edit | partial `competitionInput` → `competition` |
+| `PATCH /competitions/:id` | Admin: edit | `competitionEdit` → `competition` |
 | `DELETE /competitions/:id` | Admin: remove | → 204 |
 
 ## `/bluebook` (contract: `bluebook.ts`)
@@ -74,3 +98,7 @@ message is safe to show. Days are calendar days in India, decided by the server.
 | --- | --- | --- |
 | `GET /bluebook/companies` | Every entry | → `company[]` |
 | `POST /bluebook/ask` | Ask a question | `askInput` → `askAnswer` |
+
+`mode` in the answer says where it came from. `computed` was counted from the entries, `ai` was written by
+Claude from the entries it lists, and `search` is only the closest entries. A student gets 20 `ai` answers
+a day.

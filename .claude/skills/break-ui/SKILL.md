@@ -15,7 +15,7 @@ Two ways to fail:
 ## Rules
 
 1. **Change the data, not the component.** Editing markup to cause a break tests your edit.
-2. **Test data never gets committed or shipped.** It lives in the local database under `.data/` (ignored by Git) or in intercepted requests in the browser. No fixtures, toggles or `?data=` switches in `src/`, no edits to `src/data/`, no seed script in the repo, and never against the live site.
+2. **Test data never gets committed or shipped.** It lives in the local database under `.data/` (ignored by Git) or in intercepted requests in the browser. No fixtures, toggles or `?data=` switches in `src/`, no edits to `src/data/` or `api/data/`, no seed script in the repo, and never against the live site.
 3. **Report before fixing.** Some breaks are design decisions.
 
 ## 1. Map the page
@@ -28,7 +28,7 @@ Pick values from [CATALOG.md](CATALOG.md) for each field. Spread them over the f
 
 Stop `npm run dev` and copy `.data/postgres` to `.data/postgres-before` so it can be put back. Then, by where the page gets its data:
 
-- **The API** (`src/lib/api.ts`): start `npm run dev` and send requests as several students. Any roll number works as a token (`api/src/auth.ts`; use a made-up department such as `zz`) and creates that student on first use; `docs/API.md` lists the routes. If the API refuses a value, it can't reach the page, so drop it. The limit is 240 requests a minute per student, so split big lists.
+- **The API** (`src/lib/api.ts`): start `npm run dev` and send requests as several students. Any roll number works as a token (`api/src/auth.ts`; use a made-up department such as `zz`) and creates that student on first use; `docs/API.md` lists the routes. If the API refuses a value, it can't reach the page, so drop it. The limit is 240 requests a minute per student (100 an hour for people search), so split big lists.
 
   ```bash
   curl -X PATCH http://127.0.0.1:8787/api/me/profile \
@@ -37,7 +37,7 @@ Stop `npm run dev` and copy `.data/postgres` to `.data/postgres-before` so it ca
   ```
 
 - **Rows no route can make** (old dates, high scores): a throwaway `.mts` script outside the repo that uses `openLocalDb('.data/postgres')` from `api/src/db/client.ts`, run from the repo root with `node_modules/.bin/tsx --tsconfig api/tsconfig.json`. Keep `npm run dev` stopped while it runs: two processes on one database silently lose rows.
-- **`src/data/`**: the site's own content, so don't pad it. Open its longest and shortest entries, and search for something that matches nothing.
+- **`src/data/` and `api/data/`**: the site's own content, so don't pad it. Open its longest and shortest entries, and search for something that matches nothing.
 - **Browser storage** (`ipd.` keys): type the values in through the page's own forms.
 
 For slow, failing or very long responses, run this in the page, then reach the page under test through the sidebar. A reload removes it.

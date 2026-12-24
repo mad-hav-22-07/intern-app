@@ -3,13 +3,22 @@
 You own AWS, the database, sign-in, progress and streaks, the Blue Book, deployments and the final
 review of every pull request. You can also take any task from `YADHU.md` or `JOEL.md`.
 
+A first version of every feature works on a laptop. Nothing runs on AWS yet, so Cognito, Aurora and Claude
+have never been tried for real.
+
 Paste this into Claude to start a task:
 
 > I'm Madhav. Read docs/team/MADHAV.md and do the first unticked task. Explain each step in plain words
 > before you write code.
 
+**Skills:** Claude has five in `.claude/skills`: `secure-coding`, `drizzle-postgres`, `break-ui`,
+`ui-review` and `interface-polish`. Ask for one by name.
+
 ## Tasks
 
+- [ ] **Put `beta` on GitHub.** Yadhu and Joel branch from it, and so far it is only on this laptop. Merge
+      the finished work into it first, then `git push -u origin beta`.
+      Done when: `git ls-remote --heads origin beta` prints a line.
 - [ ] **AWS access.** Other projects run in this account, so root is used once: to create an admin user
       called `internapp-admin` with MFA. Then sign out of root. Don't change root's own password or MFA
       without asking the account's owner, because it could lock other people out.
@@ -19,11 +28,80 @@ Paste this into Claude to start a task:
       Done when: a test pull request gets a review comment.
 - [ ] **Lock `main` and `beta`.** On GitHub, require a pull request, the `check` job and one approval.
       Done when: a direct push to `beta` is refused.
-- [ ] **Infrastructure.** Describe the site, API, database and sign-in with AWS CDK in `infra/`.
-      Done when: the live `/api/health` returns `{"ok":true}`.
-- [ ] **Sign-in with Cognito.** Only `@smail.iitm.ac.in` addresses, with email confirmation.
-      Done when: a student can sign up, sign in on a second laptop, and see the same streak.
-- [ ] **Blue Book answers.** Turn on Claude in Bedrock.
+- [ ] **Infrastructure.** Describe the site, API, database and sign-in with AWS CDK in `infra/`. What the
+      code expects is listed under "Settings" below.
+      Done when: the live `/api/health` returns `{"ok":true}`, and opening `/forum` directly shows our
+      sign-in page, not an error from AWS.
+- [ ] **Sign-in with Cognito.** Only `@smail.iitm.ac.in` addresses, with email confirmation. Use the exact
+      settings below. It can only be tested on the live site, because the API on a laptop accepts nothing
+      but the laptop sign-in.
+      Done when: a student can sign up, sign in on a second laptop, and see the same streak. Also: another
+      email address is refused, and resetting a password works.
+- [ ] **Fill the live database at every deploy.** The live API doesn't do this by itself. After each deploy,
+      in this order: run the migrations in `api/drizzle/`, then `loadBluebook` from
+      `api/src/modules/bluebook/seed.ts`, then `seedCompetitions` from
+      `api/src/modules/competitions/seed.ts`. All three are safe to repeat. Without `seedCompetitions`, the
+      live site has no competitions of ours.
+      Done when: a deploy runs all three, and running it twice changes nothing.
+- [ ] **Make yourself an admin on the live site.** `npm run make-admin` only changes a laptop. Sign in on the
+      live site once, so your row exists. Then open the RDS console in `ap-south-1`, choose Query editor,
+      connect to our cluster, and run this with your own roll number in capitals:
+
+      ```sql
+      update users set is_admin = true where roll_no = 'ME23B042';
+      ```
+
+      Done when: it says one row changed, and Admin is in the sidebar after a refresh.
+- [ ] **Blue Book answers.** Turn on Claude in Bedrock and set `BEDROCK_REGION`.
       Done when: ten real questions get right answers with sources, and one it can't answer says so.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
+      Done when: a small text change merged to `beta` shows on the test site without you doing anything.
+- [ ] **Try the live site when it has been asleep.** Leave it for an hour, then open it and sign in.
+      Done when: the page says it is loading and then loads, with no error on the way.
 - [ ] **Security check.** Run `/security-review`, then try to read a second account's data from the first.
+      Done when: every try is refused, and anything the review found is fixed or written down.
+
+## Settings
+
+### Cognito user pool, in `ap-south-1`
+
+Sign-in by email and the required details can't be changed once the pool exists, so get those right first.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Sign in with | Email only, as the username | The site sends the email as the username. |
+| Required details | `email` and `name` | The sign-up form sends both. |
+| Sign-up | Students can create their own account | |
+| Confirming an email | A code, not a link | The form asks for a 6-digit code. |
+| Password | At least 10 characters, with a number. No rule about capitals, small letters or symbols | Stricter rules would refuse passwords the form says are fine. |
+| MFA | Off | The site has no screen for it. |
+| Forgotten password | By email only | |
+| Pre sign-up trigger | A Lambda that throws an error unless the email ends in `@smail.iitm.ac.in`, and never confirms anyone by itself | The form's own check can be skipped. |
+
+Cognito's built-in email sends 50 messages a day for the whole AWS account, other projects included. That
+is enough for ten testers. More than that needs Amazon SES.
+
+### Cognito app client
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Client secret | None | Everything in the browser is public. |
+| Sign-in flows | `ALLOW_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` | The two `src/lib/cognito.ts` uses. |
+| Refresh token rotation | Off | Staying signed in stops working with it on. |
+| Token revocation | On | Logging out uses it. |
+| Prevent user existence errors | On | So nobody can find out who has an account. |
+
+### What each part needs
+
+| Where | Settings |
+| --- | --- |
+| The site, when it is built | `VITE_COGNITO_REGION` (`ap-south-1`) and `VITE_COGNITO_CLIENT_ID`. Changing them means building again. |
+| The API on Lambda | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DB_NAME`, `DB_CLUSTER_ARN` and `DB_SECRET_ARN`. It won't start without all five. |
+| The API, for Blue Book answers | `BEDROCK_REGION`, and `BEDROCK_MODEL` only to change the model |
+
+- `npm run build` makes the site in `dist/`. `npm run build:api` makes `dist-api/lambda.mjs`, for Node.js 24.
+- The site calls `/api` on its own address, so CloudFront must send `/api/*` to Lambda. Every other
+  address that isn't a file must return `index.html`, but an error from `/api` must stay an error.
+- The database needs its Data API turned on.
+- A sleeping database takes 15 to 30 seconds to wake. Let Lambda and CloudFront wait 40 seconds, as the site
+  does.

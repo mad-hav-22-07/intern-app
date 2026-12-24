@@ -67,5 +67,5 @@ Use the rows that fit the page. The names are invented; never use a real student
 | --- | --- |
 | New account with no branch, year, CGPA or target roles | Stray separators, blank cards |
 | Your own row in a list | Actions that make no sense on yourself |
-| An anonymous post, seen by its author and by someone else | "Yours" badge, edit menu, name shown |
+| An anonymous post, seen by its author and by someone else | "You, anonymously", edit menu, name shown |
 | A company logo that fails to load | Broken image instead of initials |

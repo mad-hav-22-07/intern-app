@@ -8,21 +8,21 @@ When two rounded surfaces share an even inset:
 outer radius = inner radius + padding + outer border width
 ```
 
-`Tabs` comes within a pixel: `rounded-lg` buttons (8px), `p-1` (4px) and a 1px border in a `rounded-xl`
-bar (12px). The same radius on both looks pinched. Past about 24px of padding, treat them as separate surfaces and choose
-each radius on its own.
+`Tabs` does this: `rounded-lg` buttons (6px) and `p-0.5` (2px) in a `rounded-xl` bar (8px). The same
+radius on both looks pinched. `src/index.css` sets the radii, and they are smaller than Tailwind's own.
+Past about 24px of padding, treat them as separate surfaces and choose each radius on its own.
 
 ## Truncate the right element
 
 A flex item refuses to shrink even when the label inside it has an ellipsis. Put `min-w-0 flex-1` on
-the text column, `truncate` on the text, and `shrink-0` on the action.
+the text column, `truncate` on the text, and `shrink-0` on the action. `Button` already has it.
 
 ```tsx
 <div className="flex items-center gap-3">
   <div className="min-w-0 flex-1">
     <p className="truncate text-sm font-medium">{name}</p>
   </div>
-  <Button size="sm" className="shrink-0">Accept</Button>
+  <Button size="sm">Accept</Button>
 </div>
 ```
 
