@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p api/tsconfig.json",
     "test": "vitest run",
     "test:features": "node --import tsx scripts/testers/run.ts",
+    "test:live": "node --import tsx scripts/live/run.ts",
     "testers": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/testers/fill.ts",
     "check": "npm run typecheck && npm test && vite build",
     "preview": "vite preview",
