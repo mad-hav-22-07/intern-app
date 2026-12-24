@@ -159,6 +159,8 @@ test.each([
   ['GET', '/api/forum/posts?q=%00'],
   ['GET', '/api/forum/posts/p1'],
   ['POST', '/api/forum/posts', { ...draft, title: '    a    ' }],
+  ['POST', '/api/forum/posts', { ...draft, title: '\u200b'.repeat(5) }],
+  ['POST', '/api/forum/posts', { ...draft, body: '\u2060' }],
   ['POST', '/api/forum/posts', { ...draft, body: 'x'.repeat(8001) }],
   ['POST', '/api/forum/posts', { ...draft, body: 'a\0b' }],
   ['POST', '/api/forum/posts', { ...draft, flair: 'Official' }],

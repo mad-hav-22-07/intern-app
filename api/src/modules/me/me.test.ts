@@ -212,9 +212,16 @@ test('saves a trimmed profile and returns it', async () => {
   expect((await as('PATCH', '/api/me/profile', {})).status).toBe(200)
 })
 
+test("a name can't turn the text beside it backwards, and Indian scripts keep their joiners", async () => {
+  const save = async (name: string) => (await newStudent()('PATCH', '/api/me/profile', { name })).body.name
+  expect(await save('\u202eadmin')).toBe('admin')
+  expect(await save('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')).toBe('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')
+})
+
 test.each([
   ['PATCH', 'profile', { name: 'A' }, 'name: Enter your full name.'],
   ['PATCH', 'profile', { name: 'Null\u0000byte' }, 'name: '],
+  ['PATCH', 'profile', { name: '\u200b\u200b' }, 'name: Enter your full name.'],
   ['PATCH', 'profile', { cgpa: '11' }, 'cgpa: Enter a CGPA from 0 to 10, like 8.74.'],
   ['PATCH', 'profile', { cgpa: 'high' }, 'cgpa: Enter a CGPA from 0 to 10, like 8.74.'],
   ['PATCH', 'profile', { targetRoles: ['astronaut'] }, 'targetRoles'],
@@ -222,6 +229,7 @@ test.each([
   ['PATCH', 'settings', { dailyGoal: 2.5 }, 'dailyGoal'],
   ['PUT', 'items', tick([]), 'ids'],
   ['PUT', 'items', tick(['bad\u0000id']), 'ids'],
+  ['PUT', 'items', tick(['\ud800'], { done: false }), 'ids'],
   ['PUT', 'items', tick(['ok'], { kind: 'activity' }), 'kind'],
   ['POST', 'activity', { kind: 'nap' }, 'kind'],
   ['POST', 'import', { items: { activity: ['x'] } }, 'items'],

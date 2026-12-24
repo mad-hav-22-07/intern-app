@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isoTime, person, uuid } from './common'
+import { isoTime, person, typedText, uuid } from './common'
 
 export const friend = person.extend({
   streak: z.number().int(),
@@ -26,7 +26,7 @@ export const personResult = person.extend({ relation })
 export type PersonResult = z.infer<typeof personResult>
 
 /** Three characters minimum, so nobody can page through the whole batch. */
-export const peopleQuery = z.object({ q: z.string().trim().min(3).max(60) })
+export const peopleQuery = z.object({ q: typedText.min(3).max(60) })
 
 /** `week` ranks by `weekCount`, `all` by `solved`. */
 export const leaderboardQuery = z.object({ range: z.enum(['week', 'all']).default('week') })
@@ -51,7 +51,7 @@ export const challenge = z.object({
   /** A paper's id from `GET /exams`, or a coding round's from `src/data/`. */
   examId: z.string(),
   startsAt: isoTime,
-  /** Results are refused after this. */
+  /** Nobody can start after this. A round already under way can still be handed in for three hours. */
   closesAt: isoTime,
   status: z.enum(CHALLENGE_STATUSES),
   mine: challengeResult.nullable(),
@@ -62,7 +62,7 @@ export type Challenge = z.infer<typeof challenge>
 
 export const challengeInput = z.object({
   opponentId: uuid,
-  examId: z.string().min(1).max(80),
+  examId: z.string().max(80).regex(/^[\w-]+$/),
   startsAt: isoTime,
 })
 export type ChallengeInput = z.infer<typeof challengeInput>

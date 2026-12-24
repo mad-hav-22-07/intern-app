@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isoTime, roleId, uuid } from './common'
+import { canBeSeen, isoTime, roleId, typedText, uuid } from './common'
 
 export const TITLE_MIN = 5
 export const TITLE_MAX = 200
@@ -11,11 +11,7 @@ export const POSTS_MAX = 200
 
 export const FLAIRS = ['Question', 'Interview Experience', 'Resource', 'Looking for partner', 'Discussion'] as const
 
-/** Postgres can't store a null character, and pasted text sometimes has one. */
-const text = z
-  .string()
-  .trim()
-  .refine((s) => !s.includes('\0'), 'Contains a character that cannot be saved. Remove it and try again.')
+const text = typedText.refine(canBeSeen, 'Write something here.')
 
 export const topicId = z.union([roleId, z.literal('general')])
 export type TopicId = z.infer<typeof topicId>
@@ -69,14 +65,14 @@ export const postQuery = z.object({
   topic: z.union([topicId, z.literal('all')]).default('all'),
   range: z.enum(['today', 'week', 'all']).default('all'),
   sort: z.enum(['hot', 'new', 'top']).default('hot'),
-  q: text.max(100).default(''),
+  q: typedText.max(100).default(''),
   limit: z.coerce.number().int().min(1).max(POSTS_MAX).default(50),
 })
 export type PostQuery = z.infer<typeof postQuery>
 
 export const postInput = z.object({
   title: text.min(TITLE_MIN).max(TITLE_MAX),
-  body: text.min(1).max(BODY_MAX),
+  body: text.max(BODY_MAX),
   topic: topicId,
   flair: z.enum(FLAIRS),
   isAnonymous: z.boolean(),
@@ -88,7 +84,7 @@ export type PostEdit = z.infer<typeof postEdit>
 
 export const commentInput = z.object({
   parentId: uuid.nullable(),
-  body: text.min(1).max(COMMENT_MAX),
+  body: text.max(COMMENT_MAX),
   isAnonymous: z.boolean(),
 })
 export type CommentInput = z.infer<typeof commentInput>
@@ -100,7 +96,7 @@ export type Target = z.infer<typeof target>
 
 export const voteInput = z.object({ target, value: vote })
 export const voteResult = z.object({ score: z.number().int() })
-export const reportInput = z.object({ target, reason: text.min(1).max(200).default('other') })
+export const reportInput = z.object({ target, reason: text.max(200).default('other') })
 export const acceptInput = z.object({ commentId: uuid.nullable() })
 
 export const thread = z.object({ post: forumPost, comments: z.array(forumComment) })
