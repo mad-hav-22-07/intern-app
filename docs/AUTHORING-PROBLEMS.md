@@ -1,7 +1,7 @@
 # Writing problems and questions
 
-The first part is about coding problems, which students solve in the editor. The last part is about the
-multiple-choice questions in mock papers.
+The first part is about coding problems, which students solve in the editor. After it come practice cases,
+then the multiple-choice questions in mock papers.
 
 ## The one rule
 
@@ -156,6 +156,22 @@ so a query that types in the visible answer fails.
 A new language is one file in `src/lib/drivers/` and one entry in `index.ts` there. Check it with
 `npm run verify:driver -- <lang>` first. The top of `scripts/verify-driver.mts` says what the file must
 export.
+
+## Practice cases
+
+To add one, put a line in `CASES` in `src/data/cases/index.ts`, and its text under the same id in
+`guesstimates.ts`, `business.ts` or `product.ts` beside it.
+
+- The id starts with `pc-` and never changes. Don't add it to `shared/problemIds.ts`: nobody checks a case,
+  so it must not count as a solved problem.
+- Invent the company and the numbers. Everything the solution uses is in the prompt, in a table, or stated as
+  an assumption.
+- In `tables`, the first cell of a row is its label. Give `head` when there is more than one column of
+  numbers. A table where every value is a short number is lined up on the right.
+- Three or four follow-up questions, in the order an interviewer would ask them.
+- One step of the solution per line, with the sum written out: `10,000 × 40% × 1.5 = 6,000 cups`.
+- Have someone else solve it from the prompt alone before you add it. `npm test` checks that every case has
+  its text, not that the sums are right.
 
 ## Mock paper questions
 

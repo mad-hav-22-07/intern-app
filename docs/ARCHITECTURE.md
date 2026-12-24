@@ -76,8 +76,8 @@ A day counts for the streak if its number is above zero. The daily goal never br
 does an empty today, since the day isn't over (`shared/streak.ts`). The server decides which day it is, in
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
-The browser keeps only the login, a forum post not yet sent, and finished papers the server hasn't
-confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
+The browser keeps only the login, a forum post not yet sent, answers to practice problems and cases, and
+finished papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
@@ -115,6 +115,11 @@ say "Expected, not announced yet". If either site is down, the rest still shows.
 Loading never overwrites one an admin has edited or removed.
 
 **Mock interview.** `src/data/interviews.ts` has the questions. Answers stay in the page and aren't saved.
+
+**Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
+when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
+solution last. What a student writes stays in their browser. Their tick is a resource, so it counts for the
+day but not as a solved problem.
 
 **Admin.** `src/pages/Admin.tsx` has the reported posts and the competition listings. Hiding the page
 protects nothing by itself: `requireAdmin` on each route does.
@@ -234,6 +239,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Question bank links | `src/data/questionBank.ts`, then `npm run check:links` |
 | Daily challenges | `src/data/daily.ts` |
 | Coding and SQL problems | `docs/AUTHORING-PROBLEMS.md` |
+| Practice cases | `src/data/cases/`; `docs/AUTHORING-PROBLEMS.md` says how |
 | Mock paper questions | `api/data/questions/` |
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
