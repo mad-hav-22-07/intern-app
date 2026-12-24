@@ -42,7 +42,7 @@ export function Statement({
 
   return (
     <section className={cn('scroll-thin min-h-0 overflow-y-auto p-6', className)}>
-      <div className="mx-auto max-w-2xl space-y-7">
+      <div className="max-w-2xl space-y-7">
         <div>
           <h1 className="text-xl font-semibold">{title}</h1>
           <p className="mt-2 flex items-center gap-2 text-xs text-muted">

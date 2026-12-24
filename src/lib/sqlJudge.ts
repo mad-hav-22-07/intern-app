@@ -37,7 +37,10 @@ const sortedKey = (rows: string[][]) => JSON.stringify(rows.map((r) => JSON.stri
 async function runAndGrade(setup: string[], query: string, want: string[][]): Promise<SqlOutcome> {
   const raw = await runRemote(SQLITE_IDS, [...setup, OUTPUT_FORMAT, query].join('\n'))
   const nothing = { columns: [], rows: [] }
-  if (raw.judgeDown) return { ...nothing, verdict: 'judge-down', judgeDown: raw.judgeDown }
+  if (raw.judgeDown) {
+    const judgeDown = `${raw.judgeDown} SQL needs it. Coding problems in JavaScript still work, because they run in this browser.`
+    return { ...nothing, verdict: 'judge-down', judgeDown }
+  }
   if (raw.timedOut) return { ...nothing, verdict: 'timeout' }
   const message = raw.runtimeError ?? raw.compileError
   if (message !== undefined) return { ...nothing, verdict: 'error', message: message.trim() }

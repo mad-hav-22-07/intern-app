@@ -214,7 +214,7 @@ export async function judge({ check, open }: LiveVisit) {
   const verdict = (text: RegExp) => main(page).getByText(text).first().waitFor({ timeout: JUDGE_MS })
   const solve = async (work: () => Promise<void>) => {
     await work()
-    await verdict(/^(Accepted|Not accepted|Wrong answer|.*judge.*(busy|working|answer|reach).*)$/i)
+    await verdict(/^(Accepted|Not accepted|Wrong answer|The outside service that runs code .*)$/i)
     await shows(main(page), 'Accepted')
   }
 

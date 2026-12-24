@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Field'
+import { Tabs } from '@/components/ui/Tabs'
 import type { CodingProblem } from '@/data/coding'
 import {
   CPP_STANDARDS,
@@ -83,10 +85,13 @@ function ResultPanel({
   report,
   mode,
   params,
+  onSwitch,
 }: {
   report: RunReport
   mode: 'run' | 'submit'
   params: string[]
+  /** To JavaScript, which needs no judge. */
+  onSwitch: () => void
 }) {
   const { passed, total } = score(report)
   const bad = (c: CaseOutcome) => c.verdict !== 'accepted' && c.verdict !== 'ran'
@@ -96,9 +101,13 @@ function ResultPanel({
 
   if (report.judgeDown) {
     return (
-      <div className="text-sm">
-        <p className="font-medium text-warn">Judge unavailable</p>
-        <p className="mt-1 text-muted">{report.judgeDown} This does not count against you.</p>
+      <div className="max-w-xl">
+        <p className="text-base font-semibold">Your code was not run</p>
+        <p className="mt-1 text-sm leading-relaxed">{report.judgeDown}</p>
+        <p className="mt-1 text-sm text-muted">This does not count against you, and what you wrote stays here.</p>
+        <Button size="sm" className="mt-3" onClick={onSwitch}>
+          Switch to JavaScript
+        </Button>
       </div>
     )
   }
@@ -313,9 +322,6 @@ export function useSolver(
 
 type Solver = ReturnType<typeof useSolver>
 
-const selectClass =
-  'h-8 rounded-lg border border-line bg-surface px-2 text-xs transition-colors duration-150 hover:border-muted/50'
-
 /** Language, editor, test cases and results. */
 export function SolverPane({
   problem,
@@ -345,39 +351,37 @@ export function SolverPane({
 
   return (
     <section className={cn('min-h-0 flex-col', className)}>
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
-        <select
-          value={lang}
-          onChange={(e) => setLang(e.target.value as Lang)}
-          className={selectClass}
-          aria-label="Language"
-        >
-          {LANGS.map((l) => (
-            <option key={l.id} value={l.id}>{l.label}</option>
-          ))}
-        </select>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
+        <div className="w-36">
+          <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
+            {LANGS.map((l) => (
+              <option key={l.id} value={l.id}>{l.label}</option>
+            ))}
+          </Select>
+        </div>
 
         {lang === 'cpp' && (
-          <select
-            value={cppStandard}
-            onChange={(e) => setCppStandard(e.target.value as CppStandard)}
-            className={selectClass}
-            aria-label="C++ standard"
-          >
-            {CPP_STANDARDS.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
+          <div className="w-28">
+            <Select
+              value={cppStandard}
+              onChange={(e) => setCppStandard(e.target.value as CppStandard)}
+              aria-label="C++ standard"
+            >
+              {CPP_STANDARDS.map((c) => (
+                <option key={c.id} value={c.id}>{c.label}</option>
+              ))}
+            </Select>
+          </div>
         )}
 
         {code !== starterFor(problem, lang) && <ResetButton what="code" onReset={() => resetCode(problem)} />}
 
         <span className="flex-1" />
 
-        <Button size="sm" disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-20">
+        <Button disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-24">
           {busy && panel?.mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => execute(problem, 'submit')} className="w-20">
+        <Button variant="primary" disabled={busy !== null} onClick={() => execute(problem, 'submit')} className="w-24">
           {busy && panel?.mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
@@ -392,24 +396,17 @@ export function SolverPane({
       />
 
       <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line">
-        <div className="flex shrink-0 items-center gap-4 border-b border-line px-4">
-          {([
-            ['testcase', 'Test cases'],
-            ['result', 'Result'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={bottomTab === id}
-              onClick={() => setBottomTab(id)}
-              className={cn(
-                '-mb-px border-b-2 py-2.5 text-xs font-medium transition-colors duration-150',
-                bottomTab === id ? 'border-mark text-ink' : 'border-transparent text-muted hover:text-ink',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="shrink-0 px-4 pt-3">
+          <Tabs
+            size="sm"
+            label="Below the editor"
+            value={bottomTab}
+            onChange={setBottomTab}
+            items={[
+              { value: 'testcase', label: 'Test cases' },
+              { value: 'result', label: 'Result' },
+            ]}
+          />
         </div>
 
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
@@ -424,7 +421,7 @@ export function SolverPane({
                     onClick={() => setOpenCase(i)}
                     className={cn(
                       'rounded-lg px-2.5 py-1 text-xs transition-colors duration-150',
-                      openCase === i ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+                      openCase === i ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink',
                     )}
                   >
                     Case {i + 1}
@@ -488,6 +485,10 @@ export function SolverPane({
               report={panel.report!}
               mode={panel.mode}
               params={sig.params.map((p) => p.name)}
+              onSwitch={() => {
+                setLang('javascript')
+                setBottomTab('testcase')
+              }}
             />
           )}
         </div>
