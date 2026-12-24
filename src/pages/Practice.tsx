@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Difficulty } from '@/components/ui/Difficulty'
 import { Input, Select } from '@/components/ui/Field'
 import { EmptyState, PageHeader } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
@@ -10,7 +11,6 @@ import { useApp } from '@/context/AppContext'
 import { CODING_PROBLEMS } from '@/data/coding'
 import type { BankDifficulty } from '@/data/questionBank'
 import { SQL_PROBLEMS } from '@/data/sql'
-import { cn } from '@/lib/cn'
 import { LANGS } from '@/lib/harness'
 
 type Listed = {
@@ -28,11 +28,6 @@ const SQL = SQL_PROBLEMS.map(listed('/practice/sql'))
 const LANGUAGES = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(LANGS.map((l) => l.label))
 
 const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
-const DIFFICULTY_COLOR: Record<BankDifficulty, string> = {
-  Easy: 'text-accent',
-  Medium: 'text-warn',
-  Hard: 'text-danger',
-}
 
 function Solved({ label, done, total }: { label: string; done: number; total: number }) {
   return (
@@ -173,7 +168,7 @@ export default function Practice() {
                     </Link>
                   </td>
                   <td className="truncate pr-4 text-xs text-muted">{p.topics.join(', ')}</td>
-                  <td className={cn('text-xs font-medium', DIFFICULTY_COLOR[p.difficulty])}>{p.difficulty}</td>
+                  <td><Difficulty level={p.difficulty} /></td>
                 </tr>
               ))}
             </tbody>

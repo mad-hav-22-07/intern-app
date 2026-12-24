@@ -7,6 +7,7 @@ import { duration } from '@/components/friends/papers'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
+import { Difficulty } from '@/components/ui/Difficulty'
 import { Modal } from '@/components/ui/Modal'
 import { SectionTitle } from '@/components/ui/Page'
 import { Progress, Ring } from '@/components/ui/Progress'
@@ -30,8 +31,6 @@ type Submission = {
   /** Total microseconds inside the student's function across all cases. */
   us: number
 }
-
-const DIFFICULTY_TONE = { Easy: 'neutral', Medium: 'warn', Hard: 'danger' } as const
 
 function ResultBadge({ sub, unjudged }: { sub?: Submission; unjudged: boolean }) {
   if (sub?.solved) return <Badge tone="accent">Accepted</Badge>
@@ -166,7 +165,7 @@ export function CodingRound({
                   <li key={p.id} className="flex items-center gap-3 py-2.5 text-sm">
                     <span className="tabular-nums text-muted">{i + 1}.</span>
                     <span className="min-w-0 flex-1">{p.title}</span>
-                    <Badge tone={DIFFICULTY_TONE[p.difficulty]}>{p.difficulty}</Badge>
+                    <Difficulty level={p.difficulty} />
                   </li>
                 ))}
               </ol>

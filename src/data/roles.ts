@@ -17,7 +17,7 @@ export type Resource = {
   kind: ResourceKind
   note?: string
   url?: string
-  /** Roughly how long it takes. */
+  /** Roughly how long it takes. A resource with a `track` takes the tracker's own. */
   effort?: string
   /** A `StudyTrack` id from `data/quant.ts`. The dashboard then shows progress through its items. */
   track?: string
@@ -59,7 +59,6 @@ export const ROLES: Role[] = [
             kind: 'sheet',
             note: 'Each pattern once. Come back to it in the last two weeks before a test.',
             url: 'https://neetcode.io/practice',
-            effort: '4-6 weeks',
             track: 'neetcode-75',
           },
           {
@@ -69,7 +68,6 @@ export const ROLES: Role[] = [
             kind: 'sheet',
             note: 'The 75 plus more of each pattern. Fits in a semester.',
             url: 'https://neetcode.io/practice',
-            effort: '10-12 weeks',
             track: 'neetcode-150',
           },
           {
@@ -79,14 +77,13 @@ export const ROLES: Role[] = [
             kind: 'sheet',
             note: 'More problems per pattern. Only after the 150.',
             url: 'https://neetcode.io/practice',
-            effort: 'ongoing',
             track: 'neetcode-250',
           },
           {
             id: 'r-practice',
             title: 'Solve here, in the browser',
             kind: 'platform',
-            note: 'Our own problems, judged in Python, C++, Java or JavaScript.',
+            note: 'Our own problems, judged in eight languages.',
             url: '/practice',
             effort: 'ongoing',
           },
@@ -102,7 +99,7 @@ export const ROLES: Role[] = [
       },
       {
         id: 'sde-core',
-        title: 'CS Fundamentals',
+        title: 'CS fundamentals',
         hint: 'The technical rounds after the coding test.',
         resources: [
           {
@@ -137,7 +134,7 @@ export const ROLES: Role[] = [
             title: 'SQL problems, in the browser',
             kind: 'platform',
             note: 'Write the query and run it against a real SQLite database.',
-            url: '/practice',
+            url: '/practice?type=sql',
             effort: 'ongoing',
           },
         ],
@@ -187,7 +184,6 @@ export const ROLES: Role[] = [
             kind: 'course',
             note: 'The theory, free on OCW. Start here if you get stuck setting problems up.',
             url: 'https://ocw.mit.edu/courses/res-6-012-introduction-to-probability-spring-2018/',
-            effort: '10-12 weeks',
             track: 'mit-prob',
           },
           {
@@ -197,7 +193,6 @@ export const ROLES: Role[] = [
             kind: 'book',
             note: '56 short problems with full solutions.',
             url: 'https://store.doverpublications.com/products/9780486653556',
-            effort: '3 weeks',
             track: 'mosteller',
           },
           {
@@ -207,7 +202,6 @@ export const ROLES: Role[] = [
             kind: 'book',
             note: 'Questions asked in finance interviews, with answers.',
             url: 'https://www.amazon.com/dp/1991155484',
-            effort: '4-6 weeks',
             track: 'hots',
           },
           {
@@ -217,7 +211,6 @@ export const ROLES: Role[] = [
             kind: 'course',
             note: '34 lectures and practice sets. Covers the same ground as 6.041 at a gentler pace.',
             url: 'https://www.youtube.com/playlist?list=PL2SOU6wwxB0uwwH80KTQ6ht66KWxbzTIo',
-            effort: '10 weeks',
             track: 'stat110',
           },
           {
@@ -227,7 +220,6 @@ export const ROLES: Role[] = [
             kind: 'book',
             note: 'The Stat 110 textbook, free from the authors. Needs a full semester.',
             url: 'http://probabilitybook.net',
-            effort: '8 weeks',
             track: 'blitzstein-hwang',
           },
           {
@@ -237,7 +229,6 @@ export const ROLES: Role[] = [
             kind: 'book',
             note: 'A second explanation when a chapter in the others doesn’t make sense.',
             url: 'https://www.pearson.com/en-us/subject-catalog/p/Ross-First-Course-in-Probability-A-10th-Edition/P200000006334',
-            effort: 'reference',
             track: 'ross-fcp',
           },
           {
@@ -247,7 +238,6 @@ export const ROLES: Role[] = [
             kind: 'book',
             note: 'Inference, estimation and regression, once you know probability.',
             url: 'https://www.stat.cmu.edu/~larry/all-of-statistics/',
-            effort: '8 weeks',
             track: 'wasserman-aos',
           },
         ],
@@ -264,7 +254,6 @@ export const ROLES: Role[] = [
             kind: 'platform',
             note: '101 puzzles with solutions, free.',
             url: 'https://brainstellar.com/',
-            effort: 'ongoing',
             track: 'brainstellar',
           },
           {
@@ -274,7 +263,6 @@ export const ROLES: Role[] = [
             kind: 'platform',
             note: 'Puzzles tagged by company. For after Brainstellar.',
             url: 'https://www.puzzledquant.com/',
-            effort: 'ongoing',
             track: 'puzzledquant',
           },
           {
@@ -308,7 +296,6 @@ export const ROLES: Role[] = [
             kind: 'platform',
             note: '80 questions in 8 minutes, no calculator.',
             url: 'https://80in8.netlify.app/',
-            effort: '10 min a day',
             track: 'mental-math',
           },
           {
@@ -333,7 +320,6 @@ export const ROLES: Role[] = [
             kind: 'sheet',
             note: 'Quant coding rounds are mostly easy and medium problems, so this list is enough.',
             url: 'https://neetcode.io/practice',
-            effort: '4-6 weeks',
             track: 'neetcode-75',
           },
           {
@@ -611,7 +597,7 @@ export const ROLES: Role[] = [
             title: 'SQL problems, in the browser',
             kind: 'platform',
             note: 'Joins, aggregation, window functions and CTEs, run against a real SQLite database.',
-            url: '/practice',
+            url: '/practice?type=sql',
             effort: '2 weeks',
           },
           {

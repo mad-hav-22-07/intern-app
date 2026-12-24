@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Difficulty } from '@/components/ui/Difficulty'
 import { CheckMark } from '@/components/ui/Field'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
 import { Tabs } from '@/components/ui/Tabs'
-import { useApp } from '@/context/AppContext'
 import {
   KIND_WORD,
   LINK_WORD,
@@ -21,13 +21,7 @@ import {
   type TrackItem,
 } from '@/data/quant'
 import { cn } from '@/lib/cn'
-
-const DIFFICULTY_COLOR: Record<ItemDifficulty, string> = {
-  Easy: 'text-accent',
-  Medium: 'text-warn',
-  Hard: 'text-danger',
-  Deadly: 'text-danger',
-}
+import { useTicks } from '@/lib/useTicks'
 
 function ItemRow({
   item,
@@ -56,7 +50,9 @@ function ItemRow({
       </button>
       {topic && <span className="shrink-0 text-xs text-muted">{topic}</span>}
       {showDifficulty && difficulty && (
-        <span className={cn('w-14 shrink-0 text-xs font-medium', DIFFICULTY_COLOR[difficulty])}>{difficulty}</span>
+        <span className="w-14 shrink-0">
+          <Difficulty level={difficulty} />
+        </span>
       )}
       {url && (
         <a
@@ -76,17 +72,17 @@ function ItemRow({
 function Group({
   group,
   shown,
-  doneSet,
+  ticks,
 }: {
   group: TrackGroup
   /** The items left after filtering. "Mark all" only touches these. */
   shown: TrackItem[]
-  doneSet: Set<string>
+  ticks: ReturnType<typeof useTicks>
 }) {
-  const { toggleDone, setManyDone } = useApp()
+  const { ticked, toggle, setMany } = ticks
   const total = group.items.length
-  const doneCount = group.items.filter((i) => doneSet.has(i.id)).length
-  const allShownDone = shown.every((i) => doneSet.has(i.id))
+  const doneCount = group.items.filter((i) => ticked.has(i.id)).length
+  const allShownDone = shown.every((i) => ticked.has(i.id))
   const mixed = new Set(group.items.map((i) => i.difficulty)).size > 1
 
   return (
@@ -102,7 +98,7 @@ function Group({
           </span>
           <button
             type="button"
-            onClick={() => setManyDone(shown.map((i) => i.id), !allShownDone)}
+            onClick={() => setMany(shown.map((i) => i.id), !allShownDone)}
             className="font-medium text-accent hover:underline"
           >
             {allShownDone ? 'Clear all' : 'Mark all done'}
@@ -113,7 +109,7 @@ function Group({
       {group.layout === 'grid' ? (
         <div className="flex flex-wrap gap-1.5">
           {shown.map((item) => {
-            const isDone = doneSet.has(item.id)
+            const isDone = ticked.has(item.id)
             return (
               <button
                 key={item.id}
@@ -121,7 +117,7 @@ function Group({
                 role="checkbox"
                 aria-checked={isDone}
                 aria-label={item.title ?? `${group.title}, ${item.label}`}
-                onClick={() => toggleDone(item.id)}
+                onClick={() => toggle(item.id)}
                 className={cn(
                   'grid size-9 place-items-center rounded-lg border text-xs tabular-nums transition-colors duration-150',
                   isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line hover:bg-surface-2',
@@ -140,8 +136,8 @@ function Group({
                 key={item.id}
                 item={item}
                 showDifficulty={mixed}
-                isDone={doneSet.has(item.id)}
-                onToggle={() => toggleDone(item.id)}
+                isDone={ticked.has(item.id)}
+                onToggle={() => toggle(item.id)}
               />
             ))}
           </ul>
@@ -151,7 +147,7 @@ function Group({
   )
 }
 
-function TrackList({ tracks, doneSet }: { tracks: StudyTrack[]; doneSet: Set<string> }) {
+function TrackList({ tracks, ticked }: { tracks: StudyTrack[]; ticked: Set<string> }) {
   return (
     <ul className="space-y-0.5">
       {tracks.map((track) => {
@@ -168,7 +164,7 @@ function TrackList({ tracks, doneSet }: { tracks: StudyTrack[]; doneSet: Set<str
               </span>
               {ids.length > 0 && (
                 <span className="shrink-0 text-xs tabular-nums text-muted">
-                  {ids.filter((id) => doneSet.has(id)).length}/{ids.length}
+                  {ids.filter((id) => ticked.has(id)).length}/{ids.length}
                 </span>
               )}
             </Link>
@@ -181,29 +177,29 @@ function TrackList({ tracks, doneSet }: { tracks: StudyTrack[]; doneSet: Set<str
 
 export default function StudyTrackPage() {
   const { trackId } = useParams()
-  const { done } = useApp()
   const [difficulty, setDifficulty] = useState<ItemDifficulty | 'All'>('All')
   const [hideDone, setHideDone] = useState(false)
-  const doneSet = useMemo(() => new Set(done), [done])
+  const ticks = useTicks()
+  const { ticked } = ticks
 
   const track = trackId ? TRACK_MAP[trackId] : undefined
   if (!track) {
     return (
       <div className="max-w-xl">
         <PageHeader title="There is no tracker at this address" sub="It may have been renamed. These are the ones we have." />
-        <TrackList tracks={STUDY_TRACKS} doneSet={doneSet} />
+        <TrackList tracks={STUDY_TRACKS} ticked={ticked} />
       </div>
     )
   }
 
   const ids = trackItemIds(track)
-  const doneCount = ids.filter((id) => doneSet.has(id)).length
+  const doneCount = ids.filter((id) => ticked.has(id)).length
   const difficulties = trackDifficulties(track)
   const groups = track.groups
     .map((group) => ({
       group,
       shown: group.items.filter(
-        (i) => (difficulty === 'All' || i.difficulty === difficulty) && !(hideDone && doneSet.has(i.id)),
+        (i) => (difficulty === 'All' || i.difficulty === difficulty) && !(hideDone && ticked.has(i.id)),
       ),
     }))
     .filter(({ shown }) => shown.length > 0)
@@ -255,7 +251,7 @@ export default function StudyTrackPage() {
           )}
 
           {groups.map(({ group, shown }) => (
-            <Group key={group.id} group={group} shown={shown} doneSet={doneSet} />
+            <Group key={group.id} group={group} shown={shown} ticks={ticks} />
           ))}
           {!groups.length &&
             (ids.length ? (
@@ -295,7 +291,7 @@ export default function StudyTrackPage() {
 
           <section>
             <SectionTitle>Other trackers</SectionTitle>
-            <TrackList tracks={STUDY_TRACKS.filter((t) => t.id !== track.id)} doneSet={doneSet} />
+            <TrackList tracks={STUDY_TRACKS.filter((t) => t.id !== track.id)} ticked={ticked} />
           </section>
         </aside>
       </div>
