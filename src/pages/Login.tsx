@@ -1,10 +1,26 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CodeField, EmailField, FormError, PasswordField, TextButton } from '@/components/account/AuthFields'
+import {
+  AddressField,
+  CodeField,
+  DevCode,
+  FormError,
+  PasswordField,
+  ResendButton,
+  TextButton,
+} from '@/components/account/AuthFields'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Field'
 import { useApp } from '@/context/AppContext'
-import { INSTITUTE_DOMAIN, confirmSignUp, isDevSignIn, resendCode, signUp } from '@/lib/auth'
+import {
+  confirmCode,
+  finishSignUp,
+  isDevSignIn,
+  resendCode,
+  startSignUp,
+  toEmail,
+  type PendingSignUp,
+} from '@/lib/auth'
 
 const INSIDE = [
   ['Blue Book', 'Rounds, eligibility and student notes for 182 company entries.'],
@@ -13,50 +29,76 @@ const INSIDE = [
   ['Forum', 'Interview experiences and questions from other IITM students.'],
 ]
 
-type Mode = 'signin' | 'signup' | 'code'
+type Step = 'signin' | 'address' | 'code' | 'details'
 
 export default function Login() {
   const { signIn } = useApp()
   const nav = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  const opened = useLocation().state as { from?: string; address?: string; signUp?: boolean } | null
 
-  const [mode, setMode] = useState<Mode>('signin')
-  const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
+  const [step, setStep] = useState<Step>(opened?.signUp ? 'address' : 'signin')
+  const [address, setAddress] = useState(opened?.address ?? '')
   const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
   const [code, setCode] = useState('')
+  const [pending, setPending] = useState<PendingSignUp | null>(null)
+  const [sentAt, setSentAt] = useState(0)
+  const [devCode, setDevCode] = useState<string>()
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
 
-  function switchTo(next: Mode) {
-    setMode(next)
+  function goTo(next: Step) {
+    setStep(next)
     setError('')
     setNote('')
     setCode('')
+    if (next === 'signin') setPending(null)
   }
 
   async function enter() {
-    const result = await signIn(email, password)
-    if (result.ok) nav(from, { replace: true })
-    else if (result.needsCode) switchTo('code')
-    else setError(result.error)
+    const result = await signIn(address, password)
+    if (result.ok) return nav(opened?.from ?? '/', { replace: true })
+    goTo('signin')
+    setError(result.error)
   }
 
-  async function create() {
-    const result = await signUp({ email, password, name })
-    if (result.ok) switchTo('code')
-    else setError(result.error)
+  async function sendCode() {
+    if (pending?.email === toEmail(address)) return sendAgain(pending)
+    const result = await startSignUp(address)
+    if (!result.ok) return setError(result.error)
+    setPending(result.pending)
+    codeSent(result.devCode)
   }
 
-  async function confirm() {
-    const result = await confirmSignUp(email, code)
+  async function sendAgain(signUp: PendingSignUp) {
+    const result = await resendCode(signUp)
+    if (!result.ok) return setError(result.error)
+    codeSent(result.devCode)
+    setNote('Sent. Older codes no longer work.')
+  }
+
+  function codeSent(shown?: string) {
+    goTo('code')
+    setSentAt(Date.now())
+    if (isDevSignIn) setDevCode(shown)
+  }
+
+  async function checkCode(signUp: PendingSignUp) {
+    const result = await confirmCode(signUp, code)
+    if (result.ok) return goTo('details')
+    if (!result.hasAccount) return setError(result.error)
+    goTo('signin')
+    setNote(`${result.error} Sign in, or press “Forgot password?” if you never chose a password.`)
+  }
+
+  async function finish(signUp: PendingSignUp) {
+    const result = await finishSignUp(signUp, name, password)
     if (result.ok) await enter()
     else setError(result.error)
   }
 
-  const submit = (action: () => Promise<void>) => async (e: FormEvent) => {
-    e.preventDefault()
+  async function run(action: () => Promise<void>) {
     setError('')
     setNote('')
     setBusy(true)
@@ -67,58 +109,40 @@ export default function Login() {
     }
   }
 
-  async function resend() {
-    setError('')
-    const result = await resendCode(email)
-    if (result.ok) setNote('Sent. It can take a minute to arrive.')
-    else setError(result.error)
+  const submit = (action: () => Promise<void>) => (e: FormEvent) => {
+    e.preventDefault()
+    if (!busy) void run(action)
   }
 
   let form: ReactNode
-  if (isDevSignIn) {
+  if (step === 'code' && pending) {
     form = (
-      <form onSubmit={submit(enter)} className="space-y-4">
-        <Heading title="Local sign-in">
-          For development on this laptop only. Any roll number works and there is no password.
+      <form onSubmit={submit(() => checkCode(pending))} className="space-y-4">
+        <Heading title="Check your email">
+          Step 2 of 3. We've sent a 6-digit code to{' '}
+          <span className="break-words font-medium text-ink">{pending.email}</span>. It can take a minute, and it
+          may be in spam.
         </Heading>
-        <div>
-          <Label>Roll number</Label>
-          <Input
-            aria-label="Roll number"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ME23B042"
-            autoFocus
-            required
-          />
-        </div>
+        {isDevSignIn && <DevCode code={devCode} />}
+        <CodeField key={sentAt} value={code} onChange={setCode} />
         <FormError>{error}</FormError>
-        <Submit busy={busy}>Sign in</Submit>
-      </form>
-    )
-  } else if (mode === 'signin') {
-    form = (
-      <form onSubmit={submit(enter)} className="space-y-4">
-        <Heading title="Sign in">Use your institute email.</Heading>
-        <EmailField value={email} onChange={setEmail} />
-        <PasswordField
-          label="Password"
-          hint={<TextButton onClick={() => nav('/reset-password', { state: { email } })}>Forgot password?</TextButton>}
-          value={password}
-          onChange={setPassword}
-        />
-        <FormError>{error}</FormError>
-        <Submit busy={busy}>Sign in</Submit>
-        <p className="text-xs text-muted">
-          New here? <TextButton onClick={() => switchTo('signup')}>Create an account</TextButton>
+        <Note>{note}</Note>
+        <Submit busy={busy}>Continue</Submit>
+        <p className="flex justify-between text-xs">
+          <TextButton onClick={() => goTo('address')}>Change address</TextButton>
+          <ResendButton sentAt={sentAt} onClick={() => run(() => sendAgain(pending))} />
         </p>
       </form>
     )
-  } else if (mode === 'signup') {
+  } else if (step === 'details' && pending) {
     form = (
-      <form onSubmit={submit(create)} className="space-y-4">
-        <Heading title="Create your account">Open to @{INSTITUTE_DOMAIN} addresses.</Heading>
-        <EmailField value={email} onChange={setEmail} />
+      <form onSubmit={submit(() => finish(pending))} className="space-y-4">
+        <Heading title="Choose a name and password">
+          Step 3 of 3. <span className="break-words font-medium text-ink">{pending.email}</span> is confirmed. Don't
+          reuse your smail password here.
+        </Heading>
+        {/* Tells password managers which account the new password is for. */}
+        <input value={pending.email} autoComplete="username" readOnly tabIndex={-1} aria-hidden className="sr-only" />
         <div>
           <Label>Full name</Label>
           <Input
@@ -127,31 +151,63 @@ export default function Login() {
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
             maxLength={80}
+            autoFocus
             required
           />
         </div>
         <PasswordField label="Password" value={password} onChange={setPassword} isNew />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Create account</Submit>
+      </form>
+    )
+  } else if (step === 'address') {
+    form = (
+      <form onSubmit={submit(sendCode)} className="space-y-4">
+        <Heading title="Create your account">
+          Step 1 of 3. We'll email you a code to check that the address is yours.
+        </Heading>
+        <AddressField value={address} onChange={setAddress} />
+        <FormError>{error}</FormError>
+        <Submit busy={busy}>Send code</Submit>
         <p className="text-xs text-muted">
-          Already have an account? <TextButton onClick={() => switchTo('signin')}>Sign in</TextButton>
+          Already have an account? <TextButton onClick={() => goTo('signin')}>Sign in</TextButton>
         </p>
       </form>
     )
   } else {
     form = (
-      <form onSubmit={submit(confirm)} className="space-y-4">
-        <Heading title="Check your email">
-          If {email} is new here, we've sent it a 6-digit code. If you already have an account, no code
-          will come: sign in or reset your password instead.
+      <form onSubmit={submit(enter)} className="space-y-4">
+        <Heading title="Sign in">
+          Use the password you chose for this site, not your smail password.
         </Heading>
-        <CodeField value={code} onChange={setCode} />
+        <AddressField value={address} onChange={setAddress} />
+        <PasswordField
+          label="Password"
+          hint={
+            <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
+          }
+          value={password}
+          onChange={setPassword}
+          required={!isDevSignIn}
+        />
+        {isDevSignIn && (
+          <p className="text-xs text-muted">
+            On this laptop you can leave the password empty and sign in as any roll number.
+          </p>
+        )}
         <FormError>{error}</FormError>
-        {note && <p className="text-xs text-accent">{note}</p>}
-        <Submit busy={busy}>Confirm and sign in</Submit>
-        <p className="flex justify-between text-xs text-muted">
-          <TextButton onClick={() => switchTo('signin')}>Back to sign in</TextButton>
-          <TextButton onClick={resend}>Send a new code</TextButton>
+        <Note>{note}</Note>
+        <Submit busy={busy}>Sign in</Submit>
+        <p className="text-xs text-muted">
+          New here?{' '}
+          <TextButton
+            onClick={() => {
+              setPassword('')
+              goTo('address')
+            }}
+          >
+            Create an account
+          </TextButton>
         </p>
       </form>
     )
@@ -177,7 +233,9 @@ export default function Login() {
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-sm">{form}</div>
+        <div key={step} className="w-full max-w-sm">
+          {form}
+        </div>
       </div>
     </div>
   )
@@ -189,6 +247,15 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
       <p className="mt-1.5 text-sm leading-relaxed text-muted">{children}</p>
     </div>
+  )
+}
+
+function Note({ children }: { children: string }) {
+  if (!children) return null
+  return (
+    <p role="status" className="text-xs text-accent">
+      {children}
+    </p>
   )
 }
 

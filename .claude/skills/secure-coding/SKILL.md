@@ -46,7 +46,8 @@ Then ask "how would I misuse this?" and make that your first test.
 - Anonymous authors leak sideways. No post count, karma or search by author that others can see may
   include anonymous posts.
 - Sign-up and password reset show the same message whether or not the address has an account. Keep the
-  error codes `src/lib/auth.ts` hides, and the wording in `Login.tsx` and `ResetPassword.tsx`.
+  error codes `src/lib/auth.ts` hides. Sign-up may mention an existing account only after the right code,
+  which proves whose address it is.
 - People search needs three characters so nobody can list the batch, but `%%%` matches everyone.
   Escape `%`, `_` and `\` before `ilike`, and cap the rows.
 

@@ -21,7 +21,8 @@ const ok = (body?: object) => new Response(body ? JSON.stringify(body) : '')
 const refused = (type: string, message = '') =>
   new Response(JSON.stringify({ __type: type, message }), { status: 400 })
 const tokens = (label: string, RefreshToken?: string) =>
-  ok({ AuthenticationResult: { IdToken: idToken(label), AccessToken: 'a', ExpiresIn: HOUR, RefreshToken }, ChallengeParameters: {} })
+  ok({ AuthenticationResult: { IdToken: idToken(label), AccessToken: 'access1', ExpiresIn: HOUR, RefreshToken }, ChallengeParameters: {} })
+const sent = () => ok({ CodeDeliveryDetails: { AttributeName: 'email', DeliveryMedium: 'EMAIL', Destination: 'm***@s***' } })
 
 /** Loads the modules fresh, the way a page load would. */
 async function loadAuth({ clientId = 'client1', dev = true } = {}) {
@@ -145,42 +146,151 @@ test.each([
   expect(auth.hasLogin()).toBe(false)
 })
 
-test('an unconfirmed account is sent to the code step', async () => {
-  answer = () => refused('UserNotConfirmedException')
-  const { auth } = await loadAuth()
-  expect(await auth.signIn(EMAIL, PASSWORD)).toMatchObject({ ok: false, needsCode: true })
-})
+type Auth = Awaited<ReturnType<typeof loadAuth>>['auth']
 
-test('sign-up sends the name and email, and hides that an account exists', async () => {
-  answer = () => ok({ UserConfirmed: false, UserSub: 'x' })
+async function askForCode(auth: Auth, address = 'ME23B042') {
+  answer = sent
+  const result = await auth.startSignUp(address)
+  if (!result.ok) throw new Error(result.error)
+  return result.pending
+}
+
+test('sign-up emails a code before it asks for a name or password', async () => {
   const { auth } = await loadAuth()
-  const input = { email: EMAIL, password: PASSWORD, name: ' Asha Rao ' }
-  const fresh = await auth.signUp(input)
-  expect(calls[0]).toEqual({
-    action: 'SignUp',
-    body: {
-      ClientId: 'client1',
-      Username: EMAIL,
-      Password: PASSWORD,
-      UserAttributes: [
-        { Name: 'email', Value: EMAIL },
-        { Name: 'name', Value: 'Asha Rao' },
-      ],
+  const pending = await askForCode(auth, ' ME23B042 ')
+  expect(pending.email).toBe(EMAIL)
+  expect(calls).toEqual([
+    {
+      action: 'SignUp',
+      body: {
+        ClientId: 'client1',
+        Username: pending.username,
+        Password: pending.tempPassword,
+        UserAttributes: [{ Name: 'email', Value: EMAIL }],
+      },
     },
-  })
-  answer = () => refused('UsernameExistsException', 'User already exists')
-  expect(await auth.signUp(input)).toEqual(fresh)
+  ])
+  // Cognito refuses a username that looks like an email when email is an alias.
+  expect(pending.username).not.toContain('@')
+  expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(pending.tempPassword)
 })
 
-test('sign-up refuses other domains and weak passwords without asking Cognito', async () => {
+test('each sign-up has its own username and password, so nobody can prepare one for someone else', async () => {
   const { auth } = await loadAuth()
-  const input = { email: EMAIL, password: PASSWORD, name: 'Asha Rao' }
-  expect((await auth.signUp({ ...input, email: 'asha@gmail.com' })).ok).toBe(false)
-  expect((await auth.signUp({ ...input, email: 'asha@smail.iitm.ac.in.evil.com' })).ok).toBe(false)
-  for (const password of ['short1', 'onlyletters', 'password12345', 'has a space 1']) {
-    expect((await auth.signUp({ ...input, password })).ok).toBe(false)
+  const first = await askForCode(auth)
+  const second = await askForCode(auth)
+  expect(first.username).not.toBe(second.username)
+  expect(first.tempPassword).not.toBe(second.tempPassword)
+  for (const rule of [/[a-z]/, /[A-Z]/, /\d/, /[^\w\s]/, /^\S{40,256}$/]) expect(first.tempPassword).toMatch(rule)
+})
+
+test('sign-up refuses other domains and mistyped roll numbers without asking Cognito', async () => {
+  const { auth } = await loadAuth()
+  for (const address of ['asha@gmail.com', 'me23b042@smail.iitm.ac.in.evil.com', 'me23b042@x@smail.iitm.ac.in', 'me23b042@']) {
+    expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining('limited to @smail.iitm.ac.in') })
   }
+  for (const address of ['me23b42', 'dean', 'me23b042+1@smail.iitm.ac.in', 'a b@smail.iitm.ac.in']) {
+    expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining("isn't a roll number") })
+  }
+  expect(await auth.startSignUp(' ')).toMatchObject({ error: 'Enter your roll number.' })
   expect(calls).toHaveLength(0)
+})
+
+test('the code confirms this sign-up only, and a new one can be sent', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  expect(await auth.resendCode(pending)).toEqual({ ok: true })
+  answer = () => ok({ Session: 'x'.repeat(20) })
+  expect(await auth.confirmCode(pending, ' 123456 ')).toEqual({ ok: true })
+  expect(calls.slice(1)).toEqual([
+    { action: 'ResendConfirmationCode', body: { ClientId: 'client1', Username: pending.username } },
+    { action: 'ConfirmSignUp', body: { ClientId: 'client1', Username: pending.username, ConfirmationCode: '123456' } },
+  ])
+  // Sending this would take the address away from whoever has it already.
+  expect(calls[2].body).not.toHaveProperty('ForceAliasCreation')
+})
+
+test('an existing account is only mentioned once the code is right', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  answer = () => refused('CodeMismatchException')
+  expect(await auth.confirmCode(pending, '000000')).toEqual({ ok: false, error: expect.stringContaining("isn't right") })
+  answer = () => refused('AliasExistsException', 'An account with the email already exists.')
+  expect(await auth.confirmCode(pending, '123456')).toMatchObject({ ok: false, hasAccount: true })
+})
+
+test('a code whose reply was lost still counts when it is sent again', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  answer = () => new TypeError('network')
+  expect(await auth.confirmCode(pending, '123456')).toMatchObject({ error: expect.stringContaining('connection') })
+  answer = () => refused('NotAuthorizedException', 'User cannot be confirmed. Current status is CONFIRMED')
+  expect(await auth.confirmCode(pending, '123456')).toEqual({ ok: true })
+})
+
+test('the last step saves the name, then swaps the temporary password', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  calls = []
+  answer = (c) => (c.action === 'InitiateAuth' ? tokens('first', 'refresh1') : ok())
+  expect(await auth.finishSignUp(pending, ' Asha Rao ', PASSWORD)).toEqual({ ok: true })
+  expect(calls).toEqual([
+    {
+      action: 'InitiateAuth',
+      body: {
+        ClientId: 'client1',
+        AuthFlow: 'USER_PASSWORD_AUTH',
+        AuthParameters: { USERNAME: pending.username, PASSWORD: pending.tempPassword },
+      },
+    },
+    {
+      action: 'UpdateUserAttributes',
+      body: { AccessToken: 'access1', UserAttributes: [{ Name: 'name', Value: 'Asha Rao' }] },
+    },
+    {
+      action: 'ChangePassword',
+      body: { AccessToken: 'access1', PreviousPassword: pending.tempPassword, ProposedPassword: PASSWORD },
+    },
+  ])
+  expect(auth.hasLogin()).toBe(false)
+})
+
+test('the last step can be tried again after the connection drops', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  answer = (c) => (c.action === 'ChangePassword' ? new TypeError('network') : tokens('first', 'refresh1'))
+  expect(await auth.finishSignUp(pending, 'Asha Rao', PASSWORD)).toMatchObject({
+    error: expect.stringContaining('connection'),
+  })
+  // Cognito had already saved it, so the temporary password no longer works.
+  answer = () => refused('NotAuthorizedException', 'Incorrect username or password.')
+  expect(await auth.finishSignUp(pending, 'Asha Rao', PASSWORD)).toEqual({ ok: true })
+})
+
+test('a weak password or a missing name never reaches Cognito, and its own refusal is explained', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  calls = []
+  for (const password of ['short1', 'onlyletters', 'password12345', 'has a space 1']) {
+    expect(await auth.finishSignUp(pending, 'Asha Rao', password)).toMatchObject({ error: expect.stringContaining('rules') })
+  }
+  expect(await auth.finishSignUp(pending, ' ', PASSWORD)).toMatchObject({ error: 'Enter your full name.' })
+  expect(calls).toHaveLength(0)
+  answer = (c) => (c.action === 'ChangePassword' ? refused('InvalidPasswordException') : tokens('first'))
+  expect(await auth.finishSignUp(pending, 'Asha Rao', PASSWORD)).toMatchObject({ error: expect.stringContaining('rules') })
+})
+
+test.each([
+  ['LimitExceededException', 'Attempt limit exceeded, please try after some time.', 'Wait an hour'],
+  ['TooManyFailedAttemptsException', '', 'Wait an hour'],
+  ['LimitExceededException', 'Exceeded daily email limit for the operation or the account.', 'tomorrow'],
+  ['CodeDeliveryFailureException', '', "couldn't send"],
+  ['UserLambdaValidationException', 'PreSignUp failed with error Too many codes for this address.', 'Wait an hour'],
+  ['UserLambdaValidationException', 'PreSignUp failed with error Not a student address.', 'limited to @smail'],
+])('asking for a code turns %s (%s) into a readable message', async (type, message, shown) => {
+  answer = () => refused(type, message)
+  const { auth } = await loadAuth()
+  expect(await auth.startSignUp(EMAIL)).toEqual({ ok: false, error: expect.stringContaining(shown) })
 })
 
 test('a reset looks the same whether or not the address has an account', async () => {
@@ -192,26 +302,22 @@ test('a reset looks the same whether or not the address has an account', async (
     refused('InvalidParameterException', 'no registered/verified email'),
   ]) {
     answer = () => reply
-    results.push(await auth.requestPasswordReset(EMAIL))
+    results.push(await auth.requestPasswordReset('me23b042'))
   }
+  expect(calls[0].body.Username).toBe(EMAIL)
   expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }])
   answer = () => refused('LimitExceededException')
   expect((await auth.requestPasswordReset(EMAIL)).ok).toBe(false)
 })
 
-test('codes: a wrong one, an expired one, and an account that is already confirmed', async () => {
+test('a reset code: a wrong one, an expired one, and a good one', async () => {
   const { auth } = await loadAuth()
   answer = () => refused('CodeMismatchException')
-  const wrong = await auth.confirmSignUp(EMAIL, '123456')
-  expect(wrong).toMatchObject({ error: expect.stringContaining("isn't right") })
-  answer = () => refused('NotAuthorizedException', 'User cannot be confirmed. Current status is CONFIRMED')
-  expect(await auth.confirmSignUp(EMAIL, '123456')).toEqual(wrong)
+  expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining("isn't right") })
   answer = () => refused('ExpiredCodeException')
-  expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({
-    error: expect.stringContaining('expired'),
-  })
+  expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining('expired') })
   answer = () => ok()
-  expect(await auth.resetPassword(EMAIL, ' 123456 ', PASSWORD)).toEqual({ ok: true })
+  expect(await auth.resetPassword('me23b042', ' 123456 ', PASSWORD)).toEqual({ ok: true })
   expect(calls.at(-1)).toEqual({
     action: 'ConfirmForgotPassword',
     body: { ClientId: 'client1', Username: EMAIL, ConfirmationCode: '123456', Password: PASSWORD },
@@ -228,6 +334,8 @@ test('without Cognito, a roll number is enough in development and nothing works 
   const live = await loadAuth({ clientId: '', dev: false })
   expect(live.auth.isDevSignIn).toBe(false)
   expect((await live.auth.signIn('ME23B042', '')).ok).toBe(false)
+  expect((await live.auth.startSignUp('ME23B042')).ok).toBe(false)
+  expect((await live.auth.requestPasswordReset('ME23B042')).ok).toBe(false)
   expect(await live.auth.restore()).toBe(false)
   expect(live.session.getToken()).toBeNull()
   expect(calls).toHaveLength(0)
