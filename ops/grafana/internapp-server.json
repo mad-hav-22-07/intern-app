@@ -1417,7 +1417,7 @@
     {
       "id": 18,
       "type": "table",
-      "title": "Slowest addresses in this time range",
+      "title": "Addresses that failed, then the slowest",
       "datasource": {
         "type": "cloudwatch",
         "uid": "${datasource}"
@@ -1448,7 +1448,7 @@
               "name": "$loggroup"
             }
           ],
-          "expression": "fields case(status >= 500, 1, 0) as broke\n| filter ispresent(route) and route != 'GET /api/admin/server'\n| stats count(*) as requests, pct(ms, 50) as median, pct(ms, 95) as slowest, sum(broke) as failed by route\n| sort slowest desc\n| limit 20",
+          "expression": "fields case(status >= 500, 1, 0) as broke\n| filter ispresent(route) and route != 'GET /api/admin/server'\n| stats count(*) as requests, pct(ms, 50) as median, pct(ms, 95) as slowest, sum(broke) as failed by route\n| sort failed desc, slowest desc\n| limit 20",
           "statsGroups": [
             "route"
           ]
