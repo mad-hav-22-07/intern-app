@@ -19,6 +19,7 @@ const BlueBook = lazy(() => import('@/pages/BlueBook'))
 const BlueBookCompany = lazy(() => import('@/pages/BlueBookCompany'))
 const StudyTrack = lazy(() => import('@/pages/StudyTrack'))
 const Practice = lazy(() => import('@/pages/Practice'))
+const PracticeCase = lazy(() => import('@/pages/PracticeCase'))
 const PracticeProblem = lazy(() => import('@/pages/PracticeProblem'))
 const PracticeSqlProblem = lazy(() => import('@/pages/PracticeSqlProblem'))
 const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
@@ -54,6 +55,7 @@ export default function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/daily" element={<Daily />} />
               <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/case/:caseId" element={<PracticeCase />} />
               <Route path="/questions" element={<QuestionBank />} />
               <Route path="/mock-exam" element={<MockExam />} />
               <Route path="/mock-interview" element={<MockInterview />} />

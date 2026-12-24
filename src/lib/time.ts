@@ -2,6 +2,10 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+/** "9:05" */
+export const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
 /** "just now" · "4m ago" · "3h ago" · "2d ago" · "12 Mar" */
 export function timeAgo(iso: string): string {
   const then = new Date(iso).getTime()

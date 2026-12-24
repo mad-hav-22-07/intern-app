@@ -11,15 +11,13 @@ import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { ROUNDS, type Round } from '@/data/interviews'
 import { ROLE_MAP, type RoleId } from '@/data/roles'
+import { clock } from '@/lib/time'
 
 type Answer = { question: string; answer: string }
 
 /** Follow-ups count as questions of their own. */
 const questionsOf = (round: Round) =>
   round.script.flatMap(({ q, followUp }) => (followUp ? [q, followUp] : [q]))
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 function Answers({ answers }: { answers: Answer[] }) {
   return (
