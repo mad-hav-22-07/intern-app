@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/Page'
 import { api } from '@/lib/api'
 import { dayAndTime, stageOf, statusLine } from './challengeState'
-import { findPaper, paperTitle, scoreLine } from './papers'
+import { findPaper, scoreLine, type Paper } from './papers'
 import { PersonName } from './PersonName'
-import { ActionError } from './Status'
+import { ActionError, LoadError, RowSkeletons } from './Status'
 import { TD, TH } from './table'
-import { useAction, useNow } from './useApi'
+import { useAction, useApi, useNow } from './useApi'
 
 /** Loaded on demand: naming a paper needs every coding problem's data. */
 export default function Challenges({
@@ -25,6 +26,7 @@ export default function Challenges({
   const now = useNow()
   const navigate = useNavigate()
   const { busy, error, run } = useAction(onChange)
+  const papers = useApi<ExamPaper[]>('/exams')
 
   if (!challenges.length) {
     return (
@@ -34,6 +36,11 @@ export default function Challenges({
         action={onNew && <Button variant="primary" onClick={onNew}>Challenge a friend</Button>}
       />
     )
+  }
+
+  const exams = papers.data
+  if (!exams) {
+    return papers.error ? <LoadError message={papers.error} onRetry={papers.reload} /> : <RowSkeletons />
   }
 
   const answer = (c: Challenge, verb: 'accept' | 'decline') =>
@@ -49,7 +56,7 @@ export default function Challenges({
         </>
       )
     }
-    return stage === 'ready' && findPaper(c.examId) && (
+    return stage === 'ready' && findPaper(exams, c.examId) && (
       <Button size="sm" onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>Take the paper</Button>
     )
   }
@@ -67,25 +74,32 @@ export default function Challenges({
     <div className="space-y-5">
       <ActionError message={error} />
       {open.length > 0 && (
-        <ChallengeTable title="Open" headerAction={newButton} rows={open} now={now} actions={actions} />
+        <ChallengeTable title="Open" headerAction={newButton} rows={open} exams={exams} now={now} actions={actions} />
       )}
       {past.length > 0 && (
-        <ChallengeTable title="Past" headerAction={!open.length && newButton} rows={past} now={now} />
+        <ChallengeTable title="Past" headerAction={!open.length && newButton} rows={past} exams={exams} now={now} />
       )}
     </div>
   )
+}
+
+function titleOf(paper: Paper | undefined) {
+  if (!paper) return 'A paper no longer on the site'
+  return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
 }
 
 function ChallengeTable({
   title,
   headerAction,
   rows,
+  exams,
   now,
   actions,
 }: {
   title: string
   headerAction?: ReactNode
   rows: Challenge[]
+  exams: ExamPaper[]
   now: number
   actions?: (c: Challenge) => ReactNode
 }) {
@@ -106,7 +120,7 @@ function ChallengeTable({
           {rows.map((c) => (
             <tr key={c.id}>
               <td className={TD}><PersonName person={c.opponent} /></td>
-              <td className={`${TD} text-sm`}>{paperTitle(c.examId)}</td>
+              <td className={`${TD} text-sm`}>{titleOf(findPaper(exams, c.examId))}</td>
               <td className={`${TD} text-sm tabular-nums text-muted first-letter:uppercase`}>{dayAndTime(c.startsAt, now)}</td>
               <td className={`${TD} text-sm`}>
                 <p className="break-words">{statusLine(c, now)}</p>
