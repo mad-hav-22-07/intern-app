@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Profile, ProfileUpdate } from '@shared/contracts/me'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHead } from '@/components/ui/Card'
 import { Input, Label, Select } from '@/components/ui/Field'
 import { BRANCHES } from '@/data/user'
 import { ApiError } from '@/lib/api'
@@ -75,64 +74,58 @@ export function ProfileForm({
   })
 
   return (
-    <Card>
-      <CardHead
-        title="Your details"
-        sub="Other students can see your name, roll number, branch and target roles. Friends also see your streak, how many things you did each day and how many problems you've solved. Your year, email and CGPA stay private."
-      />
-      <form onSubmit={submit} noValidate>
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
-          {field('name', 'Full name', <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
-          <div>
-            <Label>Roll number and email</Label>
-            <p className="truncate py-2.5 text-sm text-muted" title={profile.email}>
-              {profile.rollNo} · {profile.email}
-            </p>
-          </div>
+    <form onSubmit={submit} noValidate>
+      <div className="grid grid-cols-2 gap-4">
+        {field('name', 'Full name', <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
+        <div>
+          <Label>Roll number and email</Label>
+          <p className="truncate py-2.5 text-sm text-muted" title={profile.email}>
+            {profile.rollNo} · {profile.email}
+          </p>
+        </div>
+        {field(
+          'branch',
+          'Branch',
+          <Select {...input('branch', 'Branch')}>
+            <option value="">Choose your branch</option>
+            {BRANCHES.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </Select>,
+        )}
+        <div className="grid grid-cols-2 gap-4">
           {field(
-            'branch',
-            'Branch',
-            <Select {...input('branch', 'Branch')}>
-              <option value="">Choose your branch</option>
-              {BRANCHES.map((b) => (
-                <option key={b}>{b}</option>
+            'year',
+            'Year',
+            <Select {...input('year', 'Year')}>
+              <option value="">Choose</option>
+              {YEARS.map((y) => (
+                <option key={y}>{y}</option>
               ))}
             </Select>,
           )}
-          <div className="grid grid-cols-2 gap-4">
-            {field(
-              'year',
-              'Year',
-              <Select {...input('year', 'Year')}>
-                <option value="">Choose</option>
-                {YEARS.map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </Select>,
-            )}
-            {field(
-              'cgpa',
-              'CGPA',
-              <Input {...input('cgpa', 'CGPA')} inputMode="decimal" placeholder="Optional" maxLength={5} />,
-            )}
-          </div>
-        </div>
-        <div className="flex items-center justify-end gap-4 border-t border-line px-5 py-3.5">
-          {failure && !failure.field && (
-            <p role="alert" className="text-xs text-danger">
-              {failure.message}
-            </p>
+          {field(
+            'cgpa',
+            'CGPA',
+            <Input {...input('cgpa', 'CGPA')} inputMode="decimal" placeholder="Optional" maxLength={5} />,
           )}
-          {saved && !changed && (
-            <p role="status" className="text-xs text-muted">
-              Saved
-            </p>
-          )}
-          <Button type="submit" variant="primary" disabled={!changed || busy}>
-            {busy ? 'Saving…' : 'Save changes'}
-          </Button>
         </div>
-      </form>
-    </Card>
+      </div>
+      <div className="mt-5 flex items-center gap-4">
+        <Button type="submit" variant="primary" className="w-36" disabled={!changed || busy}>
+          {busy ? 'Saving…' : 'Save changes'}
+        </Button>
+        {failure && !failure.field && (
+          <p role="alert" className="text-xs text-danger">
+            {failure.message}
+          </p>
+        )}
+        {saved && !changed && (
+          <p role="status" className="text-xs text-muted">
+            Saved
+          </p>
+        )}
+      </div>
+    </form>
   )
 }

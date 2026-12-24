@@ -9,6 +9,7 @@ import {
   ResendButton,
   TextButton,
 } from '@/components/account/AuthFields'
+import { AuthHeading, AuthPage } from '@/components/account/AuthPage'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Field'
 import { useApp } from '@/context/AppContext'
@@ -21,13 +22,6 @@ import {
   toEmail,
   type PendingSignUp,
 } from '@/lib/auth'
-
-const INSIDE = [
-  ['Blue Book', 'Rounds, eligibility and student notes for 182 company entries.'],
-  ['Practice', 'Coding and SQL problems that run against test cases.'],
-  ['Daily challenge', "One question a day for each role you're aiming for."],
-  ['Forum', 'Interview experiences and questions from other IITM students.'],
-]
 
 type Step = 'signin' | 'address' | 'code' | 'details'
 
@@ -119,11 +113,11 @@ export default function Login() {
   if (step === 'code' && pending) {
     form = (
       <form onSubmit={submit(() => checkCode(pending))} className="space-y-4">
-        <Heading title="Check your email">
+        <AuthHeading title="Check your email">
           Step 2 of 3. We've sent a 6-digit code to{' '}
           <span className="break-words font-medium text-ink">{pending.email}</span>. It can take a minute, and it
           may be in spam.
-        </Heading>
+        </AuthHeading>
         {isDevSignIn && <DevCode code={devCode} />}
         <CodeField key={sentAt} value={code} onChange={setCode} />
         <FormError>{error}</FormError>
@@ -138,10 +132,10 @@ export default function Login() {
   } else if (step === 'details' && pending) {
     form = (
       <form onSubmit={submit(() => finish(pending))} className="space-y-4">
-        <Heading title="Choose a name and password">
+        <AuthHeading title="Choose a name and password">
           Step 3 of 3. <span className="break-words font-medium text-ink">{pending.email}</span> is confirmed. Don't
           reuse your smail password here.
-        </Heading>
+        </AuthHeading>
         {/* Tells password managers which account the new password is for. */}
         <input value={pending.email} autoComplete="username" readOnly tabIndex={-1} aria-hidden className="sr-only" />
         <div>
@@ -164,9 +158,9 @@ export default function Login() {
   } else if (step === 'address') {
     form = (
       <form onSubmit={submit(sendCode)} className="space-y-4">
-        <Heading title="Create your account">
+        <AuthHeading title="Create your account">
           Step 1 of 3. We'll email you a code to check that the address is yours.
-        </Heading>
+        </AuthHeading>
         <AddressField value={address} onChange={setAddress} />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Send code</Submit>
@@ -178,9 +172,9 @@ export default function Login() {
   } else {
     form = (
       <form onSubmit={submit(enter)} className="space-y-4">
-        <Heading title="Sign in">
+        <AuthHeading title="Sign in">
           Use the password you chose for this site, not your smail password.
-        </Heading>
+        </AuthHeading>
         <AddressField value={address} onChange={setAddress} />
         <PasswordField
           label="Password"
@@ -215,46 +209,16 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="hidden flex-col justify-center bg-nav px-12 py-10 text-nav-ink lg:flex xl:px-20">
-        <div className="max-w-md">
-          <p className="text-sm text-nav-muted">IIT Madras</p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight">
-            Internship Prep
-          </h1>
-          <dl className="mt-10 divide-y divide-nav-line border-y border-nav-line">
-            {INSIDE.map(([title, body]) => (
-              <div key={title} className="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5 text-sm">
-                <dt className="font-medium">{title}</dt>
-                <dd className="leading-relaxed text-nav-muted">{body}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-center p-6 sm:p-10">
-        <div key={step} className="w-full max-w-sm">
-          {form}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Heading({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="pb-3">
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">{children}</p>
-    </div>
+    <AuthPage>
+      <div key={step}>{form}</div>
+    </AuthPage>
   )
 }
 
 function Note({ children }: { children: string }) {
   if (!children) return null
   return (
-    <p role="status" className="text-xs text-correct">
+    <p role="status" className="text-xs">
       {children}
     </p>
   )

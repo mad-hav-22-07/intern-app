@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { ForumStats } from '@shared/contracts/forum'
 import { ProfileForm } from '@/components/account/ProfileForm'
 import { StreakPanel } from '@/components/account/StreakPanel'
-import { Card, CardHead } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
@@ -12,7 +10,36 @@ import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource } from '
 import { api } from '@/lib/api'
 import { useTrackProgress } from '@/lib/useTrackProgress'
 
-function TrackProgress() {
+function Section({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+  return (
+    <section className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-8">
+      <div>
+        <h2 className="text-base font-semibold text-balance">{title}</h2>
+        <p className="mt-1 text-xs text-muted">{sub}</p>
+      </div>
+      <div className="max-w-4xl">{children}</div>
+    </section>
+  )
+}
+
+function TargetRoles() {
+  const { profile, toggleRole } = useApp()
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {ROLES.map((r) => (
+        <Checkbox
+          key={r.id}
+          checked={profile.targetRoles.includes(r.id)}
+          onChange={() => toggleRole(r.id)}
+          label={r.label}
+          sub={r.companies.slice(0, 3).join(', ')}
+        />
+      ))}
+    </div>
+  )
+}
+
+function StudyProgress() {
   const { profile, done } = useApp()
   const progress = useTrackProgress()
 
@@ -38,137 +65,89 @@ function TrackProgress() {
   }, [profile.targetRoles, done, progress])
 
   return (
-    <Card>
-      <CardHead title="Study material finished" />
-      <ul className="divide-y divide-line px-5 pb-2 pt-2">
-        {rows.map((r) => (
-          <li key={r.label} className="flex items-center gap-4 py-3 text-sm">
-            <span className="w-40 shrink-0">{r.label}</span>
-            <Progress className="flex-1" value={(r.finished / r.total) * 100} />
-            <span className="w-14 shrink-0 text-right text-xs tabular-nums text-muted">
-              {r.finished} of {r.total}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <ul className="divide-y divide-line-soft">
+      {rows.map((r) => (
+        <li key={r.label} className="flex items-center gap-6 py-3 text-sm first:pt-0">
+          <span className="w-36 shrink-0">{r.label}</span>
+          <Progress className="flex-1" value={(r.finished / r.total) * 100} />
+          <span className="w-28 shrink-0 text-right text-xs tabular-nums text-muted">
+            {r.finished} of {r.total} finished
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
-function TargetRoles() {
-  const { profile, toggleRole } = useApp()
-  return (
-    <Card>
-      <CardHead
-        title="Target roles"
-        sub="These decide what Prepare, your daily question and competitions show. Changes save as you click."
-      />
-      <div className="grid gap-2 p-5 sm:grid-cols-2">
-        {ROLES.map((r) => (
-          <Checkbox
-            key={r.id}
-            checked={profile.targetRoles.includes(r.id)}
-            onChange={() => toggleRole(r.id)}
-            label={r.label}
-            sub={r.companies.slice(0, 3).join(', ')}
-          />
-        ))}
-      </div>
-    </Card>
-  )
-}
+function ForumNumbers() {
+  const [stats, setStats] = useState<ForumStats | null>(null)
+  const [failed, setFailed] = useState(false)
+  const load = useCallback(() => {
+    setFailed(false)
+    api.get<ForumStats>('/forum/stats').then(setStats, () => setFailed(true))
+  }, [])
+  useEffect(load, [load])
 
-function Forum({ stats, failed, onRetry }: { stats: ForumStats | null; failed: boolean; onRetry: () => void }) {
+  if (failed) {
+    return (
+      <p role="alert" className="text-sm text-muted">
+        Your forum numbers didn't load.{' '}
+        <button type="button" onClick={load} className="link">
+          Try again
+        </button>
+      </p>
+    )
+  }
   const rows: [string, number | undefined][] = [
     ['Posts', stats?.posts],
     ['Comments', stats?.comments],
     ['Karma', stats?.karma],
   ]
   return (
-    <Card>
-      <CardHead title="Forum" />
-      {failed ? (
-        <p role="alert" className="px-5 pb-5 pt-3 text-xs text-muted">
-          Your forum numbers didn't load.{' '}
-          <button type="button" onClick={onRetry} className="link">
-            Try again
-          </button>
-        </p>
-      ) : (
-        <dl className="grid grid-cols-3 px-5 pb-5 pt-3">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted">{label}</dt>
-              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{value ?? '…'}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </Card>
-  )
-}
-
-function Milestones({ forumPosts }: { forumPosts: number }) {
-  const { streak, done, registered } = useApp()
-  const goals: [string, number, number][] = [
-    ['7-day streak', streak.best, 7],
-    ['14-day streak', streak.best, 14],
-    ['30-day streak', streak.best, 30],
-    ['10 items ticked off', done.length, 10],
-    ['3 competitions on your calendar', registered.length, 3],
-    ['First forum post or comment', forumPosts, 1],
-  ]
-  return (
-    <Card>
-      <CardHead title="Milestones" />
-      <ul className="divide-y divide-line px-5 pb-2 pt-2">
-        {goals.map(([label, now, goal]) => (
-          <li key={label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-            <span className={now >= goal ? undefined : 'text-muted'}>{label}</span>
-            {now >= goal ? (
-              <Check className="size-4 text-correct" aria-label="Reached" />
-            ) : (
-              <span className="text-xs tabular-nums text-muted">
-                {now} of {goal}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <dl className="flex gap-16">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value ?? '…'}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
 export default function ProfilePage() {
   const { profile, setProfile } = useApp()
-  const [stats, setStats] = useState<ForumStats | null>(null)
-  const [statsFailed, setStatsFailed] = useState(false)
-
-  const loadStats = useCallback(() => {
-    setStatsFailed(false)
-    api.get<ForumStats>('/forum/stats').then(setStats, () => setStatsFailed(true))
-  }, [])
-  useEffect(loadStats, [loadStats])
-
   const { name, rollNo, branch, year } = profile
   // Until a student adds their name, it is their roll number.
-  const details = [name !== rollNo && rollNo, branch, year].filter(Boolean).join(' · ')
+  const details = [name, name !== rollNo && rollNo, branch, year].filter(Boolean).join(' · ')
 
   return (
-    <div>
-      <PageHeader title={name} sub={details} />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-6">
-          <ProfileForm profile={profile} onSave={setProfile} />
-          <TargetRoles />
-          <TrackProgress />
-        </div>
-        <div className="space-y-6">
-          <StreakPanel />
-          <Milestones forumPosts={stats ? stats.posts + stats.comments : 0} />
-          <Forum stats={stats} failed={statsFailed} onRetry={loadStats} />
-        </div>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Profile and settings" sub={details} />
+      <Section
+        title="Roles"
+        sub="They decide what you see in Study material, Practice, today's question and Competitions. Each click is saved."
+      >
+        <TargetRoles />
+      </Section>
+      <Section
+        title="Your details"
+        sub="Other students see your name, roll number, branch and roles. Your year, email and CGPA stay private."
+      >
+        <ProfileForm profile={profile} onSave={setProfile} />
+      </Section>
+      <Section
+        title="Streak and daily goal"
+        sub="Friends see your streak, how much you did each day and how many problems you've solved."
+      >
+        <StreakPanel />
+      </Section>
+      <Section title="Study material" sub="How much of each role's list you've finished.">
+        <StudyProgress />
+      </Section>
+      <Section title="Forum" sub="Karma is the votes on what you wrote, up minus down.">
+        <ForumNumbers />
+      </Section>
+    </>
   )
 }

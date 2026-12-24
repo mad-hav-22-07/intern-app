@@ -73,7 +73,8 @@ export const signIn: Feature = {
     await check('Her profile has her name and roll number', async () => {
       await openAccount(page)
       await page.getByRole('link', { name: 'Profile and settings' }).click()
-      await shows(heading, 'Esha Tester')
+      await shows(heading, 'Profile and settings')
+      await shows(page.getByRole('main'), 'Esha Tester · ZZ24B105')
       await shows(page.getByRole('main'), `${ROLL.toUpperCase()} · ${ROLL}@smail.iitm.ac.in`)
     })
     await check('Logging out closes the site to her', async () => {
@@ -90,7 +91,7 @@ export const signIn: Feature = {
     await check('The right password signs her in again', async () => {
       await typeInto(page, 'Password', FIRST)
       await press(page, 'Sign in')
-      await shows(heading, 'Esha Tester')
+      await shows(heading, 'Profile and settings')
     })
     await check('Forgotten password: a code lets her set a new one', async () => {
       await logOut(page)
