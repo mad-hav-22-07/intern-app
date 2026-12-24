@@ -43,7 +43,6 @@ const lc = (
   difficulty: BankDifficulty,
   topics: string[],
   roles: RoleId[] = ['sde'],
-  note?: string,
 ): BankItem => ({
   id: `lc-${slug}`,
   title,
@@ -52,7 +51,6 @@ const lc = (
   difficulty,
   topics,
   roles,
-  note,
 })
 
 const bs = (n: number, title: string, difficulty: BankDifficulty, topic: string): BankItem => ({
@@ -94,7 +92,7 @@ const prepLounge = (path: string, title: string, topic: string, roles: RoleId[] 
   difficulty: path.includes('/beginner/') ? 'Easy' : path.includes('/advanced/') ? 'Hard' : 'Medium',
   topics: [topic],
   roles,
-  note: 'The solution needs a free account.',
+  note: 'Sign up for the answer',
 })
 
 const indiaBix = (
@@ -159,20 +157,20 @@ export const QUESTION_BANK: BankItem[] = [
   lc('valid-anagram', 'Valid Anagram', 'Easy', ['Strings', 'Hashing']),
   lc('group-anagrams', 'Group Anagrams', 'Medium', ['Strings', 'Hashing']),
   lc('top-k-frequent-elements', 'Top K Frequent Elements', 'Medium', ['Heap']),
-  lc('product-of-array-except-self', 'Product of Array Except Self', 'Medium', ['Arrays'], ['sde'], 'Without division.'),
+  lc('product-of-array-except-self', 'Product of Array Except Self', 'Medium', ['Arrays']),
   lc('longest-consecutive-sequence', 'Longest Consecutive Sequence', 'Medium', ['Hashing']),
-  { id: 'lc-encode-and-decode-strings', title: 'Encode and Decode Strings', source: 'NeetCode', url: 'https://neetcode.io/problems/string-encode-and-decode', difficulty: 'Medium', topics: ['Strings', 'Design'], roles: ['sde'], note: 'LeetCode charges for this one. NeetCode has it free.' },
+  { id: 'lc-encode-and-decode-strings', title: 'Encode and Decode Strings', source: 'NeetCode', url: 'https://neetcode.io/problems/string-encode-and-decode', difficulty: 'Medium', topics: ['Strings', 'Design'], roles: ['sde'] },
   lc('valid-sudoku', 'Valid Sudoku', 'Medium', ['Matrix', 'Hashing']),
   lc('merge-intervals', 'Merge Intervals', 'Medium', ['Sorting', 'Intervals']),
   lc('insert-interval', 'Insert Interval', 'Medium', ['Intervals']),
   lc('non-overlapping-intervals', 'Non-overlapping Intervals', 'Medium', ['Greedy', 'Intervals']),
-  { id: 'lc-meeting-rooms-ii', title: 'Meeting Rooms II', source: 'NeetCode', url: 'https://neetcode.io/problems/meeting-schedule-ii', difficulty: 'Medium', topics: ['Heap', 'Intervals'], roles: ['sde'], note: 'LeetCode charges for this one. NeetCode has it free.' },
+  { id: 'lc-meeting-rooms-ii', title: 'Meeting Rooms II', source: 'NeetCode', url: 'https://neetcode.io/problems/meeting-schedule-ii', difficulty: 'Medium', topics: ['Heap', 'Intervals'], roles: ['sde'] },
   lc('maximum-subarray', 'Maximum Subarray', 'Medium', ['Arrays', 'DP']),
   lc('rotate-image', 'Rotate Image', 'Medium', ['Matrix']),
   lc('spiral-matrix', 'Spiral Matrix', 'Medium', ['Matrix']),
   lc('set-matrix-zeroes', 'Set Matrix Zeroes', 'Medium', ['Matrix']),
   lc('valid-palindrome', 'Valid Palindrome', 'Easy', ['Two pointers', 'Strings']),
-  lc('3sum', '3Sum', 'Medium', ['Two pointers', 'Sorting'], ['sde'], 'Watch the duplicates.'),
+  lc('3sum', '3Sum', 'Medium', ['Two pointers', 'Sorting']),
   lc('container-with-most-water', 'Container With Most Water', 'Medium', ['Two pointers', 'Greedy']),
   lc('trapping-rain-water', 'Trapping Rain Water', 'Hard', ['Two pointers', 'Stack']),
   lc('two-sum-ii-input-array-is-sorted', 'Two Sum II - Input Array Is Sorted', 'Medium', ['Two pointers']),
@@ -222,7 +220,7 @@ export const QUESTION_BANK: BankItem[] = [
   lc('pacific-atlantic-water-flow', 'Pacific Atlantic Water Flow', 'Medium', ['Graphs']),
   lc('rotting-oranges', 'Rotting Oranges', 'Medium', ['Graphs']),
   lc('word-ladder', 'Word Ladder', 'Hard', ['Graphs']),
-  { id: 'lc-alien-dictionary', title: 'Alien Dictionary', source: 'NeetCode', url: 'https://neetcode.io/problems/foreign-dictionary', difficulty: 'Hard', topics: ['Graphs'], roles: ['sde'], note: 'LeetCode charges for this one. NeetCode has it free.' },
+  { id: 'lc-alien-dictionary', title: 'Alien Dictionary', source: 'NeetCode', url: 'https://neetcode.io/problems/foreign-dictionary', difficulty: 'Hard', topics: ['Graphs'], roles: ['sde'] },
   lc('climbing-stairs', 'Climbing Stairs', 'Easy', ['DP']),
   lc('house-robber', 'House Robber', 'Medium', ['DP']),
   lc('house-robber-ii', 'House Robber II', 'Medium', ['DP']),
@@ -252,7 +250,7 @@ export const QUESTION_BANK: BankItem[] = [
   lc('combine-two-tables', 'Combine Two Tables', 'Easy', ['SQL'], ['aiml', 'sde']),
   lc('second-highest-salary', 'Second Highest Salary', 'Medium', ['SQL'], ['aiml', 'sde']),
   lc('department-highest-salary', 'Department Highest Salary', 'Medium', ['SQL'], ['aiml']),
-  lc('rank-scores', 'Rank Scores', 'Medium', ['SQL'], ['aiml'], 'Needs a window function.'),
+  lc('rank-scores', 'Rank Scores', 'Medium', ['SQL'], ['aiml']),
   lc('consecutive-numbers', 'Consecutive Numbers', 'Medium', ['SQL'], ['aiml']),
   { id: 'hr-prep-kit', title: 'Interview Preparation Kit', source: 'HackerRank', url: 'https://www.hackerrank.com/interview/interview-preparation-kit', difficulty: 'Medium', topics: ['Mixed sets'], roles: ['sde'] },
   { id: 'hr-algorithms', title: 'Algorithms track', source: 'HackerRank', url: 'https://www.hackerrank.com/domains/algorithms', difficulty: 'Medium', topics: ['Mixed sets'], roles: ['sde'] },
