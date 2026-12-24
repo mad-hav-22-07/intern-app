@@ -12,20 +12,21 @@ opened by themselves (69% against 23%), partly because those people were already
 
 ## Shape
 
-- **Offer it, don't launch it.** On a student's first visit, Home shows one row: what the tour covers, how
-  many steps, "Show me around" and "Not now". Either answer removes the row for good.
-- **Five steps at most, one per sidebar group, in sidebar order:** Home, Prepare with the role
-  switcher, Companies, Assistant, People. Twelve pages don't need twelve steps.
+- **It opens by itself once,** on the first visit to Home with a role. The owner asked for this. "Skip" is on
+  every step, and it never opens over another page, a paper or a dialog.
+- **Eight steps at most, in sidebar order,** two related pages to a step. Twelve pages don't need twelve steps:
+  `/guide` lists each of them for looking up later.
 - **Point at the real thing.** Outline the actual group in the sidebar and put the text beside it. No slides,
   pictures of the site or separate tutorial page. Stay on one page, so nobody loses their place.
 - **Say what they can do there, in one or two sentences.** "Finish a mock paper, then open it in My attempts
   to see where you lost marks", not "This is the My attempts page".
 - **Skip the obvious.** Nobody needs to be shown search, the log out button or how a list works.
-- **End on something to do.** The last button opens today's challenge for their role. No "You're all set".
+- **End with a way back in.** The last step links to `/guide` and closes to today's question on Home. No
+  "You're all set".
 
 ## Controls
 
-- Every step shows "2 of 5", Back, Next and Close. Close is never hidden, small or delayed.
+- Every step shows "2 of 8", Back, Next and Skip. Skip is never hidden, small or delayed. The arrow keys work.
 - Escape closes it. Closing part way counts as seen: it never comes back by itself.
 - "Take the tour" in the account area starts it again from step 1 at any time.
 - Remember it per student, in a browser key under `ipd.` that includes who they are. Two people can share a
@@ -48,7 +49,7 @@ opened by themselves (69% against 23%), partly because those people were already
 
 ## Check it
 
-1. Sign in as a new student and press "Not now". Reload: it must not return.
+1. Sign in as a new student and press "Skip". Reload: it must not return.
 2. Take it with the keyboard only. Close it at step 3, then start it again from the account area.
 3. Ask someone who hasn't seen the site to take it, then to find an old mock paper. If they can't, change
    the step or the sidebar name.
