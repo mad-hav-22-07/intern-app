@@ -265,3 +265,28 @@ test('a browser holding only the starting values is cleaned up without asking', 
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(Object.keys(localStorage)).toEqual(['ipd.login.v1'])
 })
+
+test('coming back to the tab shows what another tab saved', async () => {
+  open()
+  await screen.findByText('today: 0')
+  answer = () => me({ activity: { [TODAY]: 2 }, items: { ...me().items, problem: ['cp-pair-sum'] } })
+  act(() => void window.dispatchEvent(new Event('focus')))
+  await screen.findByText('today: 2')
+  screen.getByText('done: cp-pair-sum')
+})
+
+test('closing the tab warns about an unsent save, not about a reload', async () => {
+  answer = (c) => (calls.length > 1 ? new Promise(() => {}) : c.method === 'GET' && me())
+  const closing = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  open()
+  await screen.findByText('tick')
+  act(() => void window.dispatchEvent(new Event('focus')))
+  await waitFor(() => expect(calls).toHaveLength(2))
+  expect(closing()).toBe(false)
+  await userEvent.click(screen.getByText('tick'))
+  expect(closing()).toBe(true)
+})
