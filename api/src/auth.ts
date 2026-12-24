@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { profileUpdate } from '@shared/contracts/me'
+import { FetchError, WaitPeriodNotYetEndedJwkError } from 'aws-jwt-verify/error'
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Db } from './db/client'
@@ -6,6 +8,10 @@ import { users } from './db/schema'
 import { AppError, forbidden } from './errors'
 
 const INSTITUTE_DOMAIN = '@smail.iitm.ac.in'
+const ROLL = '[a-z]{2}\\d{2}[a-z]\\d{3}'
+/** Mail to `me23b042+1@` also reaches `me23b042@`, so a looser pattern lets one student open many accounts. */
+const STUDENT_EMAIL = new RegExp(`^${ROLL}${INSTITUTE_DOMAIN.replaceAll('.', '\\.')}$`)
+const DEV_TOKEN = new RegExp(`^dev\\.(${ROLL})$`)
 
 export type Identity = { id: string; email: string; name?: string }
 export type VerifyToken = (token: string) => Promise<Identity>
@@ -19,7 +25,7 @@ declare module 'fastify' {
 
 /** Accepts `dev.me23b042` as that student. `config.ts` refuses it on Lambda. */
 export const verifyDevToken: VerifyToken = async (token) => {
-  const roll = /^dev\.([a-z]{2}\d{2}[a-z]\d{3})$/.exec(token.toLowerCase())?.[1]
+  const roll = DEV_TOKEN.exec(token.toLowerCase())?.[1]
   if (!roll) throw new Error('not a dev token')
   const hash = createHash('sha256').update(roll).digest('hex')
   const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
@@ -45,9 +51,11 @@ async function findOrCreateUser(db: Db, who: Identity): Promise<User> {
   if (existing) return existing
 
   const rollNo = who.email.split('@')[0].toUpperCase()
+  // Anyone can call Cognito's sign-up without our form, so its name gets the same check as an edit.
+  const name = profileUpdate.shape.name.safeParse(who.name).data ?? rollNo
   await db
     .insert(users)
-    .values({ id: who.id, email: who.email, rollNo, name: who.name?.trim() || rollNo })
+    .values({ id: who.id, email: who.email, rollNo, name })
     .onConflictDoNothing()
   const [created] = await db.select().from(users).where(eq(users.id, who.id))
   if (!created) throw new AppError(409, 'roll_taken', `An account already exists for ${rollNo}.`)
@@ -61,11 +69,16 @@ export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken) 
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1]
     const signedOut = new AppError(401, 'signed_out', 'Sign in to continue.')
     if (!token) throw signedOut
-    const who = await verify(token).catch(() => {
+    const who = await verify(token).catch((error) => {
+      // Cognito's keys couldn't be fetched, so the login may be fine. A 401 would sign the student out.
+      if (error instanceof FetchError || error instanceof WaitPeriodNotYetEndedJwkError) {
+        request.log.error(error)
+        throw new AppError(503, 'sign_in_unavailable', "Sign-in can't be checked right now. Try again in a few seconds.")
+      }
       throw signedOut
     })
-    if (!who.email.endsWith(INSTITUTE_DOMAIN)) {
-      throw forbidden(`Accounts are limited to ${INSTITUTE_DOMAIN} addresses.`)
+    if (!STUDENT_EMAIL.test(who.email)) {
+      throw forbidden(`Use your institute address, like me23b042${INSTITUTE_DOMAIN}.`)
     }
     request.user = await findOrCreateUser(db, who)
   })
