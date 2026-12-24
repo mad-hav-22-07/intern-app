@@ -159,6 +159,17 @@ test('a coding round in a challenge sends the score and keeps the code to its au
   expect((await open(bala, id)).problems).toEqual(other.problems)
 })
 
+test('work done alone cannot take the id of a challenge, so the challenge can still be handed in', async () => {
+  const id = await challenge('cr3')
+  expect((await asha.send('POST', '/api/attempts', round({ id }))).status).toBe(400)
+  expect((await asha.send('POST', '/api/attempts', round({ id, inChallenge: true }))).status).toBe(200)
+
+  const paper = await challenge('e4')
+  const { work } = await takePaper(asha)
+  expect((await asha.send('POST', '/api/exams/e4/submit', { ...work, seed: paper })).status).toBe(400)
+  expect((await takePaper(asha, paper)).reply.challenge).toMatchObject({ id: paper })
+})
+
 test('a refused result saves no attempt', async () => {
   const id = await challenge('cr3')
   await t.db.update(challenges).set({ status: 'pending' })

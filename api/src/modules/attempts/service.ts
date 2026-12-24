@@ -13,7 +13,7 @@ import type { Db } from '../../db/client'
 import { attempts, challengeResults, challenges, users } from '../../db/schema'
 import { badRequest, conflict, notFound } from '../../errors'
 import { availablePapers, draw, fingerprint, PAPERS } from '../exams/papers'
-import { getChallengeToFinish, submitResult } from '../friends/service'
+import { checkNotChallenge, getChallengeToFinish, submitResult } from '../friends/service'
 import { BEFORE_ATTEMPTS } from './beforeAttempts'
 
 type Item = ExamReview | RoundProblem
@@ -50,8 +50,9 @@ export async function saveAttempt(tx: Db, me: string, attempt: Omit<typeof attem
 export async function submitRound(db: Db, me: string, round: RoundSubmission): Promise<SavedRound> {
   const { id, inChallenge, problems, ...rest } = round
   if (PAPERS.some((p) => p.id === round.paperId)) {
-    throw badRequest('The server marks this paper. Take it on the Mock exam page.')
+    throw badRequest('The server marks this paper. Take it on the Mock exams page.')
   }
+  if (!inChallenge) await checkNotChallenge(db, me, id)
   const found = inChallenge ? await getChallengeToFinish(db, me, id) : null
   if (found && found.examId !== round.paperId) throw badRequest('This challenge is for a different paper.')
 

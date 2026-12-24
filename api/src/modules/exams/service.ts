@@ -4,7 +4,7 @@ import type { ExamPaper, ExamResult, ExamSubmission, StartedExam } from '@shared
 import type { Db } from '../../db/client'
 import { badRequest, conflict, notFound } from '../../errors'
 import { saveAttempt } from '../attempts/service'
-import { checkOpen, getChallenge, getChallengeToFinish, submitResult } from '../friends/service'
+import { checkNotChallenge, checkOpen, getChallenge, getChallengeToFinish, submitResult } from '../friends/service'
 import { availablePapers, draw, type Paper } from './papers'
 
 type Drawn = ReturnType<typeof draw>
@@ -57,6 +57,7 @@ export async function submitExam(
   { seed, version, answers, durationSecs, challengeId }: ExamSubmission,
 ): Promise<ExamResult> {
   const paper = getPaper(paperId)
+  if (!challengeId) await checkNotChallenge(db, me, seed)
   const found = challengeId ? await getChallengeToFinish(db, me, challengeId) : null
   if (found) {
     checkPaper(found, paper)

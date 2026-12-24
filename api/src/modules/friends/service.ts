@@ -307,6 +307,15 @@ export async function getChallenge(db: Db, me: string, id: string, extraMs = 0):
 /** For taking a result. It doesn't expire until a round begun just before closing has had time to end. */
 export const getChallengeToFinish = (db: Db, me: string, id: string) => getChallenge(db, me, id, HAND_IN_MS)
 
+/**
+ * For work done alone. Saved under the id of one of my challenges, it would stand where the challenge's own
+ * result goes, and that one would then be refused.
+ */
+export async function checkNotChallenge(db: Db, me: string, id: string) {
+  const [found] = await loadChallenges(db, me, eq(challenges.id, id))
+  if (found) throw badRequest('This belongs to one of your challenges. Open it from the Friends page to hand it in.')
+}
+
 /** Someone who isn't my friend gets the same answer as an id that doesn't exist. */
 export async function getProfile(db: Db, me: string, userId: string): Promise<FriendProfile> {
   const isSolved = and(
