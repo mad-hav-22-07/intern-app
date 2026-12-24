@@ -3,14 +3,15 @@ import { useParams } from 'react-router-dom'
 import { SqlSolverPane, SqlStatement, useSqlSolver } from '@/components/exam/SqlSolver'
 import { ProblemShell } from '@/components/layout/ProblemShell'
 import { useApp } from '@/context/AppContext'
-import { SQL_PROBLEMS, SQL_PROBLEM_MAP, type SqlProblem } from '@/data/sql'
+import { useRole } from '@/context/useRole'
+import { SQL_PROBLEM_MAP } from '@/data/sql'
+import { linksAround } from '@/lib/practiceTopics'
 import NotFound from './NotFound'
-
-const hrefOf = (problem?: SqlProblem) => problem && `/practice/sql/${problem.id}`
 
 export default function PracticeSqlProblem() {
   const { problemId } = useParams()
   const { profile, done, toggleDone } = useApp()
+  const { role } = useRole()
   const [justSolved, setJustSolved] = useState<string | null>(null)
 
   const solver = useSqlSolver((p) => {
@@ -21,14 +22,11 @@ export default function PracticeSqlProblem() {
 
   const problem = problemId ? SQL_PROBLEM_MAP[problemId] : undefined
   if (!problem) return <NotFound />
-  const index = SQL_PROBLEMS.indexOf(problem)
 
   return (
     <ProblemShell
       title={problem.title}
-      listHref="/practice?type=sql"
-      previousHref={hrefOf(SQL_PROBLEMS[index - 1])}
-      nextHref={hrefOf(SQL_PROBLEMS[index + 1])}
+      {...linksAround(problem.id, role?.id)}
       origin={problem.origin}
       solved={done.includes(problem.id)}
       justSolved={justSolved === problem.id}

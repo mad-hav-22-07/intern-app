@@ -26,6 +26,9 @@ wording, names, examples and story are new. "Two Sum" became "Pair Sum". It name
 
 Nothing in `src/` imports `scripts/`, so the solutions never reach the site.
 
+The Practice page lists a problem under its first topic, and `npm test` fails if `TOPICS` in
+`src/lib/practiceTopics.ts` has no heading for it. `roles` decides whether SDE and quant students see it there.
+
 ## The shape
 
 ```ts

@@ -5,12 +5,14 @@ import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { Checkbox, Textarea } from '@/components/ui/Field'
+import { Textarea, Tick } from '@/components/ui/Field'
 import { BackLink, PageHeader } from '@/components/ui/Page'
+import { Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
+import { useRole } from '@/context/useRole'
 import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
 import { cn } from '@/lib/cn'
+import { linksAround } from '@/lib/practiceTopics'
 import { clock } from '@/lib/time'
 import NotFound from './NotFound'
 
@@ -22,33 +24,27 @@ const isNumeric = (table: CaseTable) =>
 const keepTogether = (text: string) => text.replace(/([=≈]) | (?=lakh|crore)/g, '$1\u00a0')
 
 function DataTable({ table }: { table: CaseTable }) {
-  const cell = cn('py-2 pl-6 pr-4', isNumeric(table) && 'text-right tabular-nums')
+  const value = cn('pl-6', isNumeric(table) && 'text-right tabular-nums')
   return (
-    <Card className="overflow-hidden">
-      <table className="w-full text-left text-sm">
-        {table.head && (
-          <thead className="bg-surface-2 text-2xs text-muted">
-            <tr>
-              {table.head.map((label, i) =>
-                label ? (
-                  <th key={i} scope="col" className={cn('font-medium', i ? cell : 'py-2 pl-4')}>{label}</th>
-                ) : (
-                  <td key={i} />
-                ),
-              )}
-            </tr>
-          </thead>
-        )}
-        <tbody className="divide-y divide-line">
-          {table.rows.map(([label, ...values]) => (
-            <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap')}>
-              <th scope="row" className="py-2 pl-4 font-normal">{label}</th>
-              {values.map((value, i) => <td key={i} className={cell}>{value}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+    <table className={cn('w-full text-left text-sm', !table.head && 'border-t border-line')}>
+      {table.head && (
+        <thead>
+          <tr>
+            {table.head.map((label, i) =>
+              label ? <Th key={i} className={cn(i > 0 && value)}>{label}</Th> : <td key={i} className="border-b border-line" />,
+            )}
+          </tr>
+        </thead>
+      )}
+      <tbody>
+        {table.rows.map(([label, ...values]) => (
+          <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap')}>
+            <th scope="row" className="border-b border-line-soft py-3 font-normal [tr:last-child>&]:border-b-0">{label}</th>
+            {values.map((text, i) => <Td key={i} className={value}>{text}</Td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -62,9 +58,11 @@ function TimeLeft({ minutes }: { minutes: number }) {
   )
 }
 
-function CasePage({ item, next }: { item: Case; next?: Case }) {
+function CasePage({ item }: { item: Case }) {
   const { id, title, kind, difficulty, minutes } = item
   const { profile, done, toggleDone } = useApp()
+  const { role } = useRole()
+  const { listHref, nextHref } = linksAround(id, role?.id)
   const { prompt, tables, followUps, solution, mistakes } = use(caseTexts(kind))[id]
   const drafts = useDrafts(profile.rollNo)
   const [timing, setTiming] = useState(false)
@@ -85,7 +83,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
   return (
     <>
-      <BackLink to="/practice?type=cases">Practice cases</BackLink>
+      <BackLink to={listHref}>Practice</BackLink>
       <PageHeader
         title={title}
         sub={`${kind} · ${difficulty} · ${minutes} minutes`}
@@ -102,7 +100,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
         <section>
           <p className="text-base leading-relaxed">{keepTogether(prompt)}</p>
           {tables && (
-            <div className="mt-5 space-y-3">
+            <div className="mt-6 space-y-6">
               {tables.map((table, i) => <DataTable key={i} table={table} />)}
             </div>
           )}
@@ -110,7 +108,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
         <section className="sticky top-8 row-span-2">
           <div className="mb-2 flex h-8 items-center gap-3">
-            <h2 id="answer" className="flex-1 text-sm font-semibold">Your structure and answer</h2>
+            <h2 id="answer" className="flex-1 text-base font-semibold">Your answer</h2>
             {timing && <TimeLeft minutes={minutes} />}
             <Button size="sm" onClick={() => setTiming((on) => !on)}>
               {timing ? 'Stop timer' : `Start a ${minutes}-minute timer`}
@@ -132,7 +130,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
         <div className="space-y-10">
           <section>
-            <h2 className="text-sm font-semibold">Follow-up questions</h2>
+            <h2 className="text-base font-semibold">Follow-up questions</h2>
             <p className="mt-1 text-xs text-muted">
               Write your own answer to the case first. Then take these one at a time, and answer each before you look at ours.
             </p>
@@ -169,13 +167,13 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
           {solutionOpen && (
             <>
               <section>
-                <h2 ref={newest} tabIndex={-1} className="scroll-mb-96 text-sm font-semibold">Worked solution</h2>
+                <h2 ref={newest} tabIndex={-1} className="scroll-mb-96 text-base font-semibold">Worked solution</h2>
                 <ol className="mt-3 max-w-prose list-decimal space-y-3 pl-6 text-sm leading-relaxed marker:text-muted">
                   {solution.map((step, i) => <li key={i} className="pl-1">{keepTogether(step)}</li>)}
                 </ol>
               </section>
               <section>
-                <h2 className="text-sm font-semibold">Common mistakes</h2>
+                <h2 className="text-base font-semibold">Common mistakes</h2>
                 <ul className="mt-3 max-w-prose list-disc space-y-2 pl-6 text-sm leading-relaxed marker:text-muted">
                   {mistakes.map((mistake, i) => <li key={i} className="pl-1">{mistake}</li>)}
                 </ul>
@@ -185,14 +183,17 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
           {(solutionOpen || isDone) && (
             <section className="space-y-4">
-              <Checkbox
-                checked={isDone}
-                onChange={() => toggleDone(id)}
-                label="I have worked through this case"
-                sub="Ticking it counts toward your daily goal and streak."
-              />
-              {next && (
-                <Link to={`/practice/case/${next.id}`} className={buttonClass(solutionOpen ? 'primary' : 'secondary')}>
+              <label className="flex w-fit cursor-pointer items-start gap-3 text-sm">
+                <span className="flex h-5.5 items-center">
+                  <Tick tone="correct" checked={isDone} onChange={() => toggleDone(id)} />
+                </span>
+                <span>
+                  <span className="font-medium">I have worked through this case</span>
+                  <span className="block text-xs text-muted">Ticking it counts toward your daily goal and streak.</span>
+                </span>
+              </label>
+              {nextHref && (
+                <Link to={nextHref} className={buttonClass(solutionOpen ? 'primary' : 'secondary')}>
                   Next case
                 </Link>
               )}
@@ -206,7 +207,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
 export default function PracticeCase() {
   const { caseId } = useParams()
-  const index = CASES.findIndex((c) => c.id === caseId)
-  if (index < 0) return <NotFound />
-  return <CasePage key={caseId} item={CASES[index]} next={CASES[index + 1]} />
+  const item = CASES.find((c) => c.id === caseId)
+  if (!item) return <NotFound />
+  return <CasePage key={caseId} item={item} />
 }

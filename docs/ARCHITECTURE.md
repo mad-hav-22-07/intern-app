@@ -132,6 +132,10 @@ Loading never overwrites one an admin has edited or removed.
 `src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
 stay in the page and aren't saved. The advice on this page and on Mock exams is in `src/data/advice.ts`.
 
+**Practice.** `FOR_ROLE` in `src/lib/practiceTopics.ts` says which coding topics, SQL and cases each role is asked
+for, in order. The page shows those, and everything else sits under "For other roles" in the topic list. The
+arrows on a problem follow the same order.
+
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
 solution last. What a student writes stays in their browser. Their tick is a resource, so it counts for the
@@ -166,7 +170,8 @@ A student writes a method. The judge calls it with real values and compares what
 | `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock, fullscreen and report |
 
 JavaScript runs in the student's own tab. The other seven languages and SQL go to Judge0's public server.
-**Run** checks the visible cases, and **Submit** adds the hidden ones.
+**Run** checks the visible cases, and **Submit** adds the hidden ones. When that server fails, the student is told
+that it is down and that JavaScript still works, and nothing counts against them.
 
 - **A judge that is down is never a wrong answer.** A failed request or a "too many requests" reply is
   reported as `judge-down`, and doesn't count against the student.
