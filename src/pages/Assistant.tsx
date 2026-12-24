@@ -184,7 +184,7 @@ export default function Assistant() {
               <button type="button" className="link block" onClick={() => pressed(clear)}>
                 New chat
               </button>
-              <p>Reloading the page also clears this one.</p>
+              <p>Reloading the page clears it too.</p>
             </>
           )}
         </div>

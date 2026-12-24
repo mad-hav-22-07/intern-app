@@ -5,7 +5,7 @@ import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { BackToList } from '@/components/exam/BackToList'
 import { CodingRound } from '@/components/exam/CodingRound'
-import { keptRound, keptRounds } from '@/components/exam/endedRounds'
+import { isJudged, keptRound, keptRounds } from '@/components/exam/endedRounds'
 import { McqPaper } from '@/components/exam/McqPaper'
 import { unsent } from '@/components/exam/unsent'
 import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
@@ -91,6 +91,7 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
   const { id, title, minutes } = infoOf(paper)
   const isUnsent = paper.kind === 'mcq' && unsent(rollNo, id) !== null
   const kept = keptRounds(rollNo).find((r) => !r.challenge && r.round.id === id)
+  const missing = kept && isJudged(kept) ? 'not sent' : 'not judged'
 
   return (
     <li className="flex items-center gap-4 py-3.5 first:pt-0">
@@ -102,8 +103,8 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
       <span className="w-16 shrink-0 text-xs tabular-nums text-muted">{minutes} min</span>
       <span className="w-28 shrink-0 text-xs tabular-nums">
         {kept ? (
-          <Link to={`/attempts/${kept.id}`} aria-label={`Open your last try at ${title}, not saved yet`} className="link">
-            Last try not saved
+          <Link to={`/attempts/${kept.id}`} aria-label={`Open your last try at ${title}, which is ${missing}`} className="link">
+            Last try {missing}
           </Link>
         ) : last && (
           <Link to={`/attempts/${last.id}`} aria-label={`Review your last try at ${title}, ${last.score} of ${last.total}`} className="link">

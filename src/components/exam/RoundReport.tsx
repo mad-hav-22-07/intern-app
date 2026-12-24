@@ -105,7 +105,7 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
           <Score
             score={passedTests}
             total={totalTests}
-            unit="test cases passed"
+            unit={isJudged(report) ? 'test cases passed' : 'test cases passed so far'}
             facts={[
               ['Problems solved', `${problems.filter((p) => subs[p.id]?.solved).length} of ${problems.length}`],
               ['Time taken', `${duration(durationSecs)} of ${round.minutes}m`],
