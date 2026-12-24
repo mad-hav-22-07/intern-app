@@ -75,6 +75,8 @@ export async function answerQuestion(
   userId: string,
   input: AskInput,
   askClaude: AskClaude | null,
+  /** When to stop waiting for Claude and send the entries, in milliseconds like `Date.now()`. */
+  giveUpAt: number,
   log: { info: LogLine; error: LogLine },
 ): Promise<AskAnswer> {
   const reading = readQuestion(input)
@@ -100,7 +102,7 @@ export async function answerQuestion(
   const left = await claimQuestion(db, userId, day)
   if (left === null) return { ...search, questionsLeftToday: 0 }
   try {
-    const { text, tokens, sources: used } = await askClaude(input.question, entries)
+    const { text, tokens, sources: used } = await askClaude(input.question, entries, giveUpAt)
     log.info({ tokens }, 'Claude answered a Blue Book question')
     return { mode: 'ai', answer: text, sources: sources(used), questionsLeftToday: left }
   } catch (error) {

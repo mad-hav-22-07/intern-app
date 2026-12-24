@@ -7,7 +7,7 @@ import { claudeKey, type ClaudeKey } from './key'
 const MODEL = 'claude-haiku-5-5'
 /** Covers its thinking and a short answer. Also the most one question can cost in output. */
 const MAX_OUTPUT_TOKENS = 4000
-/** The browser gives up after 40 seconds, so stop in time to send the entries instead. Fetching the key counts too. */
+/** Fetching the key counts too. */
 const TIMEOUT_MS = 25_000
 
 const RULES = `You answer students' questions about internship hiring. Each message is JSON: "question", and "entries", the placement book entries closest to it.
@@ -40,14 +40,14 @@ const REPLY_SCHEMA = {
 export type Tokens = { input: number; output: number }
 export type Answer = { text: string; sources: Company[]; tokens: Tokens }
 /** Throws a `ClaudeFailure` for anything but a usable answer. */
-export type AskClaude = (question: string, entries: Company[]) => Promise<Answer>
+export type AskClaude = (question: string, entries: Company[], giveUpAt: number) => Promise<Answer>
 
 /** Null without a key or a place to find one. Only the question and the entries are ever sent. */
 export function connectClaude(env = process.env): AskClaude | null {
   const key = claudeKey(env)
   if (!key) return null
-  return async (question, entries) => {
-    const signal = AbortSignal.timeout(TIMEOUT_MS)
+  return async (question, entries, giveUpAt) => {
+    const signal = AbortSignal.timeout(Math.max(0, Math.min(TIMEOUT_MS, Math.round(giveUpAt - Date.now()))))
     try {
       return await ask(key, question, entries, signal)
     } catch (error) {
@@ -64,7 +64,7 @@ async function ask(key: ClaudeKey, question: string, entries: Company[], signal:
   })
   if (!apiKey) throw new ClaudeFailure(NO_KEY, false)
 
-  const message = await new Anthropic({ apiKey, maxRetries: 0 }).messages.create(
+  const message = await new Anthropic({ apiKey, maxRetries: 0, logLevel: 'off' }).messages.create(
     {
       model: MODEL,
       max_tokens: MAX_OUTPUT_TOKENS,

@@ -30,7 +30,8 @@ const claude = async (_url: string, init: RequestInit) =>
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'request-id': 'req_1' } })
-const refused = (status: number, message = 'no', error_code?: string) => () =>
+/** Claude's own words may quote what we sent, so they never go in the log. */
+const refused = (status: number, message = `not allowed: ${QUESTION} sk-ant-first`, error_code?: string) => () =>
   json(status, { type: 'error', error: { type: 'some_error', message, details: { error_code } } })
 const said = (text: string, stop_reason = 'end_turn') => () =>
   json(200, { stop_reason, content: [{ type: 'text', text }], usage: { input_tokens: 1200, output_tokens: 80 } })
@@ -101,7 +102,7 @@ test.each<[string, { claude?: typeof answer; before?: () => void }, string, numb
   ['a rate limit', { claude: refused(429) }, 'Too many questions', FREE],
   ['an overloaded service', { claude: refused(529) }, 'overloaded', FREE],
   ['an error at Claude', { claude: refused(500) }, 'error of its own', FREE],
-  ['no connection', { claude: () => Promise.reject(new TypeError('fetch failed')) }, "couldn't be reached", FREE],
+  ['no connection', { claude: () => Promise.reject(new TypeError('fetch failed', { cause: new Error(`${QUESTION} sk-ant-first`) })) }, "couldn't be reached", FREE],
   ['a timeout', { claude: silence, before: stopSoon }, 'too long', COUNTED],
   ['a refusal', { claude: said('', 'refusal') }, 'declined', COUNTED],
   ['an answer cut off', { claude: said('{"answered": tr', 'max_tokens') }, 'before the answer was finished', COUNTED],
@@ -127,6 +128,25 @@ function stopSoon() {
     return real(50)
   })
 }
+
+test('when waking the database took most of the time, Claude gets only what is left', async () => {
+  // Every answer from a paused database takes a while, and the browser gives up after 40 seconds.
+  const now = performance.now.bind(performance)
+  let late = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + late)
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  const verify = async (token: string) => {
+    const who = await verifyDevToken(token)
+    late = 34_000
+    return who
+  }
+  await app.close()
+  app = await buildApp({ db: database.db, verify }, { write: (line) => lines.push(line) })
+  await ask()
+  const [[given]] = timeout.mock.calls
+  expect(given).toBeLessThanOrEqual(3000)
+  expect(given).toBeGreaterThan(0)
+})
 
 test('a slow Secrets Manager is part of the same time limit', async () => {
   stopSoon()
