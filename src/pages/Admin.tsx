@@ -1,32 +1,13 @@
-/**
- * The admin portal.
- *
- * Two jobs: browse the practice question bank, and work the moderation queue.
- *
- * Access is gated by `isAdmin` from the context, which in demo mode is simply
- * true and with real accounts comes from `profiles.is_admin`. The gate here is a
- * convenience, not a boundary: an admin can see more, but everything they can
- * *do* still goes through the same RLS and RPCs as anyone else. Admin is granted
- * by hand in SQL, and a trigger stops a user setting the flag on themselves.
- */
-
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ExternalLink,
-  Flag,
-  Library,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
-import { Card, CardHead } from '@/components/ui/Card'
+import { ExternalLink, Library, Search } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Field'
 import { Tabs } from '@/components/ui/Tabs'
-import { EmptyState, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
+import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { ModerationQueue } from '@/components/forum/ModerationQueue'
 import { useApp } from '@/context/AppContext'
 import { ROLES, ROLE_MAP, type RoleId } from '@/data/roles'
 import {
@@ -36,9 +17,6 @@ import {
   type BankDifficulty,
   type BankSource,
 } from '@/data/questionBank'
-import * as forumApi from '@/lib/forumApi'
-import { REPORT_THRESHOLD, type ForumPost } from '@/lib/forumTypes'
-import { timeAgo } from '@/lib/time'
 import { cn } from '@/lib/cn'
 
 const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
@@ -82,8 +60,6 @@ function Stat({ label, value }: { label: string; value: string | number }) {
     </Card>
   )
 }
-
-// ------------------------------------------------------------- question bank
 
 function QuestionBank() {
   const [query, setQuery] = useState('')
@@ -269,104 +245,6 @@ function QuestionBank() {
   )
 }
 
-// ------------------------------------------------------------- moderation
-
-function Moderation() {
-  const [posts, setPosts] = useState<ForumPost[] | null>(null)
-
-  useEffect(() => {
-    let live = true
-    void forumApi
-      .listPosts({ topic: 'all', range: 'all', sort: 'new', query: '' })
-      .then((rows) => live && setPosts(rows))
-      .catch(() => live && setPosts([]))
-    return () => {
-      live = false
-    }
-  }, [])
-
-  if (!posts) {
-    return (
-      <div className="space-y-3">
-        <Skeleton className="h-20 rounded-2xl" />
-        <Skeleton className="h-20 rounded-2xl" />
-      </div>
-    )
-  }
-
-  const reported = posts
-    .filter((p) => p.reportCount > 0)
-    .sort((a, b) => b.reportCount - a.reportCount)
-
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Posts" value={posts.length} />
-        <Stat label="Reported" value={reported.length} />
-        <Stat
-          label="Over threshold"
-          value={reported.filter((p) => p.reportCount >= REPORT_THRESHOLD).length}
-        />
-      </div>
-
-      {reported.length ? (
-        <Card className="overflow-hidden">
-          <CardHead
-            title="Reported posts"
-            sub={`Auto-flagged at ${REPORT_THRESHOLD} reports. Flagged posts stay visible with a banner rather than disappearing.`}
-            icon={<Flag className="size-4" />}
-          />
-          <ul className="mt-3 divide-y divide-[var(--line)] border-t border-line">
-            {reported.map((post) => {
-              const over = post.reportCount >= REPORT_THRESHOLD
-              return (
-                <li key={post.id}>
-                  <Link
-                    to={`/forum/${post.id}`}
-                    className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2"
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg',
-                        over ? 'bg-danger/10 text-danger' : 'bg-warn/10 text-warn',
-                      )}
-                    >
-                      <Flag className="size-3.5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium">{post.title}</p>
-                      <p className="mt-0.5 text-[11px] text-muted">
-                        {post.flair} · {timeAgo(post.createdAt)} · score {post.score}
-                      </p>
-                    </div>
-                    <Badge tone={over ? 'danger' : 'warn'}>
-                      {post.reportCount} {post.reportCount === 1 ? 'report' : 'reports'}
-                    </Badge>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-      ) : (
-        <EmptyState
-          icon={<ShieldCheck className="size-6" />}
-          title="Nothing reported"
-          sub="The queue is empty. Reported posts appear here ordered by how many people flagged them."
-        />
-      )}
-
-      <p className="rounded-xl border border-dashed border-line px-4 py-3 text-[11px] leading-relaxed text-muted">
-        Removal is not wired up. Deleting someone else's post needs a moderator role in the database
-        rather than a button here, since the current RPCs deliberately only let an author delete
-        their own content.
-      </p>
-    </div>
-  )
-}
-
-// ------------------------------------------------------------------ page
-
 export default function Admin() {
   const { isAdmin } = useApp()
   const [tab, setTab] = useState<'bank' | 'moderation'>('bank')
@@ -374,9 +252,7 @@ export default function Admin() {
   if (!isAdmin) {
     return (
       <EmptyState
-        icon={<ShieldAlert className="size-6" />}
-        title="Admins only"
-        sub="This account does not have the admin flag. It is granted directly in the database, not from inside the app."
+        title="Only admins can open this page"
         action={
           <Link to="/">
             <Button variant="secondary">Back to dashboard</Button>
@@ -390,8 +266,6 @@ export default function Admin() {
     <div className="space-y-6">
       <PageHeader
         title="Admin"
-        icon={<ShieldCheck className="size-5" />}
-        sub="The practice question bank and the moderation queue."
         actions={
           <Tabs
             label="Admin section"
@@ -404,7 +278,7 @@ export default function Admin() {
           />
         }
       />
-      {tab === 'bank' ? <QuestionBank /> : <Moderation />}
+      {tab === 'bank' ? <QuestionBank /> : <ModerationQueue />}
     </div>
   )
 }

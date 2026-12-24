@@ -1,34 +1,34 @@
-/**
- * The post list.
- *
- * Sort, range, topic and search live in the URL, so a filtered feed is a shareable
- * link and Back undoes a filter change rather than leaving the page. The search box
- * drives the URL one-way and is debounced, because reading the URL back into the
- * input would fight the user's typing.
- */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowUp, Hash, Loader2, MessagesSquare, Plus, Search, ShieldAlert, X } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
+import { ArrowUp, Loader2, Plus, Search, X } from 'lucide-react'
+import { POSTS_MAX, type PostInput, type PostQuery } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
-import { Tabs } from '@/components/ui/Tabs'
+import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Field'
-import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
-import { PostRow, PostRowSkeleton } from '@/components/forum/PostRow'
+import { EmptyState, PageHeader } from '@/components/ui/Page'
+import { Tabs } from '@/components/ui/Tabs'
 import { ComposeModal } from '@/components/forum/ComposeModal'
-import { StorageNotice } from '@/components/forum/StorageNotice'
+import { ErrorNote } from '@/components/forum/ErrorNote'
+import { PostRow, PostRowSkeleton } from '@/components/forum/PostRow'
 import { TOPICS } from '@/data/forum'
 import * as forumApi from '@/lib/forumApi'
-import type { ListOptions, NewPostInput, RangeMode, SortMode, TopicId } from '@/lib/forumTypes'
-import { useForumList, useVotes } from '@/hooks/useForum'
+import { useForumList } from '@/hooks/useForum'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
 
-const SORTS: SortMode[] = ['hot', 'new', 'top']
-const RANGES: RangeMode[] = ['today', 'week', 'all']
-const TOPIC_IDS = TOPICS.map((t) => t.id)
+const PAGE_SIZE = 50
+const SORTS: { value: PostQuery['sort']; label: string }[] = [
+  { value: 'hot', label: 'Hot' },
+  { value: 'new', label: 'New' },
+  { value: 'top', label: 'Top' },
+]
+const RANGES: { value: PostQuery['range']; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'week', label: 'Past week' },
+  { value: 'all', label: 'All time' },
+]
+const RANGE_TEXT = { today: ' in the last 24 hours', week: ' in the past week', all: '' }
 
-/** Delays `value` so a search doesn't refetch on every keystroke. */
 function useDebounced<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
@@ -39,21 +39,20 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 export default function Forum() {
-  const { profile, logActivity } = useApp()
+  const { logActivity } = useApp()
   const nav = useNavigate()
 
-  // Filters live in the URL, so a filtered feed is shareable and Back undoes a
-  // filter change instead of leaving the page.
+  // Filters live in the URL, so a filtered list can be shared as a link.
   const [params, setParams] = useSearchParams()
-  const sort = (SORTS.find((s) => s === params.get('sort')) ?? 'hot') as SortMode
-  const range = (RANGES.find((r) => r === params.get('range')) ?? 'week') as RangeMode
-  const topicParam = params.get('topic')
-  const topic: TopicId | 'all' =
-    topicParam && TOPIC_IDS.includes(topicParam as TopicId) ? (topicParam as TopicId) : 'all'
-  const urlQuery = params.get('q') ?? ''
+  const sort = SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'hot'
+  const range = RANGES.find((r) => r.value === params.get('range'))?.value ?? 'week'
+  const topic = TOPICS.find((t) => t.id === params.get('topic'))
+  const q = (params.get('q') ?? '').slice(0, 100)
+  const [limit, setLimit] = useState(PAGE_SIZE)
 
   const setParam = useCallback(
     (key: string, value: string, fallback: string) => {
+      setLimit(PAGE_SIZE)
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev)
@@ -67,254 +66,180 @@ export default function Forum() {
     [setParams],
   )
 
-  const [input, setInput] = useState(urlQuery)
-  const debounced = useDebounced(input, 300)
+  // The box drives the URL and never the other way round, which would fight the typing.
+  const [search, setSearch] = useState(q)
+  const settled = useDebounced(search.trim(), 300)
+  useEffect(() => setParam('q', settled, ''), [settled, setParam])
 
-  // One-way sync: the box drives the URL. Reading the URL back into the box
-  // would fight the user's typing.
-  useEffect(() => {
-    setParam('q', debounced.trim(), '')
-  }, [debounced, setParam])
-
-  const [compose, setCompose] = useState(false)
-
-  const opts: ListOptions = useMemo(
-    () => ({ topic, range, sort, query: urlQuery }),
-    [topic, range, sort, urlQuery],
-  )
-
-  const { posts, counts, loading, busy, error, pending, patchScore, refresh } = useForumList(opts)
-  const { votes, cast } = useVotes()
+  const { data, error, busy, reload, refresh, vote } = useForumList({ topic: topic?.id ?? 'all', range, sort, q, limit })
+  const [composing, setComposing] = useState(false)
   const listTop = useRef<HTMLDivElement>(null)
 
-  const onVote = useCallback(
-    async (postId: string, value: 1 | -1) => {
-      const delta = await cast({ kind: 'post', id: postId }, value)
-      patchScore(postId, delta)
-    },
-    [cast, patchScore],
-  )
-
-  const createPost = async (input: NewPostInput) => {
-    const post = await forumApi.createPost(input, {
-      name: profile.name,
-      roll: profile.rollNo,
-    })
+  const createPost = async (input: PostInput) => {
+    const post = await forumApi.createPost(input)
     logActivity('forum')
     nav(`/forum/${post.id}`)
   }
 
-  const pullNew = () => {
-    void refresh()
+  const showNewPosts = async () => {
+    await reload()
     listTop.current?.scrollIntoView({ block: 'start' })
   }
 
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
-  const filtered = topic !== 'all' || range !== 'all' || Boolean(urlQuery)
-
-  const resetFilters = () => {
-    setParams(new URLSearchParams(), { replace: true })
-    setInput('')
+  const showAll = () => {
+    setSearch('')
+    setLimit(PAGE_SIZE)
+    setParams({ range: 'all' }, { replace: true })
   }
 
-  const topicButton = (id: TopicId | 'all', label: string, count: number) => (
-    <button
-      key={id}
-      onClick={() => setParam('topic', id, 'all')}
-      aria-current={topic === id}
-      className={cn(
-        'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all duration-200',
-        topic === id
-          ? 'bg-accent-soft font-medium text-accent'
-          : 'text-muted hover:bg-surface-2 hover:text-ink',
-      )}
-    >
-      <span className="flex items-center gap-2">
-        <Hash className="size-3.5" /> {label}
-      </span>
-      <span className="tabular-nums text-[11px]">{count}</span>
-    </button>
-  )
+  const counts = data?.counts
+  const total = Object.values(counts ?? {}).reduce((a, b) => a + b, 0)
+  const posts = data?.posts ?? []
+
+  const topicButton = (id: string, label: string, count: number) => {
+    const active = id === (topic?.id ?? 'all')
+    return (
+      <li key={id}>
+        <button
+          onClick={() => setParam('topic', id, 'all')}
+          aria-current={active}
+          className={cn(
+            'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors',
+            active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink',
+          )}
+        >
+          {label}
+          {count > 0 && <span className="text-xs tabular-nums">{count}</span>}
+        </button>
+      </li>
+    )
+  }
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader
         title="Forum"
-        icon={<MessagesSquare className="size-5" />}
-        sub="Interview experiences, questions and case partners, from the batch that just went through it."
+        sub="Interview write-ups, questions and case partners, from IITM students."
         actions={
-          <Button variant="primary" onClick={() => setCompose(true)}>
+          <Button variant="primary" onClick={() => setComposing(true)}>
             <Plus className="size-4" /> New post
           </Button>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <aside className="hidden lg:block">
-          <Card className="sticky top-24 p-4">
-            <SectionTitle>Topics</SectionTitle>
-            <div className="space-y-0.5">
-              {topicButton('all', 'All topics', total)}
-              {TOPICS.map((t) => topicButton(t.id, t.label, counts[t.id] ?? 0))}
-            </div>
-
-            <div className="mt-5 rounded-xl border border-line bg-surface-2 p-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium">
-                <ShieldAlert className="size-3.5 text-accent" /> Moderation
-              </p>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                Posts are tied to roll numbers unless you post anonymously. Selling, poaching and
-                fabricated experiences get removed by student moderators.
-              </p>
-            </div>
-
-            <div className="mt-3">
-              <StorageNotice />
-            </div>
-          </Card>
+      <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <aside className="self-start lg:sticky lg:top-24">
+          <h2 className="mb-2 px-2.5 text-xs font-medium text-muted">Topics</h2>
+          <ul className="space-y-0.5">
+            {topicButton('all', 'All topics', total)}
+            {TOPICS.map((t) => topicButton(t.id, t.label, counts?.[t.id] ?? 0))}
+          </ul>
+          <p className="mt-6 border-t border-line px-2.5 pt-4 text-xs leading-relaxed text-muted">
+            Posts show your name and roll number unless you post anonymously. Admins remove spam, sales and made-up
+            experiences.
+          </p>
         </aside>
 
-        <div className="min-w-0 space-y-4" ref={listTop}>
+        <div className="min-w-0 scroll-mt-24 space-y-4" ref={listTop}>
           <div className="flex flex-wrap items-center gap-3">
-            <Tabs
-              label="Sort posts"
-              value={sort}
-              onChange={(v) => setParam('sort', v, 'hot')}
-              items={[
-                { value: 'hot', label: 'Hot' },
-                { value: 'new', label: 'New' },
-                { value: 'top', label: 'Top' },
-              ]}
-            />
-            <Tabs
-              label="Time range"
-              value={range}
-              onChange={(v) => setParam('range', v, 'week')}
-              size="sm"
-              items={[
-                { value: 'today', label: 'Today' },
-                { value: 'week', label: 'Past week' },
-                { value: 'all', label: 'All time' },
-              ]}
-            />
-            <div className="relative min-w-48 flex-1">
+            <Tabs label="Sort posts" value={sort} onChange={(v) => setParam('sort', v, 'hot')} items={SORTS} />
+            <Tabs label="Time range" value={range} onChange={(v) => setParam('range', v, 'week')} items={RANGES} />
+            <div className="relative min-w-64 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
               <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Search posts…"
+                value={search}
+                maxLength={100}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search titles and posts"
                 aria-label="Search posts"
                 className="pl-9 pr-9"
               />
-              {input && (
-                <button
-                  onClick={() => setInput('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                >
-                  <X className="size-3.5" />
-                </button>
+              {busy && data ? (
+                <Loader2 className="absolute right-3 top-1/2 -mt-2 size-4 animate-spin text-muted" />
+              ) : (
+                search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )
               )}
             </div>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar lg:hidden">
-            {[{ id: 'all' as const, label: 'All' }, ...TOPICS].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setParam('topic', t.id, 'all')}
-                className={cn(
-                  'shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
-                  topic === t.id
-                    ? 'border-accent/50 bg-accent-soft text-accent'
-                    : 'border-line bg-surface text-muted',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="lg:hidden">
-            <StorageNotice />
-          </div>
-
-          <div className="flex min-h-5 items-center justify-between gap-3">
-            <p className="text-[11px] text-muted">
-              {loading ? 'Loading…' : `${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
-              {urlQuery && !loading && <> matching “{urlQuery}”</>}
-            </p>
-            {busy && !loading && <Loader2 className="size-3.5 animate-spin text-muted" />}
-          </div>
-
-          {pending > 0 && (
-            <button
-              onClick={pullNew}
-              className="anim-pop mx-auto flex items-center gap-2 rounded-full border border-accent/40 bg-accent-soft px-4 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-accent-fg"
-            >
-              <ArrowUp className="size-3.5" />
-              {pending} new {pending === 1 ? 'update' : 'updates'}, refresh
-            </button>
+          {error && (
+            <ErrorNote
+              title={data ? 'This list has stopped updating' : 'Could not load the forum'}
+              message={error.message}
+              onRetry={data ? refresh : reload}
+            />
           )}
 
-          {error && (
-            <div className="rounded-xl border border-danger/30 bg-danger/8 p-4">
-              <p className="text-sm font-medium text-danger">Could not load the forum</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">{error}</p>
-              <Button size="sm" variant="secondary" className="mt-3" onClick={refresh}>
-                Try again
+          {!data && !error && (
+            <Card>
+              <ul className="divide-y divide-line" aria-label="Loading posts">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <PostRowSkeleton key={n} />
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {posts.length > 0 && (
+            <Card>
+              {data && data.newPosts > 0 && (
+                <div className="sticky top-24 z-10 flex h-0 justify-center">
+                  <button
+                    onClick={showNewPosts}
+                    className="flex h-8 -translate-y-1/2 items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-4 text-xs font-medium text-accent shadow-raised transition-colors hover:bg-accent hover:text-accent-fg"
+                  >
+                    <ArrowUp className="size-3.5" />
+                    {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}
+                  </button>
+                </div>
+              )}
+              <ul className="divide-y divide-line">
+                {posts.map((p) => (
+                  <PostRow key={p.id} post={p} onVote={(v) => vote(p, v)} />
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {data?.hasMore && limit < POSTS_MAX && (
+            <div className="text-center">
+              <Button disabled={busy} onClick={() => setLimit(limit + PAGE_SIZE)}>
+                {busy ? 'Loading…' : 'Show more'}
               </Button>
             </div>
           )}
+          {data?.hasMore && limit === POSTS_MAX && (
+            <p className="text-center text-xs text-muted">
+              Showing the first {POSTS_MAX}. Pick a topic or search to find older posts.
+            </p>
+          )}
 
-          {loading ? (
-            <div className="space-y-3">
-              <PostRowSkeleton />
-              <PostRowSkeleton />
-              <PostRowSkeleton />
-            </div>
-          ) : posts.length ? (
-            <div className="stagger space-y-3">
-              {posts.map((p) => (
-                <PostRow
-                  key={p.id}
-                  post={p}
-                  myVote={(votes[p.id] as 1 | -1 | undefined) ?? 0}
-                  onVote={(v) => void onVote(p.id, v)}
-                />
-              ))}
-            </div>
-          ) : (
+          {data && posts.length === 0 && total === 0 && (
             <EmptyState
-              icon={<MessagesSquare className="size-6" />}
-              title={urlQuery ? `No posts match “${urlQuery}”` : 'Nothing here yet'}
-              sub={
-                filtered
-                  ? 'Try a wider time range, a different topic, or clear the search.'
-                  : 'Be the first to post in this topic.'
-              }
-              action={
-                filtered ? (
-                  <Button variant="secondary" onClick={resetFilters}>
-                    Reset filters
-                  </Button>
-                ) : (
-                  <Button variant="primary" onClick={() => setCompose(true)}>
-                    <Plus className="size-4" /> New post
-                  </Button>
-                )
-              }
+              title="No posts yet"
+              sub="Ask a question, or write up an interview round while you still remember it."
+              action={<Button onClick={() => setComposing(true)}>Write the first post</Button>}
+            />
+          )}
+          {data && posts.length === 0 && total > 0 && (
+            <EmptyState
+              title={`No ${topic ? `${topic.label} ` : ''}posts${q && ` matching “${q}”`}${RANGE_TEXT[range]}`}
+              sub={q ? 'Search looks through titles and posts, not names.' : undefined}
+              action={<Button onClick={showAll}>Show all posts</Button>}
             />
           )}
         </div>
       </div>
 
-      <ComposeModal
-        open={compose}
-        onClose={() => setCompose(false)}
-        onSubmit={createPost}
-        authorName={profile.name}
-      />
+      {composing && <ComposeModal onClose={() => setComposing(false)} onSubmit={createPost} />}
     </div>
   )
 }

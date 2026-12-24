@@ -1,92 +1,61 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Flag, MessageCircle, Pin } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
+import { MessageCircle } from 'lucide-react'
+import type { ForumPost } from '@shared/contracts/forum'
 import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Page'
-import { Avatar, VoteControl } from '@/components/forum/VoteControl'
+import { Byline } from '@/components/forum/Byline'
+import { VoteControl } from '@/components/forum/VoteControl'
 import { TOPIC_LABEL } from '@/data/forum'
-import { REPORT_THRESHOLD, displayAuthor, type ForumPost } from '@/lib/forumTypes'
-import { identityKey } from '@/lib/identity'
+import { useAction } from '@/hooks/useForum'
 import { timeAgo } from '@/lib/time'
-import { cn } from '@/lib/cn'
 
-export function PostRow({
-  post,
-  myVote,
-  onVote,
-}: {
-  post: ForumPost
-  myVote: 1 | -1 | 0
-  onVote: (value: 1 | -1) => void
-}) {
-  const flagged = post.reportCount >= REPORT_THRESHOLD
-  const author = displayAuthor(post)
-  const mine = post.authorKey === identityKey()
+export function PostRow({ post, onVote }: { post: ForumPost; onVote: (value: 1 | -1) => Promise<void> }) {
+  const { error, run } = useAction()
 
   return (
-    <Card
-      hover
-      className={cn('flex gap-3 p-4', flagged && 'border-danger/30 bg-danger/[0.02]')}
-    >
-      <div className="pt-0.5">
-        <VoteControl score={post.score} myVote={myVote} onVote={onVote} vertical />
+    <li className="flex gap-4 px-5 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-surface-2/60">
+      <VoteControl score={post.score} myVote={post.myVote} onVote={(v) => run(() => onVote(v))} vertical />
+
+      <div className="min-w-0 flex-1">
+        <Link to={`/forum/${post.id}`} className="group block">
+          <h2 className="text-[15px] font-medium leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-accent">
+            {post.pinned && <Badge tone="accent" className="mr-2 align-[2px]">Pinned</Badge>}
+            {post.title}
+          </h2>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
+            {post.body}
+          </p>
+        </Link>
+        <p className="mt-2 text-xs leading-5 text-muted">
+          <span className="text-ink">{post.flair}</span> · {TOPIC_LABEL[post.topic]} · <Byline item={post} /> ·{' '}
+          {timeAgo(post.createdAt)}
+          {post.editedAt && ' · edited'}
+        </p>
+        {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
       </div>
 
-      <Link to={`/forum/${post.id}`} className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {post.pinned && (
-            <Badge tone="accent">
-              <Pin className="size-3" /> Pinned
-            </Badge>
-          )}
-          <Badge tone={flagged ? 'danger' : 'neutral'}>{post.flair}</Badge>
-          {post.acceptedCommentId && (
-            <Badge tone="accent">
-              <CheckCircle2 className="size-3" /> Answered
-            </Badge>
-          )}
-          {mine && <Badge tone="outline">Yours</Badge>}
-          <span className="text-[11px] text-muted">
-            {TOPIC_LABEL[post.topic] ?? post.topic} · {timeAgo(post.createdAt)}
-            {post.editedAt && ' · edited'}
-          </span>
-        </div>
-
-        <h3 className="mt-2 text-[15px] font-medium leading-snug">{post.title}</h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{post.body}</p>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <Avatar name={author.name} anonymous={post.isAnonymous} /> {author.name} · {author.roll}
-          </span>
-          <span className="flex items-center gap-1">
-            <MessageCircle className="size-3.5" /> {post.commentCount}
-          </span>
-          {flagged && (
-            <span className="flex items-center gap-1 text-danger">
-              <Flag className="size-3.5" /> {post.reportCount} reports
-            </span>
-          )}
-        </div>
-      </Link>
-    </Card>
+      <div className="flex w-20 shrink-0 flex-col items-end gap-1 text-xs text-muted">
+        <span
+          className="flex items-center gap-1 tabular-nums"
+          title={`${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`}
+        >
+          <MessageCircle className="size-3.5" /> {post.commentCount}
+        </span>
+        {post.acceptedCommentId && <span className="font-medium text-accent">Answered</span>}
+      </div>
+    </li>
   )
 }
 
 export function PostRowSkeleton() {
   return (
-    <Card className="flex gap-3 p-4">
-      <div className="flex w-8 flex-col items-center gap-1.5 pt-1">
-        <Skeleton className="size-4" />
-        <Skeleton className="h-3 w-6" />
-        <Skeleton className="size-4" />
+    <li className="flex gap-4 px-5 py-4">
+      <Skeleton className="h-14 w-6" />
+      <div className="min-w-0 flex-1 space-y-2.5">
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-3 w-4/5" />
+        <Skeleton className="h-3 w-64" />
       </div>
-      <div className="min-w-0 flex-1 space-y-2.5 py-0.5">
-        <Skeleton className="h-3.5 w-28" />
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-2/3" />
-      </div>
-    </Card>
+    </li>
   )
 }

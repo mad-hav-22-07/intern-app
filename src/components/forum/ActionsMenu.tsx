@@ -2,23 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-/**
- * The edit / delete menu shown on content the viewer wrote. Deleting asks for
- * confirmation inline rather than through a `confirm()` dialog, which would
- * block the page.
- */
-export function OwnerMenu({
+/** Edit and delete for your own content. Admins get it without `onEdit` on everyone else's. */
+export function ActionsMenu({
   onEdit,
   onDelete,
-  deleteLabel = 'Delete',
-  confirmLabel = 'Delete for good?',
-  className,
+  subject,
 }: {
   onEdit?: () => void
   onDelete: () => void
-  deleteLabel?: string
-  confirmLabel?: string
-  className?: string
+  subject: 'post' | 'comment'
 }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -35,28 +27,24 @@ export function OwnerMenu({
     return () => {
       document.removeEventListener('mousedown', away)
       document.removeEventListener('keydown', esc)
+      setConfirming(false)
     }
   }, [open])
 
-  // Reopening should never land on a primed delete button.
-  useEffect(() => {
-    if (!open) setConfirming(false)
-  }, [open])
-
   return (
-    <div ref={ref} className={cn('relative', className)}>
+    <div ref={ref} className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Post actions"
+        aria-label={`Actions for this ${subject}`}
         aria-expanded={open}
-        className="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:size-7"
+        className="grid size-7 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink"
       >
         <MoreHorizontal className="size-4" />
       </button>
 
       {open && (
-        <div className="anim-pop absolute right-0 z-30 mt-1 w-44 origin-top-right overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-float">
+        <div className="anim-pop absolute right-0 z-30 mt-1 w-48 origin-top-right overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-float">
           {onEdit && (
             <button
               type="button"
@@ -64,7 +52,7 @@ export function OwnerMenu({
                 setOpen(false)
                 onEdit()
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs text-ink transition-colors hover:bg-surface-2 sm:py-2"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-surface-2"
             >
               <Pencil className="size-3.5" /> Edit
             </button>
@@ -72,19 +60,16 @@ export function OwnerMenu({
           <button
             type="button"
             onClick={() => {
-              if (!confirming) {
-                setConfirming(true)
-                return
-              }
+              if (!confirming) return setConfirming(true)
               setOpen(false)
               onDelete()
             }}
             className={cn(
-              'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors',
-              confirming ? 'bg-danger/10 font-medium text-danger' : 'text-danger hover:bg-danger/8',
+              'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-danger transition-colors',
+              confirming ? 'bg-danger/10 font-medium' : 'hover:bg-danger/8',
             )}
           >
-            <Trash2 className="size-3.5" /> {confirming ? confirmLabel : deleteLabel}
+            <Trash2 className="size-3.5" /> {confirming ? `Yes, delete this ${subject}` : 'Delete'}
           </button>
         </div>
       )}

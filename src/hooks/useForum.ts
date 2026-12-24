@@ -1,198 +1,231 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import * as api from '@/lib/forumApi'
-import type {
-  CommentSort,
-  ForumComment,
-  ForumPost,
-  ListOptions,
-  VoteMap,
-  VoteTarget,
-} from '@/lib/forumTypes'
-import { buildCommentTree } from '@/lib/forumTypes'
+import type { CommentInput, ForumPost, PostEdit, PostQuery, Target, Thread, TopicCounts, Vote } from '@shared/contracts/forum'
+import { nestComments, type CommentSort } from '@/components/forum/replies'
+import { ApiError } from '@/lib/api'
+import * as forumApi from '@/lib/forumApi'
 
-const message = (e: unknown) =>
-  e instanceof Error ? e.message : 'Something went wrong talking to the forum.'
+const REFRESH_MS = 30_000
 
 /**
- * The post list, plus the "N new posts" pill.
- *
- * Realtime inserts from *other* people are not spliced into the visible list;
- * that would make rows jump under the reader's cursor. They raise `pending`
- * instead, and the reader decides when to pull them in. Changes this browser
- * made are folded in silently, because the reader already knows about those.
+ * Loads data, then refreshes it on window focus and every 30 seconds while the tab is visible.
+ * `get` must keep its identity between renders; a new one means a new load. `merge` limits
+ * what a background refresh may change on screen.
  */
-export function useForumList(opts: ListOptions) {
-  const [posts, setPosts] = useState<ForumPost[]>([])
-  const [counts, setCounts] = useState<Record<string, number>>({})
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(0)
+export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) => T) {
+  const [data, setData] = useState<T | null>(null)
+  const [error, setError] = useState<ApiError | null>(null)
+  const [busy, setBusy] = useState(true)
+  const latest = useRef(0)
+  const loading = useRef(false)
+  const writes = useRef(0)
 
-  // Kept in a ref so the realtime subscription doesn't need to re-bind per keystroke.
-  const optsRef = useRef(opts)
-  optsRef.current = opts
-  const firstLoad = useRef(true)
-
-  const load = useCallback(async (showSpinner: boolean) => {
-    if (showSpinner) setLoading(true)
-    else setBusy(true)
-    try {
-      const [rows, topicCounts] = await Promise.all([
-        api.listPosts(optsRef.current),
-        api.topicCounts(),
-      ])
-      setPosts(rows)
-      setCounts(topicCounts)
-      setPending(0)
-      setError(null)
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      setLoading(false)
-      setBusy(false)
-      firstLoad.current = false
-    }
-  }, [])
-
-  // Skeletons only on the very first load. Later filter changes swap the rows in
-  // place. Replacing a full list with skeletons on every keystroke reads as a
-  // page flash, not as progress.
-  useEffect(() => {
-    void load(firstLoad.current)
-  }, [load, opts.topic, opts.range, opts.sort, opts.query])
-
-  useEffect(
-    () =>
-      api.subscribe((info) => {
-        if (info.self) void load(false)
-        else setPending((n) => n + 1)
-      }),
-    [load],
+  const load = useCallback(
+    async (background: boolean) => {
+      if (background && loading.current) return
+      const ticket = ++latest.current
+      if (!background) {
+        loading.current = true
+        setBusy(true)
+      }
+      try {
+        let fresh: T
+        let before: number
+        // A response from before your own write would undo it on screen, so ask again.
+        do {
+          before = writes.current
+          fresh = await get()
+          if (ticket !== latest.current) return
+        } while (before !== writes.current)
+        setData((shown) => (background && shown && merge ? merge(shown, fresh) : fresh))
+        setError(null)
+      } catch (e) {
+        if (ticket !== latest.current) return
+        if (!(e instanceof ApiError)) throw e
+        setError(e)
+        if (!background || e.status === 404) setData(null)
+      } finally {
+        if (ticket === latest.current && !background) {
+          loading.current = false
+          setBusy(false)
+        }
+      }
+    },
+    [get, merge],
   )
 
-  /** Applies a vote's effect to one row without refetching and reordering the list. */
-  const patchScore = useCallback((postId: string, delta: number) => {
-    if (!delta) return
-    setPosts((rows) => rows.map((p) => (p.id === postId ? { ...p, score: p.score + delta } : p)))
-  }, [])
+  useEffect(() => {
+    void load(false)
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void load(true)
+    }
+    const timer = setInterval(refresh, REFRESH_MS)
+    window.addEventListener('focus', refresh)
+    return () => {
+      latest.current++
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [load])
+
+  const patch = useCallback((change: (shown: T) => T) => setData((shown) => shown && change(shown)), [])
+
+  const write = useCallback(async <R,>(send: () => Promise<R>, apply: (shown: T, result: R) => T): Promise<R> => {
+    writes.current++
+    try {
+      const result = await send()
+      patch((shown) => apply(shown, result))
+      return result
+    } finally {
+      writes.current++
+    }
+  }, [patch])
 
   return {
-    posts,
-    counts,
-    loading,
-    busy,
+    data,
     error,
-    pending,
-    patchScore,
-    refresh: () => load(false),
+    busy,
+    reload: useCallback(() => load(false), [load]),
+    refresh: useCallback(() => load(true), [load]),
+    patch,
+    write,
   }
 }
 
-/** One thread: the post, its comment tree, and this browser's votes. */
-export function useForumThread(postId: string | undefined, sort: CommentSort) {
-  const [post, setPost] = useState<ForumPost | null>(null)
-  const [rows, setRows] = useState<ForumComment[]>([])
-  const [loading, setLoading] = useState(true)
-  const [missing, setMissing] = useState(false)
+/** Runs a write and keeps its error, so it can be shown beside the button that caused it. */
+export function useAction() {
   const [error, setError] = useState<string | null>(null)
-
-  const load = useCallback(
-    async (showSpinner: boolean) => {
-      if (!postId) return
-      if (showSpinner) setLoading(true)
-      try {
-        const result = await api.getPost(postId)
-        if (!result) {
-          setMissing(true)
-        } else {
-          setPost(result.post)
-          setRows(result.comments)
-          setMissing(false)
-        }
-        setError(null)
-      } catch (e) {
-        setError(message(e))
-      } finally {
-        setLoading(false)
-      }
-    },
-    [postId],
-  )
-
-  useEffect(() => {
-    void load(true)
-  }, [load])
-
-  useEffect(() => api.subscribe(() => void load(false)), [load])
-
-  // Re-sorting is a pure view concern: no refetch, so switching sort is instant.
-  const comments = useMemo(
-    () => buildCommentTree(rows, sort, post?.acceptedCommentId),
-    [rows, sort, post?.acceptedCommentId],
-  )
-
-  const patchScore = useCallback(
-    (kind: 'post' | 'comment', id: string, delta: number) => {
-      if (!delta) return
-      if (kind === 'post') {
-        setPost((p) => (p && p.id === id ? { ...p, score: p.score + delta } : p))
-      } else {
-        setRows((list) => list.map((c) => (c.id === id ? { ...c, score: c.score + delta } : c)))
-      }
-    },
-    [],
-  )
-
-  return { post, comments, loading, missing, error, patchScore, refresh: () => load(false) }
+  const run = useCallback(async (work: () => Promise<unknown>) => {
+    setError(null)
+    try {
+      await work()
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e
+      setError(e.message)
+    }
+  }, [])
+  return { error, run }
 }
 
-/**
- * Vote state for the whole page. Updates optimistically and rolls back if the
- * write fails, so a click always feels instant. Returns the score delta the
- * caller should apply to the row it just voted on.
- */
-export function useVotes() {
-  const [votes, setVotes] = useState<VoteMap>({})
-  // Mirrors `votes` so `cast` can read the current value without listing it as a
-  // dependency, otherwise every vote would rebuild every row's click handler.
-  const ref = useRef<VoteMap>({})
+type Votable = { id: string; score: number; myVote: Vote }
 
-  const apply = useCallback((next: VoteMap) => {
-    ref.current = next
-    setVotes(next)
-  }, [])
+/** Shows the vote at once, then the server's score, or puts the old one back if it failed. */
+async function castVote<T>(
+  live: Pick<ReturnType<typeof useLive<T>>, 'patch' | 'write'>,
+  kind: Target['kind'],
+  item: Votable,
+  value: 1 | -1,
+  apply: (shown: T, change: Votable) => T,
+) {
+  const { id, score, myVote } = item
+  const next = myVote === value ? 0 : value
+  live.patch((shown) => apply(shown, { id, myVote: next, score: score + next - myVote }))
+  try {
+    await live.write(
+      () => forumApi.vote({ kind, id }, next),
+      (shown, result) => apply(shown, { id, myVote: next, score: result.score }),
+    )
+  } catch (e) {
+    live.patch((shown) => apply(shown, { id, myVote, score }))
+    throw e
+  }
+}
 
-  useEffect(() => {
-    void api
-      .myVotes()
-      .then(apply)
-      .catch(() => apply({}))
-  }, [apply])
+type PostList = { posts: ForumPost[]; counts: TopicCounts; newPosts: number; hasMore: boolean }
 
-  const cast = useCallback(
-    async (target: VoteTarget, value: 1 | -1): Promise<number> => {
-      // VoteMap is a plain Record, so indexing it types as 1 | -1, so assert the
-      // miss case back in or the `=== 0` checks below look unreachable to TS.
-      const before = ref.current
-      const previous: 1 | -1 | 0 = (before[target.id] as 1 | -1 | undefined) ?? 0
-      const next: 1 | -1 | 0 = previous === value ? 0 : value
+/** Updates the rows on screen without moving them. New posts are only counted, for the reader to pull in. */
+export function mergePosts(shown: PostList, fresh: PostList): PostList {
+  if (!shown.posts.length) return fresh
+  const byId = new Map(fresh.posts.map((p) => [p.id, p]))
+  const onScreen = new Set(shown.posts.map((p) => p.id))
+  return {
+    ...fresh,
+    posts: shown.posts.flatMap((p) => byId.get(p.id) ?? []),
+    newPosts: fresh.posts.filter((p) => !onScreen.has(p.id)).length,
+  }
+}
 
-      const optimistic = { ...before }
-      if (next === 0) delete optimistic[target.id]
-      else optimistic[target.id] = next
-      apply(optimistic)
+const applyToList = (list: PostList, change: Votable): PostList => ({
+  ...list,
+  posts: list.posts.map((p) => (p.id === change.id ? { ...p, ...change } : p)),
+})
 
-      try {
-        await api.vote(target, value)
-      } catch {
-        apply(before)
-        return 0
-      }
-      return next - previous
+export function useForumList({ topic, range, sort, q, limit }: PostQuery) {
+  const get = useCallback(async (): Promise<PostList> => {
+    const [posts, counts] = await Promise.all([
+      forumApi.listPosts({ topic, range, sort, q, limit }),
+      forumApi.topicCounts(),
+    ])
+    return { posts, counts, newPosts: 0, hasMore: posts.length === limit }
+  }, [topic, range, sort, q, limit])
+  const live = useLive(get, mergePosts)
+
+  return {
+    ...live,
+    vote: (post: ForumPost, value: 1 | -1) => castVote(live, 'post', post, value, applyToList),
+  }
+}
+
+const applyToThread = (thread: Thread, change: { id: string } & Partial<Votable & { reportedByMe: boolean }>): Thread => ({
+  post: thread.post.id === change.id ? { ...thread.post, ...change } : thread.post,
+  comments: thread.comments.map((c) => (c.id === change.id ? { ...c, ...change } : c)),
+})
+
+export function useForumThread(postId: string) {
+  const live = useLive(useCallback(() => forumApi.getThread(postId), [postId]))
+  const { data, write } = live
+
+  const [sort, setSort] = useState<CommentSort>('best')
+  const ranks = useRef(new Map<string, number>())
+  const comments = useMemo(() => {
+    if (!data) return []
+    for (const c of data.comments) if (!ranks.current.has(c.id)) ranks.current.set(c.id, c.score)
+    return nestComments(data.comments, sort, data.post.acceptedCommentId, ranks.current)
+  }, [data, sort])
+
+  return {
+    ...live,
+    comments,
+    sort,
+    setSort: (next: CommentSort) => {
+      ranks.current.clear()
+      setSort(next)
     },
-    [apply],
-  )
-
-  return { votes, cast }
+    vote: (kind: Target['kind'], item: Votable, value: 1 | -1) => castVote(live, kind, item, value, applyToThread),
+    editPost: (input: PostEdit) =>
+      write(
+        () => forumApi.editPost(postId, input),
+        (thread, post) => ({ ...thread, post }),
+      ),
+    addComment: (input: CommentInput) =>
+      write(
+        () => forumApi.createComment(postId, input),
+        ({ post, comments }, added) => {
+          // Your own comment starts at the top, or it could land far below the box you wrote it in.
+          ranks.current.set(added.id, Infinity)
+          return { post: { ...post, commentCount: post.commentCount + 1 }, comments: [...comments, added] }
+        },
+      ),
+    editComment: (id: string, body: string) =>
+      write(
+        () => forumApi.editComment(id, body),
+        (thread, edited) => ({ ...thread, comments: thread.comments.map((c) => (c.id === id ? edited : c)) }),
+      ),
+    deleteComment: async (id: string) => {
+      await write(
+        () => forumApi.deleteComment(id),
+        (thread) => thread,
+      )
+      await live.refresh()
+    },
+    accept: (commentId: string | null) =>
+      write(
+        () => forumApi.acceptAnswer(postId, commentId),
+        (thread) => ({ ...thread, post: { ...thread.post, acceptedCommentId: commentId } }),
+      ),
+    report: (target: Target, reason: string) =>
+      write(
+        () => forumApi.report(target, reason),
+        (thread) => applyToThread(thread, { id: target.id, reportedByMe: true }),
+      ),
+  }
 }

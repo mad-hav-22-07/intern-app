@@ -1,81 +1,68 @@
 import { useState, type KeyboardEvent } from 'react'
-import { CheckCircle2, CornerDownRight, Send } from 'lucide-react'
+import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
+import { ActionsMenu } from '@/components/forum/ActionsMenu'
 import { AnonToggle } from '@/components/forum/AnonToggle'
-import { OwnerMenu } from '@/components/forum/OwnerMenu'
+import { Byline } from '@/components/forum/Byline'
 import { RichText } from '@/components/forum/RichText'
-import { Avatar, VoteControl } from '@/components/forum/VoteControl'
-import {
-  COMMENT_MAX,
-  countReplies,
-  displayAuthor,
-  type ForumComment,
-  type VoteMap,
-} from '@/lib/forumTypes'
-import { identityKey } from '@/lib/identity'
+import { VoteControl } from '@/components/forum/VoteControl'
+import { countReplies, type CommentNode } from '@/components/forum/replies'
+import { useApp } from '@/context/AppContext'
+import { useAction } from '@/hooks/useForum'
 import { timeAgo } from '@/lib/time'
 import { cn } from '@/lib/cn'
 
-/** Past this depth replies stop indenting, or the thread runs off a phone screen. */
-const MAX_INDENT = 4
+/** Deeper replies stop indenting, or a long argument would run off the page. */
+const MAX_INDENT = 5
 
 export type CommentActions = {
-  authorName: string
-  votes: VoteMap
-  onVote: (commentId: string, value: 1 | -1) => void
-  onReply: (parentId: string, body: string, anonymous: boolean) => Promise<void>
-  onEdit: (commentId: string, body: string) => Promise<void>
-  onDelete: (commentId: string) => void
-  onReport: (commentId: string) => void
-  reported: string[]
-  /** Set when the post is a Question and the viewer owns it. */
-  onAccept?: (commentId: string) => void
-  acceptedId?: string | null
+  onVote: (comment: ForumComment, value: 1 | -1) => Promise<void>
+  onReply: (input: CommentInput) => Promise<unknown>
+  onEdit: (id: string, body: string) => Promise<unknown>
+  onDelete: (id: string) => Promise<unknown>
+  onReport: (id: string) => void
+  /** Only when the reader asked the question. */
+  onAccept?: (id: string | null) => Promise<unknown>
+  acceptedId: string | null
+  canDeleteAny: boolean
+  startAnonymous: boolean
 }
 
-/** Shared Textarea + submit row, used for both replying and editing. */
-function ComposeBox({
+/** The writing box for a new comment, a reply or an edit. Edits can't change who it is from. */
+export function CommentBox({
   initial = '',
-  placeholder,
+  label,
   submitLabel,
   onSubmit,
   onCancel,
-  authorName,
-  showAnon,
-  className,
+  anonymity,
 }: {
   initial?: string
-  placeholder: string
+  label: string
   submitLabel: string
-  onSubmit: (body: string, anonymous: boolean) => Promise<void>
-  onCancel: () => void
-  authorName: string
-  showAnon: boolean
-  className?: string
+  onSubmit: (body: string, isAnonymous: boolean) => Promise<unknown>
+  onCancel?: () => void
+  anonymity?: { start: boolean }
 }) {
+  const { profile } = useApp()
   const [body, setBody] = useState(initial)
-  const [anonymous, setAnonymous] = useState(false)
+  const [anonymous, setAnonymous] = useState(anonymity?.start ?? false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { error, run } = useAction()
 
-  const text = body.trim()
   const tooLong = body.length > COMMENT_MAX
-  const valid = text.length > 0 && !tooLong && !busy
+  const valid = Boolean(body.trim()) && !tooLong && !busy
 
   const submit = async () => {
     if (!valid) return
     setBusy(true)
-    setError(null)
-    try {
+    await run(async () => {
       await onSubmit(body, anonymous)
       setBody('')
-      onCancel()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not post. Try again.')
-    } finally {
-      setBusy(false)
-    }
+      onCancel?.()
+    })
+    setBusy(false)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -83,228 +70,182 @@ function ComposeBox({
       e.preventDefault()
       void submit()
     }
-    if (e.key === 'Escape') onCancel()
+    if (e.key === 'Escape' && body === initial) onCancel?.()
   }
 
   return (
-    <div className={cn('mt-2 space-y-2', className)}>
+    <div className="space-y-2">
       <Textarea
         rows={3}
-        autoFocus
+        autoFocus={Boolean(onCancel)}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={placeholder}
+        placeholder={label}
+        aria-label={label}
         aria-invalid={tooLong}
       />
-      {error && <p className="text-[11px] text-danger">{error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {showAnon ? (
-          <AnonToggle value={anonymous} onChange={setAnonymous} name={authorName} />
-        ) : (
-          <span className="text-[11px] text-muted">⌘/Ctrl + Enter to save</span>
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        {anonymity && <AnonToggle value={anonymous} onChange={setAnonymous} name={profile.name} />}
+        <div className="flex-1" />
+        {body.length > COMMENT_MAX - 400 && (
+          <span className={cn('text-xs tabular-nums', tooLong ? 'text-danger' : 'text-muted')}>
+            {body.length}/{COMMENT_MAX}
+          </span>
         )}
-        <div className="flex items-center gap-2">
-          {tooLong && (
-            <span className="tabular-nums text-[11px] text-danger">
-              {body.length}/{COMMENT_MAX}
-            </span>
-          )}
+        {onCancel && (
           <Button size="sm" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button size="sm" variant="primary" disabled={!valid} onClick={submit}>
-            <Send className="size-3.5" /> {busy ? 'Saving…' : submitLabel}
-          </Button>
-        </div>
+        )}
+        <Button size="sm" variant={onCancel ? 'secondary' : 'primary'} disabled={!valid} onClick={submit}>
+          {busy ? 'Saving…' : submitLabel}
+        </Button>
       </div>
     </div>
   )
 }
 
-function CommentNode({
-  comment,
-  actions,
-  depth,
-}: {
-  comment: ForumComment
-  actions: CommentActions
-  depth: number
-}) {
+const linkButton = 'text-xs text-muted transition-colors hover:text-ink'
+
+function CommentItem({ comment, actions, depth }: { comment: CommentNode; actions: CommentActions; depth: number }) {
   const [replying, setReplying] = useState(false)
   const [editing, setEditing] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const { error, run } = useAction()
 
-  const author = displayAuthor(comment)
-  const myVote = (actions.votes[comment.id] as 1 | -1 | undefined) ?? 0
-  const isAccepted = actions.acceptedId === comment.id
-  const hidden = countReplies(comment)
-  const alreadyReported = actions.reported.includes(comment.id)
-  const mine = comment.authorKey === identityKey() && !comment.deleted
+  const accepted = actions.acceptedId === comment.id
+  const replyCount = countReplies(comment)
 
   return (
-    <div
-      className={cn(
-        depth > 0 && 'border-l border-line pl-4',
-        depth > 0 && depth <= MAX_INDENT && 'ml-4',
-        isAccepted && 'rounded-r-xl border-l-2 border-l-accent bg-accent-soft/50',
-      )}
-    >
-      <div className="py-3">
-        <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <Avatar name={author.name} anonymous={comment.isAnonymous} />
-            <span className={cn('text-[13px] font-medium', comment.deleted && 'text-muted')}>
-              {comment.deleted ? 'Removed' : author.name}
-            </span>
-            {!comment.deleted && (
-              <span className="text-[11px] text-muted">
-                {author.roll} · {timeAgo(comment.createdAt)}
-                {comment.editedAt && ' · edited'}
+    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-5')}>
+      <div className={cn('py-3', accepted && '-mx-3 rounded-lg bg-accent-soft px-3')}>
+        <div className="flex min-h-7 items-center gap-2 text-xs text-muted">
+          {comment.deleted ? (
+            <span className="italic">This comment was removed.</span>
+          ) : (
+            <>
+              <span className="text-[13px] font-medium text-ink">
+                <Byline item={comment} />
               </span>
-            )}
-            {mine && (
-              <span className="rounded border border-line px-1 text-[10px] text-muted">you</span>
-            )}
-            {isAccepted && (
-              <span className="flex items-center gap-1 text-[11px] font-medium text-accent">
-                <CheckCircle2 className="size-3.5" /> Accepted answer
+              <span className="shrink-0">
+                {timeAgo(comment.createdAt)}
+                {comment.editedAt && ', edited'}
               </span>
-            )}
-          </div>
-          {mine && !editing && (
-            <OwnerMenu
-              onEdit={() => {
-                setEditing(true)
-                setCollapsed(false)
-              }}
-              onDelete={() => actions.onDelete(comment.id)}
-              confirmLabel="Delete comment?"
-            />
+              {accepted && <span className="shrink-0 font-medium text-accent">Accepted answer</span>}
+              <span className="flex-1" />
+              {(comment.isMine || actions.canDeleteAny) && !editing && (
+                <ActionsMenu
+                  subject="comment"
+                  onEdit={
+                    comment.isMine
+                      ? () => {
+                          setEditing(true)
+                          setCollapsed(false)
+                        }
+                      : undefined
+                  }
+                  onDelete={() => void run(() => actions.onDelete(comment.id))}
+                />
+              )}
+            </>
           )}
         </div>
 
-        {collapsed ? (
-          <button
-            onClick={() => setCollapsed(false)}
-            className="mt-1.5 ml-9 text-[11px] font-medium text-accent hover:underline"
-          >
-            Show {hidden + 1} {hidden === 0 ? 'comment' : 'comments'}
-          </button>
-        ) : editing ? (
-          <div className="ml-9">
-            <ComposeBox
+        {editing ? (
+          <div className="mt-1">
+            <CommentBox
               initial={comment.body}
-              placeholder="Edit your comment…"
+              label="Edit your comment"
               submitLabel="Save"
-              showAnon={false}
-              authorName={actions.authorName}
               onCancel={() => setEditing(false)}
               onSubmit={(body) => actions.onEdit(comment.id, body)}
             />
           </div>
         ) : (
           <>
-            <RichText
-              className={cn(
-                'mt-1.5 ml-9 text-[13px] leading-relaxed',
-                comment.deleted ? 'italic text-muted/70' : 'text-muted',
-              )}
-            >
-              {comment.body}
-            </RichText>
-
-            <div className="mt-1.5 ml-9 flex flex-wrap items-center gap-3">
-              {!comment.deleted && (
+            {!comment.deleted && !collapsed && (
+              <RichText className="mt-0.5 max-w-3xl text-sm leading-relaxed">{comment.body}</RichText>
+            )}
+            <div className="mt-1.5 flex flex-wrap items-center gap-4">
+              {!comment.deleted && !collapsed && (
                 <VoteControl
                   score={comment.score}
-                  myVote={myVote}
-                  compact
-                  onVote={(v) => actions.onVote(comment.id, v)}
+                  myVote={comment.myVote}
+                  onVote={(v) => run(() => actions.onVote(comment, v))}
                 />
               )}
-              <button
-                onClick={() => setReplying((r) => !r)}
-                className="text-[11px] text-muted transition-colors hover:text-accent"
-              >
-                {replying ? 'Cancel reply' : 'Reply'}
-              </button>
-              {hidden > 0 && (
-                <button
-                  onClick={() => setCollapsed(true)}
-                  className="text-[11px] text-muted transition-colors hover:text-accent"
-                >
-                  Collapse ({hidden})
+              {!collapsed && (
+                <button onClick={() => setReplying((r) => !r)} aria-expanded={replying} className={linkButton}>
+                  Reply
                 </button>
               )}
-              {actions.onAccept && !comment.deleted && (
-                <button
-                  onClick={() => actions.onAccept?.(comment.id)}
-                  className={cn(
-                    'flex items-center gap-1 text-[11px] transition-colors hover:text-accent',
-                    isAccepted ? 'text-accent' : 'text-muted',
-                  )}
-                >
-                  <CheckCircle2 className="size-3" />
-                  {isAccepted ? 'Unmark answer' : 'Mark as answer'}
+              {replyCount > 0 && (
+                <button onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed} className={linkButton}>
+                  {collapsed ? 'Show' : 'Hide'} {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
                 </button>
               )}
-              {!mine && !comment.deleted && (
+              {actions.onAccept && !comment.deleted && !collapsed && (
+                <button
+                  onClick={() => void run(async () => actions.onAccept?.(accepted ? null : comment.id))}
+                  className={linkButton}
+                >
+                  {accepted ? 'Unmark as answer' : 'Mark as answer'}
+                </button>
+              )}
+              {!comment.isMine && !comment.deleted && !collapsed && (
                 <button
                   onClick={() => actions.onReport(comment.id)}
-                  disabled={alreadyReported}
-                  className={cn(
-                    'text-[11px] transition-colors',
-                    alreadyReported ? 'text-muted/60' : 'text-muted hover:text-danger',
-                  )}
+                  disabled={comment.reportedByMe}
+                  className={cn(linkButton, 'disabled:pointer-events-none')}
                 >
-                  {alreadyReported ? 'Reported' : 'Report'}
+                  {comment.reportedByMe ? 'Reported' : 'Report'}
                 </button>
               )}
             </div>
           </>
         )}
+        {error && (
+          <p role="alert" className="mt-1.5 text-xs text-danger">
+            {error}
+          </p>
+        )}
 
-        {replying && !collapsed && !editing && (
-          <ComposeBox
-            className="ml-9"
-            placeholder={`Reply to ${comment.deleted ? 'this thread' : author.name}…`}
-            submitLabel="Reply"
-            showAnon
-            authorName={actions.authorName}
-            onCancel={() => setReplying(false)}
-            onSubmit={(body, anon) => actions.onReply(comment.id, body, anon)}
-          />
+        {replying && !editing && (
+          <div className={cn('mt-3', collapsed && 'hidden')}>
+            <CommentBox
+              label={comment.deleted ? 'Reply to this thread' : `Reply to ${comment.author?.name ?? 'Anonymous'}`}
+              submitLabel="Reply"
+              anonymity={{ start: actions.startAnonymous }}
+              onCancel={() => setReplying(false)}
+              onSubmit={(body, isAnonymous) => actions.onReply({ parentId: comment.id, body, isAnonymous })}
+            />
+          </div>
         )}
       </div>
 
-      {!collapsed &&
-        comment.replies.map((r) => (
-          <CommentNode key={r.id} comment={r} actions={actions} depth={depth + 1} />
-        ))}
-    </div>
+      {comment.replies.length > 0 && (
+        <ul className={cn(collapsed && 'hidden')}>
+          {comment.replies.map((r) => (
+            <CommentItem key={r.id} comment={r} actions={actions} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
   )
 }
 
-export function CommentTree({
-  comments,
-  actions,
-}: {
-  comments: ForumComment[]
-  actions: CommentActions
-}) {
-  if (!comments.length) {
-    return (
-      <p className="flex items-center justify-center gap-2 py-8 text-center text-xs text-muted">
-        <CornerDownRight className="size-3.5" /> No comments yet. Be the first.
-      </p>
-    )
-  }
+export function CommentTree({ comments, actions }: { comments: CommentNode[]; actions: CommentActions }) {
   return (
-    <>
+    <ul className="divide-y divide-line">
       {comments.map((c) => (
-        <CommentNode key={c.id} comment={c} actions={actions} depth={0} />
+        <CommentItem key={c.id} comment={c} actions={actions} depth={0} />
       ))}
-    </>
+    </ul>
   )
 }
