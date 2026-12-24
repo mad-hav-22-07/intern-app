@@ -1,4 +1,4 @@
-import type { ForumPost } from '@shared/contracts/forum'
+import type { ForumComment, ForumPost } from '@shared/contracts/forum'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import type { Me } from '@shared/contracts/me'
 import { Mismatch, same, shows } from '../check'
@@ -44,13 +44,16 @@ export const privacy: Feature = {
       await bala.api('PATCH', '/me/profile', { isAdmin: true, is_admin: true, name: 'Bala Tester' })
       same((await meOf(bala)).profile.isAdmin, false, 'admin:')
     })
-    await check("Bala can't edit or delete her post, and has no button for it", async () => {
+    await check("Bala can't edit or delete her post or comment, and has no button for the post", async () => {
       const input = { title: 'A post by Asha', body: 'Only Asha may change this.', topic: 'general', flair: 'Discussion', isAnonymous: false }
       const post = (await asha.api('POST', '/forum/posts', input)).json<ForumPost>()
       const { isAnonymous: _, ...edit } = input
       const path = `/forum/posts/${post.id}`
       same((await bala.api('PATCH', path, { ...edit, title: 'Changed by Bala' })).status, 404, 'answer to an edit')
       same((await bala.api('DELETE', path)).status, 404, 'answer to a delete')
+      const comment = (await asha.api('POST', `${path}/comments`, { parentId: null, body: 'Also hers.', isAnonymous: false })).json<ForumComment>()
+      same((await bala.api('PATCH', `/forum/comments/${comment.id}`, { body: 'Changed by Bala' })).status, 404, 'answer to editing her comment')
+      same((await bala.api('DELETE', `/forum/comments/${comment.id}`)).status, 404, 'answer to deleting her comment')
       await bala.go(`/forum/${post.id}`)
       await shows(bala.page.getByRole('heading', { level: 1 }), 'A post by Asha')
       same(await bala.page.getByRole('button', { name: 'Actions for this post' }).count(), 0, 'edit menus:')

@@ -49,7 +49,6 @@ export const gate = (
   difficulty: 'Hard',
   topics,
   roles,
-  note: 'Official key on the GATE site',
 })
 
 export const indiaBix = (

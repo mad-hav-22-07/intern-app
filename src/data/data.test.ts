@@ -8,7 +8,8 @@ import { COMMON_SECTION, ROLES } from './roles'
 import { copiesOf } from './sameQuestion'
 import { SQL_PROBLEMS } from './sql'
 
-const resources = [...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources)
+/** The Set counts a row that two roles share once. */
+const resources = [...new Set([...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources))]
 const trackItems = STUDY_TRACKS.flatMap((t) => t.groups.flatMap((g) => g.items))
 /** The Brainstellar tracker shows the bank's own entries. */
 const bankIds = new Set(QUESTION_BANK.map((q) => q.id))

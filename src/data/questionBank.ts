@@ -76,6 +76,6 @@ export type BankItem = {
   note?: string
 }
 
-export const QUESTION_BANK: BankItem[] = [...CODING, ...QUANT, ...ML, ...CONSULT, ...FINANCE, ...CORE]
+export const QUESTION_BANK: BankItem[] = [...QUANT, ...ML, ...CONSULT, ...FINANCE, ...CORE, ...CODING]
 
 export const BANK_SOURCES = [...new Set(QUESTION_BANK.map((q) => q.source))].sort()

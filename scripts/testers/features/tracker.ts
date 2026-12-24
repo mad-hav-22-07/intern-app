@@ -36,5 +36,16 @@ export const tracker: Feature = {
       await shows(main, /\b(\d+) of \1 done/)
       await shows(page.getByLabel('Streak'), '1 done today')
     })
+    await check('A question ticked in the question bank is ticked in its tracker too, and clears in both', async () => {
+      const inBank = page.getByRole('checkbox', { name: 'Done: Dice Probability' })
+      const inTracker = page.getByRole('checkbox', { name: /Dice Probability/ })
+      await asha.go('/questions?role=all&q=dice+probability')
+      await asha.save('/me/items', () => inBank.click())
+      await asha.go('/study/cses')
+      same(await inTracker.getAttribute('aria-checked'), 'true', 'ticked in the tracker:')
+      await asha.save('/me/items', () => inTracker.click())
+      await asha.go('/questions?role=all&q=dice+probability')
+      same(await inBank.isChecked(), false, 'ticked in the question bank:')
+    })
   },
 }

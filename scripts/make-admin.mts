@@ -4,12 +4,16 @@
 import { eq } from 'drizzle-orm'
 import { liveDb } from '../api/src/config'
 import { openLocalDb } from '../api/src/db/client'
+import { runningApiPort } from '../api/src/dev/running'
 import { users } from '../api/src/db/schema'
 
 const rollNo = process.argv[2]?.toUpperCase()
 if (!rollNo) throw new Error('Give a roll number: npm run make-admin -- me23b042')
 
-const db = process.argv.includes('--live') ? await liveDb() : (await openLocalDb('.data/postgres')).db
+const isLive = process.argv.includes('--live')
+if (!isLive && (await runningApiPort())) throw new Error('Stop npm run dev first, then try again.')
+
+const db = isLive ? await liveDb() : (await openLocalDb('.data/postgres')).db
 const [user] = await db
   .update(users)
   .set({ isAdmin: true, updatedAt: new Date() })

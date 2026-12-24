@@ -2,6 +2,7 @@
 // Stop `npm run dev` first, because only one program can use the database at a time.
 import { mkdirSync } from 'node:fs'
 import { openLocalDb } from '../../api/src/db/client'
+import { runningApiPort } from '../../api/src/dev/running'
 import { addTesters, TESTERS, type TesterName } from './people'
 
 const LIVE_SETTINGS = ['DB_NAME', 'DB_CLUSTER_ARN', 'DB_SECRET_ARN', 'AWS_LAMBDA_FUNCTION_NAME']
@@ -21,10 +22,8 @@ function refuse(reason: string): never {
 if (process.argv.length > 2) refuse("This takes no options. It only fills this laptop's own database.")
 const live = LIVE_SETTINGS.find((name) => process.env[name])
 if (live) refuse(`${live} is set, here or in .env.local, so this could be meant for the live site. Empty it and try again.`)
-const port = process.env.API_PORT ?? 8787
-if (await fetch(`http://127.0.0.1:${port}/api/health`).then(() => true, () => false)) {
-  refuse(`The API is running on port ${port}. Stop npm run dev, then try again.`)
-}
+const port = await runningApiPort()
+if (port) refuse(`The API is running on port ${port}. Stop npm run dev, then try again.`)
 
 mkdirSync('.data', { recursive: true })
 const { db, close } = await openLocalDb('.data/postgres')

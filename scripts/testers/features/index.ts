@@ -1,6 +1,7 @@
 import type { Feature } from '../visit'
 import { admin } from './admin'
 import { blueBook } from './blueBook'
+import { cases } from './cases'
 import { challenge } from './challenge'
 import { competitions } from './competitions'
 import { daily } from './daily'
@@ -23,6 +24,7 @@ export const features: Feature[] = [
   questionBank,
   tracker,
   practice,
+  cases,
   mockExam,
   mockInterview,
   blueBook,
