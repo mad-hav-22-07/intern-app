@@ -5,10 +5,14 @@ import { ApiError } from '@/lib/api'
 import * as forumApi from '@/lib/forumApi'
 
 const REFRESH_MS = 30_000
+/** An open tab nobody is using must go quiet, or the live database never sleeps and keeps costing money. */
+const IDLE_MS = 5 * 60_000
+// `wheel` rather than `scroll`: the browser also fires `scroll` when a refresh adds rows above the reader.
+const INPUT_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel']
 
 /**
- * Loads data, then refreshes it on window focus and every 30 seconds while the tab is visible.
- * `get` must keep its identity between renders; a new one means a new load. `merge` limits
+ * Loads data, then refreshes it on window focus, every 30 seconds while the student is active in a
+ * visible tab, and as soon as they come back from a break. `get` must keep its identity between renders; a new one means a new load. `merge` limits
  * what a background refresh may change on screen.
  */
 export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) => T) {
@@ -55,15 +59,32 @@ export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) =
 
   useEffect(() => {
     void load(false)
+    let lastInput = Date.now()
+    const isIdle = () => Date.now() - lastInput >= IDLE_MS
     const refresh = () => {
       if (document.visibilityState === 'visible') void load(true)
     }
-    const timer = setInterval(refresh, REFRESH_MS)
-    window.addEventListener('focus', refresh)
+    const onTimer = () => {
+      if (!isIdle()) refresh()
+    }
+    const onInput = () => {
+      const wasIdle = isIdle()
+      lastInput = Date.now()
+      if (wasIdle) refresh()
+    }
+    const onFocus = () => {
+      lastInput = Date.now()
+      refresh()
+    }
+
+    const timer = setInterval(onTimer, REFRESH_MS)
+    window.addEventListener('focus', onFocus)
+    for (const event of INPUT_EVENTS) window.addEventListener(event, onInput, { capture: true, passive: true })
     return () => {
       latest.current++
       clearInterval(timer)
-      window.removeEventListener('focus', refresh)
+      window.removeEventListener('focus', onFocus)
+      for (const event of INPUT_EVENTS) window.removeEventListener(event, onInput, { capture: true })
     }
   }, [load])
 
