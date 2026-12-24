@@ -151,7 +151,8 @@ export class DataStack extends Stack {
       },
       lambdaTriggers: { preSignUp },
       deletionProtection: true,
-      // A first deploy that fails takes its empty user pool with it. After that the pool outlives the stack.
+      // The pool outlives the stack. If the very first deploy fails, AWS tries to delete the empty pool, and
+      // the protection above has to be turned off before it can.
       removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE,
     })
   }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 /*
@@ -292,13 +293,30 @@ test.each([
   ['TooManyFailedAttemptsException', '', 'Wait an hour'],
   ['LimitExceededException', 'Exceeded daily email limit for the operation or the account.', 'tomorrow'],
   ['CodeDeliveryFailureException', '', "couldn't send"],
-  ['UserLambdaValidationException', 'PreSignUp failed with error Too many codes for this address.', 'Wait an hour'],
-  ['UserLambdaValidationException', 'PreSignUp failed with error No sign-ups left today. Try again tomorrow.', 'Try again tomorrow'],
-  ['UserLambdaValidationException', 'PreSignUp failed with error Not a student address.', 'limited to @smail'],
+  ['UserLambdaValidationException', 'PreSignUp failed with error Task timed out after 5.00 seconds', "isn't working right now"],
+  ['UnexpectedLambdaException', 'PreSignUp invocation failed due to error Unhandled.', "isn't working right now"],
 ])('asking for a code turns %s (%s) into a readable message', async (type, message, shown) => {
   answer = () => refused(type, message)
   const { auth } = await loadAuth()
   expect(await auth.startSignUp(EMAIL)).toEqual({ ok: false, error: expect.stringContaining(shown) })
+})
+
+test('every refusal the live sign-up check can give is readable in the form', async () => {
+  const check = readFileSync('infra/pre-sign-up.ts', 'utf8')
+  const shown: Record<string, string> = {}
+  const { auth } = await loadAuth()
+  for (const [, text] of check.matchAll(/new Error\('(.+?)'\)/g)) {
+    answer = () => refused('UserLambdaValidationException', `PreSignUp failed with error ${text}`)
+    const result = await auth.startSignUp(EMAIL)
+    if (!result.ok) shown[text] = result.error
+  }
+  expect(shown).toEqual({
+    'Accounts are limited to roll-number @smail.iitm.ac.in addresses.': 'Accounts are limited to @smail.iitm.ac.in addresses.',
+    'Too many codes for this address.': 'Too many attempts. Wait an hour and try again.',
+    'No sign-ups left today. Try again tomorrow.': "We've opened all the new accounts we can today. Try again tomorrow.",
+    'Sign-up is not working right now. Try again in a few minutes.':
+      "Sign-in isn't working right now. Try again in a few minutes.",
+  })
 })
 
 test('a reset looks the same whether or not the address has an account', async () => {
