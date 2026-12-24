@@ -195,6 +195,15 @@ test("made-up problems don't count as solved, and one huge day doesn't win the w
   expect(body[0]).toMatchObject({ id: asha.id, solved: 1, weekCount: 50 })
 })
 
+test('a practice case counts as activity but never as a solved problem', async () => {
+  await befriend(asha, bala)
+  for (const kind of ['resource', 'problem']) {
+    await asha.send('PUT', '/api/me/items', { kind, ids: ['pc-chai-on-campus'], done: true, log: true })
+  }
+  const { body } = await bala.send('GET', '/api/friends/leaderboard')
+  expect(body[0]).toMatchObject({ id: asha.id, solved: 0, weekCount: 2 })
+})
+
 test('nothing sent about another student includes their email or CGPA', async () => {
   await befriend(asha, bala)
   const { body } = await asha.send('GET', '/api/friends')

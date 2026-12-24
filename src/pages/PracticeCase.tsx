@@ -1,0 +1,214 @@
+import { use, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, Check } from 'lucide-react'
+import { useDrafts } from '@/components/exam/useDrafts'
+import { useTimeLeft } from '@/components/exam/useTimeLeft'
+import { Badge } from '@/components/ui/Badge'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Checkbox, Textarea } from '@/components/ui/Field'
+import { PageHeader } from '@/components/ui/Page'
+import { useApp } from '@/context/AppContext'
+import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
+import { cn } from '@/lib/cn'
+import { clock } from '@/lib/time'
+import NotFound from './NotFound'
+
+/** Numbers go on the right so their digits line up. A table with any sentence in it stays on the left. */
+const isNumeric = (table: CaseTable) =>
+  table.rows.every(([, ...values]) => values.every((value) => /^[₹\d]/.test(value) && value.length <= 20))
+
+/** Stops a line from ending between an amount and its unit, or just before a result. */
+const keepTogether = (text: string) => text.replace(/([=≈]) | (?=lakh|crore)/g, '$1\u00a0')
+
+function DataTable({ table }: { table: CaseTable }) {
+  const cell = cn('py-2 pl-6 pr-4', isNumeric(table) && 'text-right tabular-nums')
+  return (
+    <Card className="overflow-hidden">
+      <table className="w-full text-left text-sm">
+        {table.head && (
+          <thead className="bg-surface-2 text-2xs text-muted">
+            <tr>
+              {table.head.map((label, i) =>
+                label ? (
+                  <th key={i} scope="col" className={cn('font-medium', i ? cell : 'py-2 pl-4')}>{label}</th>
+                ) : (
+                  <td key={i} />
+                ),
+              )}
+            </tr>
+          </thead>
+        )}
+        <tbody className="divide-y divide-line">
+          {table.rows.map(([label, ...values]) => (
+            <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap')}>
+              <th scope="row" className="py-2 pl-4 font-normal">{label}</th>
+              {values.map((value, i) => <td key={i} className={cell}>{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  )
+}
+
+function TimeLeft({ minutes }: { minutes: number }) {
+  const seconds = useTimeLeft(minutes)
+  return (
+    <div className="text-xs font-medium tabular-nums">
+      {seconds > 0 && <p role="timer">{clock(seconds)} left</p>}
+      <p role="status">{seconds === 0 && 'Time is up'}</p>
+    </div>
+  )
+}
+
+function CasePage({ item, next }: { item: Case; next?: Case }) {
+  const { id, title, kind, difficulty, minutes } = item
+  const { profile, done, toggleDone } = useApp()
+  const { prompt, tables, followUps, solution, mistakes } = use(caseTexts(kind))[id]
+  const drafts = useDrafts(profile.rollNo)
+  const [timing, setTiming] = useState(false)
+  /** Follow-up questions opened so far. One more than there are means the solution is open too. */
+  const [opened, setOpened] = useState(0)
+  const [answersShown, setAnswersShown] = useState<number[]>([])
+  const isDone = done.includes(id)
+  const solutionOpen = opened > followUps.length
+
+  const newest = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (opened) newest.current?.focus()
+  }, [opened])
+
+  const answerWord = (i: number) => (answersShown.includes(i) ? 'Hide the answer' : 'Show a good answer')
+  const toggleAnswer = (i: number) =>
+    setAnswersShown((all) => (all.includes(i) ? all.filter((n) => n !== i) : [...all, i]))
+
+  return (
+    <>
+      <Link to="/practice?type=cases" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
+        <ArrowLeft className="size-3.5" /> All cases
+      </Link>
+      <PageHeader
+        title={title}
+        sub={`${kind} · ${difficulty} · ${minutes} minutes`}
+        actions={
+          isDone && (
+            <Badge tone="accent">
+              <Check className="size-3" /> Done
+            </Badge>
+          )
+        }
+      />
+
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] grid-rows-[auto_1fr] items-start gap-x-10 gap-y-10">
+        <section>
+          <p className="text-base leading-relaxed">{keepTogether(prompt)}</p>
+          {tables && (
+            <div className="mt-5 space-y-3">
+              {tables.map((table, i) => <DataTable key={i} table={table} />)}
+            </div>
+          )}
+        </section>
+
+        <section className="sticky top-8 row-span-2">
+          <div className="mb-2 flex h-8 items-center gap-3">
+            <h2 id="answer" className="flex-1 text-sm font-semibold">Your structure and answer</h2>
+            {timing && <TimeLeft minutes={minutes} />}
+            <Button size="sm" onClick={() => setTiming((on) => !on)}>
+              {timing ? 'Stop timer' : `Start a ${minutes}-minute timer`}
+            </Button>
+          </div>
+          <Textarea
+            rows={19}
+            value={drafts.read(id) ?? ''}
+            onChange={(e) => drafts.write(id, e.target.value)}
+            aria-labelledby="answer"
+            aria-describedby="answer-note"
+            placeholder="How you would split the problem, what you assume, then the sums."
+            className="resize-y"
+          />
+          <p id="answer-note" className="mt-1.5 text-xs text-muted">
+            Saved only in this browser as you type. It is never sent to us, and nobody marks it.
+          </p>
+        </section>
+
+        <div className="space-y-10">
+          <section>
+            <h2 className="text-sm font-semibold">Follow-up questions</h2>
+            <p className="mt-1 text-xs text-muted">
+              Write your own answer to the case first. Then take these one at a time, and answer each before you look at ours.
+            </p>
+            {opened > 0 && (
+              <ol className="mt-4 divide-y divide-line border-y border-line">
+                {followUps.slice(0, opened).map(({ question, answer }, i) => (
+                  <li key={i} className="py-4">
+                    <h3 ref={i === opened - 1 ? newest : undefined} tabIndex={-1} className="scroll-mb-40 text-sm font-medium">
+                      {i + 1}. {question}
+                    </h3>
+                    {answersShown.includes(i) && (
+                      <p className="anim-in mt-2 max-w-prose text-sm leading-relaxed">{keepTogether(answer)}</p>
+                    )}
+                    <Button
+                      size="sm"
+                      className="mt-3"
+                      aria-expanded={answersShown.includes(i)}
+                      aria-label={`${answerWord(i)} to question ${i + 1}`}
+                      onClick={() => toggleAnswer(i)}
+                    >
+                      {answerWord(i)}
+                    </Button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {!solutionOpen && (
+              <Button variant="primary" className="mt-4" onClick={() => setOpened((n) => n + 1)}>
+                {opened < followUps.length ? `Open question ${opened + 1} of ${followUps.length}` : 'Show the worked solution'}
+              </Button>
+            )}
+          </section>
+
+          {solutionOpen && (
+            <>
+              <section>
+                <h2 ref={newest} tabIndex={-1} className="scroll-mb-96 text-sm font-semibold">Worked solution</h2>
+                <ol className="mt-3 max-w-prose list-decimal space-y-3 pl-6 text-sm leading-relaxed marker:text-muted">
+                  {solution.map((step, i) => <li key={i} className="pl-1">{keepTogether(step)}</li>)}
+                </ol>
+              </section>
+              <section>
+                <h2 className="text-sm font-semibold">Common mistakes</h2>
+                <ul className="mt-3 max-w-prose list-disc space-y-2 pl-6 text-sm leading-relaxed marker:text-muted">
+                  {mistakes.map((mistake, i) => <li key={i} className="pl-1">{mistake}</li>)}
+                </ul>
+              </section>
+            </>
+          )}
+
+          {(solutionOpen || isDone) && (
+            <section className="space-y-4">
+              <Checkbox
+                checked={isDone}
+                onChange={() => toggleDone(id)}
+                label="I have worked through this case"
+                sub="Ticking it counts toward your daily goal and streak."
+              />
+              {next && (
+                <Link to={`/practice/case/${next.id}`} className={buttonClass(solutionOpen ? 'primary' : 'secondary')}>
+                  Next case
+                </Link>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+export default function PracticeCase() {
+  const { caseId } = useParams()
+  const index = CASES.findIndex((c) => c.id === caseId)
+  if (index < 0) return <NotFound />
+  return <CasePage key={caseId} item={CASES[index]} next={CASES[index + 1]} />
+}
