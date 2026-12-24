@@ -1,11 +1,5 @@
 import type { CodingProblem } from '../problemTypes'
 
-/**
- * Dynamic programming and greedy. Five problems: one 1-D DP warm-up, a greedy
- * feasibility sweep, an unbounded-knapsack DP, a binary-search-on-DP classic,
- * and a 2-D table to close it out. Reserved id prefix: `cp-dp-`.
- */
-
 const vaultRow: CodingProblem = {
   id: 'cp-dp-vault-row',
   title: 'Vault Row',
@@ -83,7 +77,7 @@ const shuttleLoop: CodingProblem = {
   statement: [
     'A campus shuttle runs a fixed loop of `n` stops, numbered `0` to `n - 1` in the direction of travel; after stop `n - 1` it wraps back around to stop `0`.',
     'At stop `i` the shuttle collects `fuel[i]` litres, and it burns exactly `cost[i]` litres driving from stop `i` to the next stop on the route. The tank starts the loop empty and has no maximum capacity.',
-    'Return the stop the shuttle should start from so it completes the *entire* loop without the tank ever going negative. If more than one starting stop works, return the smallest such index. If total fuel collected over the whole loop is less than total fuel burned, no start works at all — return `-1`.',
+    'Return the stop the shuttle should start from so it completes the *entire* loop without the tank ever going negative. If more than one starting stop works, return the smallest such index. If total fuel collected over the whole loop is less than total fuel burned, no start works, so return `-1`.',
     'Testing every starting stop against the full loop is `O(n²)`. One pass that tracks a running tank and total is enough: whenever the running tank would go negative, no stop at or before that point could have worked, so the next candidate start is right after it.',
   ],
   constraints: ['1 <= fuel.length == cost.length <= 100000', '0 <= fuel[i], cost[i] <= 10000'],
@@ -110,7 +104,7 @@ const shuttleLoop: CodingProblem = {
         [3, 4, 3],
       ],
       expected: -1,
-      note: 'Total fuel is 9, total cost is 10 — no starting stop can ever make up that gap.',
+      note: 'Total fuel is 9 and total cost is 10, so no starting stop works.',
     },
     {
       args: [
@@ -149,7 +143,7 @@ const shuttleLoop: CodingProblem = {
   ],
   origin: { source: 'LeetCode', title: 'Gas Station', url: 'https://leetcode.com/problems/gas-station/' },
   hints: [
-    'If the tank goes negative at stop `j` while starting from stop `s`, no stop between `s` and `j` (inclusive) can be a valid start either — starting later only means arriving at `j` with less fuel banked, never more.',
+    'If the tank goes negative at stop `j` while starting from stop `s`, no stop between `s` and `j` (inclusive) can be a valid start either. Starting later never gets you to `j` with more fuel.',
     'Sweep once, keep a running tank and a running total. Reset the candidate start (and the tank, but not the total) every time the tank dips below zero. If the total ever ends up negative, print -1; otherwise the last candidate start is the answer.',
   ],
   starter: {
@@ -197,7 +191,7 @@ const canteenChange: CodingProblem = {
   statement: [
     "The canteen till holds an unlimited supply of coins in the denominations listed in `coins`, and a customer is owed exactly `amount` rupees in change.",
     'Return the fewest coins that sum to exactly `amount`. If no combination of the given denominations reaches that exact amount, return `-1`.',
-    'Always handing out the largest coin that still fits is the obvious approach, and it is wrong for some denominations — it can spend more coins than necessary, or miss the exact amount entirely. The reliable approach builds up the answer for every smaller amount first.',
+    'Always handing out the largest coin that still fits is the obvious approach, and it is wrong for some denominations. It can spend more coins than necessary, or miss the exact amount. The reliable approach builds up the answer for every smaller amount first.',
   ],
   constraints: [
     '1 <= coins.length <= 50',
@@ -275,7 +269,7 @@ const momentumStreak: CodingProblem = {
   topics: ['Dynamic programming', 'Binary search'],
   roles: ['sde', 'quant'],
   statement: [
-    'A founder logs one integer metric per week — signups, say — in `scores`, oldest first.',
+    'A founder logs one number per week, such as signups, in `scores`, oldest first.',
     'A momentum streak is any sequence of weeks, not necessarily consecutive on the calendar but kept in their original order, whose scores strictly increase from each chosen week to the next.',
     'Return the length of the longest momentum streak in `scores`.',
     'Comparing every pair of weeks is `O(n²)` and will not finish on the largest input. There is an `O(n log n)` method: keep, for every streak length seen so far, the smallest possible score a streak of that length could end on, and use binary search to update it as you scan.',
@@ -307,7 +301,7 @@ const momentumStreak: CodingProblem = {
   },
   hints: [
     'Keep an array `tails` where `tails[k]` is the smallest ending score among all streaks of length `k + 1` found so far. `tails` is always sorted, which is what makes binary search valid on it.',
-    'For each new score, binary-search `tails` for the first entry that is not smaller than it. Overwrite that entry (or append, if the score is bigger than everything in `tails`). The final length of `tails` is the answer — it does not have to hold an actual streak, only the right length.',
+    'For each new score, binary-search `tails` for the first entry that is not smaller than it. Overwrite that entry (or append, if the score is bigger than everything in `tails`). The final length of `tails` is the answer. It may not hold a real streak, but its length is right.',
   ],
   starter: {
     python: `from typing import List
@@ -352,7 +346,7 @@ const rollNumberCorrection: CodingProblem = {
   roles: ['sde'],
   statement: [
     'A scanner misread a roll number: it produced the string `typed` when the real value is `correct`.',
-    'Fixing it takes single-character edits of three kinds — insert one character, delete one character, or substitute one character for a different one — and each edit counts as one step, regardless of kind.',
+    'Fixing it takes single-character edits: insert one character, delete one, or substitute one for another. Each edit counts as one step.',
     'Return the minimum number of edits needed to turn `typed` into `correct`.',
     'Comparing the strings position by position only works if they are the same length and never drift apart. In general they do not: the right approach builds the answer for every prefix of `typed` against every prefix of `correct`, using the answers for shorter prefixes to get the longer ones.',
   ],
@@ -388,8 +382,8 @@ const rollNumberCorrection: CodingProblem = {
   ],
   origin: { source: 'LeetCode', title: 'Edit Distance', url: 'https://leetcode.com/problems/edit-distance/' },
   hints: [
-    'Let `dp[i][j]` be the answer for the first `i` characters of `typed` and the first `j` characters of `correct`. The base cases are `dp[i][0] = i` and `dp[0][j] = j` — pure insertions or pure deletions.',
-    'If the two characters at the ends of the current prefixes match, `dp[i][j] = dp[i-1][j-1]` — that pair is free. If they do not, it costs one edit plus the best of the three neighbours: delete from `typed` (`dp[i-1][j]`), insert into `typed` (`dp[i][j-1]`), or substitute (`dp[i-1][j-1]`).',
+    'Let `dp[i][j]` be the answer for the first `i` characters of `typed` and the first `j` characters of `correct`. The base cases are `dp[i][0] = i` and `dp[0][j] = j`, which are all deletions and all insertions.',
+    'If the two characters at the ends of the current prefixes match, `dp[i][j] = dp[i-1][j-1]`, because that pair is free. If they do not, it costs one edit plus the best of the three neighbours: delete from `typed` (`dp[i-1][j]`), insert into `typed` (`dp[i][j-1]`), or substitute (`dp[i-1][j-1]`).',
   ],
   starter: {
     python: `class Solution:

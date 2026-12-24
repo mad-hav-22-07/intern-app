@@ -1,31 +1,10 @@
 import type { CType, Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/**
- * Rust driver.
- *
- * Shape of the student's code follows LeetCode's Rust track: the harness
- * declares `struct Solution;` and the student writes only
- * `impl Solution { pub fn ... }` above it — not the struct itself, unlike the
- * C++ driver where the student's own `class Solution { ... };` is the whole
- * thing.
- *
- * Arguments are passed by value (owned `Vec<_>` / `String`), not references.
- * The method runs exactly once per case against freshly-read values, so there
- * is nothing to gain from borrowing and it keeps the ownership story simple
- * for a student — no lifetimes to reason about in a signature they didn't
- * write.
- *
- * The signature's camelCase name (`twoSum`) is converted to Rust's
- * conventional snake_case (`two_sum`) for both the call site here and the
- * generated starter, so the two stay in lockstep.
- *
- * `int` maps to `i64`, not `i32`: several problems' expected answers exceed
- * 32 bits, and there's no upside to the narrower type in a judge harness.
- */
+// The student writes the `impl Solution` block and the driver declares the struct. `int` is `i64` because
+// some answers don't fit in 32 bits. Methods are snake_case, as on LeetCode.
 
-/** `twoSum` -> `two_sum`. Used for both the call site and the starter, so the
- * two are always consistent. */
+/** `twoSum` becomes `two_sum`. */
 function snakeCase(name: string): string {
   return name.replace(/([A-Z])/g, '_$1').toLowerCase()
 }
@@ -42,11 +21,6 @@ struct Solution;
 
 ${user}
 
-// ------------------------------------------------------------------ harness
-// One global line queue, filled by slurping stdin once up front. Every reader
-// below is a free function taking no arguments — that is what lets
-// \`shared.ts\`'s READ table (\`_rint()\`, \`_rints()\`, ...) stay identical text
-// across every language's driver.
 thread_local! {
     static _LINES: std::cell::RefCell<VecDeque<String>> = std::cell::RefCell::new(VecDeque::new());
 }
@@ -95,9 +69,6 @@ fn _rintss() -> Vec<Vec<i64>> {
     (0..r).map(|_| _rints()).collect()
 }
 
-// Rust has no function overloading, so \`_fmt\` is a trait implemented for
-// every value shape a signature's \`returns\` can produce, rather than a
-// single overloaded free function like the C++ driver's.
 trait _Fmt {
     fn _fmt(&self) -> String;
 }
@@ -118,9 +89,7 @@ impl _Fmt for String {
 }
 impl _Fmt for f64 {
     fn _fmt(&self) -> String {
-        // Approximates C++'s default \`ostringstream <<\` (6 significant
-        // digits, trailing zeros trimmed) for the magnitudes these problems
-        // use. Not a general %g: no scientific notation for huge/tiny values.
+        // Written as C++ writes a double, so the same answer is the same text.
         let v = *self;
         if v == v.trunc() && v.abs() < 1e15 {
             return (v.trunc() as i64).to_string();
@@ -142,8 +111,6 @@ impl<T: _Fmt> _Fmt for Vec<T> {
 }
 
 fn main() {
-    // Stop the default panic hook printing a backtrace to stderr on every
-    // caught panic — a bad case should look like one failed line, not noise.
     panic::set_hook(Box::new(|_| {}));
     _fill();
     let _t = _rint();
@@ -175,8 +142,6 @@ ${readArgs(sig, (n, c) => `        let ${n} = ${c};`)}
 `
 }
 
-/* ------------------------------------------------------------------ starter */
-
 const RUST_TYPE: Record<CType, string> = {
   int: 'i64',
   double: 'f64',
@@ -197,7 +162,6 @@ const RUST_ZERO: Record<CType, string> = {
   'int[][]': 'Vec::new()',
 }
 
-/** Only the `impl` block — the driver supplies `struct Solution;` above it. */
 export function rustStarter(sig: Signature): string {
   const fn = snakeCase(sig.name)
   const params = sig.params.map((p) => `${p.name}: ${RUST_TYPE[p.type]}`).join(', ')
@@ -210,6 +174,5 @@ export function rustStarter(sig: Signature): string {
 `
 }
 
-/** Public Judge0 CE: Rust 1.85.0 is id 108, newest first; 1.40.0 (73) as a
- * fallback for older self-hosted instances that don't have 108. */
-export const rustJudge0: number[] = [108, 73]
+/** Judge0's ids, newest first. `scripts/verify-driver.mts` reads them too. */
+export const rustJudge0 = [108, 73]

@@ -1,7 +1,6 @@
 import type { Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/** Python driver. `Solution()` is built once and its method called per case. */
 export function pythonDriver(sig: Signature, user: string) {
   return `import sys
 import time
@@ -9,7 +8,6 @@ from typing import List, Optional, Dict, Set, Tuple
 
 ${user}
 
-# ------------------------------------------------------------------- harness
 def _rl():
     _s = sys.stdin.readline()
     if _s.endswith('\\n'):

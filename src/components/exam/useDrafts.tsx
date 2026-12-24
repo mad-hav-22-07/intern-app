@@ -2,10 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 
-/**
- * What a student has written, by draft id. With an owner it is also kept in this browser, so leaving
- * the page or reloading loses nothing. Rounds have no owner and always begin from the starter.
- */
+/** What a student has written. With an owner it stays in this browser. A round has none, so it starts fresh. */
 export function useDrafts(owner?: string) {
   const [typed, setTyped] = useState<Record<string, string>>({})
   const key = (id: string) => `ipd.draft.${owner}.${id}`

@@ -1,17 +1,11 @@
 import type { Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/**
- * JavaScript driver. Runs as a Function body in the local worker, so the
- * student's `var twoSum = ...` and this driver share one scope and it can simply
- * call the name.
- */
 export function javascriptDriver(sig: Signature, user: string) {
   // Runs as a Function body in the worker, so the student's `var twoSum = ...`
   // and this driver share one scope and it can simply call the name.
   return `${user}
 
-/* ------------------------------------------------------------------ harness */
 ;(function () {
   function _rint() { return parseInt(readline(), 10) }
   function _rdbl() { return parseFloat(readline()) }

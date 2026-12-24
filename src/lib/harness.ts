@@ -5,40 +5,9 @@ export type { Lang } from './drivers'
 export { LANGS, LANG_SPECS, SPEC, isLocal, CPP_STANDARDS, DEFAULT_CPP_STANDARD, compilerOptionsFor } from './drivers'
 export type { CppStandard, LangSpec } from './drivers'
 
-/**
- * The function harness.
- *
- * LeetCode does not ask you to parse stdin. You implement a method, it calls
- * that method with real arguments, and it compares the value you returned. This
- * file is what makes that possible across four languages that share no runtime.
- *
- * The shape of it:
- *
- *   1. A problem declares a `Signature` — a method name, typed parameters and a
- *      typed return. Tests are `{ args, expected }` in plain JSON.
- *   2. `encodeCases` flattens every test into a line-based blob that goes in on
- *      stdin. It is line-based rather than JSON because C++ has no JSON parser
- *      in its standard library, and writing one into every submission is a lot
- *      of surface area for something the student never sees.
- *   3. `buildProgram` wraps the student's code in a per-language driver that
- *      reads that blob back into native values, calls the method once per test,
- *      times it, and prints one protocol line per case.
- *   4. `parseRun` pulls the protocol lines back out and leaves everything else
- *      as the student's own stdout, so their `print()` debugging still shows up
- *      where they expect it.
- *
- * Two decisions worth keeping:
- *
- * **All cases run in one execution.** Eight tests used to be eight submissions;
- * now it is one, which is roughly eight times less waiting and eight times less
- * load on a judge we do not pay for.
- *
- * **Each case is flushed as it finishes.** So when a solution times out on case
- * 6, cases 1–5 still have verdicts and the round can say *which* input hung —
- * the "last executed input" a real judge shows you.
- */
-
-/* ----------------------------------------------------------------- the types */
+// The student writes a method, not a program. `buildProgram` wraps it in a driver that reads every case
+// from stdin and prints one line per case. The lines are flushed one by one, so a run that hangs on case
+// 6 still has verdicts for the first five.
 
 export type CType = 'int' | 'double' | 'boolean' | 'string' | 'int[]' | 'string[]' | 'int[][]'
 
@@ -60,14 +29,7 @@ export type Case = {
   note?: string
 }
 
-/* --------------------------------------------------------------- value shapes */
-
-/**
- * The canonical text form of a value. Both sides of every comparison go through
- * this — the expected value here in TypeScript, the returned value in whichever
- * language ran it — so `[0,1]` from Python, C++, Java and JavaScript are all the
- * same eight characters by the time they are compared.
- */
+/** Both sides of a comparison are written this way, so the same array from any language is the same text. */
 export function fmtValue(v: unknown): string {
   if (v === null || v === undefined) return 'null'
   if (Array.isArray(v)) return '[' + v.map(fmtValue).join(',') + ']'
@@ -81,12 +43,10 @@ export function fmtArg(v: unknown): string {
   return typeof v === 'string' ? JSON.stringify(v) : fmtValue(v)
 }
 
-/** `nums = [2,7,11,15], target = 9` — the way an example input reads. */
+/** `nums = [2,7,11,15], target = 9` */
 export function fmtArgs(sig: Signature, args: unknown[]): string {
   return sig.params.map((p, i) => `${p.name} = ${fmtArg(args[i])}`).join(', ')
 }
-
-/* ------------------------------------------------------------------ encoding */
 
 function encodeValue(type: CType, v: unknown, out: string[]) {
   switch (type) {
@@ -124,7 +84,7 @@ function encodeValue(type: CType, v: unknown, out: string[]) {
   }
 }
 
-/** The stdin blob: a case count, then every argument of every case in order. */
+/** The case count, then every argument of every case. Lines, because C++ has no JSON parser built in. */
 export function encodeCases(sig: Signature, cases: Case[]): string {
   const out: string[] = [String(cases.length)]
   for (const c of cases) {
@@ -133,25 +93,12 @@ export function encodeCases(sig: Signature, cases: Case[]): string {
   return out.join('\n') + '\n'
 }
 
-/* ------------------------------------------------------------------- drivers */
-
-/*
- * The per-language drivers moved to `drivers/`, one file each, the day adding a
- * fifth language stopped meaning editing a file four other people were editing.
- * `buildProgram` is now just a lookup.
- */
-
 /** The student's code plus the driver, ready to compile and run. */
 export function buildProgram(lang: Lang, sig: Signature, userCode: string): string {
   return SPEC[lang].build(sig, userCode)
 }
 
-/**
- * The starter a problem shows for a language: its own if it has one, otherwise a
- * stub generated from the signature. Problems written before the registry
- * existed hand-wrote all four; anything added since gets the generated one,
- * which is what keeps "add a language" from meaning "write 28 more stubs".
- */
+/** The problem's own starter for a language, or one made from its signature. */
 export function starterFor(
   problem: { signature: Signature; starter: Partial<Record<Lang, string>> },
   lang: Lang,
@@ -159,14 +106,9 @@ export function starterFor(
   return problem.starter[lang] ?? SPEC[lang].starter(problem.signature)
 }
 
-/* -------------------------------------------------------------------- output */
-
 export type CaseResult = { ok: boolean; us: number; value: string }
 
-/**
- * Splits a run's stdout into the driver's per-case lines and everything else,
- * which is the student's own printing and gets shown back to them as-is.
- */
+/** Splits a run's stdout into the driver's line for each case and what the student printed. */
 export function parseRun(raw: string): { stdout: string; results: Map<number, CaseResult> } {
   const results = new Map<number, CaseResult>()
   const rest: string[] = []
@@ -193,7 +135,7 @@ export function parseRun(raw: string): { stdout: string; results: Map<number, Ca
   return { stdout: rest.join('\n').replace(/\n+$/, ''), results }
 }
 
-/** `1240` → `1.24 ms`, `830` → `0.83 ms`. Judges speak in milliseconds. */
+/** `1240` becomes `1.24 ms`. */
 export function fmtMicros(us: number) {
   if (us >= 1_000_000) return `${(us / 1_000_000).toFixed(2)} s`
   return `${(us / 1000).toFixed(2)} ms`

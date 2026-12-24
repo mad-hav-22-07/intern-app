@@ -286,7 +286,6 @@ export default function StudyTrackPage() {
                 </li>
               ))}
             </ul>
-            {track.provenance && <p className="mt-4 text-xs text-muted">{track.provenance}</p>}
           </section>
 
           <section>

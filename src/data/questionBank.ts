@@ -1,10 +1,7 @@
 import type { RoleId } from './roles'
 
-/*
- * Links to questions on the sites that own them. We keep a title, a topic and a link, never the question
- * itself. Ids are what students' ticks refer to, so they never change. Difficulty is the site's own label
- * where it has one. `npx tsx scripts/check-links.mts` checks every link.
- */
+// We keep a title, a topic and a link, never the question itself. Ids are what students' ticks refer to, so
+// they never change. `npm run check:links` checks every link.
 
 export type BankSource =
   | 'LeetCode'

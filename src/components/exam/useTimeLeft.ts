@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/**
- * Seconds left, starting when `running` turns true. Counted from a fixed end time, because browsers
- * slow the timers of a hidden tab and stop them while the laptop sleeps.
- */
+/** Counts from a fixed end time, because timers slow down in a hidden tab and stop while the laptop sleeps. */
 export function useTimeLeft(minutes: number, running = true) {
   const [seconds, setSeconds] = useState(minutes * 60)
 

@@ -1,20 +1,6 @@
 import type { RoleId } from './roles'
 
-/**
- * The daily challenge bank: one item per role per day.
- *
- * Rotation is deterministic (see `lib/daily.ts`), so everyone on the same profile
- * sees the same question on the same date and it changes at local midnight. That
- * makes it something a batch can actually discuss, which a random pick would not.
- *
- * Each role gets the shape of question its interviews actually use:
- *   SDE / AI-ML  coding and concept questions you answer in prose
- *   Quant        probability and brainteasers
- *   Consulting   a guesstimate, judged on structure rather than the number
- *   FMCG         a timed aptitude set, because those rounds are speed tests
- *   Finance      aptitude plus one markets question
- *   Core         department fundamentals
- */
+/** One question a day for each role. `lib/daily.ts` picks it from the date, so a batch gets the same one. */
 
 export type DailyKind = 'coding' | 'puzzle' | 'concept' | 'guesstimate' | 'aptitude'
 
@@ -50,7 +36,6 @@ export const KIND_LABEL: Record<DailyKind, string> = {
 }
 
 export const DAILY: Record<RoleId, DailyItem[]> = {
-  // ------------------------------------------------------------------ SDE
   sde: [
     {
       id: 'sde-1',
@@ -172,7 +157,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ---------------------------------------------------------------- Quant
   quant: [
     {
       id: 'quant-1',
@@ -296,7 +280,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ----------------------------------------------------------- Consulting
   consult: [
     {
       id: 'con-1',
@@ -391,7 +374,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ---------------------------------------------------------------- FMCG
   fmcg: [
     {
       id: 'fmcg-1',
@@ -541,7 +523,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ------------------------------------------------------------- Finance
   finance: [
     {
       id: 'fin-1',
@@ -642,7 +623,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ------------------------------------------------------------ AI/ML
   aiml: [
     {
       id: 'ai-1',
@@ -736,7 +716,6 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
   ],
 
-  // ---------------------------------------------------------------- Core
   core: [
     {
       id: 'core-1',

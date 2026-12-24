@@ -193,10 +193,7 @@ export async function runRemote(
   }
 }
 
-/**
- * Compiles the student's method into a full program, runs every case in one
- * execution, and turns the driver's output back into a verdict per case.
- */
+/** Runs every case in one go, because each run on the judge takes seconds. Gives a verdict per case. */
 export async function runCases(
   lang: Lang,
   userCode: string,

@@ -3,34 +3,19 @@ import { pythonDriver } from './python'
 import { javascriptDriver } from './javascript'
 import { cppDriver } from './cpp'
 import { javaDriver } from './java'
-import { goDriver, goStarter } from './go'
-import { typescriptDriver, typescriptStarter } from './typescript'
-import { csharpDriver, csharpStarter } from './csharp'
-import { rustDriver, rustStarter } from './rust'
+import { goDriver, goJudge0, goStarter } from './go'
+import { typescriptDriver, typescriptJudge0, typescriptStarter } from './typescript'
+import { csharpDriver, csharpJudge0, csharpStarter } from './csharp'
+import { rustDriver, rustJudge0, rustStarter } from './rust'
 
-/**
- * The language registry.
- *
- * One entry per language the judge can run. Adding a language is: write
- * `drivers/<lang>.ts` with a `build` that wraps the student's method in a
- * runnable program, add a `starter` that generates a stub from a signature, and
- * register it here. Nothing else in the app needs to know.
- *
- * `Lang` is derived from this list rather than declared separately, so a
- * half-registered language is a type error rather than a runtime surprise.
- */
+/** To add a language, write `drivers/<lang>.ts` and add it to `LANG_SPECS`. `Lang` comes from that list. */
 
 export type LangSpec = {
   id: string
   label: string
   /** File extension, for the download name and the editor's highlighter. */
   ext: string
-  /**
-   * Judge0 language ids, newest first. Intersected with what the instance
-   * actually reports, because ids are per-instance: the public CE numbers
-   * Python 3.13 as 109 while an older self-hosted Judge0 calls Python 3.8 71.
-   * Omitted entirely when the language runs locally instead.
-   */
+  /** Judge0's ids for it, newest first, as servers number them differently. Left out if it runs in the tab. */
   judge0?: number[]
   /** Passed to Judge0 as `compiler_options`. This is how C++ picks a standard. */
   compilerOptions?: string
@@ -39,17 +24,9 @@ export type LangSpec = {
   /** Extra words the editor should colour, on top of the family's list. */
   keywords?: string
   build: (sig: Signature, userCode: string) => string
-  /**
-   * A stub generated from the signature, used when a problem ships no
-   * hand-written starter for this language. The 28 problems written before the
-   * registry existed all have hand-written Python/C++/Java/JS starters; anything
-   * added later gets this instead, which is why a new language does not mean
-   * writing 28 more stubs by hand.
-   */
+  /** Used when a problem has no starter of its own for this language. */
   starter: (sig: Signature) => string
 }
-
-/* ------------------------------------------------------------- stub generators */
 
 const PY_TYPE: Record<string, string> = {
   int: 'int', double: 'float', boolean: 'bool', string: 'str',
@@ -93,8 +70,6 @@ const JS_ZERO: Record<string, string> = {
 
 const params = (sig: Signature) => sig.params.map((p) => p.name).join(', ')
 
-/* -------------------------------------------------------------------- registry */
-
 export const LANG_SPECS = [
   {
     id: 'python',
@@ -113,7 +88,6 @@ export const LANG_SPECS = [
     label: 'C++',
     ext: 'cpp',
     judge0: [105, 54, 53, 52, 76],
-    // GCC 14 on the public instance; the standard is chosen per round, see CPP_STANDARDS.
     compilerOptions: '-std=c++17 -O2',
     highlightAs: 'c-like',
     build: cppDriver,
@@ -138,7 +112,6 @@ export const LANG_SPECS = [
     id: 'javascript',
     label: 'JavaScript',
     ext: 'js',
-    // No judge0 entry: this one runs in a Web Worker in the tab.
     highlightAs: 'javascript',
     build: javascriptDriver,
     starter: (sig) =>
@@ -148,7 +121,7 @@ export const LANG_SPECS = [
     id: 'go',
     label: 'Go',
     ext: 'go',
-    judge0: [107, 106, 95, 60],
+    judge0: goJudge0,
     highlightAs: 'c-like',
     keywords: 'chan defer func go interface map package range select struct type var nil make append len cap copy panic recover string int64 float64 bool error',
     build: goDriver,
@@ -158,7 +131,7 @@ export const LANG_SPECS = [
     id: 'typescript',
     label: 'TypeScript',
     ext: 'ts',
-    judge0: [101, 94, 74],
+    judge0: typescriptJudge0,
     highlightAs: 'javascript',
     build: typescriptDriver,
     starter: typescriptStarter,
@@ -167,7 +140,7 @@ export const LANG_SPECS = [
     id: 'rust',
     label: 'Rust',
     ext: 'rs',
-    judge0: [108, 73],
+    judge0: rustJudge0,
     highlightAs: 'c-like',
     keywords: 'fn let mut impl trait struct enum match pub use crate mod self Self where dyn ref move as unsafe Vec String Option Some None Result Ok Err i32 i64 u32 u64 f64 usize bool str println vec iter collect unwrap',
     build: rustDriver,
@@ -177,7 +150,7 @@ export const LANG_SPECS = [
     id: 'csharp',
     label: 'C#',
     ext: 'cs',
-    judge0: [51],
+    judge0: csharpJudge0,
     highlightAs: 'c-like',
     keywords: 'using namespace public private protected internal static readonly sealed override virtual abstract partial var new class struct interface enum delegate event foreach in out ref params base this null true false string int long double bool decimal object List Dictionary HashSet Array Math Console WriteLine',
     build: csharpDriver,
@@ -197,18 +170,10 @@ export const LANGS: { id: Lang; label: string; ext: string }[] = LANG_SPECS.map(
   ext: s.ext,
 }))
 
-/** Which languages never touch the network. */
+/** Runs in the tab, without the judge. */
 export const isLocal = (lang: Lang) => !SPEC[lang].judge0
 
-/* ------------------------------------------------------------- C++ standards */
-
-/**
- * The standard is not a language — it is the same source file compiled with a
- * different flag, so it must not fork the student's code. Judge0 takes it as
- * `compiler_options`, verified against GCC 14 on the public instance:
- * `-std=c++23` reports `__cplusplus == 202302` and accepts `<print>` and
- * `ranges::fold_left`.
- */
+/** One compiler with different flags, so changing the standard keeps the student's code. */
 export const CPP_STANDARDS = [
   { id: 'c++17', label: 'C++17', options: '-std=c++17 -O2' },
   { id: 'c++20', label: 'C++20', options: '-std=c++20 -O2' },

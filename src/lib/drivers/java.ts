@@ -1,15 +1,12 @@
 import type { Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/** Java driver. The student's class is package-private `Solution`; `Main` here is
- * the public one, which is what the file must be named after. */
 export function javaDriver(sig: Signature, user: string) {
   return `import java.io.*;
 import java.util.*;
 
 ${user}
 
-// ------------------------------------------------------------------ harness
 public class Main {
     static BufferedReader _in = new BufferedReader(new InputStreamReader(System.in));
 

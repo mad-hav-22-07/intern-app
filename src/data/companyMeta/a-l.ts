@@ -1,12 +1,5 @@
 import type { CompanyMetaMap } from './types'
 
-/**
- * Company context for Blue Book entries A through L (case-insensitively,
- * ignoring a leading bracket). See ./types.ts for the shape and the rules.
- *
- * Peer file `m-z.ts` covers the rest of the alphabet — do not add entries
- * here that belong there.
- */
 export const META_A_L: CompanyMetaMap = {
   'APT Portfolio (Quant)': {
     domain: 'aptportfolio.com',
@@ -52,7 +45,7 @@ export const META_A_L: CompanyMetaMap = {
   Adobe: {
     domain: 'adobe.com',
     about:
-      'Makes the software behind most creative and document work — Photoshop, Illustrator, Acrobat/PDF — plus the Experience Cloud suite that companies use to run marketing and analytics.',
+      'Makes software for creative and document work, such as Photoshop, Illustrator and Acrobat. Its Experience Cloud products help companies run marketing and analytics.',
     sector: 'Software',
     links: [{ label: 'Careers', url: 'https://careers.adobe.com/' }],
   },
@@ -128,14 +121,14 @@ export const META_A_L: CompanyMetaMap = {
   'Applied Materials': {
     domain: 'appliedmaterials.com',
     about:
-      'Makes the fabrication equipment (deposition, etch, and other process tools) that semiconductor manufacturers use to actually build chips — it sells to chipmakers rather than making chips itself.',
+      'Makes the machines that chipmakers use to build chips, such as deposition and etch tools. It does not make chips itself.',
     sector: 'Semiconductors',
     links: [{ label: 'Careers', url: 'https://www.appliedmaterials.com/us/en/careers.html' }],
   },
   Atlassian: {
     domain: 'atlassian.com',
     about:
-      'Makes team collaboration and software-development tools — Jira, Confluence, Trello, Bitbucket — used by engineering and product teams to plan and track work.',
+      'Makes Jira, Confluence, Trello and Bitbucket, which engineering and product teams use to plan and track work.',
     sector: 'SaaS',
     links: [
       { label: 'Careers', url: 'https://www.atlassian.com/company/careers' },
@@ -152,7 +145,7 @@ export const META_A_L: CompanyMetaMap = {
   'Axtria India Pvt Ltd': {
     domain: 'axtria.com',
     about:
-      'US-headquartered (with a large India base) provider of cloud software and data analytics built specifically for pharma and life-sciences commercial teams — sales, market access and patient-level analytics.',
+      'US company with a large India base. It sells cloud software and data analytics to the commercial teams of pharma and life-sciences companies.',
     sector: 'Analytics consulting',
     links: [{ label: 'Careers', url: 'https://www.axtria.com/careers' }],
   },
@@ -173,7 +166,7 @@ export const META_A_L: CompanyMetaMap = {
   Bajaj: {
     domain: 'bajajauto.com',
     about:
-      'Bajaj Auto, one of India’s largest two- and three-wheeler manufacturers. This internship is a Graduate Trainee Engineer role across R&D — vehicle integration, EV electronics, powertrain systems and connected-vehicle tech.',
+      'One of India’s largest makers of two- and three-wheelers. This internship is a Graduate Trainee Engineer role in R&D, covering vehicle integration, EV electronics, powertrains and connected vehicles.',
     sector: 'Automotive',
     links: [{ label: 'About', url: 'https://www.bajajauto.com/' }],
   },
@@ -187,7 +180,7 @@ export const META_A_L: CompanyMetaMap = {
   'Bosch Global Software Technologies': {
     domain: 'bosch-softwaretechnologies.com',
     about:
-      'Bosch’s Bengaluru-headquartered software engineering arm (formerly RBEI), building the software — computer vision, embedded control, cloud, IoT — behind Bosch’s mobility, industrial and consumer-technology products.',
+      'Bosch’s software engineering company in Bengaluru, formerly RBEI. It builds computer vision, embedded control, cloud and IoT software for Bosch’s mobility, industrial and consumer products.',
     sector: 'Core engineering',
     links: [
       { label: 'Careers', url: 'https://www.bosch-softwaretechnologies.com/en/careers/' },
@@ -277,7 +270,7 @@ export const META_A_L: CompanyMetaMap = {
   'EY GDS': {
     domain: 'ey.com',
     about:
-      'EY’s Global Delivery Services network — EY’s own in-house delivery centres (India is one of the largest) that provide data-science, analytics and technology work to EY member firms worldwide.',
+      'EY’s own delivery centres, with India one of the largest. They do data science, analytics and technology work for EY firms around the world.',
     sector: 'Consulting',
     links: [
       {
@@ -317,7 +310,7 @@ export const META_A_L: CompanyMetaMap = {
   Finmechanics: {
     domain: 'finmechanics.com',
     about:
-      'Singapore-founded fintech (with a Mumbai office) building treasury, capital-markets and risk software for banks — pricing, trading/order management, VaR and asset-liability management — sold to financial institutions rather than run as a trading desk itself.',
+      'Singapore-founded fintech with a Mumbai office. It sells banks software for treasury, capital markets and risk, such as pricing, order management and VaR. It does not trade itself.',
     sector: 'Fintech',
     links: [{ label: 'About', url: 'https://www.finmechanics.com/' }],
   },
@@ -352,14 +345,14 @@ export const META_A_L: CompanyMetaMap = {
   'Goedel Machines': {
     domain: 'goedelmachines.com',
     about:
-      'Bootstrapped Hyderabad deep-tech startup working across the AI stack — foundation models, voice systems and agentic/reinforcement-learning architectures — with interns pitching and defending their own research proposal.',
+      'Self-funded Hyderabad startup working on foundation models, voice systems, agents and reinforcement learning. Interns pitch and defend their own research proposal.',
     sector: 'AI research',
     links: [{ label: 'About', url: 'https://goedelmachines.com/' }],
   },
   'Goedel Machines Pvt Ltd': {
     domain: 'goedelmachines.com',
     about:
-      'Bootstrapped Hyderabad deep-tech startup working across the AI stack — foundation models, voice systems and agentic/reinforcement-learning architectures — with interns pitching and defending their own research proposal.',
+      'Self-funded Hyderabad startup working on foundation models, voice systems, agents and reinforcement learning. Interns pitch and defend their own research proposal.',
     sector: 'AI research',
     links: [{ label: 'About', url: 'https://goedelmachines.com/' }],
   },
@@ -373,14 +366,14 @@ export const META_A_L: CompanyMetaMap = {
   'Goldman Sachs (Quant)': {
     domain: 'goldmansachs.com',
     about:
-      'Global investment bank’s quantitative side — building the pricing models, trading algorithms and risk systems that sit behind its markets and asset-management businesses.',
+      'The quantitative side of a global investment bank. It builds the pricing models, trading algorithms and risk systems used by the markets and asset-management businesses.',
     sector: 'Investment bank',
     links: [{ label: 'Careers', url: 'https://www.goldmansachs.com/careers/' }],
   },
   Google: {
     domain: 'google.com',
     about:
-      'Runs Search, Ads, Android, Chrome, YouTube and Google Cloud — one of the largest consumer-tech and cloud-computing companies in the world.',
+      'Runs Search, Ads, Android, Chrome, YouTube and Google Cloud.',
     sector: 'Big Tech',
     links: [{ label: 'Careers', url: 'https://careers.google.com/' }],
   },
@@ -415,7 +408,7 @@ export const META_A_L: CompanyMetaMap = {
   'IMC Trading': {
     domain: 'imc.com',
     about:
-      'Dutch proprietary trading firm that makes markets in options, ETFs and other instruments using its own capital — it has no external clients, unlike a bank or broker.',
+      'Dutch trading firm that makes markets in options, ETFs and other instruments with its own capital. Unlike a bank or broker, it has no clients.',
     sector: 'Prop trading',
     links: [{ label: 'Careers', url: 'https://www.imc.com/us/careers' }],
   },
@@ -436,7 +429,7 @@ export const META_A_L: CompanyMetaMap = {
   'JP Morgan (CIB Research & Analytics – Markets)': {
     domain: 'jpmorganchase.com',
     about:
-      'JPMorgan’s Corporate & Investment Bank markets research and analytics function — supporting sales & trading desks with data, models and research rather than trading a book directly.',
+      'The markets research and analytics part of JPMorgan’s Corporate & Investment Bank. It gives the sales and trading desks data, models and research, and does not trade itself.',
     sector: 'Investment bank',
     links: [{ label: 'Careers', url: 'https://careers.jpmorgan.com/global/en/students/programs' }],
   },
@@ -485,7 +478,7 @@ export const META_A_L: CompanyMetaMap = {
   LinkedIn: {
     domain: 'linkedin.com',
     about:
-      'Microsoft-owned professional-networking platform used for job search, recruiting, and professional content — effectively the default resume/network layer of the working world.',
+      'Professional networking site used for job search, recruiting and posts about work. Microsoft owns it.',
     sector: 'Big Tech',
     links: [{ label: 'Careers', url: 'https://careers.linkedin.com/' }],
   },

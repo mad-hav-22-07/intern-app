@@ -61,7 +61,7 @@ type Panel = {
   mode: 'run' | 'submit'
   running: boolean
   report: RunReport | null
-  /** What was actually run — for Run these may be the student's edited cases. */
+  /** What was run. For Run, these may be cases the student edited. */
   cases: Case[]
 }
 
@@ -225,10 +225,7 @@ function savedLang(owner?: string) {
   return LANGS.find((l) => l.id === saved)?.id
 }
 
-/**
- * Everything a solver remembers. The caller holds it, so switching between problems in a round keeps
- * each one's code, edited cases and results. With an owner, the code and language outlive the page.
- */
+/** Held by the caller, so switching problems in a round loses nothing. With an owner, code outlives the page. */
 export function useSolver(
   onSubmitted: (problem: CodingProblem, report: RunReport, attempt: Attempt) => void,
   owner?: string,
