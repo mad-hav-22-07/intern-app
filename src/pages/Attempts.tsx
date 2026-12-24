@@ -16,7 +16,7 @@ export default function Attempts() {
     <>
       <PageHeader
         title="My attempts"
-        sub={`Mock papers and coding rounds you have finished. The latest ${MAX_ATTEMPTS} are kept, and only you can open them.`}
+        sub={`Every mock paper and coding round you finish, up to the latest ${MAX_ATTEMPTS}. Only you can see them.`}
       />
       <div className="space-y-5">
         {error && <LoadError message={error} onRetry={reload} />}
