@@ -1,21 +1,14 @@
 import { cn } from '@/lib/cn'
 
-// Trailing punctuation is excluded so "see https://x.com/y." doesn't swallow the
-// full stop into the href.
+// Leaves out trailing punctuation, so "see https://x.com/y." doesn't link the full stop.
 const URL_RE = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])/g
 
-/**
- * Post and comment bodies are plain text, with no markdown, on purpose, because the
- * compose box has no preview. Line breaks are preserved and bare URLs become
- * links, which covers what people actually paste into a prep forum.
- */
+/** Plain text with its line breaks kept and web addresses made clickable. */
 export function RichText({ children, className }: { children: string; className?: string }) {
-  const parts = children.split(URL_RE)
-
   return (
-    <p className={cn('whitespace-pre-wrap break-words', className)}>
-      {/* split() on a single-group regex alternates text, capture, text… */}
-      {parts.map((part, i) =>
+    <p className={cn('whitespace-pre-wrap [overflow-wrap:anywhere]', className)}>
+      {/* Splitting on one capture group puts every link at an odd index. */}
+      {children.split(URL_RE).map((part, i) =>
         i % 2 === 1 ? (
           <a
             key={i}
@@ -27,7 +20,7 @@ export function RichText({ children, className }: { children: string; className?
             {part.replace(/^https?:\/\//, '')}
           </a>
         ) : (
-          <span key={i}>{part}</span>
+          part
         ),
       )}
     </p>
