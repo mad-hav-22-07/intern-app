@@ -61,7 +61,7 @@ export default function QuestionBank() {
             onChange={(e) => set({ q: e.target.value })}
           />
         </div>
-        <div className="w-40">
+        <div className="w-36">
           <Select aria-label="Role" value={role} onChange={(e) => set({ role: e.target.value, topic: '' })}>
             {profile.targetRoles.length > 0 && <option value="mine">My roles</option>}
             <option value="all">All roles</option>
@@ -88,7 +88,7 @@ export default function QuestionBank() {
             ))}
           </Select>
         </div>
-        <div className="w-40">
+        <div className="w-36">
           <Select aria-label="Source" value={source} onChange={(e) => set({ source: e.target.value })}>
             <option value="">All sources</option>
             {BANK_SOURCES.filter((s) => s === source || inRole.some((q) => q.source === s)).map((s) => (
