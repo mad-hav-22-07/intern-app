@@ -16,8 +16,8 @@ export function AccountLoading() {
           <p className="text-sm font-medium">Loading your account</p>
           {seconds > 4 && (
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Nobody has used the site for a while, so the database is starting up. This can take 30
-              seconds.
+              If nobody has used the site for a while, the database has to start up first. That can take
+              30 seconds.
             </p>
           )}
         </div>
@@ -39,7 +39,7 @@ export function AccountFailed({
     <div className="grid min-h-dvh place-items-center p-6">
       <div className="anim-in max-w-sm text-center" role="alert">
         <h1 className="text-lg font-semibold tracking-tight">Your account didn't load</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">{message} Your saved work is safe.</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{message}</p>
         <div className="mt-5 flex justify-center gap-2">
           <Button variant="ghost" onClick={onSignOut}>
             Sign out

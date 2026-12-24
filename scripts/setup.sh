@@ -21,7 +21,7 @@ fi
 npm ci
 if [[ ! -e .env.local ]]; then
   cp .env.example .env.local
-  echo "Created .env.local with empty settings (demo mode)."
+  echo "Created .env.local. Its settings are empty, so any roll number signs you in locally."
 fi
 npm run build
 echo "Setup complete. Run npm run dev to start the app."

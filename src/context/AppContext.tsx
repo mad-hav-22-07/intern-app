@@ -191,7 +191,7 @@ function createActions(account: Account | null, signOut: () => void, showError: 
     importProgress: (items: BrowserProgress) =>
       save(unchanged, () => api.post<Me>('/me/import', { items }), (_, fresh) => fresh),
 
-    reload: () => void saveOrNotify(unchanged, () => api.get<Me>('/me'), (_, fresh) => fresh),
+    reload: () => save(unchanged, () => api.get<Me>('/me'), (_, fresh) => fresh),
   }
 }
 
@@ -255,11 +255,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!account) return
     let day = todayKey()
-    // A tab left open overnight has yesterday's count and streak.
+    // A tab left open overnight has yesterday's count and streak. If this fails, the next check retries.
     const checkDay = () => {
-      if (todayKey() === day) return
-      day = todayKey()
-      actions.reload()
+      const now = todayKey()
+      if (now !== day) actions.reload().then(() => (day = now), () => undefined)
     }
     const warnIfUnsent = (e: BeforeUnloadEvent) => {
       if (account.hasUnsent()) e.preventDefault()

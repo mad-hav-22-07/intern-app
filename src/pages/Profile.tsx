@@ -149,11 +149,13 @@ export default function ProfilePage() {
   }, [])
   useEffect(loadStats, [loadStats])
 
-  const details = [profile.rollNo, profile.branch, profile.year].filter(Boolean).join(' · ')
+  const { name, rollNo, branch, year } = profile
+  // Until a student adds their name, it is their roll number.
+  const details = [name !== rollNo && rollNo, branch, year].filter(Boolean).join(' · ')
 
   return (
     <div>
-      <PageHeader title={profile.name} sub={details} />
+      <PageHeader title={name} sub={details} />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <ProfileForm profile={profile} onSave={setProfile} />

@@ -54,9 +54,9 @@ export function ProfileForm({
     }
   }
 
-  const field = (id: Field, label: string, hint: string | undefined, control: ReactNode) => (
+  const field = (id: Field, label: string, control: ReactNode) => (
     <div>
-      <Label hint={hint}>{label}</Label>
+      <Label>{label}</Label>
       {control}
       {failure?.field === id && (
         <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs text-danger">
@@ -82,7 +82,7 @@ export function ProfileForm({
       />
       <form onSubmit={submit} noValidate>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
-          {field('name', 'Full name', undefined, <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
+          {field('name', 'Full name', <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
           <div>
             <Label>Roll number and email</Label>
             <p className="truncate py-2.5 text-sm text-muted" title={profile.email}>
@@ -92,7 +92,6 @@ export function ProfileForm({
           {field(
             'branch',
             'Branch',
-            undefined,
             <Select {...input('branch', 'Branch')}>
               <option value="">Choose your branch</option>
               {BRANCHES.map((b) => (
@@ -104,7 +103,6 @@ export function ProfileForm({
             {field(
               'year',
               'Year',
-              undefined,
               <Select {...input('year', 'Year')}>
                 <option value="">Choose</option>
                 {YEARS.map((y) => (
@@ -112,7 +110,11 @@ export function ProfileForm({
                 ))}
               </Select>,
             )}
-            {field('cgpa', 'CGPA', 'optional', <Input {...input('cgpa', 'CGPA')} inputMode="decimal" maxLength={5} />)}
+            {field(
+              'cgpa',
+              'CGPA',
+              <Input {...input('cgpa', 'CGPA')} inputMode="decimal" placeholder="Optional" maxLength={5} />,
+            )}
           </div>
         </div>
         <div className="flex items-center justify-end gap-4 border-t border-line px-5 py-3.5">
