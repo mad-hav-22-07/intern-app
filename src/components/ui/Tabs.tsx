@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react'
 import { cn } from '@/lib/cn'
 
 export function Tabs<T extends string>({
@@ -15,36 +16,48 @@ export function Tabs<T extends string>({
   size?: 'sm' | 'md'
   label?: string
 }) {
+  const activeIndex = Math.max(0, items.findIndex((it) => it.value === value))
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const last = items.length - 1
+    const next = {
+      ArrowRight: activeIndex === last ? 0 : activeIndex + 1,
+      ArrowLeft: activeIndex === 0 ? last : activeIndex - 1,
+      Home: 0,
+      End: last,
+    }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    onChange(items[next].value)
+    e.currentTarget.querySelectorAll<HTMLElement>('[role=tab]')[next].focus()
+  }
+
   return (
     <div
       role="tablist"
       aria-label={label}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-xl border border-line bg-surface-2 p-1',
-        className,
-      )}
+      onKeyDown={onKeyDown}
+      className={cn('inline-flex items-center gap-0.5 rounded-xl bg-surface-2 p-0.5', className)}
     >
-      {items.map((it) => {
+      {items.map((it, i) => {
         const active = value === it.value
         return (
           <button
             key={it.value}
+            type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={i === activeIndex ? 0 : -1}
             onClick={() => onChange(it.value)}
             className={cn(
-              'rounded-lg font-medium transition-all duration-200',
-              size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs',
-              active
-                ? 'bg-surface text-accent shadow-card ring-1 ring-accent/20'
-                : 'text-muted hover:bg-surface/70 hover:text-ink',
+              'whitespace-nowrap rounded-lg text-xs font-medium transition-colors duration-150',
+              size === 'sm' ? 'px-2.5 py-1' : 'px-3 py-1.5',
+              active ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink',
             )}
           >
             {it.label}
             {it.count !== undefined && (
-              <span className={cn('ml-1.5 tabular-nums', active ? 'opacity-80' : 'opacity-60')}>
-                {it.count}
-              </span>
+              <span className="ml-1.5 font-normal tabular-nums text-muted">{it.count}</span>
             )}
           </button>
         )

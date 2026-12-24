@@ -4,11 +4,11 @@ import { cn } from '@/lib/cn'
 type Tone = 'accent' | 'neutral' | 'warn' | 'danger' | 'outline'
 
 const tones: Record<Tone, string> = {
-  accent: 'bg-accent-soft text-accent border-accent/20',
-  neutral: 'bg-surface-2 text-muted border-line',
-  warn: 'bg-warn/8 text-warn border-warn/20',
-  danger: 'bg-danger/8 text-danger border-danger/20',
-  outline: 'bg-transparent text-muted border-line',
+  accent: 'border-transparent bg-accent-soft text-accent',
+  neutral: 'border-transparent bg-surface-2 text-muted',
+  warn: 'border-transparent bg-warn/8 text-warn',
+  danger: 'border-transparent bg-danger/8 text-danger',
+  outline: 'border-line text-muted',
 }
 
 export function Badge({
@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium leading-5',
+        'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-2xs font-medium',
         tones[tone],
         className,
       )}

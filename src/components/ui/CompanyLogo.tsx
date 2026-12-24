@@ -2,22 +2,8 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 
 /**
- * A company's logo, with initials when there isn't one.
- *
- * Logos come from Google's favicon service, keyed on the domain recorded in
- * `data/companyMeta`. That is a deliberate trade with two things worth knowing:
- *
- * - **It fails often enough to matter.** Some firms in the Blue Book are small
- *   Indian prop shops whose domain has no usable icon, and the service answers
- *   either a 404 or a generic globe. So the fallback is not an edge case, it is
- *   a normal state, and it has to look like a designed thing rather than a
- *   broken image. Hence initials on a tinted tile.
- * - **It tells Google which companies are on the page.** Company names are the
- *   least sensitive part of this data — the stipends and the student feedback
- *   are the parts under the confidentiality notice, and those never leave the
- *   browser — but it is a third-party request on an authenticated page, so it is
- *   a conscious choice rather than an accident. Drop `domain` from the metadata
- *   for a company and it silently falls back to initials.
+ * A company's logo from Google's favicon service, or its initials when there is no icon, which is
+ * common. Google sees the company's domain but nothing about the student.
  */
 
 /** "Boston Consulting Group" -> "BC"; "Adobe" -> "Ad". */
@@ -61,15 +47,13 @@ export function CompanyLogo({
           width={size}
           height={size}
           loading="lazy"
-          // Decorative: the company name is always rendered next to it, so a
-          // screen reader announcing the logo too would just be noise.
           aria-hidden
           onError={() => setFailed(true)}
           className="size-full object-contain p-1.5"
         />
       ) : (
         <span
-          className="font-semibold text-accent"
+          className="font-semibold text-muted"
           style={{ fontSize: Math.max(10, Math.round(size * 0.34)) }}
           aria-hidden
         >

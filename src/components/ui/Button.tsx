@@ -1,4 +1,3 @@
-/** The one button in the app. Every clickable action uses a variant of this. */
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
@@ -6,23 +5,31 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-accent text-accent-fg font-medium shadow-card hover:bg-accent-dim hover:shadow-raised',
-  secondary:
-    'bg-surface text-ink border border-line hover:border-accent/50 hover:bg-accent-soft hover:text-accent',
-  ghost: 'text-muted hover:text-ink hover:bg-surface-2',
-  danger: 'bg-danger/8 text-danger border border-danger/25 hover:bg-danger/14',
+  primary: 'border-transparent bg-accent text-accent-fg hover:bg-accent-dim',
+  secondary: 'border-line bg-surface text-ink hover:bg-surface-2',
+  ghost: 'border-transparent text-muted hover:bg-surface-2 hover:text-ink',
+  danger: 'border-danger/25 bg-danger/8 text-danger hover:bg-danger/14',
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-6 text-sm gap-2 rounded-xl',
+  sm: 'h-8 gap-1.5 rounded-lg px-3 text-xs',
+  md: 'h-9 gap-2 rounded-lg px-3.5 text-sm',
+  lg: 'h-11 gap-2 rounded-xl px-5 text-sm',
+}
+
+export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', className?: string) {
+  return cn(
+    'inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-medium',
+    'transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50',
+    variants[variant],
+    sizes[size],
+    className,
+  )
 }
 
 export function Button({
-  variant = 'secondary',
-  size = 'md',
+  variant,
+  size,
   className,
   children,
   ...rest
@@ -32,17 +39,7 @@ export function Button({
   children?: ReactNode
 }) {
   return (
-    <button
-      className={cn(
-        'inline-flex items-center justify-center whitespace-nowrap',
-        'transition-all duration-200 ease-out',
-        'disabled:opacity-45 disabled:pointer-events-none active:scale-[0.97]',
-        variants[variant],
-        sizes[size],
-        className,
-      )}
-      {...rest}
-    >
+    <button className={buttonClass(variant, size, className)} {...rest}>
       {children}
     </button>
   )
