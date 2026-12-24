@@ -14,13 +14,24 @@ export const profile = z.object({
 })
 export type Profile = z.infer<typeof profile>
 
+/** One line of typed text. Postgres refuses some control characters, so none are allowed. */
+const line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this under ${max} characters.`)
+    .regex(/^\P{Cc}*$/u, 'Remove the hidden characters and try again.')
+
 /** Email, roll number and admin status come from the login and can't be edited. */
 export const profileUpdate = z
   .object({
-    name: z.string().trim().min(2).max(80),
-    branch: z.string().trim().max(80),
-    year: z.string().trim().max(20),
-    cgpa: z.string().trim().max(5),
+    name: line(80).min(2, 'Enter your full name.'),
+    branch: line(80),
+    year: line(20),
+    cgpa: z
+      .string()
+      .trim()
+      .regex(/^((10(\.0{1,2})?)|(\d(\.\d{1,2})?))?$/, 'Enter a CGPA from 0 to 10, like 8.74.'),
     targetRoles: z.array(roleId).max(7),
   })
   .partial()
@@ -30,15 +41,8 @@ export const ITEM_KINDS = ['resource', 'competition', 'daily', 'problem'] as con
 export const itemKind = z.enum(ITEM_KINDS)
 export type ItemKind = z.infer<typeof itemKind>
 
-export const ACTIVITY_KINDS = [
-  'resource',
-  'competition',
-  'forum',
-  'mock-interview',
-  'mock-exam',
-  'daily',
-  'manual',
-] as const
+/** Work that isn't an item. Ticking an item counts by itself, through `PUT /me/items`. */
+export const ACTIVITY_KINDS = ['forum', 'mock-interview', 'mock-exam', 'manual'] as const
 export const activityKind = z.enum(ACTIVITY_KINDS)
 export type ActivityKind = z.infer<typeof activityKind>
 
@@ -57,13 +61,15 @@ export type Me = z.infer<typeof me>
 
 export const settingsUpdate = z.object({ dailyGoal: z.number().int().min(1).max(20) })
 
+const itemId = z.string().min(1).max(120).regex(/^\P{Cc}+$/u)
+
 /**
- * Tick or clear items. `log` counts the change toward today's activity; bulk
- * "mark all" actions send false, because they record old work.
+ * Tick or clear items. `log` counts new ticks toward today; bulk "mark all" sends false, because it
+ * records old work. Clearing always takes back whatever those items added today.
  */
 export const itemsUpdate = z.object({
   kind: itemKind,
-  ids: z.array(z.string().min(1).max(120)).min(1).max(1200),
+  ids: z.array(itemId).min(1).max(1200),
   done: z.boolean(),
   log: z.boolean(),
 })
@@ -77,5 +83,5 @@ export type TodayCount = z.infer<typeof todayCount>
 
 /** One-time copy of what the student had saved in the browser before accounts. */
 export const browserImport = z.object({
-  items: z.partialRecord(itemKind, z.array(z.string().min(1).max(120)).max(1500)),
+  items: z.partialRecord(itemKind, z.array(itemId).max(1500)),
 })

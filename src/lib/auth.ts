@@ -1,238 +1,211 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import * as cognito from '@/lib/cognito'
+import { CognitoError, isCognitoConfigured, type Tokens } from '@/lib/cognito'
+import { getToken, setToken } from '@/lib/session'
 
-/**
- * Real accounts, via Supabase Auth.
- *
- * Everything that actually protects an account happens on the server: password
- * hashing, email verification, rate limiting, and the domain and roll-number
- * rules enforced by triggers in `0003_accounts.sql`. The checks in this file are
- * there to give fast feedback in the form, not to be the security boundary. A
- * client-side check is a courtesy; anyone can skip it by calling the API directly.
- *
- * When Supabase is not configured the app falls back to a single hardcoded demo
- * login so a fresh clone still runs. That fallback is clearly labelled in the UI
- * and is not, and never should be, used with real student data.
- */
-
-/** Accounts are restricted to institute addresses. Also enforced by a DB trigger. */
 export const INSTITUTE_DOMAIN = 'smail.iitm.ac.in'
+const MIN_PASSWORD = 10
 
-export const MIN_PASSWORD = 10
+/** Any roll number, no password. Vite removes this and its form from a production build. */
+export const isDevSignIn = import.meta.env.DEV && !isCognitoConfigured
 
-export const isAuthEnabled = isSupabaseConfigured
+export type AuthResult = { ok: true } | { ok: false; error: string; needsCode?: boolean }
 
-export type AuthUser = {
-  id: string
-  email: string
-  name: string
-  rollNo: string
-  /** False until the user clicks the link in their inbox. */
-  verified: boolean
+const fail = (error: string): AuthResult => ({ ok: false, error })
+
+/** Holds the Cognito refresh token, or the dev token when signing in without Cognito. */
+const LOGIN_KEY = 'ipd.login.v1'
+const REFRESH_EARLY_MS = 5 * 60_000
+
+let expiresAt = 0
+let refreshing: Promise<void> | null = null
+
+export const hasLogin = () => localStorage.getItem(LOGIN_KEY) !== null
+
+/** Taken from the token's own two timestamps, so a wrong laptop clock doesn't matter. */
+function lifetimeMs(idToken: string): number {
+  const payload = idToken.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
+  const { exp, iat } = JSON.parse(atob(payload)) as { exp: number; iat: number }
+  return (exp - iat) * 1000
 }
 
-export type AuthResult = { ok: true } | { ok: false; error: string }
+function startSession(tokens: Tokens) {
+  if (tokens.RefreshToken) localStorage.setItem(LOGIN_KEY, tokens.RefreshToken)
+  setToken(tokens.IdToken)
+  expiresAt = Date.now() + lifetimeMs(tokens.IdToken)
+}
 
-/** `me23b042@smail.iitm.ac.in` -> `ME23B042`. */
-export function rollFromEmail(email: string): string {
-  return email.trim().split('@')[0].toUpperCase()
+function endSession() {
+  localStorage.removeItem(LOGIN_KEY)
+  setToken(null)
+  expiresAt = 0
+}
+
+async function refreshSession(saved: string) {
+  try {
+    const tokens = await cognito.refresh(saved)
+    // The student may have signed out while this was on its way.
+    if (localStorage.getItem(LOGIN_KEY) === saved) startSession(tokens)
+  } catch (error) {
+    if (error instanceof CognitoError && /^(NotAuthorized|UserNotFound)/.test(error.code)) endSession()
+    else throw new Error(explain(error))
+  }
+}
+
+/** Makes sure there is a login token that isn't about to expire. False means signed out. */
+export async function restore(): Promise<boolean> {
+  const saved = localStorage.getItem(LOGIN_KEY)
+  if (!saved) return false
+  if (isDevSignIn) {
+    setToken(saved)
+    return true
+  }
+  if (!isCognitoConfigured) return false
+  if (Date.now() > expiresAt - REFRESH_EARLY_MS) {
+    refreshing ??= refreshSession(saved).finally(() => (refreshing = null))
+    await refreshing
+  }
+  return getToken() !== null
+}
+
+/** Refreshes the token while the site is open, and follows a sign-in or sign-out in another tab. */
+export function watchSession(onSignedOut: () => void): () => void {
+  const check = async () => {
+    if (!hasLogin()) return
+    // A failed refresh is tried again on the next check, minutes before the token runs out.
+    const signedIn = await restore().catch(() => true)
+    if (!signedIn) onSignedOut()
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === LOGIN_KEY) window.location.reload()
+  }
+  const timer = setInterval(check, 30_000)
+  document.addEventListener('visibilitychange', check)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    clearInterval(timer)
+    document.removeEventListener('visibilitychange', check)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+export function signOut(): void {
+  const saved = localStorage.getItem(LOGIN_KEY)
+  endSession()
+  // Already signed out here. If this call fails, the token still expires by itself.
+  if (saved && isCognitoConfigured) void cognito.revoke(saved).catch(() => undefined)
 }
 
 export function emailProblem(email: string): string | null {
   const value = email.trim().toLowerCase()
   if (!value) return 'Enter your institute email.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'That is not a valid email address.'
-  if (!value.endsWith(`@${INSTITUTE_DOMAIN}`)) {
-    return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
-  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "That isn't a valid email address."
+  if (!value.endsWith(`@${INSTITUTE_DOMAIN}`)) return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
   return null
 }
 
-/**
- * Every rule the password must satisfy, and whether it currently does. Returned
- * as a list rather than a boolean so the form can show progress while typing
- * instead of rejecting the whole thing at submit.
- */
+const COMMON_PASSWORDS = ['password', 'iitmadras', 'iitm2026', '1234567890', 'qwertyuiop', 'admin12345', 'letmein123']
+
+/** A list, so the form can show which rules are met while the student types. */
 export function passwordChecks(password: string): { label: string; met: boolean }[] {
   return [
-    { label: `At least ${MIN_PASSWORD} characters`, met: password.length >= MIN_PASSWORD },
+    { label: `At least ${MIN_PASSWORD} characters, no spaces`, met: password.length >= MIN_PASSWORD && !/\s/.test(password) },
     { label: 'A letter and a number', met: /[a-zA-Z]/.test(password) && /\d/.test(password) },
-    { label: 'Not one of the obvious ones', met: !isCommonPassword(password) },
+    { label: 'Not a common password', met: !COMMON_PASSWORDS.some((p) => password.toLowerCase().includes(p)) },
   ]
 }
 
-export function passwordOk(password: string): boolean {
-  return passwordChecks(password).every((c) => c.met)
+const WEAK_PASSWORD = "That password doesn't meet the rules."
+const passwordOk = (password: string) => passwordChecks(password).every((c) => c.met)
+
+const TOO_MANY = 'Too many attempts. Wait 15 minutes and try again.'
+const NO_MATCH = "That email and password don't match."
+const WRONG_CODE = "That code isn't right. Use the one in our newest email."
+
+const MESSAGES: Record<string, string> = {
+  NotAuthorizedException: NO_MATCH,
+  UserNotFoundException: NO_MATCH,
+  UserNotConfirmedException: 'Confirm your email first.',
+  PasswordResetRequiredException: 'Reset your password to continue.',
+  CodeMismatchException: WRONG_CODE,
+  ExpiredCodeException: 'That code has expired. Ask for a new one.',
+  InvalidPasswordException: WEAK_PASSWORD,
+  UserLambdaValidationException: `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`,
+  CodeDeliveryFailureException: "We couldn't send the email. Try again in a few minutes.",
+  LimitExceededException: TOO_MANY,
+  TooManyRequestsException: TOO_MANY,
+  TooManyFailedAttemptsException: TOO_MANY,
+  Offline: "Can't reach the sign-in service. Check your connection and try again.",
 }
 
-/**
- * A tiny deny-list. It is not a substitute for the breach-corpus check Supabase
- * can do server-side (enable "leaked password protection" in the dashboard), it
- * just catches the handful that show up most often on campus signups.
- */
-function isCommonPassword(password: string): boolean {
-  const value = password.toLowerCase()
-  const banned = [
-    'password',
-    'iitmadras',
-    'iitm2026',
-    '1234567890',
-    'qwertyuiop',
-    'admin12345',
-    'letmein123',
-  ]
-  return banned.some((b) => value.includes(b))
+function explain(error: unknown): string {
+  if (!(error instanceof CognitoError)) throw error
+  if (/attempts exceeded/i.test(error.message)) return TOO_MANY
+  return MESSAGES[error.code] ?? "Sign-in isn't working right now. Try again in a few minutes."
 }
 
-const NO_BACKEND =
-  'Accounts need a database. This build is running in demo mode, so sign in with the demo credentials instead.'
-
-function client() {
-  if (!supabase) throw new Error(NO_BACKEND)
-  return supabase
-}
-
-/** Supabase error text is written for developers; this rewrites the common ones. */
-function readable(message: string): string {
-  const m = message.toLowerCase()
-  if (m.includes('invalid login credentials')) return 'That email and password do not match.'
-  if (m.includes('email not confirmed')) {
-    return 'Confirm your email first. Check your inbox for the link we sent.'
-  }
-  if (m.includes('already registered') || m.includes('already been registered')) {
-    return 'An account already exists for this email. Sign in, or reset your password.'
-  }
-  if (m.includes('rate limit') || m.includes('too many')) {
-    return 'Too many attempts. Wait a minute and try again.'
-  }
-  if (m.includes('weak password')) return 'That password is too easy to guess. Pick another.'
-  return message
-}
-
-function toUser(user: {
-  id: string
-  email?: string
-  email_confirmed_at?: string | null
-  user_metadata?: Record<string, unknown>
-}): AuthUser {
-  const email = user.email ?? ''
-  return {
-    id: user.id,
-    email,
-    name: (user.user_metadata?.full_name as string) || rollFromEmail(email),
-    rollNo: (user.user_metadata?.roll_no as string) || rollFromEmail(email),
-    verified: Boolean(user.email_confirmed_at),
+/** Runs one Cognito action. Codes in `hide` count as success, so a form never says who has an account. */
+async function attempt(action: () => Promise<unknown>, hide: string[] = []): Promise<AuthResult> {
+  try {
+    await action()
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof CognitoError && hide.includes(error.code)) return { ok: true }
+    return fail(explain(error))
   }
 }
 
-/**
- * Creates the account and sends a confirmation email.
- *
- * Supabase enforces one account per email address, so a second signup with the
- * same address fails rather than creating a duplicate. Whether that failure is
- * *visible* depends on the project's email-enumeration setting: with protection
- * on, this returns success either way so an attacker cannot use the form to
- * discover which addresses are registered. The real signal is the email itself.
- */
-export async function signUp(input: {
-  email: string
-  password: string
-  name: string
-}): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
-  const email = input.email.trim().toLowerCase()
-  const problem = emailProblem(email)
-  if (problem) return { ok: false, error: problem }
-  if (!passwordOk(input.password)) return { ok: false, error: 'That password does not meet the rules below.' }
-  if (input.name.trim().length < 2) return { ok: false, error: 'Enter your full name.' }
+const clean = (email: string) => email.trim().toLowerCase()
 
-  const { error } = await client().auth.signUp({
-    email,
-    password: input.password,
-    options: {
-      emailRedirectTo: `${window.location.origin}/login`,
-      data: { full_name: input.name.trim(), roll_no: rollFromEmail(email) },
-    },
-  })
-
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
+/** `id` is an institute email, or a roll number when signing in without Cognito. */
+export async function signIn(id: string, password: string): Promise<AuthResult> {
+  if (isDevSignIn) {
+    const roll = clean(id)
+    if (!/^[a-z]{2}\d{2}[a-z]\d{3}$/.test(roll)) return fail('Enter a roll number like ME23B042.')
+    localStorage.setItem(LOGIN_KEY, `dev.${roll}`)
+    return { ok: true }
+  }
+  if (!isCognitoConfigured) return fail("Sign-in isn't set up on this copy of the site.")
+  try {
+    startSession(await cognito.signIn(clean(id), password))
+    return { ok: true }
+  } catch (error) {
+    const needsCode = error instanceof CognitoError && error.code === 'UserNotConfirmedException'
+    return { ok: false, error: explain(error), needsCode }
+  }
 }
 
-export async function signIn(email: string, password: string): Promise<AuthResult> {
-  const { error } = await client().auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
-  })
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
+/** Creates the account and emails a code. An address that already has one gets the same answer. */
+export async function signUp(input: { email: string; password: string; name: string }): Promise<AuthResult> {
+  const name = input.name.trim()
+  const problem = emailProblem(input.email)
+  if (problem) return fail(problem)
+  if (name.length < 2) return fail('Enter your full name.')
+  if (!passwordOk(input.password)) return fail(WEAK_PASSWORD)
+  return attempt(() => cognito.signUp(clean(input.email), input.password, name), ['UsernameExistsException'])
 }
 
-/**
- * Sends a reset link to the address on the account.
- *
- * Deliberately returns success even when no such account exists. Reporting "no
- * account with that email" would turn this form into a way to test which
- * students are registered.
- */
+export async function confirmSignUp(email: string, code: string): Promise<AuthResult> {
+  const result = await attempt(() => cognito.confirmSignUp(clean(email), code.trim()))
+  // Cognito answers "not authorized" for an account that is already confirmed.
+  return !result.ok && result.error === NO_MATCH ? fail(WRONG_CODE) : result
+}
+
+export function resendCode(email: string): Promise<AuthResult> {
+  return attempt(() => cognito.resendCode(clean(email)), ['UserNotFoundException', 'InvalidParameterException'])
+}
+
+/** Emails a reset code. Says the same thing whether or not the address has an account. */
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
-  const value = email.trim().toLowerCase()
-  const problem = emailProblem(value)
-  if (problem) return { ok: false, error: problem }
-
-  const { error } = await client().auth.resetPasswordForEmail(value, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  })
-  // Rate limiting is the one failure worth surfacing; the rest stay silent.
-  if (error && /rate limit|too many/i.test(error.message)) {
-    return { ok: false, error: readable(error.message) }
-  }
-  return { ok: true }
+  const problem = emailProblem(email)
+  if (problem) return fail(problem)
+  return attempt(
+    () => cognito.forgotPassword(clean(email)),
+    ['UserNotFoundException', 'InvalidParameterException', 'NotAuthorizedException'],
+  )
 }
 
-/** Called from the recovery link, where Supabase has already created a session. */
-export async function updatePassword(password: string): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
-  if (!passwordOk(password)) return { ok: false, error: 'That password does not meet the rules below.' }
-  const { error } = await client().auth.updateUser({ password })
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
-}
-
-/**
- * Whether this account is an admin. Read from `profiles`, which the user can
- * select but not update (`freeze_profile_identity` restores `is_admin`), so a
- * client cannot promote itself by editing its own row.
- */
-export async function isAdminUser(userId: string): Promise<boolean> {
-  if (!isAuthEnabled) return false
-  const { data, error } = await client()
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', userId)
-    .maybeSingle()
-  if (error) return false
-  return Boolean(data?.is_admin)
-}
-
-export async function signOut(): Promise<void> {
-  await client().auth.signOut()
-}
-
-export async function currentUser(): Promise<AuthUser | null> {
-  if (!isAuthEnabled) return null
-  const { data } = await client().auth.getSession()
-  return data.session?.user ? toUser(data.session.user) : null
-}
-
-/**
- * Fires on sign in, sign out, token refresh and password recovery. Returns an
- * unsubscribe function.
- */
-export function onAuthChange(handler: (user: AuthUser | null) => void): () => void {
-  if (!isAuthEnabled) return () => {}
-  const { data } = client().auth.onAuthStateChange((_event, session) => {
-    handler(session?.user ? toUser(session.user) : null)
-  })
-  return () => data.subscription.unsubscribe()
+export async function resetPassword(email: string, code: string, password: string): Promise<AuthResult> {
+  if (!passwordOk(password)) return fail(WEAK_PASSWORD)
+  const result = await attempt(() => cognito.confirmForgotPassword(clean(email), code.trim(), password))
+  return !result.ok && result.error === NO_MATCH ? fail(WRONG_CODE) : result
 }

@@ -1,96 +1,63 @@
-/**
- * The only cross-page state in the app.
- *
- * Everything here is mirrored to `localStorage` on change, so a refresh loses
- * nothing, and read back through a lazy `useState` initialiser on boot. There is no
- * server-side user record: this browser *is* the account.
- *
- * Page-local state (filters, open modals, drafts) deliberately stays in the page.
- * Only values two pages both need are promoted to here.
- */
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import { DEFAULT_PROFILE, type Profile } from '@/data/user'
+import type { RoleId } from '@shared/contracts/common'
+import type {
+  Activity,
+  ActivityKind,
+  ItemKind,
+  Me,
+  Profile,
+  ProfileUpdate,
+  TodayCount,
+} from '@shared/contracts/me'
+import { AccountFailed, AccountLoading, SaveFailed } from '@/components/account/AccountStatus'
+import { ImportOffer } from '@/components/account/ImportOffer'
+import { createAccount, type Account, type Change } from '@/lib/account'
+import { api, ApiError } from '@/lib/api'
 import * as auth from '@/lib/auth'
-import { setIdentityKey } from '@/lib/identity'
-import type { RoleId } from '@/data/roles'
-import {
-  seedActivity,
-  streakStats,
-  todayKey,
-  type Activity,
-  type StreakStats,
-} from '@/lib/streak'
-
-const KEY = 'ipd.session.v1'
-const PROFILE_KEY = 'ipd.profile.v1'
-const DONE_KEY = 'ipd.done.v1'
-const CAL_KEY = 'ipd.calendar.v1'
-const ACTIVITY_KEY = 'ipd.activity.v1'
-const GOAL_KEY = 'ipd.goal.v1'
-const DAILY_KEY = 'ipd.daily.v1'
-
-/**
- * Demo credentials, used only when Supabase is not configured. With it
- * configured, `auth.ts` takes over and these stop working.
- */
-export const DEMO_USER = 'admin'
-export const DEMO_PASS = 'admin123'
-
-/** True when real accounts are available; false in demo mode. */
-export const hasRealAuth = auth.isAuthEnabled
-
-/** What can put a day on the streak. Used as the label in the activity log. */
-export type ActivityKind =
-  | 'resource'
-  | 'competition'
-  | 'forum'
-  | 'mock-interview'
-  | 'mock-exam'
-  | 'daily'
-  | 'manual'
+import { doneKind, type BrowserProgress } from '@/lib/browserProgress'
+import { streakStats, todayKey, type StreakStats } from '@/lib/streak'
 
 type Ctx = {
   signedIn: boolean
-  /** Resolves once the session has been restored, so pages never flash the login screen. */
+  /** Always false once a page renders: `AppProvider` holds pages back until the account has loaded. */
   authLoading: boolean
-  /** Gates the admin portal. Demo mode is always admin; real accounts read profiles.is_admin. */
   isAdmin: boolean
-  signIn: (u: string, p: string) => Promise<{ ok: boolean; error?: string }>
+  signIn: (id: string, password: string) => Promise<auth.AuthResult>
   signOut: () => void
 
   profile: Profile
-  setProfile: (p: Profile) => void
+  /** Rejects with the server's message, so the form can show it on the field. */
+  setProfile: (changes: ProfileUpdate) => Promise<void>
   toggleRole: (r: RoleId) => void
 
-  /** resource ids the user has ticked off */
+  /** Ids of everything ticked off: study material and solved problems. */
   done: string[]
   toggleDone: (id: string) => void
-  /**
-   * Tick or clear a whole batch at once — a chapter of a book, a difficulty band
-   * of puzzles. Deliberately does *not* touch the activity log: see the note on
-   * the implementation.
-   */
+  /** Ticks or clears a batch, such as a chapter. This records old work, so it adds nothing to today. */
   setManyDone: (ids: string[], value: boolean) => void
 
-  /** competition ids the user has committed to; the only things on the calendar */
+  /** Ids of competitions on the student's calendar. */
   registered: string[]
   toggleRegistered: (id: string) => void
 
-  /** `role:dayNumber` keys for daily challenges already solved */
+  /** Daily challenges solved, as `solveKey` from `lib/daily.ts` writes them. */
   solvedDaily: string[]
   markDailySolved: (key: string) => void
 
-  /** { 'YYYY-MM-DD': things done that day } */
+  /** Things done per day, `{ 'YYYY-MM-DD': count }`. */
   activity: Activity
-  logActivity: (kind: ActivityKind, amount?: number) => void
+  /** Resolves to false if it couldn't be saved. */
+  logActivity: (kind: ActivityKind) => Promise<boolean>
   streak: StreakStats
   dailyGoal: number
   setDailyGoal: (n: number) => void
@@ -98,168 +65,245 @@ type Ctx = {
 
 const AppCtx = createContext<Ctx | null>(null)
 
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : fallback
-  } catch {
-    return fallback
+/** What `useApp()` returns while signed out, when only the login pages are on screen. */
+const NOBODY: Me = {
+  profile: {
+    id: '',
+    email: '',
+    rollNo: '',
+    name: '',
+    branch: '',
+    year: '',
+    cgpa: '',
+    targetRoles: [],
+    isAdmin: false,
+  },
+  items: { resource: [], competition: [], daily: [], problem: [] },
+  activity: {},
+  dailyGoal: 3,
+  today: todayKey(),
+}
+
+const unchanged = (me: Me) => me
+
+const withItems = (me: Me, kind: ItemKind, ids: string[], done: boolean): Me => {
+  const others = me.items[kind].filter((id) => !ids.includes(id))
+  return { ...me, items: { ...me.items, [kind]: done ? [...others, ...ids] : others } }
+}
+
+const withToday = (me: Me, { today, count }: TodayCount): Me => ({
+  ...me,
+  today,
+  activity: { ...me.activity, [today]: count },
+})
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** Everything a page can change. Stays the same object while one student is signed in. */
+function createActions(account: Account | null, signOut: () => void, showError: (message: string) => void) {
+  const get = () => account?.get() ?? NOBODY
+
+  async function save<T>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me) {
+    try {
+      await account?.save(change, send, settle)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) signOut()
+      throw error
+    }
+  }
+
+  /** For changes with no form of their own to show an error in. Resolves to whether it saved. */
+  const saveOrNotify = <T,>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me) =>
+    save(change, send, settle).then(
+      () => true,
+      (error) => {
+        showError(messageOf(error))
+        return false
+      },
+    )
+
+  const putItems = (kind: ItemKind, ids: string[], done: boolean, log: boolean) =>
+    api.put<TodayCount>('/me/items', { kind, ids, done, log })
+
+  function setItems(kind: ItemKind, ids: string[], done: boolean, log: boolean) {
+    const saved = new Set(get().items[kind])
+    const changed = ids.filter((id) => saved.has(id) !== done)
+    if (!changed.length) return
+    void saveOrNotify(
+      (me) => {
+        const next = withItems(me, kind, changed, done)
+        // When clearing, only the server knows whether the item had counted today.
+        if (!done || !log) return next
+        return withToday(next, { today: me.today, count: (me.activity[me.today] ?? 0) + changed.length })
+      },
+      () => putItems(kind, changed, done, log),
+      withToday,
+    )
+  }
+
+  const toggleItem = (kind: ItemKind, id: string) =>
+    setItems(kind, [id], !get().items[kind].includes(id), true)
+
+  return {
+    toggleDone: (id: string) => toggleItem(doneKind(id), id),
+    toggleRegistered: (id: string) => toggleItem('competition', id),
+
+    setManyDone(ids: string[], value: boolean) {
+      for (const kind of ['resource', 'problem'] as const) {
+        setItems(kind, ids.filter((id) => doneKind(id) === kind), value, false)
+      }
+    },
+
+    // Shown only once saved: the Daily page marks a set from an effect, and undoing it there would
+    // make the page try again forever.
+    markDailySolved(key: string) {
+      if (get().items.daily.includes(key)) return
+      void saveOrNotify(
+        unchanged,
+        () => putItems('daily', [key], true, true),
+        (me, reply) => withToday(withItems(me, 'daily', [key], true), reply),
+      )
+    },
+
+    logActivity: (kind: ActivityKind) =>
+      saveOrNotify(unchanged, () => api.post<TodayCount>('/me/activity', { kind }), withToday),
+
+    setDailyGoal: (dailyGoal: number) =>
+      void saveOrNotify((me) => ({ ...me, dailyGoal }), () => api.patch('/me/settings', { dailyGoal }), unchanged),
+
+    toggleRole(role: RoleId) {
+      const current = get().profile.targetRoles
+      const targetRoles = current.includes(role) ? current.filter((r) => r !== role) : [...current, role]
+      void saveOrNotify(
+        (me) => ({ ...me, profile: { ...me.profile, targetRoles } }),
+        () => api.patch<Profile>('/me/profile', { targetRoles }),
+        (me, profile) => ({ ...me, profile }),
+      )
+    },
+
+    setProfile: (changes: ProfileUpdate) =>
+      save(
+        unchanged,
+        () => api.patch<Profile>('/me/profile', changes),
+        (me, profile) => ({ ...me, profile }),
+      ),
+
+    importProgress: (items: BrowserProgress) =>
+      save(unchanged, () => api.post<Me>('/me/import', { items }), (_, fresh) => fresh),
+
+    reload: () => save(unchanged, () => api.get<Me>('/me'), (_, fresh) => fresh),
   }
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  // In demo mode the flag is the whole session. With real auth, Supabase owns the
-  // session and this is just a mirror of it.
-  const [signedIn, setSignedIn] = useState(() => (auth.isAuthEnabled ? false : read(KEY, false)))
-  const [authLoading, setAuthLoading] = useState(auth.isAuthEnabled)
-  // The demo login is the single hardcoded account, so it stands in for the admin.
-  const [isAdmin, setIsAdmin] = useState(!auth.isAuthEnabled)
-  const [profile, setProfileState] = useState<Profile>(() => read(PROFILE_KEY, DEFAULT_PROFILE))
-  const [done, setDone] = useState<string[]>(() => read(DONE_KEY, ['r-blind75', 'r-os', 'x-guide']))
-  const [registered, setRegistered] = useState<string[]>(() => read(CAL_KEY, ['c2', 'c4']))
-  const [activity, setActivity] = useState<Activity>(() => read(ACTIVITY_KEY, seedActivity()))
-  const [dailyGoal, setDailyGoalState] = useState<number>(() => read(GOAL_KEY, 3))
-  const [solvedDaily, setSolvedDaily] = useState<string[]>(() => read(DAILY_KEY, []))
+  const [signedIn, setSignedIn] = useState(auth.hasLogin)
+  const [account, setAccount] = useState<Account | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  /** Goes up on every sign-in, sign-out and retry, so a late answer to an older one is ignored. */
+  const attempt = useRef(0)
 
-  useEffect(() => {
-    if (!auth.isAuthEnabled) localStorage.setItem(KEY, JSON.stringify(signedIn))
-  }, [signedIn])
+  const me = useSyncExternalStore(
+    useCallback((listener: () => void) => account?.subscribe(listener) ?? (() => {}), [account]),
+    () => account?.get() ?? NOBODY,
+  )
 
-  /**
-   * Adopt the Supabase session, and keep following it. The listener also fires on
-   * token refresh and on sign-out from another tab, so this stays in sync without
-   * polling.
-   */
-  useEffect(() => {
-    if (!auth.isAuthEnabled) return
-
-    const adopt = (user: auth.AuthUser | null) => {
-      setIdentityKey(user?.id ?? null)
-      setSignedIn(Boolean(user))
-      if (!user) setIsAdmin(false)
-      if (user) {
-        void auth.isAdminUser(user.id).then(setIsAdmin)
-        // The account is the source of truth for identity; everything else the
-        // user edits on the profile page stays local.
-        setProfileState((prev) => ({
-          ...prev,
-          name: user.name || prev.name,
-          email: user.email,
-          rollNo: user.rollNo,
-        }))
-      }
-      setAuthLoading(false)
-    }
-
-    void auth.currentUser().then(adopt)
-    return auth.onAuthChange(adopt)
-  }, [])
-  useEffect(() => localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)), [profile])
-  useEffect(() => localStorage.setItem(DONE_KEY, JSON.stringify(done)), [done])
-  useEffect(() => localStorage.setItem(CAL_KEY, JSON.stringify(registered)), [registered])
-  useEffect(() => localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activity)), [activity])
-  useEffect(() => localStorage.setItem(GOAL_KEY, JSON.stringify(dailyGoal)), [dailyGoal])
-  useEffect(() => localStorage.setItem(DAILY_KEY, JSON.stringify(solvedDaily)), [solvedDaily])
-
-  const signIn = useCallback(async (u: string, p: string) => {
-    if (auth.isAuthEnabled) return auth.signIn(u, p)
-
-    if (u.trim() !== DEMO_USER) return { ok: false, error: 'Unknown user. Try the demo account below.' }
-    if (p !== DEMO_PASS) return { ok: false, error: 'Incorrect password.' }
-    setSignedIn(true)
-    return { ok: true }
-  }, [])
-
-  const logActivity = useCallback((_kind: ActivityKind, amount = 1) => {
-    setActivity((prev) => {
-      const key = todayKey()
-      const next = Math.max(0, (prev[key] ?? 0) + amount)
-      return { ...prev, [key]: next }
+  const signOut = useCallback(() => {
+    attempt.current++
+    auth.signOut()
+    setAccount((current) => {
+      current?.close()
+      return null
     })
+    setLoadError(null)
+    setSaveError(null)
+    setSignedIn(false)
   }, [])
 
-  const streak = useMemo(() => streakStats(activity), [activity])
+  const load = useCallback(async () => {
+    const mine = ++attempt.current
+    setLoadError(null)
+    setSignedIn(true)
+    try {
+      const loaded = (await auth.restore()) ? await api.get<Me>('/me') : null
+      if (mine !== attempt.current) return
+      if (loaded) setAccount(createAccount(loaded))
+      else signOut()
+    } catch (error) {
+      if (mine !== attempt.current) return
+      if (error instanceof ApiError && error.status === 401) signOut()
+      else setLoadError(messageOf(error))
+    }
+  }, [signOut])
+
+  useEffect(() => {
+    if (auth.hasLogin()) void load()
+    return auth.watchSession(signOut)
+  }, [load, signOut])
+
+  const signIn = useCallback(
+    async (id: string, password: string) => {
+      const result = await auth.signIn(id, password)
+      if (result.ok) void load()
+      return result
+    },
+    [load],
+  )
+
+  const actions = useMemo(() => createActions(account, signOut, setSaveError), [account, signOut])
+
+  useEffect(() => {
+    if (!account) return
+    let day = todayKey()
+    // A tab left open overnight has yesterday's count and streak. If this fails, the next check retries.
+    const checkDay = () => {
+      const now = todayKey()
+      if (now !== day) actions.reload().then(() => (day = now), () => undefined)
+    }
+    const warnIfUnsent = (e: BeforeUnloadEvent) => {
+      if (account.hasUnsent()) e.preventDefault()
+    }
+    const timer = setInterval(checkDay, 60_000)
+    document.addEventListener('visibilitychange', checkDay)
+    window.addEventListener('beforeunload', warnIfUnsent)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', checkDay)
+      window.removeEventListener('beforeunload', warnIfUnsent)
+    }
+  }, [account, actions])
 
   const value = useMemo<Ctx>(
     () => ({
       signedIn,
-      authLoading,
-      isAdmin,
+      authLoading: false,
+      isAdmin: me.profile.isAdmin,
       signIn,
-      signOut: () => {
-        if (auth.isAuthEnabled) void auth.signOut()
-        setSignedIn(false)
-      },
-      profile,
-      setProfile: setProfileState,
-      toggleRole: (r) =>
-        setProfileState((prev) => ({
-          ...prev,
-          targetRoles: prev.targetRoles.includes(r)
-            ? prev.targetRoles.filter((x) => x !== r)
-            : [...prev.targetRoles, r],
-        })),
-      done,
-      // Ticking something off counts toward today. Un-ticking takes it back, so
-      // the log can't be farmed by toggling the same checkbox.
-      //
-      // The activity call sits outside the state updater on purpose: StrictMode
-      // invokes updaters twice in development, which would log every tick twice.
-      toggleDone: (id) => {
-        const had = done.includes(id)
-        logActivity('resource', had ? -1 : 1)
-        setDone((prev) => (had ? prev.filter((x) => x !== id) : [...prev, id]))
-      },
-      // Bulk marking is bookkeeping, not studying. Someone hitting "mark all" on
-      // a chapter is almost always recording work they did before they started
-      // using this, and crediting 50 items to *today* would both misdate that
-      // work and turn the daily goal into a one-click formality. Individual
-      // ticks are the honest signal, and those still log.
-      setManyDone: (ids, value) => {
-        setDone((prev) => {
-          if (!value) return prev.filter((x) => !ids.includes(x))
-          const set = new Set(prev)
-          for (const id of ids) set.add(id)
-          return [...set]
-        })
-      },
-      registered,
-      toggleRegistered: (id) => {
-        const had = registered.includes(id)
-        if (!had) logActivity('competition')
-        setRegistered((prev) => (had ? prev.filter((x) => x !== id) : [...prev, id]))
-      },
-      solvedDaily,
-      // Solving is one-way: there is no un-solving a challenge, so unlike the
-      // resource checkboxes this can never take activity back off the log.
-      markDailySolved: (key) => {
-        if (solvedDaily.includes(key)) return
-        logActivity('daily')
-        setSolvedDaily((prev) => [...prev, key])
-      },
-      activity,
-      logActivity,
-      streak,
-      dailyGoal,
-      setDailyGoal: setDailyGoalState,
+      signOut,
+      profile: me.profile,
+      done: [...me.items.resource, ...me.items.problem],
+      registered: me.items.competition,
+      solvedDaily: me.items.daily,
+      activity: me.activity,
+      streak: streakStats(me.activity, me.today),
+      dailyGoal: me.dailyGoal,
+      ...actions,
     }),
-    [
-      signedIn,
-      authLoading,
-      isAdmin,
-      signIn,
-      profile,
-      done,
-      registered,
-      solvedDaily,
-      activity,
-      logActivity,
-      streak,
-      dailyGoal,
-    ],
+    [signedIn, me, signIn, signOut, actions],
   )
 
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
+  if (loadError) {
+    return <AccountFailed message={loadError} onRetry={load} onSignOut={signOut} />
+  }
+  if (signedIn && !account) return <AccountLoading />
+
+  return (
+    <AppCtx.Provider value={value}>
+      {children}
+      {account && <ImportOffer rollNo={me.profile.rollNo} onImport={actions.importProgress} />}
+      {saveError && <SaveFailed message={saveError} onClose={() => setSaveError(null)} />}
+    </AppCtx.Provider>
+  )
 }
 
 export function useApp() {

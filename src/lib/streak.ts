@@ -1,33 +1,11 @@
-/**
- * Streak maths over a plain `{ 'YYYY-MM-DD': count }` map.
- *
- * A day is "active" if anything at all was logged on it: ticking off material,
- * finishing a mock round, adding a competition. `goal` only drives today's
- * progress bar; it is deliberately not a condition for keeping the streak, so a
- * light day does not wipe out three weeks of work.
- */
+import type { Activity } from '@shared/contracts/me'
+import { bestStreak, currentStreak, shiftDay } from '@shared/streak'
 
-export type Activity = Record<string, number>
+const indiaDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
 
-const DAY = 86_400_000
-
-function dayKey(d: Date): string {
-  const y = d.getFullYear()
-  const m = `${d.getMonth() + 1}`.padStart(2, '0')
-  const day = `${d.getDate()}`.padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
+/** Today in India, for display. The server decides which day an activity is saved on. */
 export function todayKey(): string {
-  return dayKey(new Date())
-}
-
-/** Local midnight `n` days before today. */
-function daysAgo(n: number): Date {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  d.setTime(d.getTime() - n * DAY)
-  return d
+  return indiaDate.format(new Date())
 }
 
 export type StreakStats = {
@@ -39,73 +17,39 @@ export type StreakStats = {
   totalLogged: number
 }
 
-export function streakStats(activity: Activity): StreakStats {
-  const active = new Set(Object.keys(activity).filter((k) => (activity[k] ?? 0) > 0))
-
-  // Current streak: walk back from today. Today not being logged yet is not a
-  // break, since the day is still in progress, so start counting at yesterday.
-  let current = 0
-  const start = active.has(todayKey()) ? 0 : 1
-  for (let i = start; ; i++) {
-    if (!active.has(dayKey(daysAgo(i)))) break
-    current++
-  }
-
-  // Best streak: sort the active days and walk forward looking for gaps.
-  const sorted = [...active].sort()
-  let best = 0
-  let run = 0
-  let previous: number | null = null
-  for (const key of sorted) {
-    const t = new Date(`${key}T00:00:00`).getTime()
-    run = previous !== null && Math.round((t - previous) / DAY) === 1 ? run + 1 : 1
-    best = Math.max(best, run)
-    previous = t
-  }
-
+/** A day counts once anything is logged on it. The daily goal never breaks a streak. */
+export function streakStats(activity: Activity, today: string): StreakStats {
+  const active = Object.keys(activity).filter((day) => activity[day] > 0)
   return {
-    current,
-    best: Math.max(best, current),
-    todayCount: activity[todayKey()] ?? 0,
-    activeDays: active.size,
-    totalLogged: Object.values(activity).reduce((a, b) => a + b, 0),
+    current: currentStreak(active, today),
+    best: bestStreak(active),
+    todayCount: activity[today] ?? 0,
+    activeDays: active.length,
+    totalLogged: active.reduce((sum, day) => sum + activity[day], 0),
   }
 }
 
 export type HeatCell = { key: string; date: Date; count: number; future: boolean }
 
-/** The last `days` days, oldest first. This is the row the heatmap renders. */
-export function heatmap(activity: Activity, days: number): HeatCell[] {
-  const out: HeatCell[] = []
-  for (let i = days - 1; i >= 0; i--) {
-    const date = daysAgo(i)
-    const key = dayKey(date)
-    out.push({ key, date, count: activity[key] ?? 0, future: false })
-  }
-  return out
+function cell(activity: Activity, key: string, today: string): HeatCell {
+  // No `Z`, so the date prints as this day in whatever timezone the laptop is set to.
+  return { key, date: new Date(`${key}T00:00:00`), count: activity[key] ?? 0, future: key > today }
 }
 
-/**
- * The same window arranged as GitHub-style columns of 7, padded so every column
- * starts on a Monday. Trailing days of the current week are marked `future`.
- */
+/** The last `days` days, oldest first. */
+export function heatmap(activity: Activity, days: number): HeatCell[] {
+  const today = todayKey()
+  return Array.from({ length: days }, (_, i) => cell(activity, shiftDay(today, i - days + 1), today))
+}
+
+/** Whole weeks, Monday first, ending with this one. */
 export function heatmapWeeks(activity: Activity, weeks: number): HeatCell[][] {
-  const today = daysAgo(0)
-  const sinceMonday = (today.getDay() + 6) % 7
-  const cells: HeatCell[] = []
-
-  // Start on the Monday `weeks - 1` weeks before this week's Monday.
-  const first = new Date(today)
-  first.setDate(first.getDate() - sinceMonday - (weeks - 1) * 7)
-
-  for (let i = 0; i < weeks * 7; i++) {
-    const date = new Date(first)
-    date.setDate(first.getDate() + i)
-    const key = dayKey(date)
-    cells.push({ key, date, count: activity[key] ?? 0, future: date.getTime() > today.getTime() })
-  }
-
-  return Array.from({ length: weeks }, (_, w) => cells.slice(w * 7, w * 7 + 7))
+  const today = todayKey()
+  const sinceMonday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7
+  const first = shiftDay(today, -sinceMonday - (weeks - 1) * 7)
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => cell(activity, shiftDay(first, w * 7 + d), today)),
+  )
 }
 
 /** 0-3, the four shades the heatmap paints. */
@@ -114,20 +58,4 @@ export function intensity(count: number, goal: number): 0 | 1 | 2 | 3 {
   if (count >= goal) return 3
   if (count >= Math.ceil(goal / 2)) return 2
   return 1
-}
-
-/**
- * First-run history so a brand-new browser does not show an empty wall. Seeded
- * once, then never touched again. Real activity is appended on top of it.
- */
-export function seedActivity(): Activity {
-  const pattern = [
-    2, 1, 0, 3, 2, 2, 1, 0, 0, 1, 3, 3, 2, 1, 2, 0, 1, 2, 3, 3, 2, 2, 1, 3, 3, 2, 3,
-  ]
-  const out: Activity = {}
-  pattern.forEach((count, i) => {
-    // pattern[0] is the oldest day; today is left empty for the user to fill.
-    if (count > 0) out[dayKey(daysAgo(pattern.length - i))] = count
-  })
-  return out
 }
