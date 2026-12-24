@@ -1,0 +1,192 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Challenge } from '@shared/contracts/friends'
+import { PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
+import type { RunReport } from '@/lib/judge'
+import { CodingRound } from './CodingRound'
+
+const app = {
+  profile: { rollNo: 'ZZ24B101' },
+  done: [] as string[],
+  toggleDone: vi.fn(),
+  logActivity: vi.fn(async () => true),
+}
+vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+
+const judge = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/judge', async (original) => ({ ...(await original<object>()), runCases: judge }))
+
+const problem = PROBLEM_MAP['cp-tp-mirror-message']
+const total = problem.cases.length
+const round: Round = {
+  id: 'r1',
+  title: 'One string problem',
+  role: 'sde',
+  minutes: 30,
+  difficulty: 'Easy',
+  problemIds: [problem.id],
+  blockPaste: false,
+}
+const challenge: Challenge = {
+  id: 'c1',
+  opponent: { id: 'b', name: 'Bala Iyer', rollNo: 'ZZ24B102', branch: '', targetRoles: [] },
+  sentByMe: true,
+  examId: 'r1',
+  startsAt: '2026-12-24T10:00:00.000Z',
+  closesAt: '2026-12-25T10:00:00.000Z',
+  status: 'accepted',
+  mine: null,
+  theirs: null,
+}
+
+const report = (passed: number): RunReport => ({
+  stdout: '',
+  cases: problem.cases.map((c, i) => ({
+    verdict: i < passed ? 'accepted' : 'wrong',
+    args: c.args,
+    output: '',
+    expected: '',
+    us: 10,
+    hidden: false,
+    compared: true,
+  })),
+})
+const down: RunReport = { ...report(0), judgeDown: 'Judge returned 502.' }
+/** A judge that takes this long to answer. */
+const after = (ms: number, answer: RunReport) => () => new Promise((resolve) => setTimeout(() => resolve(answer), ms))
+
+const fetch = vi.fn(async () => new Response(JSON.stringify({ ...challenge, status: 'accepted' })))
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const click = async (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  await wait(0)
+}
+
+async function start(withChallenge?: Challenge) {
+  const router = createMemoryRouter([
+    { path: '/', element: <CodingRound round={round} challenge={withChallenge} onExit={() => {}} /> },
+    { path: '/practice', element: <p>Practice page</p> },
+  ])
+  render(<RouterProvider router={router} />)
+  await click('Start')
+  return router
+}
+async function endRound() {
+  await click('End')
+  await click('End and see the report')
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('fetch', fetch)
+  localStorage.clear()
+  app.done = []
+  judge.mockResolvedValue(report(total))
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+test('a problem solved in a round is saved as solved, once', async () => {
+  await start()
+  await click('Submit')
+  expect(app.toggleDone.mock.calls).toEqual([[problem.id]])
+
+  app.done = [problem.id]
+  await wait(1000)
+  await click('Submit')
+  expect(app.toggleDone).toHaveBeenCalledTimes(1)
+})
+
+test('a problem that fails a case is not saved as solved', async () => {
+  judge.mockResolvedValue(report(total - 1))
+  await start()
+  await click('Submit')
+  expect(app.toggleDone).not.toHaveBeenCalled()
+})
+
+test('the clock keeps running while the laptop sleeps', async () => {
+  await start()
+  vi.setSystemTime(Date.now() + 20 * 60_000)
+  await wait(1000)
+  expect(screen.getByText('09:59')).toBeTruthy()
+})
+
+test('a submission sent before time runs out counts, even if the judge answers after', async () => {
+  judge.mockImplementation(after(6000, report(total)))
+  await start(challenge)
+  await wait(30 * 60_000 - 3000)
+  await click('Submit')
+  await wait(4000)
+  expect(screen.getByRole('status').textContent).toContain('last submission')
+  expect(fetch).not.toHaveBeenCalled()
+
+  await wait(3000)
+  expect(screen.getByText('1 of 1')).toBeTruthy()
+  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({
+    score: total,
+    total,
+    durationSecs: 1800,
+  })
+})
+
+test('ending the round waits for a submission the judge still has', async () => {
+  judge.mockImplementation(after(6000, report(total)))
+  await start()
+  await click('Submit')
+  await endRound()
+  await wait(6000)
+  expect(screen.getByText('Accepted')).toBeTruthy()
+})
+
+test('a submission the judge never answered can be judged again, and the score waits for it', async () => {
+  judge.mockResolvedValue(down)
+  await start(challenge)
+  await click('Submit')
+  await endRound()
+  expect(screen.getByText('Not judged')).toBeTruthy()
+  expect(screen.queryByText('Never submitted')).toBeNull()
+  expect(fetch).not.toHaveBeenCalled()
+
+  judge.mockResolvedValue(report(total))
+  await click('Judge it again')
+  expect(screen.getByText('Accepted')).toBeTruthy()
+  expect(app.toggleDone).toHaveBeenCalledWith(problem.id)
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('a submission that passes nothing is not called partial', async () => {
+  judge.mockResolvedValue(report(0))
+  await start()
+  await click('Submit')
+  await endRound()
+  expect(screen.getByText('Failed')).toBeTruthy()
+})
+
+test('the report keeps the code that was judged, not what was typed after', async () => {
+  judge.mockImplementation(after(2000, report(1)))
+  await start()
+  const editor = screen.getByLabelText(/^Code editor/)
+  fireEvent.change(editor, { target: { value: 'first' } })
+  await click('Submit')
+  fireEvent.change(editor, { target: { value: 'second' } })
+  await wait(2000)
+  await endRound()
+  expect(screen.getByText('first')).toBeTruthy()
+})
+
+test('leaving mid-round asks first', async () => {
+  const router = await start()
+  await act(() => router.navigate('/practice'))
+  expect(screen.queryByText('Practice page')).toBeNull()
+  await click('Stay')
+  expect(screen.getByText('30:00')).toBeTruthy()
+
+  await act(() => router.navigate('/practice'))
+  await click('Leave')
+  expect(screen.getByText('Practice page')).toBeTruthy()
+})

@@ -37,11 +37,11 @@ export type SqlProblem = {
   /** `INSERT ...;` — shown to the student verbatim. */
   seed: string
   /** Extra rows used only on submit, to catch a query that hardcodes the answer. */
-  hiddenSeed?: string
+  hiddenSeed: string
   /** The right answer against `schema + seed`. */
   expected: { columns: string[]; rows: string[][] }
   /** The right answer against `schema + seed + hiddenSeed`. */
-  hiddenExpected?: { columns: string[]; rows: string[][] }
+  hiddenExpected: { columns: string[]; rows: string[][] }
   /** A query that runs cleanly but is wrong — what the editor opens with. */
   starter: string
   origin?: { source: string; title: string; url: string }
