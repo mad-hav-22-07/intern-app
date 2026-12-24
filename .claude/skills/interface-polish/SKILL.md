@@ -1,6 +1,6 @@
 ---
 name: interface-polish
-description: Use when building or restyling anything a student sees in src/pages or src/components, or when a screen looks generic, uneven or jumpy. Covers layout, cards, lists, stats, headings, spacing, icons, hover and press feedback, saving states, menus and motion. Not for API, database, problem-content or test-only work.
+description: Use when building or restyling anything a student sees in src/pages or src/components, or when a screen looks generic, uneven or jumpy. Covers the page frame, roles, colour, the tour, cards, lists, stats, headings, spacing, icons, hover and press feedback, saving states, menus and motion. Not for API, database, problem-content or test-only work.
 ---
 
 # Interface polish
@@ -19,9 +19,23 @@ reason to change a consistent screen.
 - No gradient text, glows, coloured shadows or background blobs.
 - Cards are flat: a border and no shadow. `shadow-card` marks the selected tab, `shadow-raised` a button
   floating over a list, `shadow-float` menus, dialogs and notices.
-- No thick coloured stripe down the edge of a card. Mark status with a `Badge`.
+- No thick coloured stripe down the edge of a card. Mark status in words, with a `Badge`
+  only on the few rows that differ from the rest.
+
+**Colour**
+- Every colour is a token in `src/index.css`. If none fits, the design is wrong or the token belongs there.
+- The accent means "you can act here" or "you are here": the main button, links, the current page, focus.
+  Not headings, icons, numbers or borders. One main button per view.
+- Green means correct or solved, always with a tick or a word. Never a button, a link or navigation.
+- Difficulty is a plain word in `text-muted`, in the same place in every list. No colour, badge or dots:
+  a column of green, amber and red pulls the eye away from the names.
+- Warning and danger are for things that need attention now, such as a deadline today or a failed save.
+- None of the usual generated looks: purple gradients, cream with a serif and terracotta, black with a
+  neon accent, or the same grey table on every page.
 
 **Structure**
+- Every page uses the frame in [page-frame.md](page-frame.md). Pages under Prepare show one role
+  at a time.
 - A list of things is rows (`divide-y divide-line` inside one `Card`) or a table. No trio of cards
   that each hold an icon, a title and a blurb. No card inside a card.
 - A stat is a label, a number and what it compares with: "Solved, 14, 3 more than last week". No icon.
@@ -70,6 +84,8 @@ checking who owns the file in `docs/team/`.
 
 | File | When |
 | --- | --- |
+| [page-frame.md](page-frame.md) | Adding or rearranging a page, a filter bar, a list under Prepare, or Home |
+| [tour.md](tour.md) | The tour, first visits, and hints about where things are |
 | [feedback-and-motion.md](feedback-and-motion.md) | Buttons that save, copy or load; hover and press; menus and dialogs; any transition |
 | [layout-details.md](layout-details.md) | Nested corners, truncated names, timers and counts, headings that wrap badly, icon size |
 
@@ -77,6 +93,7 @@ checking who owns the file in `docs/team/`.
 
 | Tempting fix | Check first |
 | --- | --- |
+| Colour a word so it stands out | Would it still stand out if fewer things around it were coloured? |
 | Add a card around it | Would a heading and a divider do? |
 | Fill an empty area with an icon or a stat | Is the area too big, or is the empty state missing its next step? |
 | Animate a sluggish menu | Is a delay already blocking the next action? |
