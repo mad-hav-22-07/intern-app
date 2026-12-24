@@ -21,8 +21,11 @@ import { PAPERS } from '../exams/papers'
 const DAY_MS = 86_400_000
 const MAX_DAYS_AHEAD = 14
 
-/** Both results have to be in within 24 hours of the start. */
+/** Nobody can begin a challenge more than 24 hours after its start time. */
 const closeTime = (startsAt: Date) => new Date(startsAt.getTime() + DAY_MS)
+
+/** How long after that a result still counts. The longest round takes two hours. */
+const HAND_IN_MS = 3 * 3_600_000
 
 const person = {
   id: users.id,
@@ -220,7 +223,7 @@ const myResult = alias(challengeResults, 'my_result')
 const theirResult = alias(challengeResults, 'their_result')
 
 /** `finished` and `expired` are worked out here. The table only stores the opponent's answer. */
-async function loadChallenges(db: Db, me: string, id?: string): Promise<Challenge[]> {
+async function loadChallenges(db: Db, me: string, id?: string, extraMs = 0): Promise<Challenge[]> {
   const rows = await db
     .select({ challenge: challenges, opponent: person, mine: myResult, theirs: theirResult })
     .from(challenges)
@@ -239,7 +242,7 @@ async function loadChallenges(db: Db, me: string, id?: string): Promise<Challeng
   return rows.map(({ challenge: c, opponent, mine, theirs }) => {
     const finished = Boolean(mine && theirs)
     const closesAt = closeTime(c.startsAt)
-    const expired = Date.now() >= closesAt.getTime()
+    const expired = Date.now() >= closesAt.getTime() + extraMs
     return {
       id: c.id,
       opponent,
@@ -256,11 +259,14 @@ async function loadChallenges(db: Db, me: string, id?: string): Promise<Challeng
 
 export const listChallenges = (db: Db, me: string) => loadChallenges(db, me)
 
-export async function getChallenge(db: Db, me: string, id: string): Promise<Challenge> {
-  const [found] = await loadChallenges(db, me, id)
+export async function getChallenge(db: Db, me: string, id: string, extraMs = 0): Promise<Challenge> {
+  const [found] = await loadChallenges(db, me, id, extraMs)
   if (!found) throw notFound('Challenge')
   return found
 }
+
+/** For taking a result. It doesn't expire until a round begun just before closing has had time to end. */
+export const getChallengeToFinish = (db: Db, me: string, id: string) => getChallenge(db, me, id, HAND_IN_MS)
 
 export async function createChallenge(db: Db, me: string, input: ChallengeInput): Promise<Challenge> {
   const { opponentId, examId } = input
@@ -339,7 +345,7 @@ export function checkOpen(found: Challenge) {
 
 /** Coding rounds are judged in the browser. The server marks every other paper itself, in `/exams`. */
 export async function submitCodingResult(db: Db, me: string, id: string, result: ChallengeResult) {
-  const found = await getChallenge(db, me, id)
+  const found = await getChallengeToFinish(db, me, id)
   if (PAPERS.some((p) => p.id === found.examId)) {
     throw badRequest('The server marks this paper. Take it on the Mock Exam page.')
   }

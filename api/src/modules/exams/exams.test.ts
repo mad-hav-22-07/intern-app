@@ -189,7 +189,7 @@ test.each([
   ['before it is accepted', { status: 'pending' as const }],
   ['after it is declined', { status: 'declined' as const }],
   ['before the start time', { startsAt: new Date(Date.now() + 60_000) }],
-  ['a day after the start time', { startsAt: new Date(Date.now() - 25 * 3_600_000) }],
+  ['long after the start time', { startsAt: new Date(Date.now() - 28 * 3_600_000) }],
 ])('a challenge paper stays closed %s', async (_, values) => {
   const open = submission(await start(asha, 'e1', await challenge()), 5)
   const challengeId = await challenge(values)
@@ -197,6 +197,22 @@ test.each([
   const { status, body } = await asha.send('POST', '/api/exams/e1/submit', { ...open, challengeId })
   expect(status).toBe(409)
   expect(body.review).toBeUndefined()
+})
+
+test('a paper started just before the challenge closes can still be handed in', async () => {
+  const id = await challenge({ startsAt: new Date(Date.now() - 23.9 * 3_600_000) })
+  const paper = await start(asha, 'e1', id)
+  await t.db.update(challenges).set({ startsAt: new Date(Date.now() - 24.4 * 3_600_000) })
+
+  const { status, body } = await asha.send('POST', '/api/exams/e1/submit', submission(paper, 5, id))
+  expect(status).toBe(200)
+  expect(body).toMatchObject({ score: 5, challenge: { mine: { score: 5 } } })
+  expect((await bala.send('POST', '/api/exams/e1/start', { challengeId: id })).status).toBe(409)
+})
+
+test('the same challenge id in capitals brings up the same paper', async () => {
+  const id = await challenge()
+  expect(await start(asha, 'e1', id.toUpperCase())).toEqual(await start(asha, 'e1', id))
 })
 
 test('a challenge cannot be taken on another paper', async () => {

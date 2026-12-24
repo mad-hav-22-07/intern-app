@@ -77,6 +77,7 @@ test('repeated and simultaneous requests keep one row', async () => {
 test("you can't add yourself, a stranger's id or a bad id", async () => {
   const ask = (userId: string) => asha.send('POST', '/api/friends/requests', { userId })
   expect((await ask(asha.id)).status).toBe(400)
+  expect((await ask(asha.id.toUpperCase())).status).toBe(400)
   expect((await ask('00000000-0000-4000-8000-000000000000')).status).toBe(404)
   expect((await ask('nope')).status).toBe(400)
 })
@@ -292,12 +293,16 @@ test('a result needs an accepted challenge that has started and not expired', as
   await startedAgo(body.id, -1)
   expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
 
-  await startedAgo(body.id, 25)
+  await startedAgo(body.id, 28)
   expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
   expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([{ status: 'expired' }])
+
+  // Late, but a round begun before the 24 hours were up can still be running.
+  await startedAgo(body.id, 25)
+  expect((await asha.send('POST', `${url}/result`, result)).body).toMatchObject({ status: 'expired', mine: result })
 })
 
-test('an unanswered challenge expires and can no longer be accepted', async () => {
+test('an unanswered challenge expires and can no longer be accepted or finished', async () => {
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
@@ -305,7 +310,16 @@ test('an unanswered challenge expires and can no longer be accepted', async () =
     startsAt: inHours(2),
   })
   await startedAgo(body.id, 25)
-  expect((await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)).status).toBe(409)
+  const url = `/api/friends/challenges/${body.id}`
+  expect((await bala.send('POST', `${url}/accept`)).status).toBe(409)
+  expect((await bala.send('POST', `${url}/result`, { score: 1, total: 5, durationSecs: 60 })).status).toBe(409)
+})
+
+test('text the database cannot store gets a clear refusal', async () => {
+  await befriend(asha, bala)
+  expect((await asha.send('GET', '/api/friends/people?q=ab%00c')).status).toBe(400)
+  const challenge = { opponentId: bala.id, examId: 'a\u0000', startsAt: inHours(2) }
+  expect((await asha.send('POST', '/api/friends/challenges', challenge)).status).toBe(400)
 })
 
 test.each([
