@@ -71,6 +71,7 @@ hard refresh. See [Accounts](#accounts).
 | `/` | `pages/Dashboard` | The prep track for the currently selected target role: curated material with check-offs, progress, next deadline. |
 | `/profile` | `pages/Profile` | Details, target roles, the activity heatmap and streak, per-track progress, milestones, and the (scripted) resume review. |
 | `/friends` | `pages/Friends` | Leaderboard and challenges over mock data. |
+| `/friends/:userId` | `pages/FriendProfile` | One friend's streak, last 12 weeks and finished challenges. |
 | `/competitions` | `pages/Competitions` | Live contest feeds plus curated listings, and a calendar of what the user committed to. |
 | `/mock-interview` | `pages/MockInterview` | A scripted interviewer and a fixed feedback report. |
 | `/mock-exam` | `pages/MockExam` | Two formats. MCQ papers with a real timer, question palette, flagging and scoring; and **coding rounds** — fullscreen, proctored, with a real compiler behind them. |

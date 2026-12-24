@@ -60,7 +60,7 @@ export default function Friends() {
           sub={
             friends.length
               ? undefined
-              : "Search for someone in your batch. Once they accept, you'll see each other's streak and problems solved, and can challenge each other to mock exams."
+              : "Search for someone in your batch. Once they accept, you'll see each other's streak, how much you each did per day and problems solved, and can challenge each other to mock exams."
           }
         />
         <div className="p-5 pt-3">

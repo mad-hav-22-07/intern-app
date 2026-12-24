@@ -78,7 +78,7 @@ export function ProfileForm({
     <Card>
       <CardHead
         title="Your details"
-        sub="Other students can see your name, roll number, branch and target roles. Your email and CGPA stay private."
+        sub="Other students can see your name, roll number, branch and target roles. Friends also see your streak, how many things you did each day and how many problems you've solved. Your year, email and CGPA stay private."
       />
       <form onSubmit={submit} noValidate>
         <div className="grid gap-4 p-5 sm:grid-cols-2">

@@ -42,7 +42,7 @@ export function FriendList({
         <tbody className="divide-y divide-line">
           {friends.map((f) => (
             <tr key={f.id}>
-              <td className={TD}><PersonName person={f} /></td>
+              <td className={TD}><PersonName person={f} linked /></td>
               <td className={`${TD} text-xs text-muted`}>
                 {f.targetRoles.map((r) => ROLE_MAP[r].label).join(', ')}
               </td>

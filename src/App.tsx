@@ -11,6 +11,7 @@ const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const Daily = lazy(() => import('@/pages/Daily'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Friends = lazy(() => import('@/pages/Friends'))
+const FriendProfile = lazy(() => import('@/pages/FriendProfile'))
 const Competitions = lazy(() => import('@/pages/Competitions'))
 const MockInterview = lazy(() => import('@/pages/MockInterview'))
 const MockExam = lazy(() => import('@/pages/MockExam'))
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="/forum" element={<Forum />} />
               <Route path="/forum/:postId" element={<ForumThread />} />
               <Route path="/friends" element={<Friends />} />
+              <Route path="/friends/:userId" element={<FriendProfile />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
+import type { Activity } from '@shared/contracts/me'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Progress } from '@/components/ui/Progress'
@@ -7,15 +8,15 @@ import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
 import { heatmapWeeks, intensity } from '@/lib/streak'
 
-const WEEKS = 14
 const MAX_GOAL = 20
 const SHADES = ['bg-surface-2 ring-1 ring-inset ring-line', 'bg-accent/25', 'bg-accent/55', 'bg-accent']
 
 const shortDate = (date: Date) => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
-function ActivityWall() {
-  const { activity, dailyGoal } = useApp()
-  const weeks = useMemo(() => heatmapWeeks(activity, WEEKS), [activity])
+/** Shaded by the viewer's own goal, so a friend's days compare with theirs. */
+export function ActivityWall({ activity, weeksShown }: { activity: Activity; weeksShown: number }) {
+  const { dailyGoal } = useApp()
+  const weeks = useMemo(() => heatmapWeeks(activity, weeksShown), [activity, weeksShown])
 
   return (
     <div>
@@ -44,7 +45,7 @@ function ActivityWall() {
 }
 
 export function StreakPanel() {
-  const { streak, dailyGoal, setDailyGoal, logActivity } = useApp()
+  const { activity, streak, dailyGoal, setDailyGoal, logActivity } = useApp()
   const [logged, setLogged] = useState(false)
 
   const step = (by: number, label: string, Icon: typeof Plus) => (
@@ -81,7 +82,7 @@ export function StreakPanel() {
       <Progress className="mt-1.5" value={(streak.todayCount / dailyGoal) * 100} />
 
       <div className="mt-6">
-        <ActivityWall />
+        <ActivityWall activity={activity} weeksShown={14} />
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
