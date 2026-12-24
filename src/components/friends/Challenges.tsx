@@ -56,8 +56,10 @@ export default function Challenges({
         </>
       )
     }
-    return stage === 'ready' && findPaper(exams, c.examId) && (
-      <Button size="sm" onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>Take the paper</Button>
+    return (stage === 'ready' || stage === 'upcoming') && findPaper(exams, c.examId) && (
+      <Button size="sm" disabled={stage === 'upcoming'} onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>
+        Take the paper
+      </Button>
     )
   }
 

@@ -32,6 +32,12 @@ test('a pending challenge waits on the right person', () => {
   expect(stageOf(make({ status: 'pending', sentByMe: false }), at(25))).toBe('past')
 })
 
+test('an accepted challenge says when its paper opens', () => {
+  expect(statusLine(make({}), at(-0.2))).toBe('Accepted. Opens in 12 min')
+  expect(statusLine(make({}), at(-1))).toBe('Accepted. Opens today, 9:00\u00a0pm')
+  expect(statusLine(make({}), at(-24))).toBe('Accepted. Opens tomorrow, 9:00\u00a0pm')
+})
+
 test('the status says who won, declined or ran out of time', () => {
   const line = (over: Partial<Challenge>) => statusLine(make(over), at(30))
   expect(line({ status: 'finished', mine: score(4), theirs: score(3) })).toBe('You won')

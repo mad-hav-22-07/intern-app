@@ -41,8 +41,8 @@ export const challenge: Feature = {
     await check('Bala accepts, but neither can start before the start time', async () => {
       await bala.go(LIST)
       await bala.page.getByRole('button', { name: 'Accept', exact: true }).click()
-      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), 'Accepted')
-      same(await bala.page.getByRole('button', { name: 'Take the paper' }).count(), 0, 'buttons to start:')
+      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), /Accepted\. Opens in \d+ min/)
+      same(await bala.page.getByRole('button', { name: 'Take the paper' }).isDisabled(), true, 'the start button is off:')
       same((await begin(bala)).status, 409, 'answer')
     })
     await check("Chitra can't open their challenge", async () => {

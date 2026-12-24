@@ -112,8 +112,8 @@ export default function ChallengeModal({
             />
           </label>
           <p className="text-xs leading-relaxed text-muted">
-            You both get the same questions. You can each take the paper once, any time in the 24 hours after it starts. Scores stay
-            hidden until you've both finished.
+            The paper opens at the start time, even if your friend accepts sooner. You can each take it once, any time in
+            the 24 hours after that. You both get the same questions, and scores stay hidden until you've both finished.
           </p>
           <ActionError message={error} />
         </form>
