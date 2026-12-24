@@ -9,6 +9,7 @@ import {
   ResendButton,
   TextButton,
 } from '@/components/account/AuthFields'
+import { AuthHeading, AuthPage } from '@/components/account/AuthPage'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { isDevSignIn, requestPasswordReset, resetPassword, toEmail } from '@/lib/auth'
@@ -57,16 +58,13 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-        <div className="pb-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted">
-            {sentAt
-              ? `If ${toEmail(address)} has an account, we've sent it a 6-digit code. It can take a minute, and it may be in spam.`
-              : "We'll email you a code to set a new one."}
-          </p>
-        </div>
+    <AuthPage>
+      <form onSubmit={submit} className="space-y-4">
+        <AuthHeading title="Reset your password">
+          {sentAt
+            ? `If ${toEmail(address)} has an account, we've sent it a 6-digit code. It can take a minute, and it may be in spam.`
+            : "We'll email you a code to set a new one."}
+        </AuthHeading>
 
         {sentAt ? (
           <>
@@ -102,6 +100,6 @@ export default function ResetPassword() {
           </p>
         )}
       </form>
-    </div>
+    </AuthPage>
   )
 }

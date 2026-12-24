@@ -1,10 +1,11 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
+import { Check } from 'lucide-react'
 import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
 import { ActionsMenu } from '@/components/forum/ActionsMenu'
 import { AnonToggle } from '@/components/forum/AnonToggle'
-import { Byline } from '@/components/forum/Byline'
+import { byline } from '@/components/forum/byline'
 import { RichText } from '@/components/forum/RichText'
 import { VoteControl } from '@/components/forum/VoteControl'
 import { countReplies, type CommentNode } from '@/components/forum/replies'
@@ -65,6 +66,8 @@ export function CommentBox({
   // Saved with the text, so an anonymous comment can't come back as a named one.
   const [anonymous, setAnonymous] = useState(saved?.anonymous ?? anonymity?.start ?? false)
   const [busy, setBusy] = useState(false)
+  // A new comment starts as a small box, so the comments stay near the top.
+  const [open, setOpen] = useState(Boolean(onCancel || body))
   const { error, run } = useAction()
 
   useEffect(() => {
@@ -99,7 +102,9 @@ export function CommentBox({
   return (
     <div className="space-y-2">
       <Textarea
-        rows={3}
+        rows={open ? 4 : 1}
+        className={cn('block', !open && 'resize-none')}
+        onFocus={() => setOpen(true)}
         autoFocus={Boolean(onCancel)}
         value={body}
         onChange={(e) => setBody(e.target.value)}
@@ -113,7 +118,7 @@ export function CommentBox({
           {error}
         </p>
       )}
-      <div className="flex items-center gap-2">
+      <div className={cn('flex items-center gap-2', !open && 'hidden')}>
         {anonymity && <AnonToggle value={anonymous} onChange={setAnonymous} name={profile.name} />}
         <div className="flex-1" />
         {body.length > COMMENT_MAX - 400 && (
@@ -134,7 +139,7 @@ export function CommentBox({
   )
 }
 
-const linkButton = 'text-xs text-muted transition-colors hover:text-ink'
+const linkButton = 'text-xs text-muted transition-colors duration-150 hover:text-ink'
 
 function CommentItem({ comment, actions, depth }: { comment: CommentNode; actions: CommentActions; depth: number }) {
   const [replying, setReplying] = useState(false)
@@ -146,21 +151,23 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
   const replyCount = countReplies(comment)
 
   return (
-    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-5')}>
-      <div className={cn('py-3', accepted && '-mx-3 rounded-lg bg-correct-soft px-3')}>
+    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-6')}>
+      <div className={cn('py-4', accepted && '-mx-3 my-2 rounded-xl bg-correct-soft px-3')}>
         <div className="flex min-h-7 items-center gap-2 text-xs text-muted">
           {comment.deleted ? (
             <span className="italic">This comment was removed.</span>
           ) : (
             <>
-              <span className="text-xs font-medium text-ink">
-                <Byline item={comment} />
-              </span>
+              <span className="wrap-anywhere font-medium text-ink">{byline(comment)}</span>
               <span className="shrink-0">
                 {timeAgo(comment.createdAt)}
                 {comment.editedAt && ', edited'}
               </span>
-              {accepted && <span className="shrink-0 font-medium text-correct">Accepted answer</span>}
+              {accepted && (
+                <span className="flex shrink-0 items-center gap-1 font-medium text-correct">
+                  <Check className="size-3.5" /> Accepted answer
+                </span>
+              )}
               <span className="flex-1" />
               {(comment.isMine || actions.canDeleteAny) && !editing && (
                 <ActionsMenu
@@ -193,9 +200,9 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
         ) : (
           <>
             {!comment.deleted && !collapsed && (
-              <RichText className="mt-0.5 max-w-3xl text-sm leading-relaxed">{comment.body}</RichText>
+              <RichText className="mt-0.5 max-w-[80ch] text-sm leading-relaxed">{comment.body}</RichText>
             )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-4">
+            <div className="mt-2 flex flex-wrap items-center gap-4">
               {!comment.deleted && !collapsed && (
                 <VoteControl
                   score={comment.score}
@@ -266,7 +273,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
 
 export function CommentTree({ comments, actions }: { comments: CommentNode[]; actions: CommentActions }) {
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-line-soft">
       {comments.map((c) => (
         <CommentItem key={c.id} comment={c} actions={actions} depth={0} />
       ))}

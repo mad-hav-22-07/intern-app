@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react'
+import { ROLES } from '@/data/roles'
+
+const INSIDE = [
+  ['Study material', 'What to study for each role, in the order to study it.'],
+  ['Practice', 'Coding, SQL and case problems you solve on the site.'],
+  ['Mock exams', 'Timed papers. When you finish, each question is explained.'],
+  ['Blue Book', 'How each company picks its interns: eligibility, rounds, and notes from students who went through them.'],
+  ['Assistant', 'Answers questions about companies and topics from all of this.'],
+  ['Friends', 'Challenge a batchmate to the same paper and compare scores.'],
+]
+
+/** Signed out, the site already has its sidebar and its left edge, so signing in only fills them. */
+export function AuthPage({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh">
+      <aside className="fixed inset-y-0 left-0 flex w-60 flex-col gap-6 bg-nav p-3">
+        <div className="px-2.5 py-1.5">
+          <p className="text-base font-bold text-nav-ink">Internship Prep</p>
+          <p className="text-2xs text-nav-muted">IIT Madras</p>
+        </div>
+        <div className="-mx-1.5 rounded-xl bg-nav-2 px-4 py-3">
+          <p className="text-2xs text-nav-muted">Roles you can prepare for</p>
+          <ul className="mt-1.5 space-y-1.5 text-sm font-medium text-nav-ink">
+            {ROLES.map((r) => (
+              <li key={r.id}>{r.label}</li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      <main className="pl-60">
+        <div className="mx-auto max-w-[90rem] px-12 py-10">
+          <p className="max-w-[30ch] text-4xl font-semibold leading-tight text-balance">
+            Practice, mock exams and past interview notes for internship season at IIT Madras
+          </p>
+          <div className="mt-10 grid grid-cols-[24rem_minmax(0,1fr)] gap-x-20 border-t border-line pt-8">
+            {children}
+            <dl className="max-w-xl divide-y divide-line-soft text-sm">
+              {INSIDE.map(([name, what]) => (
+                <div key={name} className="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5 first:pt-0">
+                  <dt className="font-medium">{name}</dt>
+                  <dd className="text-muted">{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="pb-2">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="mt-1 text-sm text-muted">{children}</p>
+    </div>
+  )
+}

@@ -22,11 +22,11 @@ afterEach(() => {
 test('an unsent anonymous comment comes back after a reload, still anonymous', async () => {
   open()
   await userEvent.type(box(), 'Round two was hard')
-  await userEvent.click(screen.getByText('Posting as Asha'))
+  await userEvent.click(screen.getByLabelText('Post anonymously'))
   cleanup()
   open()
   expect(box().value).toBe('Round two was hard')
-  expect(screen.getByText('Posting anonymously')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Post anonymously').checked).toBe(true)
 })
 
 test('another student on the same laptop does not see it', async () => {

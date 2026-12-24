@@ -30,6 +30,7 @@ function open(fetch: typeof window.fetch, id = BALA) {
   render(
     <MemoryRouter initialEntries={[`/friends/${id}`]}>
       <Routes>
+        <Route path="/friends" element={<p>The friends list</p>} />
         <Route path="/friends/:userId" element={<FriendProfile />} />
       </Routes>
     </MemoryRouter>,
@@ -60,6 +61,17 @@ test('being removed while the page is open takes the numbers away', async () => 
   await screen.findByText("You're not friends with this student")
   expect(screen.queryByText('Bala Iyer')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Challenge' })).toBeNull()
+})
+
+test('removing a friend asks first, then goes back to the list', async () => {
+  const fetch = vi.fn(async (_: unknown, init?: RequestInit) => reply(200, init?.method === 'DELETE' ? null : bala))
+  const removals = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url)
+  open(fetch)
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove friend' }))
+  expect(removals()).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+  await screen.findByText('The friends list')
+  expect(removals()).toEqual([`/api/friends/${BALA}`])
 })
 
 // `/api/friends/leaderboard` answers with a list, which this page can't show.

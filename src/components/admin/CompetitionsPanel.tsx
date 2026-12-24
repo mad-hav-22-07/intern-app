@@ -6,11 +6,12 @@ import {
   type CompetitionInput,
 } from '@shared/contracts/competitions'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { Input, Select, Tick } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
-import { EmptyState, Skeleton } from '@/components/ui/Page'
+import { EmptyState } from '@/components/ui/Page'
+import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
 import { ROLES, type RoleId } from '@/data/roles'
 import { api, type ApiError } from '@/lib/api'
@@ -34,7 +35,7 @@ const toLocalInput = (iso: string) =>
 function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-muted">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium">{label}</span>
       {children}
       {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
     </label>
@@ -165,7 +166,7 @@ function CompetitionForm({
           </Field>
         </div>
         <fieldset>
-          <legend className="mb-1.5 text-xs font-medium text-muted">Roles it helps with</legend>
+          <legend className="mb-1.5 text-xs font-medium">Roles it helps with</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {ROLES.map((r) => (
               <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -221,78 +222,69 @@ export default function CompetitionsPanel() {
 
   let body: ReactNode
   if (loadError) {
-    body = <EmptyState title="Competitions didn’t load" sub={loadError} action={<Button onClick={load}>Try again</Button>} />
+    body = <LoadError message={`The competitions didn’t load. ${loadError}`} onRetry={load} />
   } else if (!list) {
-    body = (
-      <div className="space-y-2" aria-busy="true">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-12" />
-        ))}
-      </div>
-    )
+    body = <RowSkeletons rows={6} />
   } else if (!list.length) {
     body = <EmptyState title="No open competitions" sub="Add one and it shows up on the Competitions page straight away." />
   } else {
     body = (
-      <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-left text-xs">
-          <thead className="bg-surface-2 text-xs text-muted">
-            <tr>
-              <th className="py-2 pl-4 pr-4 font-medium">Competition</th>
-              <th className="w-60 py-2 pr-4 font-medium">Date (IST)</th>
-              <th className="w-32 py-2 pr-4 font-medium">Listed on</th>
-              <th className="w-40 py-2 pr-4">
-                <span className="sr-only">Actions</span>
-              </th>
+      <Table>
+        <thead>
+          <tr>
+            <Th>Competition</Th>
+            <Th className="w-60">Date (IST)</Th>
+            <Th className="w-36">Listed on</Th>
+            <Th className="w-40"><span className="sr-only">Actions</span></Th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((c) => (
+            <tr key={c.id}>
+              <Td>
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={c.title}
+                  className="block truncate font-medium hover:underline"
+                >
+                  {c.title}
+                </a>
+                <p className="truncate text-xs text-muted">{c.org}</p>
+              </Td>
+              <Td className="tabular-nums">
+                {istDate(c.startsAt)}, {istTime(c.startsAt)}
+                <p className="truncate text-xs text-muted">{c.timeLabel}</p>
+              </Td>
+              <Td className="text-muted">{c.source}</Td>
+              <Td className="whitespace-nowrap text-right">
+                <Button size="sm" variant="ghost" aria-label={`Edit ${c.title}`} onClick={() => setForm({ editing: c })}>
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="-mr-3"
+                  aria-label={`Remove ${c.title}`}
+                  onClick={() => {
+                    setRemoveError('')
+                    setRemoving(c)
+                  }}
+                >
+                  Remove
+                </Button>
+              </Td>
             </tr>
-          </thead>
-          <tbody>
-            {list.map((c) => (
-              <tr key={c.id} className="border-t border-line">
-                <td className="py-2 pl-4 pr-4">
-                  <a
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={c.title}
-                    className="block truncate font-medium underline-offset-2 hover:underline"
-                  >
-                    {c.title}
-                  </a>
-                  <p className="truncate text-xs text-muted">{c.org}</p>
-                </td>
-                <td className="py-2 pr-4 tabular-nums">
-                  {istDate(c.startsAt)}, {istTime(c.startsAt)}
-                  <p className="truncate text-xs text-muted">{c.timeLabel}</p>
-                </td>
-                <td className="py-2 pr-4 text-muted">{c.source}</td>
-                <td className="py-2 pr-3 text-right">
-                  <Button size="sm" variant="ghost" aria-label={`Edit ${c.title}`} onClick={() => setForm({ editing: c })}>
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Remove ${c.title}`}
-                    onClick={() => {
-                      setRemoveError('')
-                      setRemoving(c)
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+          ))}
+        </tbody>
+      </Table>
     )
   }
 
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className="mb-8 flex items-center justify-between gap-6">
         <p className="text-sm text-muted">
           Closed listings disappear by themselves. Codeforces and LeetCode contests are added automatically.
         </p>

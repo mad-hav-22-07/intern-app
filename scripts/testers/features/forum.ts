@@ -15,7 +15,7 @@ async function write(who: Person, title: string, body: string, anonymously = fal
   const form = who.page.getByRole('dialog')
   await form.getByLabel('Title').fill(title)
   await form.getByLabel('Body').fill(body)
-  if (anonymously) await form.getByRole('button', { name: /^Posting as/ }).click()
+  if (anonymously) await form.getByLabel('Post anonymously').check()
   await form.getByRole('button', { name: 'Post', exact: true }).click()
   await shows(who.page.getByRole('heading', { level: 1 }), title)
   return new URL(who.page.url()).pathname.split('/').pop()!
@@ -76,7 +76,7 @@ export const forum: Feature = {
     await check('When Chitra replies on her own post, she starts out anonymous there too', async () => {
       await chitra.page.reload()
       await comment(chitra, 'Mine did, after three.').getByRole('button', { name: 'Reply' }).click()
-      await chitra.page.getByRole('button', { name: 'Posting anonymously' }).last().waitFor()
+      same(await chitra.page.getByLabel('Post anonymously').last().isChecked(), true, 'post anonymously is ticked:')
       await chitra.page.getByLabel('Reply to Bala Tester').fill('Good to know.')
       await chitra.page.getByRole('button', { name: 'Reply', exact: true }).last().click()
       await shows(comment(chitra, 'Good to know.'), 'You, anonymously')

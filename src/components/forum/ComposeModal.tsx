@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Label, Select, Textarea } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { AnonToggle } from '@/components/forum/AnonToggle'
-import { TOPICS } from '@/data/forum'
+import { flairLabel, TOPICS } from '@/data/forum'
 import { useApp } from '@/context/AppContext'
 import { useAction } from '@/hooks/useForum'
 import { cn } from '@/lib/cn'
@@ -121,7 +121,9 @@ export function ComposeModal({
               onChange={(e) => set('flair', e.target.value as PostInput['flair'])}
             >
               {FLAIRS.map((f) => (
-                <option key={f}>{f}</option>
+                <option key={f} value={f}>
+                  {flairLabel(f)}
+                </option>
               ))}
             </Select>
           </div>
@@ -168,7 +170,7 @@ export function ComposeModal({
         </div>
 
         <p className="text-xs leading-relaxed text-muted">
-          Leave out interviewers' names and anything covered by an NDA.
+          Leave out interviewers' names and anything covered by an NDA. Admins remove spam, sales and made-up experiences.
           {!post && ' If you close this, your draft stays on this laptop.'}
         </p>
         {error && (

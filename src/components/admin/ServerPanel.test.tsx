@@ -66,7 +66,7 @@ test('asks again only when told to', async () => {
   expect(get).toHaveBeenCalledTimes(1)
 
   await user.click(screen.getByRole('button', { name: 'Refresh' }))
-  await user.click(screen.getByRole('tab', { name: 'Last 7 days' }))
+  await user.selectOptions(screen.getByLabelText('Time range'), 'Last 7 days')
   expect(get.mock.calls.map(([path]) => path)).toEqual([
     '/admin/server?range=hour',
     '/admin/server?range=hour',
@@ -79,7 +79,7 @@ test('old numbers do not stand in for a range that failed', async () => {
   render(<ServerPanel />)
   await screen.findByText('84 ms')
   get.mockRejectedValue(new ApiError(500, 'server_error', 'Something broke on our side. Try again.'))
-  await userEvent.click(screen.getByRole('tab', { name: 'Last 7 days' }))
+  await userEvent.selectOptions(screen.getByLabelText('Time range'), 'Last 7 days')
   expect((await screen.findByRole('alert')).textContent).toContain('Something broke on our side')
   expect(screen.queryByText('84 ms')).toBeNull()
 })

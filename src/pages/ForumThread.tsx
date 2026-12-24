@@ -1,25 +1,26 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Link2 } from 'lucide-react'
 import type { CommentInput, Target } from '@shared/contracts/forum'
-import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { BackLink, EmptyState, Skeleton } from '@/components/ui/Page'
-import { Tabs } from '@/components/ui/Tabs'
+import { LoadError } from '@/components/friends/Status'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Field'
+import { BackLink, EmptyState, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
 import { ActionsMenu } from '@/components/forum/ActionsMenu'
-import { Byline } from '@/components/forum/Byline'
+import { byline } from '@/components/forum/byline'
 import { CommentBox, CommentTree } from '@/components/forum/CommentTree'
 import { ComposeModal } from '@/components/forum/ComposeModal'
-import { ErrorNote } from '@/components/forum/ErrorNote'
+import type { CommentSort } from '@/components/forum/replies'
 import { ReportModal } from '@/components/forum/ReportModal'
 import { RichText } from '@/components/forum/RichText'
 import { VoteControl } from '@/components/forum/VoteControl'
-import { TOPIC_LABEL } from '@/data/forum'
+import { flairLabel, TOPIC_LABEL } from '@/data/forum'
 import * as forumApi from '@/lib/forumApi'
 import { timeAgo } from '@/lib/time'
 import { useAction, useForumThread } from '@/hooks/useForum'
 import { useApp } from '@/context/AppContext'
+
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_16rem] grid-rows-[auto_1fr] items-start gap-x-14'
 
 export default function ForumThread() {
   const { postId = '' } = useParams<{ postId: string }>()
@@ -31,12 +32,21 @@ function CopyLink() {
   const copy = () =>
     navigator.clipboard.writeText(window.location.href).then(
       () => setLabel('Link copied'),
-      () => setLabel('Copying is blocked, use the address bar'),
+      () => setLabel('Copy it from the address bar'),
     )
   return (
-    <Button size="sm" variant="ghost" onClick={copy} onBlur={() => setLabel('Copy link')}>
+    <Button size="sm" onClick={copy} onBlur={() => setLabel('Copy link')}>
       <Link2 className="size-3.5" /> {label}
     </Button>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4 py-2">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right">{children}</dd>
+    </div>
   )
 }
 
@@ -51,37 +61,35 @@ function Thread({ postId }: { postId: string }) {
 
   const back = <BackLink to="/forum">Forum</BackLink>
 
-  if (!data && !error) {
+  if (!data) {
+    const gone = error?.status === 404 || error?.status === 400
     return (
-      <div className="space-y-5" aria-label="Loading post">
+      <>
         {back}
-        <Card className="space-y-3 p-6">
-          <Skeleton className="h-3 w-40" />
-          <Skeleton className="h-6 w-3/5" />
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-5/6" />
-        </Card>
-      </div>
-    )
-  }
-  if (!data && error) {
-    const gone = error.status === 404 || error.status === 400
-    return (
-      <div className="space-y-5">
-        {back}
-        {gone ? (
+        {!error && (
+          <div aria-label="Loading post">
+            <Skeleton className="h-8 w-3/5" />
+            <Skeleton className="mb-8 mt-2.5 h-4 w-64" />
+            <div className={COLUMNS}>
+              <div className="space-y-3">
+                <Skeleton className="h-4" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+              <Skeleton className="h-40" />
+            </div>
+          </div>
+        )}
+        {gone && (
           <EmptyState
             title="This post isn't here"
             sub="Its author or an admin may have deleted it, or the link is incomplete."
-            action={<Button onClick={() => nav('/forum')}>See all posts</Button>}
+            action={<Link to="/forum" className={buttonClass()}>See all posts</Link>}
           />
-        ) : (
-          <ErrorNote title="Could not load this post" message={error.message} onRetry={thread.reload} />
         )}
-      </div>
+        {error && !gone && <LoadError message={`This post didn’t load. ${error.message}`} onRetry={thread.reload} />}
+      </>
     )
   }
-  if (!data) return null
 
   const { post } = data
   // Someone already anonymous here shouldn't reveal themselves by forgetting the toggle.
@@ -98,108 +106,112 @@ function Thread({ postId }: { postId: string }) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        {back}
-        <CopyLink />
-      </div>
-
+    <article>
+      {back}
       {error && (
-        <ErrorNote title="This page has stopped updating" message={error.message} onRetry={thread.refresh} />
+        <div className="mb-6">
+          <LoadError message={`This page has stopped updating. ${error.message}`} onRetry={thread.refresh} />
+        </div>
       )}
+      <PageHeader
+        title={post.title}
+        sub={`${byline(post)} · ${timeAgo(post.createdAt)}${post.editedAt ? ` · edited ${timeAgo(post.editedAt)}` : ''}`}
+        actions={
+          (post.isMine || isAdmin) && (
+            <ActionsMenu
+              subject="post"
+              onEdit={post.isMine ? () => setEditing(true) : undefined}
+              onDelete={() => void run(deletePost)}
+            />
+          )
+        }
+      />
 
-      <Card className="flex gap-5 p-6">
-        <VoteControl
-          score={post.score}
-          myVote={post.myVote}
-          onVote={(v) => run(() => thread.vote('post', post, v))}
-          vertical
-        />
-        <article className="min-w-0 flex-1">
-          <div className="flex min-h-7 items-center gap-2 text-xs text-muted">
-            {post.pinned && <Badge tone="accent">Pinned</Badge>}
-            <span>
-              <span className="text-ink">{post.flair}</span> · {TOPIC_LABEL[post.topic]}
-            </span>
-            <span className="flex-1" />
-            {(post.isMine || isAdmin) && (
-              <ActionsMenu
-                subject="post"
-                onEdit={post.isMine ? () => setEditing(true) : undefined}
-                onDelete={() => void run(deletePost)}
+      <div className={COLUMNS}>
+        <RichText className="max-w-[72ch] text-base leading-relaxed">{post.body}</RichText>
+
+        <aside aria-label="About this post" className="row-span-2 text-sm">
+          <dl className="divide-y divide-line-soft border-y border-line">
+            <Fact label="Votes">
+              <VoteControl
+                score={post.score}
+                myVote={post.myVote}
+                onVote={(v) => run(() => thread.vote('post', post, v))}
               />
+            </Fact>
+            <Fact label="Topic">
+              <Link to={`/forum?topic=${post.topic}`} className="link">{TOPIC_LABEL[post.topic]}</Link>
+            </Fact>
+            <Fact label="Type">{flairLabel(post.flair)}</Fact>
+            {post.pinned && <Fact label="Pinned">To the top of the list</Fact>}
+          </dl>
+          <div className="mt-4 flex items-center gap-2">
+            <CopyLink />
+            {!post.isMine && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setReporting({ kind: 'post', id: post.id })}
+                disabled={post.reportedByMe}
+              >
+                {post.reportedByMe ? 'You reported this post' : 'Report post'}
+              </Button>
             )}
           </div>
-          <h1 className="mt-1 max-w-3xl text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
-            {post.title}
-          </h1>
-          <p className="mt-1.5 text-xs text-muted">
-            <Byline item={post} /> · {timeAgo(post.createdAt)}
-            {post.editedAt && ` · edited ${timeAgo(post.editedAt)}`}
-          </p>
-          <RichText className="mt-4 max-w-3xl text-sm leading-relaxed">{post.body}</RichText>
-          {!post.isMine && (
-            <button
-              onClick={() => setReporting({ kind: 'post', id: post.id })}
-              disabled={post.reportedByMe}
-              className="mt-4 text-xs text-muted transition-colors hover:text-ink disabled:pointer-events-none"
-            >
-              {post.reportedByMe ? 'You reported this post' : 'Report post'}
-            </button>
-          )}
           {postError && (
-            <p role="alert" className="mt-2 text-xs text-danger">
+            <p role="alert" className="mt-3 text-xs text-danger">
               {postError}
             </p>
           )}
-        </article>
-      </Card>
+        </aside>
 
-      <Card className="p-6">
-        <div className="mb-4 flex min-h-8 items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">
+        <section className="mt-12">
+          <SectionTitle
+            right={
+              post.commentCount > 1 && (
+                <div className="w-36">
+                  <Select
+                    aria-label="Sort comments"
+                    value={thread.sort}
+                    onChange={(e) => thread.setSort(e.target.value as CommentSort)}
+                  >
+                    <option value="best">Best first</option>
+                    <option value="new">Newest first</option>
+                    <option value="old">Oldest first</option>
+                  </Select>
+                </div>
+              )
+            }
+          >
             {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
-          </h2>
-          {post.commentCount > 1 && (
-            <Tabs
-              label="Sort comments"
-              size="sm"
-              value={thread.sort}
-              onChange={thread.setSort}
-              items={[
-                { value: 'best', label: 'Best' },
-                { value: 'new', label: 'Newest' },
-                { value: 'old', label: 'Oldest' },
-              ]}
-            />
+          </SectionTitle>
+          <CommentBox
+            label={post.flair === 'Question' ? 'Write an answer or a comment' : 'Write a comment'}
+            submitLabel="Comment"
+            anonymity={{ start: startAnonymous }}
+            draftId={post.id}
+            onSubmit={(body, isAnonymous) => addComment({ parentId: null, body, isAnonymous })}
+          />
+          {comments.length > 0 && (
+            <div className="mt-6 border-t border-line">
+              <CommentTree
+                comments={comments}
+                actions={{
+                  onVote: (comment, value) => thread.vote('comment', comment, value),
+                  onReply: addComment,
+                  onEdit: thread.editComment,
+                  onDelete: thread.deleteComment,
+                  onReport: (id) => setReporting({ kind: 'comment', id }),
+                  onAccept: post.isMine && post.flair === 'Question' ? thread.accept : undefined,
+                  acceptedId: post.acceptedCommentId,
+                  canDeleteAny: isAdmin,
+                  startAnonymous,
+                }}
+              />
+            </div>
           )}
-        </div>
-        <CommentBox
-          label={post.flair === 'Question' ? 'Write an answer or a comment' : 'Write a comment'}
-          submitLabel="Comment"
-          anonymity={{ start: startAnonymous }}
-          draftId={post.id}
-          onSubmit={(body, isAnonymous) => addComment({ parentId: null, body, isAnonymous })}
-        />
-        {comments.length > 0 && (
-          <div className="mt-5 border-t border-line pt-2">
-            <CommentTree
-              comments={comments}
-              actions={{
-                onVote: (comment, value) => thread.vote('comment', comment, value),
-                onReply: addComment,
-                onEdit: thread.editComment,
-                onDelete: thread.deleteComment,
-                onReport: (id) => setReporting({ kind: 'comment', id }),
-                onAccept: post.isMine && post.flair === 'Question' ? thread.accept : undefined,
-                acceptedId: post.acceptedCommentId,
-                canDeleteAny: isAdmin,
-                startAnonymous,
-              }}
-            />
-          </div>
-        )}
-      </Card>
+        </section>
+      </div>
 
       {editing && <ComposeModal post={post} onClose={() => setEditing(false)} onSubmit={thread.editPost} />}
       {reporting && (
@@ -209,6 +221,6 @@ function Thread({ postId }: { postId: string }) {
           onSubmit={(reason) => thread.report(reporting, reason)}
         />
       )}
-    </div>
+    </article>
   )
 }

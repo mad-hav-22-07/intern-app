@@ -1,13 +1,11 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ForumComment, ForumPost, ReportedPost } from '@shared/contracts/forum'
+import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { EmptyState, Skeleton } from '@/components/ui/Page'
-import { Byline } from '@/components/forum/Byline'
-import { ErrorNote } from '@/components/forum/ErrorNote'
+import { EmptyState } from '@/components/ui/Page'
+import { byline } from '@/components/forum/byline'
 import { RichText } from '@/components/forum/RichText'
-import { TOPIC_LABEL } from '@/data/forum'
 import { useAction, useLive } from '@/hooks/useForum'
 import * as forumApi from '@/lib/forumApi'
 import { timeAgo } from '@/lib/time'
@@ -37,10 +35,10 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => Prom
 function Reported({ item, reasons, children }: { item: ForumPost | ForumComment; reasons: string[]; children?: React.ReactNode }) {
   return (
     <>
-      <p className="text-xs text-muted">
-        <Byline item={item} /> · {timeAgo(item.createdAt)}
+      <p className="wrap-anywhere text-xs text-muted">
+        {byline(item)} · {timeAgo(item.createdAt)}
       </p>
-      <RichText className="mt-1.5 line-clamp-5 max-w-3xl text-sm leading-relaxed">{item.body}</RichText>
+      <RichText className="mt-1.5 line-clamp-5 max-w-[80ch] text-sm leading-relaxed">{item.body}</RichText>
       {reasons.length > 0 && <p className="mt-2 text-xs text-danger">{summary(reasons)}</p>}
       {children}
     </>
@@ -60,13 +58,12 @@ function QueueRow({
 }) {
   const { error, run } = useAction()
   return (
-    <li className="px-5 py-4">
+    <li className="py-5">
       <div className="flex items-start gap-6">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted">{TOPIC_LABEL[post.topic]}</p>
           <Link
             to={`/forum/${post.id}`}
-            className="mt-0.5 block text-base font-medium leading-snug [overflow-wrap:anywhere] hover:underline"
+            className="block wrap-anywhere text-base font-medium hover:underline"
           >
             {post.title}
           </Link>
@@ -111,27 +108,25 @@ export function ModerationQueue() {
       .filter((r) => r.reportCount || r.comments.length)
 
   const failed = error && (
-    <ErrorNote title="Could not load the reports" message={error.message} onRetry={queue ? refresh : reload} />
+    <LoadError message={`The reports didn’t load. ${error.message}`} onRetry={queue ? refresh : reload} />
   )
-  if (!queue) return failed || <Skeleton className="h-40 rounded-2xl" />
+  if (!queue) return failed || <RowSkeletons />
 
   return (
     <div className="space-y-4">
       {failed}
       {queue.length ? (
-        <Card>
-          <ul className="divide-y divide-line">
-            {queue.map((entry) => (
-              <QueueRow
-                key={entry.post.id}
-                entry={entry}
-                onDismiss={() => write(() => forumApi.dismissReports(entry.post.id), drop(entry.post.id))}
-                onDeletePost={() => write(() => forumApi.deletePost(entry.post.id), drop(entry.post.id))}
-                onDeleteComment={(id) => write(() => forumApi.deleteComment(id), dropComment(id))}
-              />
-            ))}
-          </ul>
-        </Card>
+        <ul className="divide-y divide-line-soft border-t border-line">
+          {queue.map((entry) => (
+            <QueueRow
+              key={entry.post.id}
+              entry={entry}
+              onDismiss={() => write(() => forumApi.dismissReports(entry.post.id), drop(entry.post.id))}
+              onDeletePost={() => write(() => forumApi.deletePost(entry.post.id), drop(entry.post.id))}
+              onDeleteComment={(id) => write(() => forumApi.deleteComment(id), dropComment(id))}
+            />
+          ))}
+        </ul>
       ) : (
         <EmptyState title="No open reports" sub="Posts and comments show up here when a student reports them." />
       )}

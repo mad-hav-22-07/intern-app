@@ -43,7 +43,7 @@ export const friends: Feature = {
       await shows(row(asha, 'Bala Tester'), /^2 Bala Tester.* 6 1 3 days$/)
     })
     await check('Leaderboard for problems solved: Asha first with 3', async () => {
-      await asha.page.getByRole('tab', { name: 'Problems solved' }).click()
+      await asha.page.getByLabel('Rank by').selectOption({ label: 'Most problems solved' })
       await shows(main(asha), "You're ranked 1 of 2")
     })
 
@@ -78,9 +78,11 @@ export const friends: Feature = {
       await shows(row(asha, 'Chitra Tester'), '0 days')
     })
     await check('Bala removes Chitra, and neither sees the other any more', async () => {
-      await press(bala, 'Remove Chitra Tester')
+      await bala.page.getByRole('link', { name: 'Chitra Tester' }).click()
+      await press(bala, 'Remove friend')
       await bala.page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
-      await row(bala, 'Chitra Tester').waitFor({ state: 'detached' })
+      await shows(row(bala, 'Asha Tester'), '4 days')
+      await lacks(main(bala), 'Chitra Tester')
       await chitra.page.reload()
       await shows(row(chitra, 'Asha Tester'), '4 days')
       await lacks(main(chitra), 'Bala Tester')
