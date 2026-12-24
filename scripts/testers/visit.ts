@@ -87,6 +87,10 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
     )
     const page = await context.newPage()
     page.on('pageerror', (error) => crashes.push(error.message))
+    // The live site's list of what a page may load, in infra/content-security-policy.ts.
+    page.on('console', (line) => {
+      if (/Content Security Policy/i.test(line.text())) crashes.push(line.text())
+    })
     pages.push({ who, page })
     return page
   }

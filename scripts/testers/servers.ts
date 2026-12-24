@@ -7,6 +7,7 @@ import { openLocalDb, type Db } from '../../api/src/db/client'
 import { openStandIn } from '../../api/src/dev/cognito'
 import { loadBluebook } from '../../api/src/modules/bluebook/seed'
 import { seedCompetitions } from '../../api/src/modules/competitions/seed'
+import { CONTENT_SECURITY_POLICY } from '../../infra/content-security-policy'
 import { addTesters } from './people'
 
 const HOST = '127.0.0.1'
@@ -65,7 +66,12 @@ export async function startServers(folder: string, name: string): Promise<Server
     configFile: false,
     logLevel: 'error',
     build: { outDir: join(folder, 'site') },
-    preview: { host: HOST, port: 0, proxy: { '/api': api } },
+    preview: {
+      host: HOST,
+      port: 0,
+      proxy: { '/api': api },
+      headers: { 'content-security-policy': CONTENT_SECURITY_POLICY },
+    },
   })
   const { port } = web.httpServer.address() as AddressInfo
 
