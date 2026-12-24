@@ -1,23 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Eye,
-  Lightbulb,
-  ListChecks,
-  Loader2,
-  Play,
-  RotateCcw,
-  Send,
-  SquareTerminal,
-  XCircle,
-} from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { SectionTitle } from '@/components/ui/Page'
-import { CodeEditor } from './CodeEditor'
-import { type CodingProblem } from '@/data/coding'
+import type { CodingProblem } from '@/data/coding'
 import {
   CPP_STANDARDS,
   DEFAULT_CPP_STANDARD,
@@ -31,56 +15,25 @@ import {
 } from '@/lib/harness'
 import { isLocal, runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/judge'
 import { cn } from '@/lib/cn'
+import { CodeEditor } from './CodeEditor'
+import { Statement } from './Statement'
 
-/**
- * The parts of a coding problem that both the proctored round and free practice
- * need: the statement, and the solver (language picker, editor, testcase box,
- * result panel).
- *
- * They differ only in the chrome around them — a round adds a clock, a fullscreen
- * gate and a violation counter; practice adds none of that. Everything to do with
- * *solving* lives here so the two cannot drift apart, which they would within a
- * week of being copies.
- */
+// Shared by practice and the proctored round, which differ only in the frame around this.
 
-/* --------------------------------------------------------------- small pieces */
-
-/** Renders `backticks` as inline code. Nothing else is parsed. */
-export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`)/g)
-  return (
-    <>
-      {parts.map((p, i) =>
-        p.length > 1 && p.startsWith('`') && p.endsWith('`') ? (
-          <code
-            key={i}
-            className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-accent"
-          >
-            {p.slice(1, -1)}
-          </code>
-        ) : (
-          <span key={i}>{p}</span>
-        ),
-      )}
-    </>
-  )
-}
-
-export const VERDICT_LABEL: Record<Verdict, string> = {
+const VERDICT_LABEL: Record<Verdict, string> = {
   pending: 'Queued',
   running: 'Running',
   accepted: 'Accepted',
   ran: 'Finished',
-  wrong: 'Wrong Answer',
-  error: 'Runtime Error',
-  timeout: 'Time Limit Exceeded',
+  wrong: 'Wrong answer',
+  error: 'Runtime error',
+  timeout: 'Time limit exceeded',
   skipped: 'Not run',
   'judge-down': 'Judge unavailable',
 }
 
-export function VerdictDot({ v }: { v: Verdict | null }) {
-  if (v === null || v === 'pending' || v === 'skipped')
-    return <span className="size-3.5 shrink-0 rounded-full border border-line bg-surface-2" />
+function VerdictIcon({ v }: { v: Verdict }) {
+  if (v === 'pending' || v === 'skipped') return <span className="size-3.5 shrink-0 rounded-full border border-muted/60" />
   if (v === 'ran') return <span className="size-3.5 shrink-0 rounded-full bg-muted/30" />
   if (v === 'running') return <Loader2 className="size-3.5 shrink-0 animate-spin text-muted" />
   if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-accent" />
@@ -88,12 +41,12 @@ export function VerdictDot({ v }: { v: Verdict | null }) {
   return <XCircle className="size-3.5 shrink-0 text-danger" />
 }
 
-/** A value as the judge sees it. Monospace, scrolls sideways, never wraps oddly. */
+/** A value as the judge sees it. */
 export function Val({ children, tone }: { children: string; tone?: 'good' | 'bad' }) {
   return (
     <pre
       className={cn(
-        'scroll-thin max-h-32 overflow-auto whitespace-pre rounded-lg border bg-surface-2 px-3 py-2 font-mono text-[12px] leading-5',
+        'scroll-thin max-h-32 overflow-auto whitespace-pre rounded-lg border bg-surface-2 px-3 py-2 font-mono text-2xs leading-5',
         tone === 'good' ? 'border-accent/30' : tone === 'bad' ? 'border-danger/30' : 'border-line',
       )}
     >
@@ -102,9 +55,7 @@ export function Val({ children, tone }: { children: string; tone?: 'good' | 'bad
   )
 }
 
-/* ---------------------------------------------------------------------- types */
-
-export type Panel = {
+type Panel = {
   mode: 'run' | 'submit'
   running: boolean
   report: RunReport | null
@@ -124,40 +75,18 @@ export type Submission = {
   at: number
 }
 
-export const codeKey = (problemId: string, lang: Lang) => `${problemId}:${lang}`
+const codeKey = (problemId: string, lang: Lang) => `${problemId}:${lang}`
 
-/*
- * Only cases with a known answer are scored. A student who rewrote example 1 to
- * try their own input has neither passed nor failed it, and a run made entirely
- * of their own inputs has no score at all.
- */
+/** Counts only cases with a known answer, so a student's own input is neither passed nor failed. */
 export function score(r: RunReport) {
   const judged = r.cases.filter((c) => c.compared)
   return { passed: judged.filter((c) => c.verdict === 'accepted').length, total: judged.length }
 }
 
-/** JSON is the testcase-box format on every judge that has one. */
-export const toEditable = (p: CodingProblem) =>
+const toEditable = (p: CodingProblem) =>
   p.cases.filter((c) => !c.hidden).map((c) => c.args.map((a) => JSON.stringify(a)))
 
-/* ---------------------------------------------------------------- the verdict */
-
-export function ScoreChip({ report }: { report: RunReport }) {
-  const { passed, total } = score(report)
-  if (!total) return null
-  return (
-    <span
-      className={cn(
-        'pr-2 text-[11px] font-medium tabular-nums',
-        passed === total ? 'text-accent' : 'text-danger',
-      )}
-    >
-      {passed}/{total} passed
-    </span>
-  )
-}
-
-export function ResultPanel({
+function ResultPanel({
   report,
   mode,
   params,
@@ -174,10 +103,9 @@ export function ResultPanel({
 
   if (report.judgeDown) {
     return (
-      <div className="rounded-lg border border-warn/30 bg-warn/8 p-3 text-[12px] leading-relaxed text-warn">
-        <p className="font-medium">Judge unavailable</p>
-        <p className="mt-1">{report.judgeDown}</p>
-        <p className="mt-1.5 text-muted">Nothing here counts against you.</p>
+      <div className="text-sm">
+        <p className="font-medium text-warn">Judge unavailable</p>
+        <p className="mt-1 text-muted">{report.judgeDown} This does not count against you.</p>
       </div>
     )
   }
@@ -185,7 +113,7 @@ export function ResultPanel({
   if (report.compileError) {
     return (
       <div className="space-y-2">
-        <p className="text-[13px] font-semibold text-danger">Compile Error</p>
+        <p className="text-sm font-semibold text-danger">Compile error</p>
         <Val tone="bad">{report.compileError}</Val>
       </div>
     )
@@ -201,31 +129,29 @@ export function ResultPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className={cn('text-[15px] font-semibold', allGood ? 'text-accent' : 'text-danger')}>
-          {headline}
-        </p>
-        <p className="text-[11px] tabular-nums text-muted">
-          {total > 0 ? `${passed}/${total} testcases · ` : `${report.cases.length} of your own cases · `}
+      <div className="flex items-baseline gap-3">
+        <p className={cn('text-base font-semibold', allGood ? 'text-accent' : 'text-danger')}>{headline}</p>
+        <p className="text-xs tabular-nums text-muted">
+          {total > 0 ? `${passed} of ${total} cases passed` : `${report.cases.length} of your own cases`}
+          {' · '}
           {fmtMicros(totalUs)}
         </p>
       </div>
 
       {report.stdout && (
         <div>
-          <p className="mb-1 text-[11px] uppercase tracking-wider text-muted">Stdout</p>
+          <FieldName>Printed output</FieldName>
           <Val>{report.stdout}</Val>
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="divide-y divide-line border-y border-line">
         {report.cases.map((c, i) => (
           <CaseRow
             key={i}
             n={i + 1}
             c={c}
             params={params}
-            // A hand-edited Run case has no known answer to compare against.
             defaultOpen={i === firstBad || (allGood && report.cases.length <= 3)}
           />
         ))}
@@ -234,7 +160,11 @@ export function ResultPanel({
   )
 }
 
-export function CaseRow({
+function FieldName({ children }: { children: ReactNode }) {
+  return <p className="mb-1 text-2xs font-medium text-muted">{children}</p>
+}
+
+function CaseRow({
   n,
   c,
   params,
@@ -245,55 +175,39 @@ export function CaseRow({
   params: string[]
   defaultOpen: boolean
 }) {
-  const compared = c.compared
+  const showExpected = c.compared && !c.hidden
   return (
-    <details
-      open={defaultOpen}
-      className={cn(
-        'rounded-lg border',
-        c.verdict === 'accepted'
-          ? 'border-accent/25 bg-accent-soft/40'
-          : c.verdict === 'skipped' || c.verdict === 'ran'
-            ? 'border-line'
-            : 'border-danger/25',
-      )}
-    >
-      <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3 py-2 text-xs">
-        <VerdictDot v={c.verdict} />
+    <details open={defaultOpen}>
+      <summary className="flex list-none items-center gap-2.5 py-2.5 text-xs">
+        <VerdictIcon v={c.verdict} />
         <span className="font-medium">
-          {c.hidden ? `Testcase ${n}` : `Case ${n}`}
-          {!compared && !c.hidden && (
-            <span className="ml-1.5 font-normal text-[11px] text-muted">your input</span>
-          )}
+          {c.hidden ? 'Hidden case' : 'Case'} {n}
         </span>
+        {!c.compared && !c.hidden && <span className="text-muted">your input</span>}
         <span className="flex-1" />
-        <span className="text-[11px] text-muted">{VERDICT_LABEL[c.verdict]}</span>
-        {c.us > 0 && <span className="tabular-nums text-[11px] text-muted">{fmtMicros(c.us)}</span>}
+        <span className="text-muted">{VERDICT_LABEL[c.verdict]}</span>
+        {c.us > 0 && <span className="tabular-nums text-muted">{fmtMicros(c.us)}</span>}
       </summary>
 
-      <div className="space-y-2 border-t border-line px-3 py-2.5">
+      <div className="space-y-3 pb-4">
         {c.hidden ? (
-          <p className="text-[11px] text-muted">
-            The input for a hidden testcase stays hidden. Only the verdict is shown.
-          </p>
+          <p className="text-xs text-muted">Hidden cases show only the verdict.</p>
         ) : (
           <div>
-            <p className="mb-1 text-[11px] uppercase tracking-wider text-muted">Input</p>
+            <FieldName>Input</FieldName>
             <Val>{params.map((p, j) => `${p} = ${fmtArg(c.args[j])}`).join('\n')}</Val>
           </div>
         )}
 
         {c.verdict !== 'skipped' && (
-          <div className={cn('grid gap-2', compared && !c.hidden ? 'sm:grid-cols-2' : '')}>
+          <div className={cn('grid gap-3', showExpected && 'grid-cols-2')}>
             <div>
-              <p className="mb-1 text-[11px] uppercase tracking-wider text-muted">Output</p>
-              <Val tone={c.verdict === 'accepted' ? 'good' : c.output ? 'bad' : undefined}>
-                {c.output}
-              </Val>
+              <FieldName>Your output</FieldName>
+              <Val tone={c.verdict === 'accepted' ? 'good' : c.output ? 'bad' : undefined}>{c.output}</Val>
             </div>
-            {compared && !c.hidden && (
+            {showExpected && (
               <div>
-                <p className="mb-1 text-[11px] uppercase tracking-wider text-muted">Expected</p>
+                <FieldName>Expected</FieldName>
                 <Val>{c.expected}</Val>
               </div>
             )}
@@ -302,9 +216,7 @@ export function CaseRow({
 
         {c.message && (
           <div>
-            <p className="mb-1 text-[11px] uppercase tracking-wider text-danger">
-              {c.verdict === 'timeout' ? 'Time limit' : 'Error'}
-            </p>
+            <FieldName>{c.verdict === 'timeout' ? 'Time limit' : 'Error'}</FieldName>
             <Val tone="bad">{c.message}</Val>
           </div>
         )}
@@ -313,20 +225,13 @@ export function CaseRow({
   )
 }
 
-/* ----------------------------------------------------------------- the solver */
-
 /**
- * All the state a solver needs, held by the *caller*.
- *
- * A proctored round shows one problem at a time out of three, and a student who
- * runs P1, checks P2 and comes back expects their results and their edited
- * testcases to still be there. Keeping this above the component is what makes
- * that true, and it costs the caller one line.
+ * Everything a solver remembers. The caller holds it, so switching between problems in a round keeps
+ * each one's code, edited cases and results.
  */
 export function useSolver(onSubmitted?: (problem: CodingProblem, report: RunReport) => void) {
   const [lang, setLang] = useState<Lang>('python')
-  // The C++ standard is not a language: it is the same source compiled with a
-  // different flag, so it must not fork the code the student has written.
+  // A compiler flag, not a language, so changing it must keep the same code.
   const [cppStandard, setCppStandard] = useState<CppStandard>(DEFAULT_CPP_STANDARD)
   const [codeMap, setCodeMap] = useState<Record<string, string>>({})
   const [panels, setPanels] = useState<Record<string, Panel>>({})
@@ -356,7 +261,6 @@ export function useSolver(onSubmitted?: (problem: CodingProblem, report: RunRepo
       if (mode === 'submit') {
         cases = p.cases
       } else {
-        // Run uses whatever is in the testcase box, which may have been edited.
         const original = toEditable(p)
         const rows = edits[p.id] ?? original
         try {
@@ -411,9 +315,12 @@ export function useSolver(onSubmitted?: (problem: CodingProblem, report: RunRepo
   }
 }
 
-export type Solver = ReturnType<typeof useSolver>
+type Solver = ReturnType<typeof useSolver>
 
-/** Toolbar + editor + testcase/result panel. The right-hand half of the screen. */
+const selectClass =
+  'h-8 rounded-lg border border-line bg-surface px-2 text-xs transition-colors duration-150 hover:border-muted/50'
+
+/** Language, editor, test cases and results. */
 export function SolverPane({
   problem,
   solver,
@@ -434,23 +341,18 @@ export function SolverPane({
   const [openCase, setOpenCase] = useState(0)
   const sig = problem.signature
 
-  // `openCase` is not keyed by problem, so switching to a problem with fewer
-  // cases than the tab you had open would otherwise leave the testcase editor
-  // pointed at a row that does not exist for the new problem — the inputs go
-  // blank, and typing into one throws trying to write `rows[openCase][j]` on
-  // an undefined row. Every problem currently ships the same case count, so
-  // this cannot fire today, but it costs nothing to not depend on that.
+  // The next problem may have fewer cases than the one that was open.
   useEffect(() => {
     if (openCase >= myEdits.length) setOpenCase(0)
   }, [problem.id, myEdits.length, openCase])
 
   return (
     <section className={cn('min-h-0 flex-col', className)}>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
         <select
           value={lang}
           onChange={(e) => setLang(e.target.value as Lang)}
-          className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs outline-none focus-visible:border-accent"
+          className={selectClass}
           aria-label="Language"
         >
           {LANGS.map((l) => (
@@ -462,7 +364,7 @@ export function SolverPane({
           <select
             value={cppStandard}
             onChange={(e) => setCppStandard(e.target.value as CppStandard)}
-            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs outline-none focus-visible:border-accent"
+            className={selectClass}
             aria-label="C++ standard"
           >
             {CPP_STANDARDS.map((c) => (
@@ -471,19 +373,13 @@ export function SolverPane({
           </select>
         )}
 
-        <span className="hidden text-[11px] text-muted sm:inline">
-          {isLocal(lang) ? 'runs in this tab' : 'compiled on the remote judge'}
-        </span>
-
         <span className="flex-1" />
 
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => execute(problem, 'run')}>
-          {busy && panel?.mode === 'run' ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
-          Run
+        <Button size="sm" disabled={busy} onClick={() => execute(problem, 'run')} className="w-20">
+          {busy && panel?.mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => execute(problem, 'submit')}>
-          {busy && panel?.mode === 'submit' ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
-          Submit
+        <Button size="sm" variant="primary" disabled={busy} onClick={() => execute(problem, 'submit')} className="w-20">
+          {busy && panel?.mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
 
@@ -496,39 +392,39 @@ export function SolverPane({
         className="min-h-0 flex-1"
       />
 
-      <div className="flex h-[42%] min-h-[190px] shrink-0 flex-col border-t border-line bg-surface">
-        <div className="flex shrink-0 items-center gap-1 border-b border-line px-2">
+      <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line">
+        <div className="flex shrink-0 items-center gap-4 border-b border-line px-4">
           {([
-            ['testcase', 'Testcase', ListChecks],
-            ['result', 'Result', SquareTerminal],
-          ] as const).map(([id, label, Icon]) => (
+            ['testcase', 'Test cases'],
+            ['result', 'Result'],
+          ] as const).map(([id, label]) => (
             <button
               key={id}
+              type="button"
+              aria-pressed={bottomTab === id}
               onClick={() => setBottomTab(id)}
               className={cn(
-                'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs transition-colors',
-                bottomTab === id ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink',
+                '-mb-px border-b-2 py-2.5 text-xs font-medium transition-colors duration-150',
+                bottomTab === id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink',
               )}
             >
-              <Icon className="size-3.5" /> {label}
+              {label}
             </button>
           ))}
-          <span className="flex-1" />
-          {bottomTab === 'result' && panel?.report && !panel.report.judgeDown && (
-            <ScoreChip report={panel.report} />
-          )}
         </div>
 
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
           {bottomTab === 'testcase' ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {myEdits.map((_, i) => (
                   <button
                     key={i}
+                    type="button"
+                    aria-pressed={openCase === i}
                     onClick={() => setOpenCase(i)}
                     className={cn(
-                      'rounded-lg px-2.5 py-1 text-[12px] transition-colors',
+                      'rounded-lg px-2.5 py-1 text-xs transition-colors duration-150',
                       openCase === i ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
                     )}
                   >
@@ -538,6 +434,7 @@ export function SolverPane({
                 <span className="flex-1" />
                 {edits[problem.id] && (
                   <button
+                    type="button"
                     onClick={() => {
                       setEdits((e) => {
                         const next = { ...e }
@@ -546,16 +443,16 @@ export function SolverPane({
                       })
                       setEditError(null)
                     }}
-                    className="flex items-center gap-1 text-[11px] text-muted hover:text-ink"
+                    className="text-xs text-muted hover:text-ink"
                   >
-                    <RotateCcw className="size-3" /> Reset
+                    Reset cases
                   </button>
                 )}
               </div>
 
               {sig.params.map((p, j) => (
                 <label key={p.name} className="block">
-                  <span className="mb-1 block font-mono text-[11px] text-muted">{p.name} =</span>
+                  <span className="mb-1 block font-mono text-2xs text-muted">{p.name}</span>
                   <input
                     value={myEdits[openCase]?.[j] ?? ''}
                     onChange={(e) => {
@@ -568,28 +465,24 @@ export function SolverPane({
                       })
                     }}
                     spellCheck={false}
-                    className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 font-mono text-[12px] outline-none focus-visible:border-accent"
+                    className="h-9 w-full rounded-lg border border-line px-3 font-mono text-2xs"
                   />
                 </label>
               ))}
 
               {editError ? (
-                <p className="text-[11px] text-danger">{editError}</p>
+                <p role="alert" className="text-xs text-danger">{editError}</p>
               ) : (
-                <p className="text-[11px] leading-relaxed text-muted">
-                  Values are JSON. Edit them and press Run to try your own input — Submit always
-                  uses the real testcases, including the hidden ones.
+                <p className="text-xs text-muted">
+                  Edit a value to run your own input. Submit always uses the original cases and the hidden ones.
                 </p>
               )}
             </div>
           ) : !panel ? (
-            <p className="py-6 text-center text-xs leading-relaxed text-muted">
-              Run to check the examples, then Submit to run every hidden testcase.
-            </p>
+            <p className="text-sm text-muted">Run checks the examples. Submit also checks the hidden cases.</p>
           ) : panel.running ? (
-            <p className="flex items-center justify-center gap-2 py-6 text-xs text-muted">
-              <Loader2 className="size-3.5 animate-spin" />
-              {isLocal(lang) ? 'Running…' : 'Compiling and running on the judge…'}
+            <p role="status" className="text-sm text-muted">
+              {isLocal(lang) ? 'Running your code.' : 'Running your code on the judge. This can take a few seconds.'}
             </p>
           ) : (
             <ResultPanel
@@ -604,9 +497,6 @@ export function SolverPane({
   )
 }
 
-/* -------------------------------------------------------------- the statement */
-
-/** The left-hand half: statement, examples, constraints, hints. */
 export function ProblemStatement({
   problem,
   index,
@@ -617,91 +507,44 @@ export function ProblemStatement({
   index?: number
   className?: string
 }) {
-  const [hintCount, setHintCount] = useState(0)
-  const examples = problem.cases.filter((c) => !c.hidden)
-  const sig = problem.signature
+  const params = problem.signature.params
 
   return (
-    <section className={cn('scroll-thin min-h-0 overflow-y-auto px-4 py-5', className)}>
-      <div className="mx-auto max-w-2xl space-y-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight">
-              {index !== undefined ? `${index}. ` : ''}{problem.title}
-            </h1>
-            <Badge tone={problem.difficulty === 'Hard' ? 'danger' : problem.difficulty === 'Medium' ? 'warn' : 'neutral'}>
-              {problem.difficulty}
-            </Badge>
+    <Statement
+      title={index === undefined ? problem.title : `${index}. ${problem.title}`}
+      difficulty={problem.difficulty}
+      topics={problem.topics}
+      paragraphs={problem.statement}
+      hints={problem.hints}
+      className={className}
+    >
+      {problem.cases
+        .filter((c) => !c.hidden)
+        .map((c, i) => (
+          <div key={i}>
+            <h2 className="text-sm font-semibold">Example {i + 1}</h2>
+            <dl className="mt-2 grid grid-cols-[4rem_1fr] gap-y-1 rounded-lg bg-surface-2 px-3.5 py-3 text-2xs leading-5">
+              <dt className="text-muted">Input</dt>
+              <dd className="break-all font-mono">
+                {params.map((p, j) => `${p.name} = ${fmtArg(c.args[j])}`).join(', ')}
+              </dd>
+              <dt className="text-muted">Output</dt>
+              <dd className="break-all font-mono">{fmtArg(c.expected)}</dd>
+            </dl>
+            {c.note && <p className="mt-2 text-xs text-muted">{c.note}</p>}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {problem.topics.map((t) => (
-              <Badge key={t} tone="outline">{t}</Badge>
-            ))}
-          </div>
-        </div>
+        ))}
 
-        <div className="space-y-3 text-[13.5px] leading-relaxed">
-          {problem.statement.map((para, i) => (
-            <p key={i}><Inline text={para} /></p>
+      <div>
+        <h2 className="text-sm font-semibold">Constraints</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-4 marker:text-muted">
+          {problem.constraints.map((c) => (
+            <li key={c} className="font-mono text-2xs leading-5">
+              {c}
+            </li>
           ))}
-        </div>
-
-        <div className="space-y-3">
-          {examples.map((c, i) => (
-            <div key={i} className="rounded-xl border border-line bg-surface-2/50 p-3.5">
-              <p className="text-[13px] font-semibold">Example {i + 1}</p>
-              <dl className="mt-2 space-y-1.5 font-mono text-[12px] leading-5">
-                <div className="flex gap-2">
-                  <dt className="shrink-0 font-sans text-muted">Input:</dt>
-                  <dd className="min-w-0 break-all">
-                    {sig.params.map((p, j) => `${p.name} = ${fmtArg(c.args[j])}`).join(', ')}
-                  </dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 font-sans text-muted">Output:</dt>
-                  <dd className="min-w-0 break-all">{fmtArg(c.expected)}</dd>
-                </div>
-              </dl>
-              {c.note && (
-                <p className="mt-2 text-xs leading-relaxed text-muted">
-                  <span className="font-medium text-ink">Explanation: </span>
-                  {c.note}
-                </p>
-              )}
-            </div>
-          ))}
-          <p className="text-[11px] text-muted">
-            {problem.cases.length - examples.length} further testcases are hidden until you submit.
-          </p>
-        </div>
-
-        <div>
-          <SectionTitle>Constraints</SectionTitle>
-          <ul className="space-y-1 text-muted">
-            {problem.constraints.map((c) => (
-              <li key={c} className="font-mono text-[12px]">{c}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <SectionTitle>Hints</SectionTitle>
-          <div className="space-y-2">
-            {problem.hints.slice(0, hintCount).map((h, i) => (
-              <div key={i} className="rounded-xl border border-warn/25 bg-warn/8 p-3 text-xs leading-relaxed text-muted">
-                <Lightbulb className="mr-1.5 inline size-3.5 text-warn" />
-                <Inline text={h} />
-              </div>
-            ))}
-            {hintCount < problem.hints.length && (
-              <Button size="sm" variant="secondary" onClick={() => setHintCount((n) => n + 1)}>
-                <Eye className="size-3.5" />
-                Reveal hint {hintCount + 1} of {problem.hints.length}
-              </Button>
-            )}
-          </div>
-        </div>
+        </ul>
       </div>
-    </section>
+    </Statement>
   )
 }
