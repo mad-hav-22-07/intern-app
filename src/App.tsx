@@ -27,16 +27,14 @@ const Admin = lazy(() => import('@/pages/Admin'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
-  const { signedIn, authLoading } = useApp()
+  const { signedIn } = useApp()
   const { pathname } = useLocation()
-  if (authLoading) return <Loading what="Loading your progress" />
   if (!signedIn) return <Navigate to="/login" replace state={{ from: pathname }} />
   return <Outlet />
 }
 
 function SignedOutOnly({ children }: { children: ReactNode }) {
-  const { signedIn, authLoading } = useApp()
-  if (authLoading) return <Loading />
+  const { signedIn } = useApp()
   return signedIn ? <Navigate to="/" replace /> : children
 }
 
@@ -46,7 +44,6 @@ export default function App() {
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<SignedOutOnly><Login /></SignedOutOnly>} />
-          {/* The emailed link signs the student in, so this can't sit behind SignedOutOnly. */}
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route element={<RequireAuth />}>
             {/* The editor fills the window, so these two have no sidebar. */}

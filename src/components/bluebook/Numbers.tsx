@@ -9,7 +9,7 @@ import {
   roundsOf,
   spread,
   type Spread,
-} from '@/lib/bluebookInsights'
+} from '@shared/bluebookInsights'
 import { rupees } from '@/lib/bluebookView'
 import { cn } from '@/lib/cn'
 

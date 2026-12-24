@@ -1,6 +1,6 @@
 import type { Company } from '@shared/contracts/bluebook'
 import { expect, test } from 'vitest'
-import { cutoffOf, hasRound, monthlyStipendOf, resourcesNamed, spread } from './bluebookInsights'
+import { cutoffOf, hasRound, monthlyStipendOf, resourcesNamed, spread } from '@shared/bluebookInsights'
 
 const entry = (fields: Partial<Company>): Company => ({
   id: 'x',

@@ -12,6 +12,3 @@ export const BRANCHES = [
   'Physics',
   'Mathematics & Computing',
 ]
-
-/** Only the Dashboard and Mock Interview still read this. Delete it once they stop. */
-export const RESUME_REVIEW = { fileName: 'resume.pdf', score: 0, suggestions: [] }

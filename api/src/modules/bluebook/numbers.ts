@@ -1,6 +1,6 @@
 import type { Company } from '@shared/contracts/bluebook'
 import type { RoleId } from '@shared/contracts/common'
-import { cutoffOf, monthlyStipendOf, roundsOf, spread } from '../../../../src/lib/bluebookInsights'
+import { cutoffOf, monthlyStipendOf, roundsOf, spread } from '@shared/bluebookInsights'
 import { COMPANIES } from '../../../data/bluebook'
 import { onePerCompany, type Metric, type Reading } from './question'
 import { fits } from './search'

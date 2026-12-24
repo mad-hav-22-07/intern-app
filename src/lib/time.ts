@@ -21,15 +21,3 @@ export function timeAgo(iso: string): string {
     ...(sameYear ? {} : { year: 'numeric' }),
   })
 }
-
-/** Hours elapsed since `iso`. Drives the Today / Past week tabs. */
-export function hoursSince(iso: string): number {
-  const then = new Date(iso).getTime()
-  if (Number.isNaN(then)) return Number.POSITIVE_INFINITY
-  return (Date.now() - then) / HOUR
-}
-
-/** Reddit-ish decay so a fresh post with 5 votes can outrank a week-old one with 40. */
-export function hotScore(score: number, iso: string): number {
-  return score / Math.pow(hoursSince(iso) + 2, 1.5)
-}

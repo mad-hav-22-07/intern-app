@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@shared/contracts/common'
+import { restore } from '@/lib/auth'
 import { getToken } from '@/lib/session'
 
 export class ApiError extends Error {
@@ -15,6 +16,8 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 40_000
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Renews an expired login first. If that fails, the server's own answer says what is wrong.
+  await restore().catch(() => false)
   const token = getToken()
   const headers: Record<string, string> = {}
   if (token) headers.authorization = `Bearer ${token}`

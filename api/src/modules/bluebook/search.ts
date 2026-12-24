@@ -1,6 +1,6 @@
 import type { Company } from '@shared/contracts/bluebook'
 import { sql } from 'drizzle-orm'
-import { cutoffOf, takesBranch } from '../../../../src/lib/bluebookInsights'
+import { cutoffOf, takesBranch } from '@shared/bluebookInsights'
 import { COMPANIES } from '../../../data/bluebook'
 import type { Db } from '../../db/client'
 import { bluebookEntries } from '../../db/schema'

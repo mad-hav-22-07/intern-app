@@ -4,7 +4,6 @@ dist-api
 .data
 .claude/worktrees
 .claude/settings.local.json
-.vercel
 .DS_Store
 *.local
 
@@ -21,7 +20,7 @@ tsconfig.tsbuildinfo
 # These are the Placement & Internship Cell's own documents and carry an explicit
 # notice that they are IIT Madras property and are not to be shared outside the
 # institute. This repository is public, so they must never be committed. The
-# structured data extracted from them lives in src/data/bluebook/ — see the
-# header of src/data/bluebookTypes.ts for why the app keeps it behind the login.
+# structured data extracted from them lives in
+# api/data/bluebook/, and the API only sends it to signed-in students.
 Blue_Book/
 *.pdf

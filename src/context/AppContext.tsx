@@ -30,7 +30,6 @@ import { streakStats, todayKey, type StreakStats } from '@/lib/streak'
 type Ctx = {
   signedIn: boolean
   /** Always false once a page renders: `AppProvider` holds pages back until the account has loaded. */
-  authLoading: boolean
   isAdmin: boolean
   signIn: (id: string, password: string) => Promise<auth.AuthResult>
   signOut: () => void
@@ -276,7 +275,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       signedIn,
-      authLoading: false,
       isAdmin: me.profile.isAdmin,
       signIn,
       signOut,

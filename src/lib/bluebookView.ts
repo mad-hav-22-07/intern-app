@@ -1,6 +1,6 @@
 import type { BlueBookEdition, Company } from '@shared/contracts/bluebook'
 import type { RoleId } from '@shared/contracts/common'
-import { cutoffOf, monthlyStipendOf, roundsOf, takesBranch } from './bluebookInsights'
+import { cutoffOf, monthlyStipendOf, roundsOf, takesBranch } from '@shared/bluebookInsights'
 
 const NONE = /^no cgpa (cutoff|criteria)( specified)?$/i
 const UNKNOWN = /^(n\/?a|not (known|mentioned|(explicitly )?specified))$/i

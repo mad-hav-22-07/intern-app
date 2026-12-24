@@ -1,11 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { api } from './api'
+import * as auth from './auth'
 import { setToken } from './session'
 
 const reply = (status: number, body?: unknown) =>
   vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }))
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 test('sends the login token', async () => {
   const fetch = reply(200, { ok: true })
@@ -30,4 +34,19 @@ test("passes on the server's own error message", async () => {
 test('an empty reply is fine', async () => {
   vi.stubGlobal('fetch', reply(204))
   await expect(api.delete('/friends/1')).resolves.toBeUndefined()
+})
+
+test('renews an expired login before sending, not after a refusal', async () => {
+  const fetch = reply(200, {})
+  vi.stubGlobal('fetch', fetch)
+  setToken('expired')
+  vi.spyOn(auth, 'restore').mockImplementation(async () => {
+    setToken('renewed')
+    return true
+  })
+  await api.get('/me')
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/me',
+    expect.objectContaining({ headers: { authorization: 'Bearer renewed' } }),
+  )
 })
