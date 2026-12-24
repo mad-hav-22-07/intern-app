@@ -14,7 +14,7 @@ export type Exchange = {
   question: string
   /** What has arrived of the reply so far. */
   reply: string
-  /** What the assistant is doing right now, such as "Reading the Optiver entries". Null once it's over. */
+  /** What it is looking up right now, such as "Reading the Optiver entries". Null while it writes and once it's over. */
   doing: string | null
   /** Why the reply isn't finished, and what to do. */
   problem: string | null
@@ -24,7 +24,7 @@ type Chat = { exchanges: Exchange[]; questionsLeft: number | null; stop: AbortCo
 export type Subject = Pick<AssistantInput, 'role' | 'companyId'>
 
 const EMPTY: Chat = { exchanges: [], questionsLeft: null, stop: null }
-const STOPPED = 'You stopped this reply.'
+export const STOPPED = 'You stopped this reply.'
 const CUT_OFF = 'The connection dropped before the reply was finished. Send your question again.'
 
 /** Kept while the tab is open and nowhere else, so visiting another page loses nothing. By roll number, for a shared laptop. */
@@ -69,7 +69,7 @@ async function ask(rollNo: string, question: string, subject: Subject) {
     const input: AssistantInput = { question, history: historyOf(before.exchanges), ...subject }
     for await (const event of api.stream<AssistantEvent>('/assistant', input, stop.signal)) {
       if (event.type === 'doing') show({ doing: event.text })
-      else if (event.type === 'text') show({ reply: exchange.reply + event.text })
+      else if (event.type === 'text') show({ reply: exchange.reply + event.text, doing: null })
       else {
         left = event.questionsLeftToday
         problem = event.type === 'failed' ? event.message : null
