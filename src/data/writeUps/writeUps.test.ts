@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { COMPANIES } from '../../../api/data/bluebook'
+import { metaFor } from '../companyMeta'
+import { FINDINGS, WRITE_UPS } from '.'
+
+const names = new Set(COMPANIES.map((c) => c.name))
+
+test('every company is named as the Blue Book prints it', () => {
+  const used = [...WRITE_UPS, ...FINDINGS].flatMap((x) => x.companies)
+  expect(used.filter((name) => !names.has(name))).toEqual([])
+})
+
+test('every page is secure, listed once, and says what it is', () => {
+  const urls = WRITE_UPS.map((w) => w.url)
+  expect(urls.filter((url) => !url.startsWith('https://'))).toEqual([])
+  expect(urls.filter((url, i) => urls.indexOf(url) !== i)).toEqual([])
+  expect(WRITE_UPS.filter((w) => !w.title || !w.source || !w.learn || !w.roles.length)).toEqual([])
+  expect(WRITE_UPS.filter((w) => w.date !== undefined && !/^20\d\d-(0[1-9]|1[0-2])$/.test(w.date))).toEqual([])
+})
+
+test('only a page about a company can be by that company', () => {
+  expect(WRITE_UPS.filter((w) => w.official && !w.companies.length)).toEqual([])
+})
+
+test('every finding names a company and links only to listed pages', () => {
+  const byUrl = new Map(WRITE_UPS.map((w) => [w.url, w]))
+  expect(FINDINGS.filter((f) => !f.companies.length || !f.sources.length)).toEqual([])
+  expect(FINDINGS.flatMap((f) => f.sources).filter((url) => !byUrl.has(url))).toEqual([])
+  // "The company says" needs a page the company published, and "several" needs more than one.
+  const official = FINDINGS.filter((f) => f.from === 'company')
+  expect(official.filter((f) => !f.sources.every((url) => byUrl.get(url)!.official))).toEqual([])
+  expect(FINDINGS.filter((f) => f.from === 'students' && f.sources.length < 2)).toEqual([])
+})
+
+test('a company page never shows one address under both Links and the write-ups', () => {
+  const own = [...names].flatMap((name) => (metaFor(name)?.links ?? []).map((l) => ({ name, url: l.url })))
+  const twice = own.filter(({ name, url }) => WRITE_UPS.some((w) => w.companies.includes(name) && w.url === url))
+  expect(twice).toEqual([])
+})
