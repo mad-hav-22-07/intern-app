@@ -1,5 +1,9 @@
 node_modules
 dist
+dist-api
+.data
+.claude/worktrees
+.claude/settings.local.json
 .vercel
 .DS_Store
 *.local

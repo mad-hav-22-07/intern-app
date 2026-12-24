@@ -1,0 +1,60 @@
+import { z } from 'zod'
+import { isoTime, person, uuid } from './common'
+
+export const friend = person.extend({
+  streak: z.number().int(),
+  /** Things logged in the last 7 days. */
+  weekCount: z.number().int(),
+  solved: z.number().int(),
+})
+export type Friend = z.infer<typeof friend>
+
+export const friendRequest = z.object({ id: uuid, person, createdAt: isoTime })
+export type FriendRequest = z.infer<typeof friendRequest>
+
+export const friendsOverview = z.object({
+  friends: z.array(friend),
+  incoming: z.array(friendRequest),
+  outgoing: z.array(friendRequest),
+})
+export type FriendsOverview = z.infer<typeof friendsOverview>
+
+export const relation = z.enum(['none', 'friend', 'incoming', 'outgoing'])
+export const personResult = person.extend({ relation })
+export type PersonResult = z.infer<typeof personResult>
+
+/** Three characters minimum, so nobody can page through the whole batch. */
+export const peopleQuery = z.object({ q: z.string().trim().min(3).max(60) })
+
+export const leaderboardQuery = z.object({ range: z.enum(['week', 'all']).default('week') })
+export const leaderboardRow = friend.extend({ rank: z.number().int(), isMe: z.boolean() })
+export type LeaderboardRow = z.infer<typeof leaderboardRow>
+
+export const CHALLENGE_STATUSES = ['pending', 'accepted', 'declined', 'finished', 'expired'] as const
+
+export const challengeResult = z.object({
+  score: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  durationSecs: z.number().int().nonnegative(),
+})
+export type ChallengeResult = z.infer<typeof challengeResult>
+
+export const challenge = z.object({
+  id: uuid,
+  opponent: person,
+  sentByMe: z.boolean(),
+  /** An id from `src/data/exams.ts` or `src/data/examTemplates.ts`. */
+  examId: z.string(),
+  startsAt: isoTime,
+  status: z.enum(CHALLENGE_STATUSES),
+  mine: challengeResult.nullable(),
+  /** Hidden until both have finished. */
+  theirs: challengeResult.nullable(),
+})
+export type Challenge = z.infer<typeof challenge>
+
+export const challengeInput = z.object({
+  opponentId: uuid,
+  examId: z.string().min(1).max(80),
+  startsAt: isoTime,
+})

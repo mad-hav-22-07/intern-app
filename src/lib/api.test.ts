@@ -1,0 +1,33 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { api } from './api'
+import { setToken } from './session'
+
+const reply = (status: number, body?: unknown) =>
+  vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }))
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('sends the login token', async () => {
+  const fetch = reply(200, { ok: true })
+  vi.stubGlobal('fetch', fetch)
+  setToken('abc')
+  await api.get('/health')
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/health',
+    expect.objectContaining({ headers: { authorization: 'Bearer abc' } }),
+  )
+})
+
+test("passes on the server's own error message", async () => {
+  vi.stubGlobal('fetch', reply(409, { error: { code: 'conflict', message: 'Already friends.' } }))
+  await expect(api.post('/friends/requests', {})).rejects.toMatchObject({
+    status: 409,
+    code: 'conflict',
+    message: 'Already friends.',
+  })
+})
+
+test('an empty reply is fine', async () => {
+  vi.stubGlobal('fetch', reply(204))
+  await expect(api.delete('/friends/1')).resolves.toBeUndefined()
+})

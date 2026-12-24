@@ -35,6 +35,7 @@ const StudyTrack = lazy(() => import('@/pages/StudyTrack'))
 const Practice = lazy(() => import('@/pages/Practice'))
 const PracticeProblem = lazy(() => import('@/pages/PracticeProblem'))
 const PracticeSqlProblem = lazy(() => import('@/pages/PracticeSqlProblem'))
+const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
 const Admin = lazy(() => import('@/pages/Admin'))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -83,6 +84,7 @@ export default function App() {
               `/practice/sql/x` cannot be read as a coding problem named "sql". */}
           <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
           <Route path="/practice/:problemId" element={<PracticeProblem />} />
+          <Route path="/questions" element={<QuestionBank />} />
           <Route path="/forum" element={<Forum />} />
           <Route path="/forum/:postId" element={<ForumThread />} />
           <Route path="/admin" element={<Admin />} />

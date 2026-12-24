@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import {
   LayoutDashboard,
+  Library,
   UserRound,
   Users,
   Trophy,
@@ -40,6 +41,7 @@ const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/daily', label: "Today's Challenge", icon: Zap },
   { to: '/practice', label: 'Practice', icon: Code2 },
+  { to: '/questions', label: 'Question Bank', icon: Library },
   { to: '/friends', label: 'Friends', icon: Users },
   { to: '/competitions', label: 'Competitions', icon: Trophy },
   { to: '/mock-interview', label: 'Mock Interview', icon: Mic },
@@ -62,6 +64,7 @@ const TITLES: Record<string, string> = {
   '/competitions': 'Competitions',
   '/mock-interview': 'Mock Interview',
   '/practice': 'Practice',
+  '/questions': 'Question Bank',
   '/mock-exam': 'Mock Exam',
   '/blue-book': 'Blue Book',
   '/forum': 'Forum',

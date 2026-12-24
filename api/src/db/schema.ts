@@ -1,0 +1,281 @@
+import { sql } from 'drizzle-orm'
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  customType,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import type { Company } from '@shared/contracts/bluebook'
+import type { RoleId } from '@shared/contracts/common'
+
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' })
+const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+const createdAt = () => time('created_at').notNull().defaultNow()
+
+export const users = pgTable('users', {
+  /** The Cognito user id, so a token maps straight to a row. */
+  id: uuid('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  rollNo: text('roll_no').notNull().unique(),
+  name: text('name').notNull(),
+  branch: text('branch').notNull().default(''),
+  year: text('year').notNull().default(''),
+  cgpa: text('cgpa').notNull().default(''),
+  targetRoles: jsonb('target_roles').$type<RoleId[]>().notNull().default([]),
+  dailyGoal: integer('daily_goal').notNull().default(3),
+  /** Set by hand in SQL. No route may write it. */
+  isAdmin: boolean('is_admin').notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: time('updated_at').notNull().defaultNow(),
+})
+
+const userId = () =>
+  uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' })
+
+export const progressItems = pgTable(
+  'progress_items',
+  {
+    userId: userId(),
+    kind: text('kind').notNull(),
+    itemId: text('item_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.itemId] })],
+)
+
+export const activityDays = pgTable(
+  'activity_days',
+  {
+    userId: userId(),
+    day: date('day', { mode: 'string' }).notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.day] }),
+    check('activity_days_count_ok', sql`${t.count} >= 0`),
+  ],
+)
+
+export const forumPosts = pgTable(
+  'forum_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    isAnonymous: boolean('is_anonymous').notNull().default(false),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    topic: text('topic').notNull(),
+    flair: text('flair').notNull(),
+    pinned: boolean('pinned').notNull().default(false),
+    score: integer('score').notNull().default(0),
+    commentCount: integer('comment_count').notNull().default(0),
+    acceptedCommentId: uuid('accepted_comment_id').references(
+      (): AnyPgColumn => forumComments.id,
+      { onDelete: 'set null' },
+    ),
+    createdAt: createdAt(),
+    editedAt: time('edited_at'),
+    search: tsvector('search').generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', body), 'B')`,
+    ),
+  },
+  (t) => [
+    index('forum_posts_created_idx').on(t.createdAt.desc()),
+    index('forum_posts_topic_idx').on(t.topic, t.createdAt.desc()),
+    index('forum_posts_search_idx').using('gin', t.search),
+  ],
+)
+
+export const forumComments = pgTable(
+  'forum_comments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => forumPosts.id, { onDelete: 'cascade' }),
+    parentId: uuid('parent_id').references((): AnyPgColumn => forumComments.id, {
+      onDelete: 'cascade',
+    }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    isAnonymous: boolean('is_anonymous').notNull().default(false),
+    body: text('body').notNull(),
+    score: integer('score').notNull().default(0),
+    deleted: boolean('deleted').notNull().default(false),
+    createdAt: createdAt(),
+    editedAt: time('edited_at'),
+  },
+  (t) => [
+    index('forum_comments_post_idx').on(t.postId, t.createdAt),
+    index('forum_comments_parent_idx').on(t.parentId),
+  ],
+)
+
+const postTarget = () =>
+  uuid('post_id').references(() => forumPosts.id, { onDelete: 'cascade' })
+const commentTarget = () =>
+  uuid('comment_id').references(() => forumComments.id, { onDelete: 'cascade' })
+
+export const forumVotes = pgTable(
+  'forum_votes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    postId: postTarget(),
+    commentId: commentTarget(),
+    value: smallint('value').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('forum_votes_post_uniq').on(t.userId, t.postId),
+    uniqueIndex('forum_votes_comment_uniq').on(t.userId, t.commentId),
+    check('forum_votes_one_target', sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
+    check('forum_votes_value_ok', sql`${t.value} in (-1, 1)`),
+  ],
+)
+
+export const forumReports = pgTable(
+  'forum_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    postId: postTarget(),
+    commentId: commentTarget(),
+    reason: text('reason').notNull().default('other'),
+    /** Set when an admin has looked at it and kept the post. */
+    dismissedAt: time('dismissed_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('forum_reports_post_uniq').on(t.userId, t.postId),
+    uniqueIndex('forum_reports_comment_uniq').on(t.userId, t.commentId),
+    check('forum_reports_one_target', sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
+  ],
+)
+
+export const friendships = pgTable(
+  'friendships',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requesterId: uuid('requester_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addresseeId: uuid('addressee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').$type<'pending' | 'accepted'>().notNull().default('pending'),
+    createdAt: createdAt(),
+    acceptedAt: time('accepted_at'),
+  },
+  (t) => [
+    // One row per pair, whoever asked first.
+    uniqueIndex('friendships_pair_uniq').on(
+      sql`least(${t.requesterId}, ${t.addresseeId})`,
+      sql`greatest(${t.requesterId}, ${t.addresseeId})`,
+    ),
+    index('friendships_addressee_idx').on(t.addresseeId),
+    check('friendships_not_self', sql`${t.requesterId} <> ${t.addresseeId}`),
+    check('friendships_status_ok', sql`${t.status} in ('pending', 'accepted')`),
+  ],
+)
+
+export const challenges = pgTable(
+  'challenges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    challengerId: uuid('challenger_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    opponentId: uuid('opponent_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    examId: text('exam_id').notNull(),
+    startsAt: time('starts_at').notNull(),
+    status: text('status').$type<'pending' | 'accepted' | 'declined'>().notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('challenges_challenger_idx').on(t.challengerId),
+    index('challenges_opponent_idx').on(t.opponentId),
+    check('challenges_not_self', sql`${t.challengerId} <> ${t.opponentId}`),
+  ],
+)
+
+export const challengeResults = pgTable(
+  'challenge_results',
+  {
+    challengeId: uuid('challenge_id')
+      .notNull()
+      .references(() => challenges.id, { onDelete: 'cascade' }),
+    userId: userId(),
+    score: integer('score').notNull(),
+    total: integer('total').notNull(),
+    durationSecs: integer('duration_secs').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.challengeId, t.userId] })],
+)
+
+export const competitions = pgTable(
+  'competitions',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    org: text('org').notNull(),
+    source: text('source').notNull(),
+    roles: jsonb('roles').$type<RoleId[]>().notNull(),
+    startsAt: time('starts_at').notNull(),
+    durationMins: integer('duration_mins'),
+    timeLabel: text('time_label').notNull(),
+    prize: text('prize'),
+    team: text('team'),
+    tag: text('tag').notNull(),
+    url: text('url').notNull(),
+    createdAt: createdAt(),
+    updatedAt: time('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('competitions_starts_idx').on(t.startsAt)],
+)
+
+export const bluebookEntries = pgTable(
+  'bluebook_entries',
+  {
+    id: text('id').primaryKey(),
+    edition: text('edition').notNull(),
+    profile: text('profile').notNull(),
+    name: text('name').notNull(),
+    data: jsonb('data').$type<Company>().notNull(),
+    searchText: text('search_text').notNull(),
+    search: tsvector('search').generatedAlwaysAs(
+      sql`setweight(to_tsvector('english', name), 'A') || setweight(to_tsvector('english', search_text), 'B')`,
+    ),
+  },
+  (t) => [index('bluebook_entries_search_idx').using('gin', t.search)],
+)
+
+/** Counts AI questions per student per day, to cap the bill. */
+export const aiUsage = pgTable(
+  'ai_usage',
+  {
+    userId: userId(),
+    day: date('day', { mode: 'string' }).notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+)

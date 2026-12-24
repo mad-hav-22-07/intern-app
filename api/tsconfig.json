@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "baseUrl": "..",
+    "paths": { "@shared/*": ["./shared/*"] }
+  },
+  "include": ["src", "test", "../shared", "../drizzle.config.ts"]
+}
