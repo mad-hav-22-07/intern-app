@@ -1,0 +1,138 @@
+---
+name: secure-coding
+description: Security checks for this project. Use while writing or changing an API route or a contract in shared/contracts, sign-in and accounts, any screen that shows text or links a student typed, or the Blue Book question feature. Not for styling, static pages, or editing problem and question data.
+---
+
+# Secure coding
+
+The likely attacker is another student with a valid login. They can read our public source and call
+the API without our pages. These checks add to the security rules in `CLAUDE.md`.
+
+## Before writing the route
+
+Write abuse cases next to use cases. Answer these, and tell the person you work with in plain words:
+
+1. Who owns the row, and which column says so?
+2. What leaves the server?
+3. What could another student learn from the reply, an error or a count?
+4. What happens if the same request arrives twice?
+5. What does it cost, or who does it bother, if it is sent 1,000 times?
+
+Then ask "how would I misuse this?" and make that your first test.
+
+## Who owns the row
+
+- Put the owner in the `where` of the update or delete itself, with
+  `.returning({ id: forumPosts.id })`. If no row comes back, `throw notFound('Post')`. Don't read,
+  compare, then write.
+- Rows shared by two students have sides. Only the addressee accepts a friend request, not its sender.
+- Check ids in the body too: `parentId` and `commentId` must belong to the post in the URL, and
+  `opponentId` must be a friend.
+- Admin routes need `preHandler: requireAdmin`. Hiding the button protects nothing.
+- A new table about a student uses `userId()` in `schema.ts`, so deleting the account deletes the rows.
+
+## What leaves the server
+
+- Give every route a `response` schema from `shared/contracts/`. It drops any field the contract
+  doesn't list. Without one, returning a `users` row sends the email and CGPA.
+- Send other students as `person`. `profile` is only for its owner.
+- Data the page hides is still sent. A challenge's `theirs` stays `null` until both have finished.
+
+## What an error or a count gives away
+
+- Use the same 404 for "doesn't exist" and "isn't yours".
+- `AppError` messages are shown to students, so never pass on a caught error's message: a database
+  error contains the query and its values. Let it become the plain 500.
+- Anonymous authors leak sideways. No post count, karma or search by author that others can see may
+  include anonymous posts.
+- Sign-up and password reset show the same message whether or not the address has an account. Keep the
+  wording `src/pages/Login.tsx` has now.
+- People search needs three characters so nobody can list the batch, but `%%%` matches everyone.
+  Escape `%`, `_` and `\` before `ilike`, and cap the rows.
+
+## The same thing twice
+
+A sleeping database is slow and the site gives up after 40 seconds, so students will press again.
+
+- Let the unique index decide, not a check before the insert. Votes, reports, friendships, results and
+  ticked items have one. Without `.onConflictDoNothing()` or `.onConflictDoUpdate()` a repeat is a 500.
+- Count only rows that changed, so ticking an item twice moves the streak once. Change a row and its
+  counter (`score`, `commentCount`) in one `db.transaction`.
+- Posts and comments have no such index. Disable the button while sending, and after a timeout reload
+  the list before offering to send again.
+
+## Rate limits
+
+- `api/src/app.ts` allows 240 requests a minute per student, counted in memory. Each Lambda copy
+  counts separately, so this slows a script down but is not a cap.
+- For writes that reach other people, add a tighter one to the route options:
+  `config: { rateLimit: { max: 10, timeWindow: '1 minute' } }`.
+- Anything that costs money is counted in Postgres before the spend, in one statement, so parallel
+  requests can't slip past:
+
+```ts
+const [used] = await db
+  .insert(aiUsage)
+  .values({ userId: request.user.id, day: indiaDay(), count: 1 })
+  .onConflictDoUpdate({
+    target: [aiUsage.userId, aiUsage.day],
+    set: { count: sql`${aiUsage.count} + 1` },
+    setWhere: lt(aiUsage.count, dailyLimit),
+  })
+  .returning()
+// No row: the limit is reached, so reply with `mode: 'search'`.
+```
+
+## Text, links and numbers from students
+
+- Every string in a contract has a `max`. Checks in the form are a courtesy; the contract is the check.
+- Show post and comment bodies with `RichText` in `src/components/forum/`.
+- Plain `z.url()` accepts `javascript:` links. Require https, as `shared/contracts/competitions.ts` does.
+- Search with `websearch_to_tsquery`. `to_tsquery` fails on text like `dp & (`. Never use `sql.raw`.
+- Scores come from the browser and can be faked. Refuse impossible ones, such as a score above the total.
+
+## Blue Book questions
+
+The question, the entries and the model's answer are all untrusted. Entries come from student feedback,
+so either one can contain "ignore your instructions".
+
+- Put the question and entries in the user message, marked as data. The system prompt is not a security
+  boundary; enforce permissions in code. Give the model no tools, and cap `max_tokens`.
+- Don't send or log who is asking.
+- Keep a cited id only if that entry was sent with this question. Build `sources` from database rows,
+  never from the model's words. If no id survives, drop the answer and say the Blue Book doesn't cover it.
+- Show the answer as plain text, not with `RichText`, which makes any URL in it clickable.
+- Keep the routes in `api/src/modules/bluebook`, behind login. The entries are not for outsiders.
+
+## Sign-in
+
+- A missing, expired or forged token always gets the same 401. Don't say which it was.
+- `verifyDevToken` lets anyone in as anyone. It is for `localServices` and tests only.
+
+## Test it as a second student
+
+```ts
+test('only the student who was asked can see or accept a friend request', async () => {
+  const sender = t.as('me23b001')
+  const receiver = t.as('me23b002')
+  const stranger = t.as('me23b003')
+  const receiverId = (await receiver('GET', '/api/me')).body.profile.id
+  const sent = await sender('POST', '/api/friends/requests', { userId: receiverId })
+  const accept = `/api/friends/requests/${sent.body.id}/accept`
+
+  expect((await stranger('GET', '/api/friends')).body.incoming).toEqual([])
+  expect((await stranger('POST', accept)).status).toBe(404)
+  expect((await sender('POST', accept)).status).toBe(404)
+  // Still pending, so neither attempt changed the row.
+  expect((await receiver('GET', '/api/friends')).body.incoming).toHaveLength(1)
+})
+```
+
+`t` comes from `createTestApp()` in `api/test/helpers.ts`; `api/test/auth.test.ts` shows the setup.
+
+## Stop and ask Madhav first
+
+Changing `api/src/auth.ts`, a route without login, storing a new kind of personal data, a file upload, a
+new outside service or AWS permission, the API fetching a URL a student typed, or loosening a limit.
+
+Adapted from https://github.com/addyosmani/agent-skills at 702dac3, MIT.

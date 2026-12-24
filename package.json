@@ -20,7 +20,9 @@
     "db:generate": "drizzle-kit generate",
     "verify:problems": "tsx scripts/verify-problems.mts",
     "verify:sql": "tsx scripts/verify-sql.mts",
-    "verify:driver": "tsx scripts/verify-driver.mts"
+    "verify:driver": "tsx scripts/verify-driver.mts",
+    "check:links": "tsx scripts/check-links.mts",
+    "make-admin": "tsx --tsconfig api/tsconfig.json scripts/make-admin.mts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",

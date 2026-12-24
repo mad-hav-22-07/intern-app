@@ -28,7 +28,7 @@ export const ROUNDS: Record<RoleId, Round[]> = {
       desc: 'OS, networks, DBMS and one low-level design problem.',
       minutes: 40,
       script: [
-        { q: 'I see a backend project on your resume. Walk me through what happens, end to end, when a user hits your login endpoint.', followUp: 'Where exactly does the session live, and what breaks if you run two instances of that server?' },
+        { q: 'Pick a backend project you have built. Walk me through what happens, end to end, when a user hits its login endpoint.', followUp: 'Where exactly does the session live, and what breaks if you run two instances of that server?' },
         { q: 'Explain the difference between a process and a thread, and tell me when you would deliberately choose one over the other.' },
         { q: 'You have a table with fifty million rows and a query that filters on two columns. How do you make it fast, and what does that cost you?' },
       ],
@@ -74,25 +74,5 @@ export const ROUNDS: Record<RoleId, Round[]> = {
     { id: 'k-tech', label: 'Core Technical', desc: 'Department fundamentals from second and third year courses.', minutes: 40, script: [ { q: 'Walk me through the assumptions behind the equation you used most in your final year project.', followUp: 'Which of those assumptions breaks first in a real plant?' }, { q: 'Derive the relationship you just quoted, on paper, out loud.' } ] },
     { id: 'k-proj', label: 'Project Round', desc: 'Your design choices, and what you would change.', minutes: 30, script: [ { q: 'Describe your project as if I were a plant manager, not an academic.' }, { q: 'What was the failure mode you did not anticipate?' } ] },
     { id: 'k-hr', label: 'HR Round', desc: 'Fit, relocation and long-term intent.', minutes: 20, script: [ { q: 'Are you comfortable with a plant posting for the first two years?' }, { q: 'Why core, when most of your batch is going non-core?' } ] },
-  ],
-}
-
-export const FEEDBACK = {
-  overall: 72,
-  strengths: [
-    'Stated your approach before writing code in both problems.',
-    'Correctly identified the O(1) constraint and picked the right structure.',
-    'Recovered well when the follow-up invalidated your first assumption.',
-  ],
-  improve: [
-    { title: 'Complexity stated late', body: 'You gave time complexity only when asked. Volunteer it right after you describe the approach. It signals you were thinking about it all along.' },
-    { title: 'Edge cases skipped', body: 'Neither solution handled the empty-input case. Say the edge cases out loud even if you do not code them.' },
-    { title: 'Long silences', body: 'Two gaps over forty seconds. Narrate the dead ends too. Silence reads as being stuck.' },
-  ],
-  metrics: [
-    { label: 'Correctness', value: 84 },
-    { label: 'Communication', value: 68 },
-    { label: 'Code quality', value: 76 },
-    { label: 'Pace', value: 61 },
   ],
 }
