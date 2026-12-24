@@ -1,0 +1,328 @@
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
+import { shiftDay } from '@shared/streak'
+import { createTestApp } from '../../../test/helpers'
+import { indiaDay } from '../../day'
+import { activityDays, challenges, friendships, progressItems, users } from '../../db/schema'
+
+let t: Awaited<ReturnType<typeof createTestApp>>
+type Student = { id: string; send: ReturnType<typeof t.as> }
+let asha: Student
+let bala: Student
+let chen: Student
+
+async function student(roll: string, name: string): Promise<Student> {
+  const send = t.as(roll)
+  await send('GET', '/api/friends')
+  const [row] = await t.db
+    .update(users)
+    .set({ name, cgpa: '9.99', branch: 'Physics' })
+    .where(eq(users.rollNo, roll.toUpperCase()))
+    .returning()
+  return { id: row.id, send }
+}
+
+async function befriend(a: Student, b: Student) {
+  await a.send('POST', '/api/friends/requests', { userId: b.id })
+  await b.send('POST', '/api/friends/requests', { userId: a.id })
+}
+
+const inHours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
+
+beforeAll(async () => {
+  t = await createTestApp()
+  asha = await student('cs23b001', 'Asha Rao')
+  bala = await student('ee23b002', 'Bala Iyer')
+  chen = await student('me23b003', 'Chen Das')
+})
+afterAll(() => t.close())
+beforeEach(async () => {
+  await t.db.delete(friendships)
+  await t.db.delete(challenges)
+  await t.db.delete(activityDays)
+  await t.db.delete(progressItems)
+})
+
+test('a request goes from sent to accepted to removed', async () => {
+  const sent = await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  expect(sent.status).toBe(200)
+  expect(sent.body.person.name).toBe('Bala Iyer')
+
+  const { body: forBala } = await bala.send('GET', '/api/friends')
+  expect(forBala).toMatchObject({ friends: [], incoming: [{ id: sent.body.id, person: { id: asha.id } }], outgoing: [] })
+  const { body: forAsha } = await asha.send('GET', '/api/friends')
+  expect(forAsha).toMatchObject({ friends: [], incoming: [], outgoing: [{ id: sent.body.id }] })
+
+  expect((await bala.send('POST', `/api/friends/requests/${sent.body.id}/accept`)).status).toBe(204)
+  expect((await asha.send('GET', '/api/friends')).body.friends).toMatchObject([{ id: bala.id }])
+
+  expect((await asha.send('DELETE', `/api/friends/${bala.id}`)).status).toBe(204)
+  expect((await bala.send('GET', '/api/friends')).body.friends).toEqual([])
+  expect((await asha.send('DELETE', `/api/friends/${bala.id}`)).status).toBe(404)
+})
+
+test('asking someone who already asked you makes you friends', async () => {
+  await befriend(asha, bala)
+  expect(await t.db.select().from(friendships)).toMatchObject([{ status: 'accepted' }])
+})
+
+test('repeated and simultaneous requests keep one row', async () => {
+  const ask = (from: Student, to: Student) => from.send('POST', '/api/friends/requests', { userId: to.id })
+  const replies = await Promise.all([ask(asha, bala), ask(asha, bala), ask(bala, asha), ask(bala, asha)])
+  expect(replies.map((r) => r.status)).toEqual([200, 200, 200, 200])
+  expect((await ask(asha, bala)).status).toBe(200)
+  expect(await t.db.select().from(friendships)).toMatchObject([{ status: 'accepted' }])
+})
+
+test("you can't add yourself, a stranger's id or a bad id", async () => {
+  const ask = (userId: string) => asha.send('POST', '/api/friends/requests', { userId })
+  expect((await ask(asha.id)).status).toBe(400)
+  expect((await ask('00000000-0000-4000-8000-000000000000')).status).toBe(404)
+  expect((await ask('nope')).status).toBe(400)
+})
+
+test('only the person asked can accept, and a third student finds nothing', async () => {
+  const { body: request } = await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  const accept = `/api/friends/requests/${request.id}/accept`
+  expect((await asha.send('POST', accept)).status).toBe(404)
+  expect((await chen.send('POST', accept)).status).toBe(404)
+  expect((await chen.send('DELETE', `/api/friends/requests/${request.id}`)).status).toBe(404)
+  expect((await chen.send('GET', '/api/friends')).body).toEqual({ friends: [], incoming: [], outgoing: [] })
+
+  expect((await bala.send('POST', accept)).status).toBe(204)
+  expect((await bala.send('POST', accept)).status).toBe(204)
+  // A friendship ends through DELETE /friends/:userId, not by its old request id.
+  expect((await asha.send('DELETE', `/api/friends/requests/${request.id}`)).status).toBe(404)
+})
+
+test('either side can drop a pending request', async () => {
+  for (const by of [asha, bala]) {
+    const { body } = await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+    expect((await by.send('DELETE', `/api/friends/requests/${body.id}`)).status).toBe(204)
+    expect(await t.db.select().from(friendships)).toEqual([])
+  }
+})
+
+test('search finds by name or roll number, says how you are connected, and leaks nothing', async () => {
+  await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  const search = async (who: Student, q: string) =>
+    (await who.send('GET', `/api/friends/people?q=${encodeURIComponent(q)}`)).body
+
+  expect(await search(asha, 'bala')).toEqual([
+    { id: bala.id, name: 'Bala Iyer', rollNo: 'EE23B002', branch: 'Physics', targetRoles: [], relation: 'outgoing' },
+  ])
+  expect(await search(bala, 'CS23')).toMatchObject([{ id: asha.id, relation: 'incoming' }])
+  expect(await search(chen, 'asha')).toMatchObject([{ relation: 'none' }])
+  await bala.send('POST', '/api/friends/requests', { userId: asha.id })
+  expect(await search(asha, 'bala')).toMatchObject([{ relation: 'friend' }])
+
+  expect(await search(asha, 'asha')).toEqual([])
+  expect(await search(asha, '%%%')).toEqual([])
+  expect(await search(asha, 'b_l')).toEqual([])
+  expect(await search(asha, 'ba\\')).toEqual([])
+})
+
+test('search needs three characters and returns at most 20', async () => {
+  expect((await asha.send('GET', '/api/friends/people?q=%20ba%20')).status).toBe(400)
+  await t.db.insert(users).values(
+    Array.from({ length: 25 }, (_, i) => ({
+      id: `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`,
+      email: `bt23b0${10 + i}@smail.iitm.ac.in`,
+      rollNo: `BT23B0${10 + i}`,
+      name: `Batchmate ${i}`,
+    })),
+  )
+  expect((await asha.send('GET', '/api/friends/people?q=batchmate')).body).toHaveLength(20)
+})
+
+test('search is limited per student', async () => {
+  const dina = await student('na23b009', 'Dina')
+  let last = 200
+  for (let i = 0; i < 101; i++) last = (await dina.send('GET', '/api/friends/people?q=zzz')).status
+  expect(last).toBe(429)
+  const { body } = await dina.send('GET', '/api/friends/people?q=zzz')
+  expect(body.error.message).toMatch(/^Too many searches\. Try again in /)
+  expect((await chen.send('GET', '/api/friends/people?q=zzz')).status).toBe(200)
+})
+
+test('the leaderboard ranks only me and my friends, from real activity', async () => {
+  const today = indiaDay()
+  const day = (back: number) => shiftDay(today, -back)
+  await befriend(asha, bala)
+  await t.db.insert(activityDays).values([
+    { userId: asha.id, day: day(1), count: 2 },
+    { userId: asha.id, day: day(2), count: 1 },
+    { userId: bala.id, day: day(0), count: 3 },
+    { userId: bala.id, day: day(1), count: 0 },
+    { userId: bala.id, day: day(7), count: 50 },
+    { userId: chen.id, day: day(0), count: 99 },
+  ])
+  await t.db.insert(progressItems).values([
+    { userId: bala.id, kind: 'problem', itemId: 'p1' },
+    { userId: bala.id, kind: 'problem', itemId: 'p2' },
+    { userId: bala.id, kind: 'resource', itemId: 'r1' },
+    { userId: asha.id, kind: 'problem', itemId: 'p1' },
+  ])
+
+  const { body: week } = await asha.send('GET', '/api/friends/leaderboard')
+  expect(week).toMatchObject([
+    { id: asha.id, isMe: true, rank: 1, weekCount: 3, streak: 2, solved: 1 },
+    { id: bala.id, isMe: false, rank: 1, weekCount: 3, streak: 1, solved: 2 },
+  ])
+  const { body: all } = await asha.send('GET', '/api/friends/leaderboard?range=all')
+  expect(all).toMatchObject([
+    { id: bala.id, rank: 1 },
+    { id: asha.id, rank: 2 },
+  ])
+  expect(JSON.stringify([week, all])).not.toMatch(/9\.99|smail/)
+
+  const { body: alone } = await chen.send('GET', '/api/friends/leaderboard')
+  expect(alone).toMatchObject([{ id: chen.id, rank: 1, weekCount: 99 }])
+  expect(alone).toHaveLength(1)
+})
+
+test('nothing sent about another student includes their email or CGPA', async () => {
+  await befriend(asha, bala)
+  const { body } = await asha.send('GET', '/api/friends')
+  expect(Object.keys(body.friends[0]).sort()).toEqual(
+    ['branch', 'id', 'name', 'rollNo', 'solved', 'streak', 'targetRoles', 'weekCount'],
+  )
+})
+
+/** An accepted challenge from Asha to Bala that started an hour ago. */
+async function runningChallenge() {
+  await befriend(asha, bala)
+  const { body } = await asha.send('POST', '/api/friends/challenges', {
+    opponentId: bala.id,
+    examId: 'cr2',
+    startsAt: inHours(2),
+  })
+  await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)
+  await startedAgo(body.id, 1)
+  return `/api/friends/challenges/${body.id}`
+}
+
+const startedAgo = (id: string, hours: number) =>
+  t.db.update(challenges).set({ startsAt: new Date(inHours(-hours)) }).where(eq(challenges.id, id))
+
+test('challenges are for friends, start in the future and within 14 days', async () => {
+  const send = (opponentId: string, startsAt: string) =>
+    asha.send('POST', '/api/friends/challenges', { opponentId, examId: 'cr2', startsAt })
+  expect((await send(bala.id, inHours(2))).status).toBe(404)
+
+  await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  expect((await send(bala.id, inHours(2))).status).toBe(404)
+  await bala.send('POST', '/api/friends/requests', { userId: asha.id })
+
+  expect((await send(bala.id, inHours(-1))).status).toBe(400)
+  expect((await send(bala.id, inHours(24 * 15))).status).toBe(400)
+  expect((await send(asha.id, inHours(2))).status).toBe(404)
+
+  const startsAt = inHours(2)
+  const first = await send(bala.id, startsAt)
+  expect(first.body).toMatchObject({
+    opponent: { id: bala.id },
+    sentByMe: true,
+    examId: 'cr2',
+    startsAt,
+    status: 'pending',
+    mine: null,
+    theirs: null,
+  })
+  expect((await send(bala.id, startsAt)).body.id).toBe(first.body.id)
+  expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([
+    { id: first.body.id, opponent: { id: asha.id }, sentByMe: false },
+  ])
+})
+
+test('only the opponent answers a challenge, once', async () => {
+  await befriend(asha, bala)
+  const { body } = await asha.send('POST', '/api/friends/challenges', {
+    opponentId: bala.id,
+    examId: 'cr2',
+    startsAt: inHours(2),
+  })
+  const url = `/api/friends/challenges/${body.id}`
+  expect((await asha.send('POST', `${url}/accept`)).status).toBe(403)
+  expect((await chen.send('POST', `${url}/accept`)).status).toBe(404)
+  expect((await chen.send('POST', `${url}/decline`)).status).toBe(404)
+  expect((await chen.send('GET', '/api/friends/challenges')).body).toEqual([])
+
+  expect((await bala.send('POST', `${url}/decline`)).body.status).toBe('declined')
+  expect((await bala.send('POST', `${url}/decline`)).status).toBe(200)
+  expect((await bala.send('POST', `${url}/accept`)).status).toBe(409)
+})
+
+test('a result counts once, and theirs stays hidden until both have finished', async () => {
+  const url = await runningChallenge()
+  const mine = { score: 3, total: 5, durationSecs: 600 }
+
+  expect((await chen.send('POST', `${url}/result`, mine)).status).toBe(404)
+  const sent = await asha.send('POST', `${url}/result`, mine)
+  expect(sent.body).toMatchObject({ status: 'accepted', mine, theirs: null })
+  // The same score again is a retry after a lost reply. A different one is a change.
+  expect((await asha.send('POST', `${url}/result`, mine)).status).toBe(200)
+  expect((await asha.send('POST', `${url}/result`, { ...mine, score: 5 })).status).toBe(409)
+
+  expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([
+    { status: 'accepted', mine: null, theirs: null },
+  ])
+
+  const other = { score: 4, total: 5, durationSecs: 700 }
+  const done = await bala.send('POST', `${url}/result`, other)
+  expect(done.body).toMatchObject({ status: 'finished', mine: other, theirs: mine })
+  expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([
+    { status: 'finished', mine, theirs: other },
+  ])
+})
+
+test('a result needs an accepted challenge that has started and not expired', async () => {
+  const result = { score: 1, total: 5, durationSecs: 60 }
+  await befriend(asha, bala)
+  const { body } = await asha.send('POST', '/api/friends/challenges', {
+    opponentId: bala.id,
+    examId: 'cr2',
+    startsAt: inHours(2),
+  })
+  const url = `/api/friends/challenges/${body.id}`
+  await startedAgo(body.id, 1)
+  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+
+  await bala.send('POST', `${url}/accept`)
+  await startedAgo(body.id, -1)
+  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+
+  await startedAgo(body.id, 25)
+  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+  expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([{ status: 'expired' }])
+})
+
+test('an unanswered challenge expires and can no longer be accepted', async () => {
+  await befriend(asha, bala)
+  const { body } = await asha.send('POST', '/api/friends/challenges', {
+    opponentId: bala.id,
+    examId: 'cr2',
+    startsAt: inHours(2),
+  })
+  await startedAgo(body.id, 25)
+  expect((await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)).status).toBe(409)
+})
+
+test.each([
+  { score: 6, total: 5, durationSecs: 60 },
+  { score: -1, total: 5, durationSecs: 60 },
+  { score: 0, total: 0, durationSecs: 60 },
+  { score: 1, total: 9_000_000_000, durationSecs: 60 },
+  { score: 1.5, total: 5, durationSecs: 60 },
+])('refuses an impossible result %o', async (result) => {
+  const url = await runningChallenge()
+  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(400)
+})
+
+test('unfriending cancels challenges nobody has answered and keeps the rest', async () => {
+  const running = await runningChallenge()
+  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
+  await bala.send('DELETE', `/api/friends/${asha.id}`)
+  const { body } = await bala.send('GET', '/api/friends/challenges')
+  expect(body.map((c: { id: string }) => c.id)).toEqual([running.split('/').at(-1)])
+})

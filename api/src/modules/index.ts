@@ -1,6 +1,7 @@
 import type { Module } from '../app'
 import { bluebook } from './bluebook/routes'
 import { competitions } from './competitions/routes'
+import { exams } from './exams/routes'
 import { forum } from './forum/routes'
 import { friends } from './friends/routes'
 import { me } from './me/routes'
@@ -11,4 +12,5 @@ export const modules: Record<string, Module> = {
   '/friends': friends,
   '/competitions': competitions,
   '/bluebook': bluebook,
+  '/exams': exams,
 }

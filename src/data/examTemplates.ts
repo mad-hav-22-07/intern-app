@@ -1,28 +1,7 @@
 import type { RoleId } from './roles'
 import type { CodingRound } from './coding'
 
-/**
- * Exam *shapes*, not exam *history*.
- *
- * `CODING_ROUNDS` in `coding.ts` is a list of rounds that already have a batch
- * behind them — real attempts, a real average, sometimes a `yourBest`. That is
- * the wrong home for "here is what a Hard SDE final round looks like": adding
- * one more entry there means inventing a fake track record for a round nobody
- * has sat yet, and it means every new difficulty tier permanently bloats one
- * flat array with no way to say "this is the canonical Easy/Medium/Hard for
- * this track" versus "this is one of eight assorted rounds."
- *
- * A template answers a narrower question: for someone prepping for an SDE or
- * Quant OA, what does an Easy / Medium / Hard version of it actually contain,
- * and how long should the clock honestly run? `toRound()` below is the seam —
- * it turns a template into the exact `CodingRound` shape the exam UI already
- * knows how to render, so listing templates next to (or instead of) the
- * existing rounds is a one-line map, not a second render path.
- *
- * Difficulty tiers here mean the same thing they mean in `problemTypes.ts` —
- * they are not a repaint of `BankDifficulty`, they *are* it, so a template's
- * `tier` drops straight into `CodingRound.difficulty` with no translation.
- */
+/** The Easy, Medium and Hard coding rounds for SDE and Quant. `toRound` turns one into a `CodingRound`. */
 
 export type ExamTier = 'Easy' | 'Medium' | 'Hard'
 
@@ -36,17 +15,8 @@ export type ExamTemplate = {
   blurb: string
   minutes: number
   problemIds: string[]
-  /** Blocks paste and counts every attempt, like a real proctor. Off for anything meant as a first timed rep rather than a simulation of the real gate. */
+  /** Blocks paste and counts every attempt. Off for first timed rounds. */
   blockPaste: boolean
-  /**
-   * A template has no batch behind it yet, and a 0-attempts / 0%-average card
-   * reads as broken rather than as "new." These are seed telemetry, tuned to
-   * sit in the same range as the equivalent tier in `CODING_ROUNDS` (compare
-   * `cr2`, `cr1`, `cr6`) so a template card looks like a normal round card,
-   * not a placeholder.
-   */
-  attempts: number
-  avgScore: number
 }
 
 /**
@@ -74,8 +44,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 30,
     problemIds: ['cp-tp-mirror-message'],
     blockPaste: false,
-    attempts: 640,
-    avgScore: 74,
   },
   {
     id: 'tpl-sde-easy',
@@ -87,8 +55,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 45,
     problemIds: ['cp-pair-sum', 'cp-gr-land-blocks'],
     blockPaste: false,
-    attempts: 512,
-    avgScore: 68,
   },
   {
     id: 'tpl-sde-medium',
@@ -100,8 +66,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 90,
     problemIds: ['cp-tp-canal-dam', 'cp-se-kth-topper', 'cp-gr-redundant-cable'],
     blockPaste: true,
-    attempts: 340,
-    avgScore: 50,
   },
   {
     id: 'tpl-sde-hard',
@@ -113,8 +77,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 90,
     problemIds: ['cp-tp-rain-basin', 'cp-se-widest-shelf-span'],
     blockPaste: true,
-    attempts: 178,
-    avgScore: 37,
   },
   {
     id: 'tpl-sde-final',
@@ -126,8 +88,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 120,
     problemIds: ['cp-dp-roll-correction', 'cp-gr-twin-loners', 'cp-ar-donation-batches'],
     blockPaste: true,
-    attempts: 96,
-    avgScore: 29,
   },
   {
     id: 'tpl-quant-easy',
@@ -139,8 +99,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 40,
     problemIds: ['cp-dp-vault-row', 'cp-se-first-fit-bin'],
     blockPaste: false,
-    attempts: 405,
-    avgScore: 66,
   },
   {
     id: 'tpl-quant-medium',
@@ -152,8 +110,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     minutes: 90,
     problemIds: ['cp-ar-scoreboard-echo', 'cp-dp-momentum-streak', 'cp-se-conveyor-load'],
     blockPaste: true,
-    attempts: 261,
-    avgScore: 47,
   },
   {
     id: 'tpl-quant-hard',
@@ -170,8 +126,6 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
     // just to avoid the overlap; see the report for the underlying pool gap.
     problemIds: ['cp-ar-donation-batches', 'cp-dp-roll-correction'],
     blockPaste: true,
-    attempts: 122,
-    avgScore: 33,
   },
 ]
 
@@ -183,8 +137,6 @@ export function toRound(template: ExamTemplate): CodingRound {
     role: template.role,
     minutes: template.minutes,
     difficulty: template.tier,
-    attempts: template.attempts,
-    avgScore: template.avgScore,
     problemIds: template.problemIds,
     blockPaste: template.blockPaste,
   }

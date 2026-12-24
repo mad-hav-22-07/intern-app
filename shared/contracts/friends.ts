@@ -19,6 +19,8 @@ export const friendsOverview = z.object({
 })
 export type FriendsOverview = z.infer<typeof friendsOverview>
 
+export const friendRequestInput = z.object({ userId: uuid })
+
 export const relation = z.enum(['none', 'friend', 'incoming', 'outgoing'])
 export const personResult = person.extend({ relation })
 export type PersonResult = z.infer<typeof personResult>
@@ -26,26 +28,31 @@ export type PersonResult = z.infer<typeof personResult>
 /** Three characters minimum, so nobody can page through the whole batch. */
 export const peopleQuery = z.object({ q: z.string().trim().min(3).max(60) })
 
+/** `week` ranks by `weekCount`, `all` by `solved`. */
 export const leaderboardQuery = z.object({ range: z.enum(['week', 'all']).default('week') })
 export const leaderboardRow = friend.extend({ rank: z.number().int(), isMe: z.boolean() })
 export type LeaderboardRow = z.infer<typeof leaderboardRow>
 
 export const CHALLENGE_STATUSES = ['pending', 'accepted', 'declined', 'finished', 'expired'] as const
 
-export const challengeResult = z.object({
-  score: z.number().int().nonnegative(),
-  total: z.number().int().positive(),
-  durationSecs: z.number().int().nonnegative(),
-})
+export const challengeResult = z
+  .object({
+    score: z.number().int().nonnegative(),
+    total: z.number().int().positive().max(10_000),
+    durationSecs: z.number().int().nonnegative().max(86_400),
+  })
+  .refine((r) => r.score <= r.total, { path: ['score'], message: "can't be more than the total" })
 export type ChallengeResult = z.infer<typeof challengeResult>
 
 export const challenge = z.object({
   id: uuid,
   opponent: person,
   sentByMe: z.boolean(),
-  /** An id from `src/data/exams.ts` or `src/data/examTemplates.ts`. */
+  /** A paper's id from `GET /exams`, or a coding round's from `src/data/`. */
   examId: z.string(),
   startsAt: isoTime,
+  /** Results are refused after this. */
+  closesAt: isoTime,
   status: z.enum(CHALLENGE_STATUSES),
   mine: challengeResult.nullable(),
   /** Hidden until both have finished. */
@@ -58,3 +65,4 @@ export const challengeInput = z.object({
   examId: z.string().min(1).max(80),
   startsAt: isoTime,
 })
+export type ChallengeInput = z.infer<typeof challengeInput>

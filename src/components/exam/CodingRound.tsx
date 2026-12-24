@@ -30,19 +30,23 @@ import {
 import { LANGS, PROBLEM_MAP, type CodingProblem, type CodingRound as Round } from '@/data/coding'
 import { fmtMicros } from '@/lib/harness'
 import { useProctor } from '@/lib/proctor'
+import { duration } from '@/components/friends/papers'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
+import { ResultFacts } from './ResultFacts'
+import { ChallengeOutcome } from '@/components/friends/ChallengeOutcome'
+import type { Challenge } from '@shared/contracts/friends'
 
-/**
- * A proctored coding round: fullscreen gate, clock, statement, editor, judge.
- *
- * Everything to do with *solving* — the editor, the testcase box, the result
- * panel — lives in `ProblemPanel.tsx` and is shared with free practice. What is
- * left here is only the chrome a timed, watched exam adds on top: the clock, the
- * fullscreen gate, the violation counter and the report.
- */
-
-export function CodingRound({ round, onExit }: { round: Round; onExit: () => void }) {
+/** The clock, fullscreen gate, violation counter and report. Solving itself is in `ProblemPanel.tsx`. */
+export function CodingRound({
+  round,
+  challenge,
+  onExit,
+}: {
+  round: Round
+  challenge?: Challenge
+  onExit: () => void
+}) {
   const { logActivity } = useApp()
   const problems = useMemo(
     () => round.problemIds.map((id) => PROBLEM_MAP[id]).filter(Boolean) as CodingProblem[],
@@ -55,24 +59,14 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
   const [mobileTab, setMobileTab] = useState<'problem' | 'code'>('problem')
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [subs, setSubs] = useState<Record<string, Submission>>({})
-  /*
-   * Whether fullscreen was actually granted when the round started — not the
-   * same question as whether the browser claims to support it. A browser that
-   * advertises `requestFullscreen` and then refuses it (kiosk policy, an
-   * embedded webview, a permission the user has denied) would otherwise leave
-   * the student behind a "return to fullscreen" overlay whose only button can
-   * never succeed. If we never had it, we do not demand it back.
-   */
+  // Whether fullscreen was really granted. A browser can offer it and then refuse, and we must not
+  // demand back what we never had.
   const [fullscreenHeld, setFullscreenHeld] = useState(false)
 
   const proctor = useProctor(phase === 'live')
   const elapsed = round.minutes * 60 - seconds
 
-  /*
-   * The submit handler below is created once so that the solver's memoisation is
-   * not thrown away every second by a dependency on the clock. These refs are how
-   * it reads the current language, code and elapsed time without being rebuilt.
-   */
+  // Lets the submit handler read the clock and code without being rebuilt every second.
   const snapshot = useRef({ lang: 'python' as Submission['lang'], code: '', elapsed: 0 })
 
   const onSubmitted = useCallback((p: CodingProblem, report: Parameters<typeof score>[0]) => {
@@ -81,8 +75,7 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
     const { lang, code, elapsed: at } = snapshot.current
     setSubs((s) => {
       const prev = s[p.id]
-      // Strictly worse loses; a tie takes the newer one, which is the submission
-      // the student just made and expects to see in the report.
+      // Keep the best submission, and the newer of two equal ones.
       if (prev && prev.passed > passed) return s
       return {
         ...s,
@@ -94,8 +87,6 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
   const solver = useSolver(onSubmitted)
   const problem = problems[idx]
   snapshot.current = { lang: solver.lang, code: solver.codeFor(problem, solver.lang), elapsed }
-
-  /* ------------------------------------------------------------------- clock */
 
   useEffect(() => {
     if (phase !== 'live') return
@@ -118,8 +109,6 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
     if (phase === 'done') logActivity('mock-exam')
   }, [phase, logActivity])
 
-  // A round in progress should cost something to walk away from. The scroll lock
-  // is part of the same idea: the page behind the round must not move.
   useEffect(() => {
     if (phase !== 'live') return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -131,13 +120,11 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
     }
   }, [phase])
 
-  /* --------------------------------------------------------------------- gate */
-
   if (phase === 'gate') {
     return (
       <div className="space-y-5">
         <Button variant="ghost" size="sm" onClick={onExit}>
-          <ArrowLeft className="size-4" /> Back to exams
+          <ArrowLeft className="size-4" /> {challenge ? 'Back to challenges' : 'Back to exams'}
         </Button>
 
         <Card className="mx-auto max-w-2xl">
@@ -149,36 +136,21 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
           <div className="space-y-5 p-5 pt-4">
             <div className="rounded-xl border border-accent/25 bg-accent-soft p-4">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-accent">
-                <Maximize2 className="size-4" /> This round runs in fullscreen
+                <Maximize2 className="size-4" /> {proctor.supported ? 'This round runs in fullscreen' : 'No fullscreen in this browser'}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 {proctor.supported
-                  ? 'Starting will put the browser into fullscreen. Leaving it does not end the round, but every exit is counted and shown in your report — the same rule most campus online assessments use.'
-                  : 'Your browser will not grant fullscreen (this is normal on iPhone). The round still runs windowed; the fullscreen counter simply stays at zero.'}
+                  ? 'If you leave fullscreen the clock keeps running, and the problem is covered until you go back.'
+                  : 'This browser has no fullscreen mode, so the round runs in the window.'}
               </p>
             </div>
 
             <div>
-              <SectionTitle>What is enforced</SectionTitle>
-              <ul className="space-y-2 text-xs leading-relaxed text-muted">
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  Tab switches and window blurs are counted.
-                </li>
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  Fullscreen exits are counted.
-                </li>
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  {round.blockPaste
-                    ? 'Paste into the editor is blocked, and each attempt is counted.'
-                    : 'Paste is allowed in this warm-up round.'}
-                </li>
-                <li className="flex gap-2.5">
-                  <Clock className="mt-px size-3.5 shrink-0 text-muted" />
-                  The clock does not stop, and submitting early does not end the round.
-                </li>
+              <SectionTitle>Counted in your report</SectionTitle>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted">
+                <li>Each time you switch to another tab.</li>
+                {proctor.supported && <li>Each time you leave fullscreen.</li>}
+                {round.blockPaste && <li>Each time you try to paste into the editor, which is blocked in this round.</li>}
               </ul>
             </div>
 
@@ -215,7 +187,7 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
               <Maximize2 className="size-4" /> Enter fullscreen and start
             </Button>
             <p className="text-center text-[11px] text-muted">
-              Press Esc at any time to leave fullscreen. The round keeps running.
+              Submitting a problem doesn't end the round. Only submitted problems are scored.
             </p>
           </div>
         </Card>
@@ -223,62 +195,39 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
     )
   }
 
-  /* ------------------------------------------------------------------ results */
-
   if (phase === 'done') {
     const solvedCount = problems.filter((p) => subs[p.id]?.solved).length
     const passedTests = problems.reduce((n, p) => n + (subs[p.id]?.passed ?? 0), 0)
     const totalTests = problems.reduce((n, p) => n + p.cases.length, 0)
     const pct = Math.round((passedTests / totalTests) * 100)
-    const flags = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
 
     return (
       <div className="space-y-5">
         <Button variant="ghost" size="sm" onClick={onExit}>
-          <ArrowLeft className="size-4" /> Back to exams
+          <ArrowLeft className="size-4" /> {challenge ? 'Back to challenges' : 'Back to exams'}
         </Button>
 
         <Card>
           <CardHead title="Round report" sub={round.title} icon={<Trophy className="size-4" />} />
           <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
-            <div className="flex flex-col items-center gap-2">
-              <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />
-              <Badge tone={solvedCount === problems.length ? 'accent' : pct >= 50 ? 'warn' : 'danger'}>
-                {solvedCount === problems.length
-                  ? 'All problems solved'
-                  : `${solvedCount} solved, ${problems.length - solvedCount} not`}
-              </Badge>
-            </div>
+            <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />
             <div className="space-y-3.5">
-              {[
-                { l: 'Testcases passed', v: pct },
-                { l: 'Batch average', v: round.avgScore },
-                { l: 'Your previous best', v: round.yourBest ?? 0 },
-              ].map((s) => (
-                <div key={s.l}>
-                  <div className="mb-1 flex items-baseline justify-between">
-                    <span className="text-[13px] font-medium">{s.l}</span>
-                    <span className="tabular-nums text-xs text-muted">{s.v}%</span>
-                  </div>
-                  <Progress value={s.v} />
-                </div>
-              ))}
-              <div
-                className={cn(
-                  'rounded-xl border p-3.5',
-                  flags ? 'border-warn/30 bg-warn/8' : 'border-accent/25 bg-accent-soft',
-                )}
-              >
-                <p className={cn('text-[13px] font-medium', flags ? 'text-warn' : 'text-accent')}>
-                  <ShieldAlert className="mr-1.5 inline size-3.5" />
-                  {flags ? `${flags} proctoring flag${flags > 1 ? 's' : ''}` : 'Clean run — no flags'}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {proctor.tabSwitches} tab switch{proctor.tabSwitches === 1 ? '' : 'es'} ·{' '}
-                  {proctor.fullscreenExits} fullscreen exit{proctor.fullscreenExits === 1 ? '' : 's'} ·{' '}
-                  {proctor.blockedPastes} blocked paste{proctor.blockedPastes === 1 ? '' : 's'}
-                </p>
-              </div>
+              <ResultFacts
+                facts={[
+                  ['Problems solved', `${solvedCount} of ${problems.length}`],
+                  ['Test cases passed', `${passedTests} of ${totalTests}`],
+                  ['Time taken', `${duration(elapsed)} of ${round.minutes}m`],
+                  ['Tab switches', `${proctor.tabSwitches}`],
+                  ['Fullscreen exits', `${proctor.fullscreenExits}`],
+                  ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
+                ]}
+              />
+              {challenge && (
+                <ChallengeOutcome
+                  challenge={challenge}
+                  result={{ score: passedTests, total: totalTests, durationSecs: elapsed }}
+                />
+              )}
             </div>
           </div>
         </Card>
@@ -336,18 +285,12 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
     )
   }
 
-  /* --------------------------------------------------------------------- live */
-
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
   const ss = String(seconds % 60).padStart(2, '0')
   const low = seconds < 300
   const flagCount = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
 
-  // Into <body>, for the same reason the Modal does it: the page shell animates
-  // itself in with `.anim-in`, which leaves a transform on an ancestor, and an
-  // ancestor with a transform makes `position: fixed` relative to *it* rather
-  // than to the viewport. The round would then be boxed inside the content
-  // column with the sidebar still showing, which is not a proctored anything.
+  // Into <body>, because a transform on an ancestor would trap `position: fixed` inside it.
   return createPortal(
     <div className="fixed inset-0 z-40 flex flex-col bg-bg">
       <header className="flex shrink-0 items-center gap-2 border-b border-nav-line bg-nav px-3 py-2.5 text-nav-ink sm:gap-3 sm:px-4">
@@ -363,9 +306,6 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
                 key={p.id}
                 onClick={() => setIdx(i)}
                 aria-current={i === idx ? 'true' : undefined}
-                // The solved/partial/untouched status is carried by a coloured dot
-                // with no text next to it — name it explicitly, since a screen
-                // reader has nothing else in this button to announce that state.
                 aria-label={`Problem ${i + 1}, ${p.title}, ${s?.solved ? 'solved' : s ? 'attempted, not solved' : 'not attempted'}`}
                 className={cn(
                   'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] transition-colors',
@@ -434,9 +374,6 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
           key={problem.id}
           problem={problem}
           index={idx + 1}
-          // One display utility at a time. Emitting both `block` and `hidden`
-          // and hoping the stylesheet orders them the way you want is how a
-          // pane ends up visible on a phone that should not see it.
           className={cn(
             'border-line lg:border-r',
             mobileTab === 'problem' ? 'block' : 'hidden lg:block',
@@ -467,7 +404,7 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
               variant="primary"
               className="mt-4 w-full"
               onClick={async () => {
-                // A refusal here would strand them, so drop the requirement.
+                // If refused, stop asking, or the overlay would trap them.
                 if (!(await proctor.enter())) setFullscreenHeld(false)
               }}
             >
