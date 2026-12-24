@@ -24,7 +24,7 @@ exams.
 | Site | Vite | S3 and CloudFront |
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
-| Sign-in | Any roll number, no password | Cognito |
+| Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
 | Blue Book answers | Search results only | Claude on Bedrock |
 
 Everything on AWS is in Mumbai (`ap-south-1`), except that Bedrock may answer from another region, so
