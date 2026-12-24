@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import type { Page } from 'playwright-core'
+import { MAX_CODE, type Attempt } from '@shared/contracts/attempts'
 import type { AskAnswer, Company } from '@shared/contracts/bluebook'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import type { Me } from '@shared/contracts/me'
@@ -238,6 +240,14 @@ export async function saving({ check, open }: LiveVisit) {
     const streak = await streakOf(there.page)
     same(streak, await streakOf(here.page), 'streak')
     same(streak, '5', 'one day more than before,')
+  })
+  await check('A coding round with three programs of the longest length is saved, and opens again', async () => {
+    const code = 'print("x")\n'.repeat(MAX_CODE).slice(0, MAX_CODE)
+    const problems = [1, 2, 3].map((n) => ({ problemId: `p${n}`, title: `Problem ${n}`, submitted: { lang: 'python', code }, passed: 1, total: 2 }))
+    const id = randomUUID()
+    const round = { id, inChallenge: false, paperId: 'test-round', title: 'Test round', role: 'sde', minutes: 45, durationSecs: 60, problems }
+    same((await here.api('POST', '/attempts', round)).status, 200, 'answer')
+    same((await there.api('GET', `/attempts/${id}`)).json<Attempt>().problems, problems, 'the programs as they were sent:')
   })
 }
 

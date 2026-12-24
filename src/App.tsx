@@ -26,6 +26,8 @@ const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
 const Forum = lazy(() => import('@/pages/Forum'))
 const ForumThread = lazy(() => import('@/pages/ForumThread'))
 const Admin = lazy(() => import('@/pages/Admin'))
+const Attempts = lazy(() => import('@/pages/Attempts'))
+const Attempt = lazy(() => import('@/pages/Attempt'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
@@ -59,6 +61,8 @@ export default function App() {
               <Route path="/questions" element={<QuestionBank />} />
               <Route path="/mock-exam" element={<MockExam />} />
               <Route path="/mock-interview" element={<MockInterview />} />
+              <Route path="/attempts" element={<Attempts />} />
+              <Route path="/attempts/:id" element={<Attempt />} />
               <Route path="/study/:trackId" element={<StudyTrack />} />
               <Route path="/blue-book" element={<BlueBook />} />
               <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />

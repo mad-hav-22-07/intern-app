@@ -1,0 +1,38 @@
+import { SOLUTIONS } from '../../solutions'
+import { shows } from '../check'
+import type { Feature } from '../visit'
+
+const ROUND = 'One string problem'
+const CODE = SOLUTIONS['cp-tp-mirror-message'].javascript!
+
+export const codingRound: Feature = {
+  name: 'Coding round',
+  async run({ check, open }) {
+    const asha = await open('asha')
+    const { page } = asha
+    const main = page.getByRole('main')
+
+    await check(`Asha starts the round "${ROUND}" and submits a solution in JavaScript`, async () => {
+      await asha.go('/mock-exam')
+      await page.getByRole('button', { name: `Start: ${ROUND}` }).click()
+      await page.getByRole('button', { name: /start$/i }).click()
+      await page.getByLabel('Language').selectOption('JavaScript')
+      await page.getByLabel(/^Code editor/).fill(CODE)
+      await page.getByRole('button', { name: 'Submit', exact: true }).click()
+      await shows(page.locator('body'), /Accepted (\d+) of \1 cases passed/)
+    })
+    await check('Ending it shows the report, and saves the round', async () => {
+      await page.getByRole('button', { name: 'End', exact: true }).click()
+      await page.getByRole('button', { name: 'End and see the report' }).click()
+      await shows(main, 'Problems solved 1 of 1')
+      await shows(main, 'Saved. Open it in My attempts')
+    })
+    await check('She opens it again and finds the code she submitted', async () => {
+      await page.getByRole('link', { name: 'Open it in My attempts' }).click()
+      await shows(main, /(\d+) of \1 test cases passed · JavaScript/)
+      await shows(page.getByLabel(/^Your code for/), CODE.trim().split('\n')[0])
+      await page.getByRole('link', { name: 'My attempts' }).last().click()
+      await shows(page.getByRole('row'), ROUND)
+    })
+  },
+}

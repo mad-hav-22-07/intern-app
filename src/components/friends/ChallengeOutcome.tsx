@@ -1,26 +1,45 @@
 import type { ReactNode } from 'react'
-import type { Challenge, ChallengeResult } from '@shared/contracts/friends'
+import { Link } from 'react-router-dom'
+import type { RoundSubmission, SavedRound } from '@shared/contracts/attempts'
+import type { Challenge } from '@shared/contracts/friends'
 import { useSend } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { statusLine } from './challengeState'
 import { scoreLine } from './papers'
 
-/** Sends a finished coding round's score. The server marks the other papers itself. */
-export function ChallengeOutcome({ challenge, result }: { challenge: Challenge; result: ChallengeResult }) {
-  const { reply, error, canRetry, send } = useSend<Challenge>(
-    `/friends/challenges/${challenge.id}/result`,
-    result,
-    challenge.id,
+/** Sends a finished coding round to be saved, with its score if it was a challenge. */
+export function RoundOutcome({ round, challenge }: { round: RoundSubmission; challenge?: Challenge }) {
+  const { reply, error, canRetry, send } = useSend<SavedRound>('/attempts', round, challenge?.id ?? round.paperId)
+  const again = canRetry && (
+    <div className="mt-3 flex items-center gap-3">
+      <Button size="sm" onClick={send}>Send again</Button>
+      <span className="text-xs text-muted">Your code and score are saved in this browser until they go through.</span>
+    </div>
   )
-  if (reply) return <ChallengeStanding challenge={reply} />
+
+  if (!challenge) {
+    return (
+      <div role="status" className="text-sm text-muted">
+        {reply ? (
+          <p>
+            Saved.{' '}
+            <Link to={`/attempts/${round.id}`} className="font-medium text-accent hover:underline">
+              Open it in My attempts
+            </Link>
+          </p>
+        ) : (
+          <p>{error ?? 'Saving this round'}</p>
+        )}
+        {again}
+      </div>
+    )
+  }
+  if (reply?.challenge) return <ChallengeStanding challenge={reply.challenge} />
+  const sum = (key: 'passed' | 'total') => round.problems.reduce((n, p) => n + p[key], 0)
+  const mine = { score: sum('passed'), total: sum('total'), durationSecs: round.durationSecs }
   return (
-    <ChallengeStanding challenge={{ ...challenge, mine: result }} note={error ?? 'Sending your score'}>
-      {canRetry && (
-        <div className="mt-3 flex items-center gap-3">
-          <Button size="sm" onClick={send}>Send again</Button>
-          <span className="text-xs text-muted">Your score is saved in this browser until it goes through.</span>
-        </div>
-      )}
+    <ChallengeStanding challenge={{ ...challenge, mine }} note={error ?? 'Sending your score'}>
+      {again}
     </ChallengeStanding>
   )
 }

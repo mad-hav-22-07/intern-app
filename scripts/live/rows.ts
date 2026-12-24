@@ -6,6 +6,7 @@ import type { Db } from '../../api/src/db/client'
 import {
   activityDays,
   aiUsage,
+  attempts,
   challengeResults,
   challenges,
   forumComments,
@@ -117,6 +118,7 @@ export function removeRows(db: Db, ids: string[]): Promise<Removal> {
       'friendships and requests': await countRows(tx, friendships, inArray(friendships.requesterId, ours)),
       challenges: games.length,
       'challenge results': await countRows(tx, challengeResults, inArray(challengeResults.userId, ours)),
+      'finished papers': await countRows(tx, attempts, inArray(attempts.userId, ours)),
       'counts of AI questions': await countRows(tx, aiUsage, inArray(aiUsage.userId, ours)),
       'counts of searches': await countRows(tx, peopleSearches, inArray(peopleSearches.userId, ours)),
     }

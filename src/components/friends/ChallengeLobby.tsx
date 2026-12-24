@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import type { RoundSubmission } from '@shared/contracts/attempts'
 import type { ExamPaper } from '@shared/contracts/exams'
-import type { Challenge, ChallengeResult } from '@shared/contracts/friends'
+import type { Challenge } from '@shared/contracts/friends'
 import { unsent } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useApp } from '@/context/AppContext'
-import { ChallengeOutcome } from './ChallengeOutcome'
+import { RoundOutcome } from './ChallengeOutcome'
 import { dayAndTime, stageOf, statusLine } from './challengeState'
 import { findPaper, scoreLine, type Paper } from './papers'
 import { LoadError, RowSkeletons } from './Status'
@@ -24,7 +25,7 @@ export function ChallengeLobby({
   const exams = useApi<ExamPaper[]>('/exams')
   const now = useNow()
   const { rollNo } = useApp().profile
-  const [saved] = useState(() => unsent<ChallengeResult>(rollNo, id))
+  const [saved] = useState(() => unsent<RoundSubmission>(rollNo, id))
 
   if (!data || !exams.data) {
     const failed = error ?? exams.error
@@ -58,8 +59,8 @@ export function ChallengeLobby({
           <p>Your answers are saved in this browser but haven't been sent yet.</p>
           <Button variant="primary" onClick={() => onStart(challenge, paper)}>Send your answers</Button>
         </>
-      ) : saved && !challenge.mine ? (
-        <ChallengeOutcome challenge={challenge} result={saved} />
+      ) : saved?.problems && !challenge.mine ? (
+        <RoundOutcome challenge={challenge} round={saved} />
       ) : (
         <>
           <p className="text-ink">{statusLine(challenge, now)}</p>

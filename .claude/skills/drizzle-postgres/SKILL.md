@@ -26,6 +26,7 @@ Tests run on PGlite, so they pass on all of these:
 - **Two queries at once in a transaction.** Refused. `await` them one by one, with no `Promise.all`.
 - **Results over 1 MiB.** Refused. Give every list a `.limit()` and leave out columns the page doesn't
   show. 200 full forum posts would go over, so `listPosts` sends only the start of each body.
+- **Rows over 64 KB.** Refused. Read a long `jsonb` list one item per row, like `readItems` in the attempts module.
 - **Statements over 65,536 characters.** Insert at most 500 rows at a time.
 - **Array values.** Not accepted. Store lists as `jsonb`, like `targetRoles`.
 - **Session state.** It is wiped between calls: no `SET`, temporary tables, `LISTEN`/`NOTIFY`, or advisory

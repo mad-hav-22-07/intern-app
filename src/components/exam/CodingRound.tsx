@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, CheckCircle2, ChevronRight, Clock, ExternalLink, ShieldAlert } from 'lucide-react'
+import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
-import { ChallengeOutcome } from '@/components/friends/ChallengeOutcome'
+import { RoundOutcome } from '@/components/friends/ChallengeOutcome'
 import { duration } from '@/components/friends/papers'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -21,6 +22,7 @@ import { LeaveGuard } from './LeaveGuard'
 import { ProblemStatement, SolverPane, Val, score, useSolver, type Attempt } from './ProblemPanel'
 import { ResultFacts } from './ResultFacts'
 import { Inline } from './Statement'
+import { unsent } from './unsent'
 import { useTimeLeft } from './useTimeLeft'
 
 type Submission = {
@@ -49,12 +51,15 @@ export function CodingRound({
   challenge?: Challenge
   onExit: () => void
 }) {
-  const { done, toggleDone, logActivity } = useApp()
+  const { profile, done, toggleDone, logActivity } = useApp()
   const problems = useMemo(
     () => round.problemIds.map((id) => PROBLEM_MAP[id]).filter(Boolean) as CodingProblem[],
     [round.problemIds],
   )
 
+  const [id] = useState(() => challenge?.id ?? crypto.randomUUID())
+  // The lobby sends a challenge's.
+  const [earlier] = useState(() => (challenge ? null : unsent<RoundSubmission>(profile.rollNo, round.id)))
   const [phase, setPhase] = useState<'gate' | 'live' | 'marking' | 'done'>('gate')
   const seconds = useTimeLeft(round.minutes, phase === 'live')
   const [idx, setIdx] = useState(0)
@@ -137,6 +142,13 @@ export function CodingRound({
       <div className="space-y-5">
         {back}
 
+        {earlier && (
+          <Card className="mx-auto max-w-2xl p-5">
+            <h2 className="mb-1 text-sm font-semibold">Your last try at this round</h2>
+            <RoundOutcome round={earlier} />
+          </Card>
+        )}
+
         <Card className="mx-auto max-w-2xl">
           <CardHead
             title={round.title}
@@ -211,6 +223,25 @@ export function CodingRound({
     const totalTests = problems.reduce((n, p) => n + p.cases.length, 0)
     const pct = Math.round((passedTests / totalTests) * 100)
     const allJudged = Object.keys(unjudged).length === 0
+    const submission = (): RoundSubmission => ({
+      id,
+      inChallenge: challenge !== undefined,
+      paperId: round.id,
+      title: round.title,
+      role: round.role,
+      minutes: round.minutes,
+      durationSecs: elapsed,
+      problems: problems.map((p) => {
+        const sub = subs[p.id]
+        return {
+          problemId: p.id,
+          title: p.title,
+          submitted: sub ? { lang: sub.attempt.lang, code: sub.attempt.code.slice(0, MAX_CODE) } : null,
+          passed: sub?.passed ?? 0,
+          total: sub?.total ?? p.cases.length,
+        }
+      }),
+    })
     const when = ({ sentAt }: Attempt) => duration(Math.round((sentAt - startedAt.current) / 1000))
 
     return (
@@ -238,17 +269,14 @@ export function CodingRound({
                   ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
                 ]}
               />
-              {challenge &&
-                (allJudged ? (
-                  <ChallengeOutcome
-                    challenge={challenge}
-                    result={{ score: passedTests, total: totalTests, durationSecs: elapsed }}
-                  />
-                ) : (
-                  <p role="status" className="text-sm text-muted">
-                    Your score goes to {challenge.opponent.name} once every submission below has been judged.
-                  </p>
-                ))}
+              {allJudged ? (
+                <RoundOutcome challenge={challenge} round={submission()} />
+              ) : (
+                <p role="status" className="text-sm text-muted">
+                  {challenge ? `Your score goes to ${challenge.opponent.name}` : 'This round is saved'} once every
+                  submission below has been judged.
+                </p>
+              )}
             </div>
           </div>
         </Card>

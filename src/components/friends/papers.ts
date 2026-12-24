@@ -16,6 +16,11 @@ export function findPaper(exams: ExamPaper[], id: string): Paper | undefined {
   return round && { kind: 'coding', round }
 }
 
+export function titleOf(paper: Paper | undefined) {
+  if (!paper) return 'A paper no longer on the site'
+  return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
+}
+
 /** "12m 30s" */
 export const duration = (secs: number) => `${Math.floor(secs / 60)}m ${secs % 60}s`
 

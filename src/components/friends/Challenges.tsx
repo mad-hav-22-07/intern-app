@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/Page'
 import { api } from '@/lib/api'
 import { dayAndTime, stageOf, statusLine } from './challengeState'
-import { findPaper, scoreLine, type Paper } from './papers'
+import { findPaper, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
 import { ActionError, LoadError, RowSkeletons } from './Status'
 import { TD, TH } from './table'
@@ -56,6 +56,17 @@ export default function Challenges({
         </>
       )
     }
+    if (c.mine) {
+      return (
+        <Link
+          to={`/attempts/${c.id}`}
+          aria-label={`Review your attempt at ${titleOf(findPaper(exams, c.examId))} with ${c.opponent.name}`}
+          className={buttonClass('secondary', 'sm')}
+        >
+          Review
+        </Link>
+      )
+    }
     return (stage === 'ready' || stage === 'upcoming') && findPaper(exams, c.examId) && (
       <Button size="sm" disabled={stage === 'upcoming'} onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>
         Take the paper
@@ -76,18 +87,13 @@ export default function Challenges({
     <div className="space-y-5">
       <ActionError message={error} />
       {open.length > 0 && (
-        <ChallengeTable title="Open" headerAction={newButton} rows={open} exams={exams} now={now} actions={actions} />
+        <ChallengeTable title="Open" outcome="Status" headerAction={newButton} rows={open} exams={exams} now={now} actions={actions} />
       )}
       {past.length > 0 && (
-        <ChallengeTable title="Past" headerAction={!open.length && newButton} rows={past} exams={exams} now={now} />
+        <ChallengeTable title="Past" headerAction={!open.length && newButton} rows={past} exams={exams} now={now} actions={actions} />
       )}
     </div>
   )
-}
-
-function titleOf(paper: Paper | undefined) {
-  if (!paper) return 'A paper no longer on the site'
-  return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
 }
 
 export function ChallengeTable({
@@ -98,6 +104,7 @@ export function ChallengeTable({
   now,
   actions,
   oneFriend,
+  outcome = 'Result',
 }: {
   title: string
   headerAction?: ReactNode
@@ -107,6 +114,8 @@ export function ChallengeTable({
   actions?: (c: Challenge) => ReactNode
   /** Leaves out who each challenge is with. */
   oneFriend?: boolean
+  /** Heads the column that says how each one stands or ended. */
+  outcome?: string
 }) {
   return (
     <Card>
@@ -117,7 +126,7 @@ export function ChallengeTable({
             {!oneFriend && <th className={`${TH} w-[21%]`}>With</th>}
             <th className={TH}>Paper</th>
             <th className={`${TH} w-40`}>Start time</th>
-            <th className={`${TH} ${oneFriend ? 'w-[44%]' : 'w-[25%]'}`}>{actions ? 'Status' : 'Result'}</th>
+            <th className={`${TH} ${oneFriend ? 'w-[44%]' : 'w-[25%]'}`}>{outcome}</th>
             {actions && <th className="w-44"><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>

@@ -32,7 +32,8 @@ Live, each running copy of the API counts for itself, so the real limit can be h
 
 ## `/exams` (contract: `exams.ts`)
 
-The multiple-choice papers. Coding rounds aren't here: they are in `src/data/` and scored in the browser.
+The multiple-choice papers. Coding rounds aren't here: they are in `src/data/`, scored in the browser and
+saved through `/attempts`.
 
 | Route | Does | In → out |
 | --- | --- | --- |
@@ -43,6 +44,28 @@ The multiple-choice papers. Coding rounds aren't here: they are in `src/data/` a
 Send back the `seed` and `version` that `start` gave. If the question files changed in between, `submit`
 answers 409 and the paper has to be started again. With a `challengeId`, both students get the same
 questions, and `submit` also saves the score to the challenge.
+
+`submit` saves the marked paper too, for `/attempts`. Sending the same answers again gives the same reply and
+saves nothing new. Different answers for a paper already handed in get 409.
+
+## `/attempts` (contract: `attempts.ts`)
+
+My finished papers and coding rounds. Nobody else can open them, not even the other student in a challenge.
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /attempts` | Mine, latest first, without questions or code. At most 200 | → `attemptSummary[]` |
+| `GET /attempts/:id` | One of mine in full | → `attempt` |
+| `POST /attempts` | Save a finished coding round, alone or in a challenge | `roundSubmission` → `savedRound` |
+
+- The `:id` of an attempt made in a challenge is the challenge's id. For a paper taken alone it is the `seed`.
+  The id of a challenge I haven't finished answers 404, like one that doesn't exist.
+- The newest 200 are kept for each student. One more pushes out the oldest.
+- `saved` is false for a challenge we have only the score of, usually from before attempts were saved. A
+  multiple-choice one then comes with its questions and right answers but no `picked`, unless the paper has
+  changed since. Then `questions` is empty. A coding round has no code.
+- Coding rounds are judged in the browser, so what `POST /attempts` gets is the student's own claim. In a
+  challenge it sends the score too, once. It refuses a paper that the server marks.
 
 ## `/forum` (contract: `forum.ts`)
 
@@ -80,10 +103,9 @@ questions, and `submit` also saves the score to the challenge.
 | `POST /friends/challenges` | Challenge a friend, starting within 14 days | `challengeInput` → `challenge` |
 | `POST /friends/challenges/:id/accept` | Accept a challenge sent to me | → `challenge` |
 | `POST /friends/challenges/:id/decline` | Decline it | → `challenge` |
-| `POST /friends/challenges/:id/result` | Send my coding round score, once | `challengeResult` → `challenge` |
 
-Results count until 24 hours after the start. A multiple-choice paper's score can't be sent to `/result`:
-the server works it out in `POST /exams/:id/submit`.
+Results count until 24 hours after the start, or up to 3 hours later for a round already under way. They come
+in through `POST /exams/:id/submit` and, for a coding round, `POST /attempts`.
 
 ## `/competitions` (contract: `competitions.ts`)
 

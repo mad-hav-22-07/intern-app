@@ -1,3 +1,4 @@
+import type { AttemptSummary } from '@shared/contracts/attempts'
 import { Mismatch, same, shows } from '../check'
 import { answerPaper, PAPER, QUESTIONS, submitPaper } from '../paper'
 import type { Feature } from '../visit'
@@ -39,8 +40,22 @@ export const mockExam: Feature = {
       await shows(review.last(), /Correct: .+ you chose /)
       await shows(page.getByLabel('Streak'), '1 done today')
     })
+    await check('He opens the paper again from My attempts, with the same questions and what he picked', async () => {
+      const marked = await review.allInnerTexts()
+      await page.getByRole('link', { name: 'My attempts' }).click()
+      await page.getByRole('link', { name: `Review ${PAPER}` }).first().click()
+      await shows(main, /Correct 5 Wrong 1 Not attempted 2/)
+      same(await review.allInnerTexts(), marked, 'the questions as they were marked:')
+    })
+    await check("Asha can't open it", async () => {
+      const [{ id }] = (await bala.api('GET', '/attempts')).json<AttemptSummary[]>()
+      const asha = await open('asha')
+      same((await asha.api('GET', `/attempts/${id}`)).status, 404, 'answer')
+      await asha.go(`/attempts/${id}`)
+      await shows(asha.page.getByRole('main'), 'No attempt of yours is here')
+    })
     await check('The second time, the questions are different', async () => {
-      await page.getByRole('button', { name: 'Back to all papers' }).click()
+      await page.getByRole('link', { name: 'Mock exam' }).click()
       await start.click()
       await shows(main, `Question 1 of ${QUESTIONS}`)
       await submitPaper(page)

@@ -5,6 +5,7 @@ import {
   Code2,
   FileCheck2,
   Flame,
+  History,
   LayoutDashboard,
   Library,
   LogOut,
@@ -40,6 +41,7 @@ const NAV: { label?: string; items: NavItem[] }[] = [
       { to: '/questions', label: 'Question bank', icon: Library },
       { to: '/mock-exam', label: 'Mock exam', icon: FileCheck2 },
       { to: '/mock-interview', label: 'Mock interview', icon: Mic },
+      { to: '/attempts', label: 'My attempts', icon: History },
     ],
   },
   {

@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
 import { PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
 import type { RunReport } from '@/lib/judge'
 import { CodingRound } from './CodingRound'
+import { unsent } from './unsent'
 
 const app = {
   profile: { rollNo: 'ZZ24B101' },
@@ -56,7 +58,7 @@ const down: RunReport = { ...report(0), judgeDown: 'Judge returned 502.' }
 /** A judge that takes this long to answer. */
 const after = (ms: number, answer: RunReport) => () => new Promise((resolve) => setTimeout(() => resolve(answer), ms))
 
-const fetch = vi.fn(async () => new Response(JSON.stringify({ ...challenge, status: 'accepted' })))
+const fetch = vi.fn(async () => new Response(JSON.stringify({ challenge })))
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const click = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -129,11 +131,29 @@ test('a submission sent before time runs out counts, even if the judge answers a
 
   await wait(3000)
   expect(screen.getByText('1 of 1')).toBeTruthy()
-  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({
-    score: total,
-    total,
+  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({
+    id: challenge.id,
+    inChallenge: true,
     durationSecs: 1800,
+    problems: [{ problemId: problem.id, passed: total, total }],
   })
+})
+
+test('a round taken alone is saved with its code, and one that could not be sent goes the next time', async () => {
+  fetch.mockRejectedValueOnce(new TypeError('offline'))
+  await start()
+  fireEvent.change(screen.getByLabelText(/^Code editor/), { target: { value: 'x'.repeat(MAX_CODE + 1) } })
+  await click('Submit')
+  await endRound()
+  expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy()
+  const kept = unsent<RoundSubmission>('ZZ24B101', round.id)!
+  expect(kept).toMatchObject({ inChallenge: false, problems: [{ submitted: { code: 'x'.repeat(MAX_CODE) }, passed: total }] })
+
+  cleanup()
+  fetch.mockClear()
+  await start()
+  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual(kept)
+  expect(unsent('ZZ24B101', round.id)).toBeNull()
 })
 
 test('ending the round waits for a submission the judge still has', async () => {
