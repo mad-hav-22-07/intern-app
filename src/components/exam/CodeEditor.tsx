@@ -1,32 +1,16 @@
-import { useCallback, useMemo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useCallback, useMemo, useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { SPEC, type Lang, type LangSpec } from '@/lib/harness'
 import { cn } from '@/lib/cn'
 
-/**
- * The editor.
- *
- * A textarea with a highlighted `<pre>` sitting exactly behind it: the textarea's
- * own text is transparent, only its caret and selection show, and the colours
- * come from the layer underneath. That is the whole trick, and it is why this is
- * a few hundred bytes instead of the ~800 KB Monaco would add to a page students
- * open on hostel wifi. The two layers must share font, size, line-height,
- * padding and `white-space`, or the caret drifts — that is the one invariant
- * worth guarding when editing this file.
- *
- * Edits go through `document.execCommand('insertText')` rather than setState.
- * It is deprecated and universally implemented, and it is the only way to change
- * a textarea's contents while keeping the browser's native undo stack, which
- * matters enormously when you are 40 minutes into a timed round and hit Ctrl-Z.
+/*
+ * A textarea with invisible text over a coloured copy of the same code, which is far smaller than a
+ * real editor library. Both layers must share font, line height, padding and wrapping, or the caret
+ * drifts. Edits use `execCommand('insertText')`, the only way to keep the browser's own undo.
  */
 
 const INDENT = '  '
 
-/*
- * Keywords by *highlight family*, not by language, so adding a language does not
- * mean editing this file. A language's registry entry names its family with
- * `highlightAs` and may add its own words with `keywords`; anything unlisted
- * still renders, just without its identifiers coloured.
- */
+// Keyed by highlight family. A language names its family in `lib/harness` and can add its own words.
 type Family = NonNullable<LangSpec['highlightAs']>
 
 const FAMILY_KEYWORDS: Record<Family, string> = {
@@ -68,28 +52,26 @@ function tokenizer(lang: Lang) {
   )
 }
 
-function esc(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function highlight(code: string, lang: Lang) {
+function highlight(code: string, lang: Lang): ReactNode[] {
   const re = tokenizer(lang)
   const keys = keysetFor(lang)
-  let out = ''
+  const out: ReactNode[] = []
   let last = 0
   for (let m = re.exec(code); m; m = re.exec(code)) {
-    out += esc(code.slice(last, m.index))
     const [text, comm, str, num, word] = m
-    if (comm !== undefined) out += `<span class="tk-com">${esc(text)}</span>`
-    else if (str !== undefined) out += `<span class="tk-str">${esc(text)}</span>`
-    else if (num !== undefined) out += `<span class="tk-num">${esc(text)}</span>`
-    else if (word !== undefined && keys.has(word)) out += `<span class="tk-key">${esc(text)}</span>`
-    else out += esc(text)
+    const token =
+      comm !== undefined ? 'tk-com'
+      : str !== undefined ? 'tk-str'
+      : num !== undefined ? 'tk-num'
+      : word !== undefined && keys.has(word) ? 'tk-key'
+      : null
+    if (!token) continue
+    out.push(code.slice(last, m.index), <span key={m.index} className={token}>{text}</span>)
     last = m.index + text.length
   }
-  out += esc(code.slice(last))
-  // A trailing newline collapses in <pre>; the space keeps the last row alive.
-  return out + '\n '
+  // A trailing newline collapses in <pre>, so the space keeps the last row.
+  out.push(code.slice(last), '\n ')
+  return out
 }
 
 const PAIRS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" }
@@ -116,7 +98,7 @@ export function CodeEditor({
   const pre = useRef<HTMLPreElement>(null)
   const gutter = useRef<HTMLDivElement>(null)
 
-  const html = useMemo(() => highlight(value, lang), [value, lang])
+  const coloured = useMemo(() => highlight(value, lang), [value, lang])
   const lineCount = useMemo(() => value.split('\n').length, [value])
 
   /** Replace [start,end) with `text`, preserving native undo where possible. */
@@ -151,7 +133,7 @@ export function CodeEditor({
       const before = value.slice(0, s)
       const lineStart = before.lastIndexOf('\n') + 1
 
-      // Keyboard users must not be trapped by Tab. Escape lets them out.
+      // Tab indents, so Escape is how a keyboard user leaves the editor.
       if (e.key === 'Escape') {
         el.blur()
         return
@@ -181,7 +163,7 @@ export function CodeEditor({
         const deeper = OPENERS_AT_EOL.test(line) ? indent + INDENT : indent
         const nextChar = value[s] ?? ''
         e.preventDefault()
-        // Typing Enter between a bracket pair opens a room rather than a corridor.
+        // Between a pair of brackets, the closing one moves to its own line.
         if (indent !== deeper && (nextChar === ')' || nextChar === ']' || nextChar === '}')) {
           const text = '\n' + deeper + '\n' + indent
           apply(s, t, text, s + 1 + deeper.length)
@@ -219,10 +201,9 @@ export function CodeEditor({
       if (PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const quote = e.key === '"' || e.key === "'"
         const nextChar = value[t] ?? ''
-        // Do not auto-close a quote in the middle of a word: it turns `don` into `don''`.
+        // Not in the middle of a word, or `don't` becomes `don''t`.
         const wordish = /[\w"']/.test(nextChar) || (quote && /[\w]/.test(value[s - 1] ?? ''))
         if (s !== t) {
-          // Wrap the selection instead of replacing it.
           e.preventDefault()
           apply(s, t, e.key + value.slice(s, t) + PAIRS[e.key], s + 1, t + 1)
           return
@@ -259,18 +240,19 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-[13px] leading-[20px]',
+        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-xs leading-5',
+        'transition-colors duration-150 focus-within:bg-surface',
         className,
       )}
     >
       <div
         ref={gutter}
         aria-hidden
-        className="no-scrollbar w-11 shrink-0 select-none overflow-hidden border-r border-line bg-surface text-right"
+        className="no-scrollbar w-11 shrink-0 select-none overflow-hidden text-right"
       >
         <div className="py-3">
           {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i} className="pr-2.5 tabular-nums text-muted/70">
+            <div key={i} className="pr-2 tabular-nums text-muted">
               {i + 1}
             </div>
           ))}
@@ -283,8 +265,9 @@ export function CodeEditor({
           aria-hidden
           className="no-scrollbar pointer-events-none absolute inset-0 overflow-auto whitespace-pre px-3 py-3"
           style={{ tabSize: 2 }}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        >
+          {coloured}
+        </pre>
         <textarea
           ref={ta}
           value={value}
@@ -298,7 +281,7 @@ export function CodeEditor({
           autoCorrect="off"
           autoComplete="off"
           wrap="off"
-          aria-label="Code editor"
+          aria-label="Code editor. Press Escape, then Tab, to leave."
           className="code-input scroll-thin absolute inset-0 size-full resize-none overflow-auto bg-transparent px-3 py-3 text-transparent caret-ink outline-none"
           style={{ tabSize: 2 }}
         />

@@ -1,37 +1,18 @@
-/**
- * The problem list: everything solvable in this app, in one filterable table.
- *
- * Coding and SQL sit behind one switch rather than in two places, because they
- * are the same activity — open a problem, write something, hit a real judge —
- * and a student deciding what to practise is not thinking "which product area
- * is this". Only the editor differs, and that difference lives one level down.
- *
- * A proctored round is for pressure; this is for learning. Solved state lives in
- * the same `done` list as every other tick, keyed by the problem id.
- */
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CheckCircle2, Code2, Database, Filter, Search, Shuffle } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
+import { useMemo, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Check, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Progress } from '@/components/ui/Progress'
+import { Card } from '@/components/ui/Card'
+import { Input, Select } from '@/components/ui/Field'
 import { EmptyState, PageHeader } from '@/components/ui/Page'
+import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { CODING_PROBLEMS } from '@/data/coding'
-import { SQL_PROBLEMS } from '@/data/sql'
 import type { BankDifficulty } from '@/data/questionBank'
+import { SQL_PROBLEMS } from '@/data/sql'
 import { cn } from '@/lib/cn'
+import { LANGS } from '@/lib/harness'
 
-const DIFF_TONE: Record<BankDifficulty, 'neutral' | 'warn' | 'danger'> = {
-  Easy: 'neutral',
-  Medium: 'warn',
-  Hard: 'danger',
-}
-
-type Kind = 'code' | 'sql'
-
-/** The shape both problem types share, which is all this page needs. */
 type Listed = {
   id: string
   title: string
@@ -40,226 +21,190 @@ type Listed = {
   href: string
 }
 
-const CODING: Listed[] = CODING_PROBLEMS.map((p) => ({
-  id: p.id,
-  title: p.title,
-  difficulty: p.difficulty,
-  topics: p.topics,
-  href: `/practice/${p.id}`,
-}))
+const listed = (base: string) => (p: Omit<Listed, 'href'>): Listed => ({ ...p, href: `${base}/${p.id}` })
+const CODING = CODING_PROBLEMS.map(listed('/practice'))
+const SQL = SQL_PROBLEMS.map(listed('/practice/sql'))
 
-const SQL: Listed[] = SQL_PROBLEMS.map((p) => ({
-  id: p.id,
-  title: p.title,
-  difficulty: p.difficulty,
-  topics: p.topics,
-  href: `/practice/sql/${p.id}`,
-}))
+const LANGUAGES = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(LANGS.map((l) => l.label))
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
+const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
+const DIFFICULTY_COLOR: Record<BankDifficulty, string> = {
+  Easy: 'text-accent',
+  Medium: 'text-warn',
+  Hard: 'text-danger',
+}
+
+function Solved({ label, done, total }: { label: string; done: number; total: number }) {
   return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
-        active
-          ? 'border-accent/50 bg-accent-soft text-accent'
-          : 'border-line bg-surface-2 text-muted hover:text-ink',
-      )}
-    >
-      {children}
-    </button>
+    <p className="text-xs text-muted">
+      {label}{' '}
+      <span className="font-medium tabular-nums text-ink">
+        {done}/{total}
+      </span>
+    </p>
   )
 }
 
 export default function Practice() {
   const { done } = useApp()
-  const [kind, setKind] = useState<Kind>('code')
-  const [diff, setDiff] = useState<BankDifficulty | null>(null)
-  const [topic, setTopic] = useState<string | null>(null)
-  const [status, setStatus] = useState<'all' | 'todo' | 'solved'>('all')
-  const [q, setQ] = useState('')
+  const navigate = useNavigate()
+  // In the URL, so going back from a problem returns to the same list.
+  const [params, setParams] = useSearchParams()
+  const type = params.get('type') === 'sql' ? 'sql' : 'code'
+  const difficulty = params.get('difficulty') ?? ''
+  const topic = params.get('topic') ?? ''
+  const status = params.get('status') ?? ''
+  const query = params.get('q') ?? ''
+
+  const setFilter = (key: string, value: string) =>
+    setParams(
+      (prev) => {
+        if (value) prev.set(key, value)
+        else prev.delete(key)
+        return prev
+      },
+      { replace: true },
+    )
 
   const solved = useMemo(() => new Set(done), [done])
-  const pool = kind === 'code' ? CODING : SQL
-
+  const pool = type === 'sql' ? SQL : CODING
   const topics = useMemo(() => [...new Set(pool.flatMap((p) => p.topics))].sort(), [pool])
 
-  const list = useMemo(
-    () =>
-      pool.filter((p) => {
-        if (diff && p.difficulty !== diff) return false
-        if (topic && !p.topics.includes(topic)) return false
-        if (status === 'solved' && !solved.has(p.id)) return false
-        if (status === 'todo' && solved.has(p.id)) return false
-        if (q && !`${p.title} ${p.topics.join(' ')}`.toLowerCase().includes(q.toLowerCase())) return false
-        return true
-      }),
-    [pool, diff, topic, status, q, solved],
+  const list = pool.filter(
+    (p) =>
+      (!difficulty || p.difficulty === difficulty) &&
+      (!topic || p.topics.includes(topic)) &&
+      (!status || solved.has(p.id) === (status === 'solved')) &&
+      `${p.title} ${p.topics.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()),
   )
-
-  const doneCount = pool.filter((p) => solved.has(p.id)).length
-  const byDiff = (d: BankDifficulty) => {
-    const all = pool.filter((p) => p.difficulty === d)
-    return { done: all.filter((p) => solved.has(p.id)).length, total: all.length }
-  }
-
-  // Somewhere to start when the list is long and nothing is calling to you.
-  const random = list.length ? list[Math.floor(Math.random() * list.length)] : null
-
-  /** Switching kind must clear the topic filter — the vocabularies do not overlap. */
-  const switchKind = (k: Kind) => {
-    setKind(k)
-    setTopic(null)
-  }
+  const count = (problems: Listed[]) => ({
+    done: problems.filter((p) => solved.has(p.id)).length,
+    total: problems.length,
+  })
 
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         title="Practice"
-        icon={<Code2 className="size-5" />}
-        sub="Every problem in the app, with the same editor and the same judge as a real round — minus the clock. Python, C++, Java, JavaScript, Go, Rust, TypeScript, C#, and SQL."
+        sub={
+          type === 'sql'
+            ? 'Write the query and check it against real rows in SQLite.'
+            : `Solve in the browser in ${LANGUAGES}.`
+        }
         actions={
-          random && (
-            <Link to={random.href}>
-              <Button variant="secondary" size="sm">
-                <Shuffle className="size-3.5" /> Random
-              </Button>
-            </Link>
-          )
+          <Button
+            disabled={!list.length}
+            onClick={() => navigate(list[Math.floor(Math.random() * list.length)].href)}
+          >
+            Pick one for me
+          </Button>
         }
       />
 
-      <div className="flex flex-wrap gap-1.5">
-        <Chip active={kind === 'code'} onClick={() => switchKind('code')}>
-          <Code2 className="size-3.5" /> Coding <span className="tabular-nums opacity-60">{CODING.length}</span>
-        </Chip>
-        <Chip active={kind === 'sql'} onClick={() => switchKind('sql')}>
-          <Database className="size-3.5" /> SQL <span className="tabular-nums opacity-60">{SQL.length}</span>
-        </Chip>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Solved</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">
-            {doneCount}
-            <span className="text-base text-muted">/{pool.length}</span>
-          </p>
-          <Progress className="mt-2" value={pool.length ? (doneCount / pool.length) * 100 : 0} />
-        </Card>
-        {(['Easy', 'Medium', 'Hard'] as BankDifficulty[]).map((d) => {
-          const s = byDiff(d)
-          return (
-            <Card key={d} className="p-4">
-              <p className="text-[11px] uppercase tracking-wider text-muted">{d}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">
-                {s.done}
-                <span className="text-base text-muted">/{s.total}</span>
-              </p>
-              <Progress className="mt-2" value={s.total ? (s.done / s.total) * 100 : 0} />
-            </Card>
-          )
-        })}
-      </div>
-
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Chip active={diff === null} onClick={() => setDiff(null)}>All</Chip>
-          {(['Easy', 'Medium', 'Hard'] as BankDifficulty[]).map((d) => (
-            <Chip key={d} active={diff === d} onClick={() => setDiff(diff === d ? null : d)}>
-              {d}
-            </Chip>
-          ))}
-          <span className="mx-1 h-4 w-px bg-line" />
-          {(['all', 'todo', 'solved'] as const).map((s) => (
-            <Chip key={s} active={status === s} onClick={() => setStatus(s)}>
-              {s === 'all' ? 'Any status' : s === 'todo' ? 'Unsolved' : 'Solved'}
-            </Chip>
-          ))}
-          <span className="flex-1" />
-          <label className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-1">
-            <Search className="size-3.5 shrink-0 text-muted" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search"
-              aria-label="Search problems"
-              className="w-32 bg-transparent text-base outline-none placeholder:text-muted sm:w-40 sm:text-xs"
-            />
-          </label>
-        </div>
-
-        <div className="no-scrollbar flex flex-wrap items-center gap-1.5">
-          <Filter className="size-3 shrink-0 text-muted" />
-          {topics.map((t) => (
-            <Chip key={t} active={topic === t} onClick={() => setTopic(topic === t ? null : t)}>
-              {t}
-            </Chip>
+      <div className="mb-4 flex items-center justify-between">
+        <Tabs
+          label="Problem type"
+          value={type}
+          onChange={(next) => setParams(next === 'sql' ? { type: 'sql' } : {}, { replace: true })}
+          items={[
+            { value: 'code', label: 'Coding', count: CODING.length },
+            { value: 'sql', label: 'SQL', count: SQL.length },
+          ]}
+        />
+        <div className="flex gap-5">
+          <Solved label="Solved" {...count(pool)} />
+          {DIFFICULTIES.map((d) => (
+            <Solved key={d} label={d} {...count(pool.filter((p) => p.difficulty === d))} />
           ))}
         </div>
+      </div>
+
+      <div className="mb-3 grid grid-cols-[1fr_10rem_12rem_10rem] gap-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input
+            value={query}
+            onChange={(e) => setFilter('q', e.target.value)}
+            placeholder="Search problems"
+            aria-label="Search problems"
+            className="pl-9"
+          />
+        </div>
+        <Filter label="Difficulty" value={difficulty} onChange={(v) => setFilter('difficulty', v)} all="Any difficulty">
+          {DIFFICULTIES.map((d) => <option key={d}>{d}</option>)}
+        </Filter>
+        <Filter label="Topic" value={topic} onChange={(v) => setFilter('topic', v)} all="Any topic">
+          {topics.map((t) => <option key={t}>{t}</option>)}
+        </Filter>
+        <Filter label="Status" value={status} onChange={(v) => setFilter('status', v)} all="Any status">
+          <option value="unsolved">Not solved</option>
+          <option value="solved">Solved</option>
+        </Filter>
       </div>
 
       {list.length ? (
         <Card className="overflow-hidden">
-          {list.map((p, i) => {
-            const isDone = solved.has(p.id)
-            return (
-              <Link
-                key={p.id}
-                to={p.href}
-                className={cn(
-                  'flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2',
-                  i > 0 && 'border-t border-line',
-                )}
-              >
-                <span className="w-5 shrink-0">
-                  {isDone && <CheckCircle2 className="size-4 text-accent" />}
-                </span>
-                <span className="w-8 shrink-0 tabular-nums text-[11px] text-muted">{i + 1}</span>
-                <span className={cn('min-w-0 flex-1 truncate text-[13px] font-medium', isDone && 'text-muted')}>
-                  {p.title}
-                </span>
-                <span className="hidden min-w-0 shrink-0 gap-1.5 sm:flex">
-                  {p.topics.slice(0, 2).map((t) => (
-                    <Badge key={t} tone="outline">{t}</Badge>
-                  ))}
-                </span>
-                <Badge tone={DIFF_TONE[p.difficulty]} className="w-16 shrink-0 justify-center">
-                  {p.difficulty}
-                </Badge>
-              </Link>
-            )
-          })}
+          <table className="w-full table-fixed text-left text-sm">
+            <thead className="bg-surface-2 text-2xs text-muted">
+              <tr>
+                <th scope="col" className="w-12 py-2 pl-4 font-medium">
+                  <span className="sr-only">Solved</span>
+                </th>
+                <th scope="col" className="py-2 font-medium">Problem</th>
+                <th scope="col" className="w-2/5 py-2 font-medium">Topics</th>
+                <th scope="col" className="w-28 py-2 font-medium">Difficulty</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((p) => (
+                <tr key={p.id} className="relative border-t border-line transition-colors duration-150 hover:bg-surface-2">
+                  <td className="pl-4">
+                    {solved.has(p.id) && <Check className="size-4 text-accent" aria-label="Solved" />}
+                  </td>
+                  <td className="h-11 truncate pr-4 font-medium">
+                    {/* The link covers the whole row. */}
+                    <Link to={p.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
+                      {p.title}
+                    </Link>
+                  </td>
+                  <td className="truncate pr-4 text-xs text-muted">{p.topics.join(', ')}</td>
+                  <td className={cn('text-xs font-medium', DIFFICULTY_COLOR[p.difficulty])}>{p.difficulty}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       ) : (
         <EmptyState
-          icon={kind === 'sql' ? <Database className="size-6" /> : <Code2 className="size-6" />}
-          title="Nothing matches"
-          sub="Loosen a filter."
+          title="No problems match these filters"
           action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setDiff(null)
-                setTopic(null)
-                setStatus('all')
-                setQ('')
-              }}
-            >
+            <Button onClick={() => setParams(type === 'sql' ? { type: 'sql' } : {}, { replace: true })}>
               Clear filters
             </Button>
           }
         />
       )}
-    </div>
+    </>
+  )
+}
+
+function Filter({
+  label,
+  value,
+  onChange,
+  all,
+  children,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  all: string
+  children: ReactNode
+}) {
+  return (
+    <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{all}</option>
+      {children}
+    </Select>
   )
 }
