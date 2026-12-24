@@ -3,7 +3,8 @@ import { cn } from '@/lib/cn'
 
 export type TopicGroup = {
   title?: string
-  topics: { id: string; title: string; to: string; done: number; total: number }[]
+  /** Leave `total` out while the count isn't known. */
+  topics: { id: string; title: string; to: string; done: number; total?: number }[]
 }
 
 /** The list of topics beside a long page. It stays in view while the page scrolls. */
@@ -26,7 +27,7 @@ export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: s
                   className={cn(
                     'flex h-8 items-center justify-between gap-3 rounded-lg px-3 text-sm outline-offset-[-2px] transition-colors duration-150',
                     t.id === current ? 'bg-accent-soft font-semibold' : 'hover:bg-surface-2',
-                    !t.total && 'text-muted',
+                    t.total === 0 && 'text-muted',
                   )}
                 >
                   <span className="truncate">{t.title}</span>
