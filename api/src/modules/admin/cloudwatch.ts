@@ -10,7 +10,7 @@ import type {
   StartQueryCommandOutput,
 } from '@aws-sdk/client-cloudwatch-logs'
 import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
-import { OWN_ROUTE, RANGE_SECONDS, SLOWEST_ROUTES, type ServerNumbers } from './memory'
+import { OWN_ROUTE, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
 
 export type Aws = {
   metrics: (input: GetMetricDataCommandInput) => Promise<GetMetricDataCommandOutput>
@@ -79,9 +79,7 @@ const COMMON = 'count(*) as requests, sum(failed) as errors, pct(ms, 50) as medi
 const TOTALS = `${LINES}
 | stats ${COMMON}, sum(turnedAway) as refused, pct(dbMs, 50) as dbMedian, pct(dbMs, 95) as dbSlowest`
 const ROUTES = `${LINES}
-| stats ${COMMON} by route
-| sort slowest desc
-| limit ${SLOWEST_ROUTES}`
+| stats ${COMMON} by route`
 
 type LogRow = Record<string, string | undefined>
 
@@ -147,25 +145,23 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
         notes.push('Requests, crashes and copies can’t be counted, because AWS_LAMBDA_FUNCTION_NAME isn’t set. Lambda sets it by itself, so this server isn’t running there.')
       }
       if (!source.logGroup) {
-        notes.push('Slow addresses and database waiting time can’t be shown, because AWS_LAMBDA_LOG_GROUP_NAME isn’t set.')
+        notes.push('Failed and slow addresses, and time spent on the database, can’t be shown, because AWS_LAMBDA_LOG_GROUP_NAME isn’t set.')
       }
       const [metrics, log] = await Promise.all([
         readMetrics(aws, range, start, end).catch((error: unknown) => {
-          notes.push(
-            refused(error)
-              ? 'AWS’s own counts can’t be read. Give the API’s role cloudwatch:GetMetricData.'
-              : `AWS’s own counts couldn’t be read just now (${reason(error)}). Try again in a minute.`,
-          )
+          const why = refused(error)
+            ? 'AWS’s own counts can’t be read. Give the API’s role cloudwatch:GetMetricData.'
+            : `AWS’s own counts couldn’t be read just now (${reason(error)}). Try again in a minute.`
+          notes.push(`${why} Until then, crashes, timeouts and requests AWS turned away are missing below.`)
         }),
         source.logGroup
           ? readLog(aws, start, end).catch((error: unknown) => {
-              if (refused(error)) {
-                notes.push('The request log can’t be read. Give the API’s role logs:StartQuery and logs:GetQueryResults on its own log group.')
-              } else if (reason(error) === 'QueryTimeout') {
-                notes.push('The request log took too long to search. Try a shorter range.')
-              } else {
-                notes.push(`The request log couldn’t be read just now (${reason(error)}). Try again in a minute.`)
-              }
+              const why = refused(error)
+                ? 'The request log can’t be read. Give the API’s role logs:StartQuery and logs:GetQueryResults on its own log group.'
+                : reason(error) === 'QueryTimeout'
+                  ? 'The request log took too long to search. Try a shorter range.'
+                  : `The request log couldn’t be read just now (${reason(error)}). Try again in a minute.`
+              notes.push(`${why} Until then, errors counts only crashes and timeouts, and refused only what AWS turned away.`)
             })
           : undefined,
       ])
@@ -188,13 +184,17 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
         errors: both(totals?.errors, 'crashes'),
         refused: both(totals?.refused, 'throttles'),
         database: delay(totals?.dbMedian, totals?.dbSlowest),
-        routes:
-          log?.routes.map((r) => ({
-            route: r.route ?? 'unknown',
-            requests: whole(r.requests),
-            errors: whole(r.errors),
-            ...delay(r.median, r.slowest)!,
-          })) ?? null,
+        routes: log
+          ? worthALook(
+              log.routes.map((r) => ({
+                route: r.route ?? 'unknown address',
+                requests: whole(r.requests),
+                errors: whole(r.errors),
+                median: whole(r.median),
+                slowest: whole(r.slowest),
+              })),
+            )
+          : null,
         live: metrics
           ? {
               copies: counted ? (highest('copies') ?? 0) : null,

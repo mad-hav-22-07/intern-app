@@ -95,6 +95,15 @@ test('joins what AWS counts with what the request log says', async () => {
   }
 })
 
+test('a quick route that fails is listed with the slowest ones', async () => {
+  const routes = Array.from({ length: 12 }, (_, i) => ({
+    route: `GET /api/r${i}`, requests: 5, errors: i === 0 ? 1 : 0, median: i, slowest: i * 100,
+  }))
+  const { aws } = fakeAws({}, { totals: { requests: 60, errors: 1, refused: 0, median: 5, slowest: 9 }, routes })
+  const stats = await cloudWatch(source, async () => aws).read('hour')
+  expect(stats.routes!.map((r) => r.route)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 0].map((i) => `GET /api/r${i}`))
+})
+
 test('a quiet hour is zeros, not an error', async () => {
   const { aws } = fakeAws({}, {})
   const stats = await cloudWatch(source, async () => aws).read('hour')

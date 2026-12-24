@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import CompetitionsPanel from '@/components/admin/CompetitionsPanel'
+import PeoplePanel from '@/components/admin/PeoplePanel'
+import ServerPanel from '@/components/admin/ServerPanel'
 import { ModerationQueue } from '@/components/forum/ModerationQueue'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, PageHeader } from '@/components/ui/Page'
@@ -9,7 +11,7 @@ import { useApp } from '@/context/AppContext'
 
 export default function Admin() {
   const { isAdmin } = useApp()
-  const [tab, setTab] = useState<'moderation' | 'competitions'>('moderation')
+  const [tab, setTab] = useState<'moderation' | 'competitions' | 'people' | 'server'>('moderation')
 
   if (!isAdmin) {
     return (
@@ -36,11 +38,16 @@ export default function Admin() {
             items={[
               { value: 'moderation', label: 'Reported posts' },
               { value: 'competitions', label: 'Competitions' },
+              { value: 'people', label: 'People' },
+              { value: 'server', label: 'Server' },
             ]}
           />
         }
       />
-      {tab === 'moderation' ? <ModerationQueue /> : <CompetitionsPanel />}
+      {tab === 'moderation' && <ModerationQueue />}
+      {tab === 'competitions' && <CompetitionsPanel />}
+      {tab === 'people' && <PeoplePanel />}
+      {tab === 'server' && <ServerPanel />}
     </div>
   )
 }

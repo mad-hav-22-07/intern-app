@@ -11,7 +11,11 @@ export const RANGE_SECONDS: Record<ServerRange, number> = { hour: 3600, day: 86_
 /** Left out of the numbers. It is slow on AWS, so looking at a quiet server would make it seem slow. */
 export const OWN_ROUTE = 'GET /api/admin/server'
 
-export const SLOWEST_ROUTES = 8
+type Route = NonNullable<ServerStats['routes']>[number]
+
+/** The eight slowest, and every route that failed. */
+export const worthALook = (routes: Route[]) =>
+  routes.sort((a, b) => b.slowest - a.slowest).filter((r, i) => i < 8 || r.errors > 0)
 
 const KEPT = 10_000
 
@@ -52,13 +56,12 @@ export function inMemory(): ServerNumbers {
         errors: failures(samples),
         refused: samples.filter((s) => s.status === 429).length,
         database: delay(samples.flatMap((s) => s.dbMs ?? [])),
-        routes: routes
-          .map((route) => {
+        routes: worthALook(
+          routes.map((route) => {
             const own = samples.filter((s) => s.route === route)
             return { route, requests: own.length, errors: failures(own), ...delay(own.map((s) => s.ms))! }
-          })
-          .sort((a, b) => b.slowest - a.slowest)
-          .slice(0, SLOWEST_ROUTES),
+          }),
+        ),
         live: null,
         notes: [],
       }
