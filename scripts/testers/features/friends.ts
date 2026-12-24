@@ -23,7 +23,7 @@ export const friends: Feature = {
     })
     await check("Bala ticks a question, and Asha sees Bala's streak: 3 days", async () => {
       await bala.go('/questions')
-      await bala.save('/me/items', () => bala.page.getByRole('checkbox', { name: /^Done: / }).first().check())
+      await bala.save('/me/items', () => bala.page.getByRole('checkbox', { name: /^Done: / }).first().click())
       await asha.page.reload()
       await shows(row(asha, 'Bala Tester'), '3 days')
     })

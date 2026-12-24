@@ -1,29 +1,31 @@
 import { shows } from '../check'
-import type { Feature } from '../visit'
+import type { Feature, Person } from '../visit'
 
 export const profile: Feature = {
   name: 'Profile and streak',
   async run({ check, open }) {
     const [asha, bala, chitra] = await Promise.all([open('asha'), open('bala'), open('chitra')])
     const main = asha.page.getByRole('main')
+    const streak = (who: Person) => who.page.getByText(/^\d+ day streak$/)
     const role = (name: string) => asha.page.getByRole('checkbox', { name })
 
     await check('Asha was active on the last 4 days: her profile says a 4-day streak, best 6', async () => {
       await asha.go('/profile')
-      await shows(main, '4 day streak')
+      await shows(streak(asha), '4 day streak')
       await shows(main, 'Best 6. Active on 10 days so far.')
       await shows(asha.page.getByLabel('Streak'), '4-day streak')
     })
     await check('Chitra missed yesterday: her streak is 0, best 3', async () => {
       await chitra.go('/profile')
-      await shows(chitra.page.getByRole('main'), '0 day streak Best 3.')
+      await shows(streak(chitra), '0 day streak')
+      await shows(chitra.page.getByRole('main'), 'Best 3.')
       await shows(chitra.page.getByLabel('Streak'), 'No streak yet')
     })
     await check("Bala logs study: his streak goes from 2 to 3, and he can't log twice", async () => {
       await bala.go('/profile')
-      await shows(bala.page.getByRole('main'), '2 day streak')
+      await shows(streak(bala), '2 day streak')
       await bala.page.getByRole('button', { name: 'Log study' }).click()
-      await shows(bala.page.getByRole('main'), '3 day streak')
+      await shows(streak(bala), '3 day streak')
       await bala.page.reload()
       await bala.save('/me/activity', () => bala.page.getByRole('button', { name: 'Log study' }).click())
       await shows(bala.page.getByRole('main'), '1 of 3 done today')

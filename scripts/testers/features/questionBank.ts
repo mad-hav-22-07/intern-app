@@ -43,7 +43,7 @@ export const questionBank: Feature = {
     await check('She ticks a question, and the tick is still there after a reload', async () => {
       const box = rows.nth(1).getByRole('checkbox')
       title = (await box.getAttribute('aria-label'))!
-      await asha.save('/me/items', () => box.check())
+      await asha.save('/me/items', () => box.click())
       await page.reload()
       await page.getByRole('checkbox', { name: title, exact: true, checked: true }).waitFor()
       await shows(page.getByLabel('Streak'), '1 done today')
@@ -55,7 +55,7 @@ export const questionBank: Feature = {
     })
     await check('Clearing the tick takes it off today', async () => {
       await page.getByLabel('Not done yet').uncheck()
-      await asha.save('/me/items', () => page.getByRole('checkbox', { name: title, exact: true }).uncheck())
+      await asha.save('/me/items', () => page.getByRole('checkbox', { name: title, exact: true }).click())
       await shows(page.getByLabel('Streak'), 'Do one thing today to keep it.')
     })
   },

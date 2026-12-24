@@ -17,7 +17,34 @@ export class Mismatch extends Error {
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
-const quoted = (what: string | RegExp) => (typeof what === 'string' ? `"${what}"` : `text like ${what}`)
+
+/** Patterns in words, since not everyone who runs this reads code: `Requests [1-9]\\d*` is "Requests (number)". */
+function inWords(what: string | RegExp): string {
+  if (typeof what === 'string') return what
+  return what.source
+    .replace(/\(\\d\+\)|\[1-9\]\\d\*|\\d\+|\\d/g, '(number)')
+    .replaceAll('\\1', '(the same number)')
+    .replace(/\\b|[\^$]/g, '')
+    .replace(/\.[*+]/g, '…')
+    .replaceAll('|', ' or ')
+    .replace(/\\(.)/g, '$1')
+}
+
+const AROUND = 160
+
+/** The part of a long page that comes closest to what was expected. */
+function nearest(saw: string, what: string | RegExp): string {
+  if (saw.length < 2 * AROUND) return saw
+  const words = inWords(what).split(/\s+/)
+  for (let size = words.length; size > 0; size--) {
+    for (let from = 0; from + size <= words.length; from++) {
+      const at = saw.indexOf(words.slice(from, from + size).join(' '))
+      if (at >= 0) return `…${saw.slice(Math.max(0, at - AROUND), at + AROUND)}…`
+    }
+  }
+  return `${saw.slice(0, 2 * AROUND)}…`
+}
+
 const matches = (text: string, what: string | RegExp) =>
   typeof what === 'string' ? text.includes(what) : what.test(text)
 
@@ -32,13 +59,14 @@ export async function shows(where: Locator, what: string | RegExp): Promise<stri
     if (matches(saw, what)) return saw
     await wait(50)
   } while (Date.now() < giveUpAt)
-  throw new Mismatch(quoted(what), saw ? `"${saw}"` : `nothing at ${described(String(where))}`, where.page())
+  const seen = saw ? `"${nearest(saw, what)}"` : `nothing at ${described(String(where))}`
+  throw new Mismatch(`"${inWords(what)}"`, seen, where.page())
 }
 
 /** Looks once, so first wait for something that proves the page has loaded. */
 export async function lacks(where: Locator, what: string | RegExp) {
   const saw = await textOf(where)
-  if (matches(saw, what)) throw new Mismatch(`no ${quoted(what)}`, `"${saw}"`, where.page())
+  if (matches(saw, what)) throw new Mismatch(`no "${inWords(what)}"`, `"${nearest(saw, what)}"`, where.page())
 }
 
 /** Waits until nothing on the page fits. */
@@ -58,8 +86,10 @@ function described(locator: string): string {
   return locator
     .replace(/getByRole\('(\w+)', \{ name: (.+?)(?:, exact: true)? \}\)/g, '$1 $2')
     .replace(/getBy(?:Label|Text|Placeholder|Role)\((.+?)(?:, \{ exact: true \})?\)/g, '$1')
-    .replaceAll(').', ') ')
+    .replace(/\.(first|last|nth)\(\d*\)/g, '')
+    .replace(/\/\^?(.+?)\$?\/i?/g, '"$1"')
     .replaceAll("'", '"')
+    .replaceAll('.', ' ')
 }
 
 /** What to tell the person about anything that went wrong in a check. */

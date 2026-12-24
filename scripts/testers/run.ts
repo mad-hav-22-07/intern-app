@@ -41,7 +41,7 @@ async function runFeature(browser: Browser, folder: string, feature: Feature) {
       const { expected, saw, page: blamed } = explain(error)
       lines.push(`  ${what} ... FAILED`)
       if (expected) lines.push(`      Expected: ${expected}`)
-      lines.push(`      Seen:     ${saw.length > 600 ? `${saw.slice(0, 600)}…` : saw}`)
+      lines.push(`      Seen:     ${saw}`)
       const shown = blamed ? pages.filter(({ page }) => page === blamed) : pages
       for (const { who, page } of shown) {
         const picture = join(PICTURES, `${slug}-${who}.png`)

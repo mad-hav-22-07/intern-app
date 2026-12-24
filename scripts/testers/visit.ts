@@ -110,12 +110,13 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
         page,
         go: async (path) => void (await page.goto(path)),
         async save(path, action) {
-          const saved = page.waitForResponse(
-            (r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.startsWith(`/api${path}`),
-          )
-          await Promise.all([saved, action()])
-          const status = (await saved).status()
-          if (status >= 400) throw new Mismatch('the server to save it', `answer ${status} from ${path}`, page)
+          const reply = page
+            .waitForResponse((r) => r.request().method() !== 'GET' && new URL(r.url()).pathname.startsWith(`/api${path}`))
+            .catch(() => null)
+          await action()
+          const status = (await reply)?.status()
+          if (!status) throw new Mismatch('the page to send it to the server', 'nothing was sent', page)
+          if (status >= 400) throw new Mismatch('the server to save it', `it answered ${status}`, page)
         },
         async api(method, path, body) {
           const reply = await fetch(`${api}/api${path}`, {
