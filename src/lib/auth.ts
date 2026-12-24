@@ -1,20 +1,23 @@
 import * as cognito from '@/lib/cognito'
-import { CognitoError, isCognitoConfigured, type Tokens } from '@/lib/cognito'
+import { CognitoError, isCognitoConfigured, isDevSignIn, type CodeSent, type Tokens } from '@/lib/cognito'
 import { getToken, setToken } from '@/lib/session'
+
+export { isDevSignIn }
 
 export const INSTITUTE_DOMAIN = 'smail.iitm.ac.in'
 const MIN_PASSWORD = 10
 
-/** Any roll number, no password. Vite removes this and its form from a production build. */
-export const isDevSignIn = import.meta.env.DEV && !isCognitoConfigured
+type Failed = { ok: false; error: string }
+export type AuthResult = { ok: true } | Failed
+/** `devCode` is only there on a laptop, where no email is sent. */
+export type CodeResult = { ok: true; devCode?: string } | Failed
 
-export type AuthResult = { ok: true } | { ok: false; error: string; needsCode?: boolean }
+const fail = (error: string): Failed => ({ ok: false, error })
 
-const fail = (error: string): AuthResult => ({ ok: false, error })
-
-/** Holds the Cognito refresh token, or the dev token when signing in without Cognito. */
+/** Holds the Cognito refresh token, or `dev.<roll>` after signing in on a laptop without a password. */
 const LOGIN_KEY = 'ipd.login.v1'
 const REFRESH_EARLY_MS = 5 * 60_000
+const canSignIn = isCognitoConfigured || isDevSignIn
 
 let expiresAt = 0
 let refreshing: Promise<void> | null = null
@@ -55,11 +58,11 @@ async function refreshSession(saved: string) {
 export async function restore(): Promise<boolean> {
   const saved = localStorage.getItem(LOGIN_KEY)
   if (!saved) return false
-  if (isDevSignIn) {
+  if (isDevSignIn && saved.startsWith('dev.')) {
     setToken(saved)
     return true
   }
-  if (!isCognitoConfigured) return false
+  if (!canSignIn) return false
   if (Date.now() > expiresAt - REFRESH_EARLY_MS) {
     refreshing ??= refreshSession(saved).finally(() => (refreshing = null))
     await refreshing
@@ -91,16 +94,28 @@ export function watchSession(onSignedOut: () => void): () => void {
 export function signOut(): void {
   const saved = localStorage.getItem(LOGIN_KEY)
   endSession()
+  if (!saved || !canSignIn || (isDevSignIn && saved.startsWith('dev.'))) return
   // Already signed out here. If this call fails, the token still expires by itself.
-  if (saved && isCognitoConfigured) void cognito.revoke(saved).catch(() => undefined)
+  void cognito.revoke(saved).catch(() => undefined)
 }
 
-export function emailProblem(email: string): string | null {
-  const value = email.trim().toLowerCase()
-  if (!value) return 'Enter your institute email.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "That isn't a valid email address."
-  if (!value.endsWith(`@${INSTITUTE_DOMAIN}`)) return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
-  return null
+const ROLL_NUMBER = /^[a-z]{2}\d{2}[a-z]\d{3}$/
+
+/** Students type a roll number. The rest of the address is always the same. */
+export function toEmail(typed: string): string {
+  const value = typed.trim().toLowerCase()
+  return !value || value.includes('@') ? value : `${value}@${INSTITUTE_DOMAIN}`
+}
+
+function addressProblem(typed: string): string | null {
+  const value = typed.trim().toLowerCase()
+  if (!value) return 'Enter your roll number.'
+  const [local, ...domain] = value.split('@')
+  if (domain.length && domain.join('@') !== INSTITUTE_DOMAIN) {
+    return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
+  }
+  // Mail to `me23b042+1@` arrives too, so only the plain roll number counts.
+  return ROLL_NUMBER.test(local) ? null : "That isn't a roll number. They look like ME23B042."
 }
 
 const COMMON_PASSWORDS = ['password', 'iitmadras', 'iitm2026', '1234567890', 'qwertyuiop', 'admin12345', 'letmein123']
@@ -118,94 +133,154 @@ const WEAK_PASSWORD = "That password doesn't meet the rules."
 const passwordOk = (password: string) => passwordChecks(password).every((c) => c.met)
 
 const TOO_MANY = 'Too many attempts. Wait 15 minutes and try again.'
+// Cognito counts codes by the hour: 15 tries and 5 resends for a sign-up, 5 to 20 for a reset.
+const TOO_MANY_CODES = 'Too many attempts. Wait an hour and try again.'
+const NOT_SET_UP = "Sign-in isn't set up on this copy of the site."
 const NO_MATCH = "That email and password don't match."
 const WRONG_CODE = "That code isn't right. Use the one in our newest email."
 
 const MESSAGES: Record<string, string> = {
   NotAuthorizedException: NO_MATCH,
   UserNotFoundException: NO_MATCH,
-  UserNotConfirmedException: 'Confirm your email first.',
   PasswordResetRequiredException: 'Reset your password to continue.',
   CodeMismatchException: WRONG_CODE,
   ExpiredCodeException: 'That code has expired. Ask for a new one.',
   InvalidPasswordException: WEAK_PASSWORD,
   UserLambdaValidationException: `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`,
   CodeDeliveryFailureException: "We couldn't send the email. Try again in a few minutes.",
-  LimitExceededException: TOO_MANY,
+  LimitExceededException: TOO_MANY_CODES,
+  TooManyFailedAttemptsException: TOO_MANY_CODES,
   TooManyRequestsException: TOO_MANY,
-  TooManyFailedAttemptsException: TOO_MANY,
   Offline: "Can't reach the sign-in service. Check your connection and try again.",
 }
 
 function explain(error: unknown): string {
   if (!(error instanceof CognitoError)) throw error
-  if (/attempts exceeded/i.test(error.message)) return TOO_MANY
+  if (/password attempts exceeded/i.test(error.message)) return TOO_MANY
+  // Our own limit on codes for one address, from the trigger described in `.env.example`.
+  if (error.code === 'UserLambdaValidationException' && /too many/i.test(error.message)) return TOO_MANY_CODES
+  if (/daily email limit/i.test(error.message)) return "We've sent all the emails we can today. Try again tomorrow."
   return MESSAGES[error.code] ?? "Sign-in isn't working right now. Try again in a few minutes."
 }
 
-/** Runs one Cognito action. Codes in `hide` count as success, so a form never says who has an account. */
-async function attempt(action: () => Promise<unknown>, hide: string[] = []): Promise<AuthResult> {
+async function attempt(action: () => Promise<unknown>): Promise<AuthResult> {
   try {
     await action()
     return { ok: true }
   } catch (error) {
-    if (error instanceof CognitoError && hide.includes(error.code)) return { ok: true }
     return fail(explain(error))
   }
 }
 
-const clean = (email: string) => email.trim().toLowerCase()
+const devCode = (reply: CodeSent) => (isDevSignIn ? { devCode: reply.DevCode } : {})
 
-/** `id` is an institute email, or a roll number when signing in without Cognito. */
+const isRefusal = (error: unknown, ...codes: string[]) => error instanceof CognitoError && codes.includes(error.code)
+
+/** `id` is a roll number or an institute email. */
 export async function signIn(id: string, password: string): Promise<AuthResult> {
-  if (isDevSignIn) {
-    const roll = clean(id)
-    if (!/^[a-z]{2}\d{2}[a-z]\d{3}$/.test(roll)) return fail('Enter a roll number like ME23B042.')
+  if (isDevSignIn && !password) {
+    const roll = id.trim().toLowerCase()
+    if (!ROLL_NUMBER.test(roll)) return fail('Enter a roll number like ME23B042.')
     localStorage.setItem(LOGIN_KEY, `dev.${roll}`)
     return { ok: true }
   }
-  if (!isCognitoConfigured) return fail("Sign-in isn't set up on this copy of the site.")
+  if (!canSignIn) return fail(NOT_SET_UP)
+  return attempt(async () => startSession(await cognito.signIn(toEmail(id), password)))
+}
+
+/**
+ * A sign-up between asking for the code and choosing a password. Cognito wants a username and password
+ * up front, so both are random and only this tab knows them. A sign-up someone else starts for the
+ * same address is a different account, which this code can't confirm.
+ */
+export type PendingSignUp = { email: string; username: string; tempPassword: string }
+
+/** Emails a code. Every address gets one, so the reply never says who has an account. */
+export async function startSignUp(
+  address: string,
+): Promise<{ ok: true; pending: PendingSignUp; devCode?: string } | Failed> {
+  const problem = addressProblem(address)
+  if (problem) return fail(problem)
+  if (!canSignIn) return fail(NOT_SET_UP)
+  const pending = {
+    email: toEmail(address),
+    username: crypto.randomUUID(),
+    // The start meets any password policy the pool may have.
+    tempPassword: `Aa1!${crypto.randomUUID()}${crypto.randomUUID()}`,
+  }
   try {
-    startSession(await cognito.signIn(clean(id), password))
-    return { ok: true }
+    const reply = await cognito.signUp(pending.username, pending.tempPassword, pending.email)
+    return { ok: true, pending, ...devCode(reply) }
   } catch (error) {
-    const needsCode = error instanceof CognitoError && error.code === 'UserNotConfirmedException'
-    return { ok: false, error: explain(error), needsCode }
+    return fail(explain(error))
   }
 }
 
-/** Creates the account and emails a code. An address that already has one gets the same answer. */
-export async function signUp(input: { email: string; password: string; name: string }): Promise<AuthResult> {
-  const name = input.name.trim()
-  const problem = emailProblem(input.email)
-  if (problem) return fail(problem)
-  if (name.length < 2) return fail('Enter your full name.')
-  if (!passwordOk(input.password)) return fail(WEAK_PASSWORD)
-  return attempt(() => cognito.signUp(clean(input.email), input.password, name), ['UsernameExistsException'])
+export async function resendCode({ username }: PendingSignUp): Promise<CodeResult> {
+  try {
+    return { ok: true, ...devCode(await cognito.resendCode(username)) }
+  } catch (error) {
+    return fail(explain(error))
+  }
 }
 
-export async function confirmSignUp(email: string, code: string): Promise<AuthResult> {
-  const result = await attempt(() => cognito.confirmSignUp(clean(email), code.trim()))
-  // Cognito answers "not authorized" for an account that is already confirmed.
-  return !result.ok && result.error === NO_MATCH ? fail(WRONG_CODE) : result
+/** `hasAccount` means the code was right, but the address already belongs to a finished account. */
+export async function confirmCode(
+  { username }: PendingSignUp,
+  code: string,
+): Promise<{ ok: true } | (Failed & { hasAccount?: boolean })> {
+  try {
+    await cognito.confirmSignUp(username, code.trim())
+    return { ok: true }
+  } catch (error) {
+    if (isRefusal(error, 'AliasExistsException')) {
+      return { ok: false, hasAccount: true, error: 'You already have an account with this address.' }
+    }
+    if (isRefusal(error, 'NotAuthorizedException', 'UserNotFoundException')) {
+      // An earlier try got through and only the reply was lost.
+      const confirmed = /status is confirmed/i.test((error as CognitoError).message)
+      return confirmed ? { ok: true } : fail(WRONG_CODE)
+    }
+    return fail(explain(error))
+  }
 }
 
-export function resendCode(email: string): Promise<AuthResult> {
-  return attempt(() => cognito.resendCode(clean(email)), ['UserNotFoundException', 'InvalidParameterException'])
+/** Saves the name and replaces the temporary password. The student can then sign in as usual. */
+export async function finishSignUp(pending: PendingSignUp, name: string, password: string): Promise<AuthResult> {
+  const fullName = name.trim()
+  if (fullName.length < 2) return fail('Enter your full name.')
+  if (!passwordOk(password)) return fail(WEAK_PASSWORD)
+  try {
+    const { AccessToken } = await cognito.signIn(pending.username, pending.tempPassword)
+    await cognito.setName(AccessToken, fullName)
+    await cognito.changePassword(AccessToken, pending.tempPassword, password)
+    return { ok: true }
+  } catch (error) {
+    // The temporary password stops working once theirs is saved, so an earlier try got through.
+    if (isRefusal(error, 'NotAuthorizedException')) return { ok: true }
+    return fail(explain(error))
+  }
 }
 
 /** Emails a reset code. Says the same thing whether or not the address has an account. */
-export async function requestPasswordReset(email: string): Promise<AuthResult> {
-  const problem = emailProblem(email)
+export async function requestPasswordReset(address: string): Promise<CodeResult> {
+  const problem = addressProblem(address)
   if (problem) return fail(problem)
-  return attempt(
-    () => cognito.forgotPassword(clean(email)),
-    ['UserNotFoundException', 'InvalidParameterException', 'NotAuthorizedException'],
-  )
+  if (!canSignIn) return fail(NOT_SET_UP)
+  try {
+    return { ok: true, ...devCode(await cognito.forgotPassword(toEmail(address))) }
+  } catch (error) {
+    if (isRefusal(error, 'UserNotFoundException', 'InvalidParameterException', 'NotAuthorizedException')) return { ok: true }
+    return fail(explain(error))
+  }
 }
 
-export async function resetPassword(email: string, code: string, password: string): Promise<AuthResult> {
+export async function resetPassword(address: string, code: string, password: string): Promise<AuthResult> {
   if (!passwordOk(password)) return fail(WEAK_PASSWORD)
-  const result = await attempt(() => cognito.confirmForgotPassword(clean(email), code.trim(), password))
-  return !result.ok && result.error === NO_MATCH ? fail(WRONG_CODE) : result
+  try {
+    await cognito.confirmForgotPassword(toEmail(address), code.trim(), password)
+    return { ok: true }
+  } catch (error) {
+    return fail(isRefusal(error, 'NotAuthorizedException', 'UserNotFoundException') ? WRONG_CODE : explain(error))
+  }
 }

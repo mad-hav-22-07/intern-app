@@ -45,8 +45,8 @@ Then ask "how would I misuse this?" and make that your first test.
   error contains the query and its values. Let it become the plain 500.
 - Anonymous authors leak sideways. No post count, karma or search by author that others can see may
   include anonymous posts.
-- Sign-up and password reset show the same message whether or not the address has an account. Keep the
-  wording `src/pages/Login.tsx` has now.
+- Sign-up and password reset show the same message whether or not the address has an account. Sign-up may
+  mention an existing account only after the right code, which proves whose address it is.
 - People search needs three characters so nobody can list the batch, but `%%%` matches everyone.
   Escape `%`, `_` and `\` before `ilike`, and cap the rows.
 

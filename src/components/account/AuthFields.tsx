@@ -1,23 +1,34 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Check, Eye, EyeOff } from 'lucide-react'
 import { Input, Label } from '@/components/ui/Field'
-import { passwordChecks } from '@/lib/auth'
+import { INSTITUTE_DOMAIN, passwordChecks } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 
-export function EmailField({ value, onChange }: { value: string; onChange: (email: string) => void }) {
+export function AddressField({ value, onChange }: { value: string; onChange: (address: string) => void }) {
+  const isWholeAddress = value.includes('@')
   return (
     <div>
-      <Label>Institute email</Label>
-      <Input
-        type="email"
-        aria-label="Institute email"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="rollnumber@smail.iitm.ac.in"
-        autoComplete="username"
-        autoFocus
-        required
-      />
+      <Label>Roll number or institute email</Label>
+      <div className="relative">
+        <Input
+          aria-label="Roll number or institute email"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="me23b042"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={128}
+          className={cn(!isWholeAddress && 'pr-38')}
+          autoFocus
+          required
+        />
+        {!isWholeAddress && (
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">
+            @{INSTITUTE_DOMAIN}
+          </span>
+        )}
+      </div>
     </div>
   )
 }
@@ -28,6 +39,7 @@ export function PasswordField({
   value,
   onChange,
   isNew,
+  required = true,
 }: {
   label: string
   hint?: ReactNode
@@ -35,6 +47,7 @@ export function PasswordField({
   onChange: (password: string) => void
   /** Shows the rules, and tells password managers to suggest one. */
   isNew?: boolean
+  required?: boolean
 }) {
   const [visible, setVisible] = useState(false)
   return (
@@ -47,8 +60,9 @@ export function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={isNew ? 'new-password' : 'current-password'}
+          maxLength={256}
           className="pr-10"
-          required
+          required={required}
         />
         <button
           type="button"
@@ -102,10 +116,61 @@ export function FormError({ children }: { children: string }) {
   )
 }
 
-export function TextButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+export function TextButton({
+  onClick,
+  disabled,
+  children,
+}: {
+  onClick: () => void
+  disabled?: boolean
+  children: ReactNode
+}) {
   return (
-    <button type="button" onClick={onClick} className="font-medium text-accent hover:underline">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="font-medium text-accent tabular-nums hover:underline disabled:text-muted disabled:no-underline"
+    >
       {children}
     </button>
+  )
+}
+
+const RESEND_WAIT_MS = 30_000
+
+/** Waits first: an email takes a moment, and each new code cancels the one on its way. */
+export function ResendButton({ sentAt, onClick }: { sentAt: number; onClick: () => void }) {
+  const [now, setNow] = useState(sentAt)
+  const secondsLeft = Math.ceil((sentAt + RESEND_WAIT_MS - now) / 1000)
+  const waiting = secondsLeft > 0
+
+  useEffect(() => {
+    setNow(Date.now())
+    if (!waiting) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [sentAt, waiting])
+
+  return (
+    <TextButton onClick={onClick} disabled={waiting}>
+      {waiting ? `Send a new code in ${secondsLeft} s` : 'Send a new code'}
+    </TextButton>
+  )
+}
+
+/** Only shown on a laptop. */
+export function DevCode({ code }: { code?: string }) {
+  return (
+    <p className="rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-xs">
+      No email is sent on a laptop.{' '}
+      {code ? (
+        <>
+          Your code is <span className="font-medium tabular-nums">{code}</span>.
+        </>
+      ) : (
+        'There is no account for this address here, so there is no code.'
+      )}
+    </p>
   )
 }
