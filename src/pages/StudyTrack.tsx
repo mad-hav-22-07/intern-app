@@ -1,10 +1,10 @@
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { TopicSection } from '@/components/study/TopicSection'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { Select, Tick } from '@/components/ui/Field'
-import { BackLink, EmptyState, FilterBar, PageHeader } from '@/components/ui/Page'
+import { BackLink, EmptyState, FilterBar, Missing, PageHeader } from '@/components/ui/Page'
 import { TopicNav } from '@/components/ui/TopicNav'
 import { useApp } from '@/context/AppContext'
 import {
@@ -66,7 +66,7 @@ function Group({
   ticks,
 }: {
   group: TrackGroup
-  /** The items at the chosen difficulty, finished or not. */
+  /** The items at the chosen difficulty, done or not. */
   counted: TrackItem[]
   /** The items left after filtering. "Mark all" only touches these. */
   shown: TrackItem[]
@@ -129,24 +129,19 @@ function Group({
   )
 }
 
-/** What it is, and where to read, buy or open it. */
-function Sources({ track }: { track: StudyTrack }) {
+/** What it is for, beside where to read, buy or open it. */
+function About({ track }: { track: StudyTrack }) {
   return (
-    <div className="mb-8 grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
-      <p className="text-xs text-muted">
-        {[KIND_WORD[track.kind], track.effort].filter(Boolean).join(', ')}
-        <br />
-        {track.by}
-      </p>
-      <ul className="flex flex-wrap gap-x-10 gap-y-4 text-sm">
+    <div className="mb-8 grid grid-cols-2 gap-x-14 text-sm">
+      <p>{track.blurb}</p>
+      <ul className="flex flex-wrap gap-x-10 gap-y-3">
         {track.links.map(({ url, label, kind, note }) => (
           <li key={url} className="max-w-80">
             <a href={url} target="_blank" rel="noreferrer" className="link">
               {label}
             </a>
             <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
-            {kind === 'free' && <span className="ml-1 text-xs text-muted">free</span>}
-            {note && <p className="mt-1 text-xs text-muted">{note}</p>}
+            {(note || kind === 'free') && <p className="mt-1 text-xs text-muted">{note ?? 'Free.'}</p>}
           </li>
         ))}
       </ul>
@@ -188,7 +183,7 @@ function Tracker({ track }: { track: StudyTrack }) {
       <BackLink to="/material">Study material</BackLink>
       <PageHeader
         title={track.title}
-        sub={track.blurb}
+        sub={[KIND_WORD[track.kind], track.by, track.effort].filter(Boolean).join(' · ')}
         actions={
           next?.url && (
             <a href={next.url} target="_blank" rel="noreferrer" className={buttonClass('primary', 'md', 'max-w-80')}>
@@ -198,7 +193,7 @@ function Tracker({ track }: { track: StudyTrack }) {
           )
         }
       />
-      <Sources track={track} />
+      <About track={track} />
 
       <FilterBar count={hasNav ? `${doneIn(items)} of ${items.length} done` : undefined}>
         {difficulties.length > 0 && (
@@ -251,15 +246,11 @@ export default function StudyTrackPage() {
   return (
     <>
       <BackLink to="/material">Study material</BackLink>
-      <PageHeader title="There is no tracker at this address" />
-      <EmptyState
-        title="It may have been renamed"
-        sub="Study material lists every tracker for the role you are preparing for."
-        action={
-          <Link to="/material" className={buttonClass('primary')}>
-            Open study material
-          </Link>
-        }
+      <Missing
+        title="There is no tracker at this address"
+        sub="It may have been renamed. Study material lists every tracker for your role."
+        to="/material"
+        action="Go to Study material"
       />
     </>
   )

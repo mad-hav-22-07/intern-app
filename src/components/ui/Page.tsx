@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+import { buttonClass } from './Button'
 
 /** Above the title of a page about one thing. It names the list that the thing is in. */
 export function BackLink({ to, children }: { to: string; children: string }) {
@@ -63,6 +64,18 @@ export function EmptyState({
       {sub && <p className="mx-auto mt-1 max-w-md wrap-anywhere text-sm text-muted">{sub}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
+  )
+}
+
+/** Instead of a page about one thing, when there is no such thing or it isn't theirs. Goes under a `BackLink`. */
+export function Missing({ title, sub, to, action }: { title: string; sub?: string; to: string; action: string }) {
+  return (
+    <>
+      <PageHeader title={title} sub={sub} />
+      <Link to={to} className={buttonClass('primary')}>
+        {action}
+      </Link>
+    </>
   )
 }
 

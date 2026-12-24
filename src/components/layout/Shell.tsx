@@ -62,7 +62,7 @@ const ADMIN: NavItem = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 const TITLES: [string, string][] = [
   ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, ...PEOPLE, ADMIN].map(({ to, label }): [string, string] => [to, label]),
   ['/daily', "Today's question"],
-  ['/profile', 'Profile'],
+  ['/profile', 'Profile and settings'],
   ['/study', 'Study tracker'],
   ['/guide', 'Site guide'],
 ]

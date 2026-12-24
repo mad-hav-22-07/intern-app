@@ -48,7 +48,7 @@ export function ProblemShell({
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-3 text-nav-ink">
+      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-4 text-nav-ink">
         <Link to={listHref} className={cn(onDark, 'flex h-8 items-center gap-1.5 px-2 text-xs')}>
           <ArrowLeft className="size-4" /> Practice
         </Link>

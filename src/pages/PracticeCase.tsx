@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
+import { NoProblem } from '@/components/study/NoProblem'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea, Tick } from '@/components/ui/Field'
@@ -14,7 +15,6 @@ import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/d
 import { cn } from '@/lib/cn'
 import { linksAround } from '@/lib/practiceTopics'
 import { clock } from '@/lib/time'
-import NotFound from './NotFound'
 
 /** Numbers go on the right so their digits line up. A table with any sentence in it stays on the left. */
 const isNumeric = (table: CaseTable) =>
@@ -208,6 +208,6 @@ function CasePage({ item }: { item: Case }) {
 export default function PracticeCase() {
   const { caseId } = useParams()
   const item = CASES.find((c) => c.id === caseId)
-  if (!item) return <NotFound />
+  if (!item) return <NoProblem />
   return <CasePage key={caseId} item={item} />
 }

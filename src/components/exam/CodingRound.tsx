@@ -282,7 +282,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
                   </div>
                   {waiting && (
                     <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
-                      <p className="text-sm">The judge didn't answer for what you submitted at {when(waiting)}.</p>
+                      <p className="text-sm">The judge didn’t answer for what you submitted at {when(waiting)}.</p>
                       <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">
                         {judging === p.id ? 'Judging…' : 'Judge it again'}
                       </Button>
@@ -330,7 +330,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
     <div className="fixed inset-0 z-40 flex flex-col bg-bg">
       <LeaveGuard title="Leave this round?" sub="Your code and submissions here will be lost, and you will have to start again." />
 
-      <header className="flex shrink-0 items-center gap-3 border-b border-nav-line bg-nav px-4 py-2.5 text-nav-ink">
+      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-6 text-nav-ink">
         <span className="shrink-0 text-xs font-semibold">{round.title}</span>
 
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
@@ -383,7 +383,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         </button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,42%)_minmax(0,58%)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <ProblemStatement key={problem.id} problem={problem} index={idx + 1} className="border-r border-line" />
         <SolverPane
           problem={problem}

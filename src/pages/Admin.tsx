@@ -1,10 +1,9 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import CompetitionsPanel from '@/components/admin/CompetitionsPanel'
 import PeoplePanel from '@/components/admin/PeoplePanel'
 import ServerPanel from '@/components/admin/ServerPanel'
 import { ModerationQueue } from '@/components/forum/ModerationQueue'
-import { buttonClass } from '@/components/ui/Button'
-import { EmptyState, PageHeader } from '@/components/ui/Page'
+import { Missing, PageHeader } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 
@@ -22,15 +21,7 @@ export default function Admin() {
   const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'moderation'
 
   if (!isAdmin) {
-    return (
-      <>
-        <PageHeader title="Admin" />
-        <EmptyState
-          title="Only admins can open this page"
-          action={<Link to="/" className={buttonClass()}>Go to Home</Link>}
-        />
-      </>
-    )
+    return <Missing title="Only admins can open this page" to="/" action="Go to Home" />
   }
 
   return (

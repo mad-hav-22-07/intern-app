@@ -53,7 +53,7 @@ test('a search looks through what other roles are asked too', async () => {
 test('addresses from before still open the same problems', () => {
   app.done = ['pc-hostel-laundry', 'pc-loss-making-centre']
   open('/practice?type=cases&topic=Product&status=solved')
-  expect(titles()).toEqual(['Sunday at the hostel laundry'])
+  expect(titles()).toContain('Sunday at the hostel laundry')
   cleanup()
 
   open('/practice?role=consult&type=cases&topic=Business&difficulty=Easy&status=unsolved')

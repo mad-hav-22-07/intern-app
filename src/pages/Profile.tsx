@@ -46,7 +46,7 @@ function StudyProgress() {
   const rows = useMemo(() => {
     const tracks = progress?.itemsByTrack
     const ticked = new Set(progress ? done.flatMap(progress.copiesOf) : done)
-    // A resource with its own tracker is finished when everything in the tracker is.
+    // A resource with its own tracker is done when everything in the tracker is.
     const isDone = (r: Resource) => {
       const items = r.track ? (tracks?.[r.track] ?? []) : []
       return items.length ? items.every((id) => ticked.has(id)) : ticked.has(r.id)
@@ -54,7 +54,7 @@ function StudyProgress() {
     const row = (label: string, resources: Resource[]) => ({
       label,
       total: resources.length,
-      finished: resources.filter(isDone).length,
+      done: resources.filter(isDone).length,
     })
     return [
       ...profile.targetRoles.map((id) =>
@@ -69,9 +69,9 @@ function StudyProgress() {
       {rows.map((r) => (
         <li key={r.label} className="flex items-center gap-6 py-3 text-sm first:pt-0">
           <span className="w-36 shrink-0">{r.label}</span>
-          <Progress className="flex-1" value={(r.finished / r.total) * 100} />
+          <Progress className="flex-1" value={(r.done / r.total) * 100} />
           <span className="w-28 shrink-0 text-right text-xs tabular-nums text-muted">
-            {r.finished} of {r.total} finished
+            {r.done} of {r.total} done
           </span>
         </li>
       ))}
@@ -142,7 +142,7 @@ export default function ProfilePage() {
       >
         <StreakPanel />
       </Section>
-      <Section title="Study material" sub="How much of each role's list you've finished.">
+      <Section title="Study material" sub="How much of each role's list you've done.">
         <StudyProgress />
       </Section>
       <Section title="Forum" sub="Karma is the votes on what you wrote, up minus down.">

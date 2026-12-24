@@ -17,7 +17,7 @@ export const questionBank: Feature = {
     await check('Asha sees questions for her first role, starting with its first topic', async () => {
       await asha.go('/questions')
       await shows(page.getByRole('main'), 'Questions for SDE on other sites')
-      await shows(count, /^[1-9]\d* questions, 0 done/)
+      await shows(count, /^0 of [1-9]\d* done/)
       await shows(main.getByRole('heading', { level: 2 }), 'Arrays')
     })
     await check('Filtering by Hard shows only hard ones', async () => {

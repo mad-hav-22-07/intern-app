@@ -30,7 +30,7 @@ test('shows one role’s topics, then what every role needs', () => {
   ])
 })
 
-test('ticks a reading, and "Not finished yet" leaves it out', async () => {
+test('ticks a reading, and "Not done yet" leaves it out', async () => {
   open()
   await userEvent.click(screen.getByRole('checkbox', { name: '18.600 past exams done' }))
   expect(app.toggleDone).toHaveBeenCalledWith('q-18600')
@@ -38,7 +38,7 @@ test('ticks a reading, and "Not finished yet" leaves it out', async () => {
   cleanup()
   app.done = ['q-18600']
   open()
-  await userEvent.click(screen.getByRole('checkbox', { name: 'Not finished yet' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Not done yet' }))
   expect(screen.queryByText('18.600 past exams')).toBeNull()
   expect(screen.getByText('Fifty Challenging Problems in Probability')).toBeTruthy()
 })

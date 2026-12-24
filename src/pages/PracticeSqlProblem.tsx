@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { SqlSolverPane, SqlStatement, useSqlSolver } from '@/components/exam/SqlSolver'
 import { ProblemShell } from '@/components/layout/ProblemShell'
+import { NoProblem } from '@/components/study/NoProblem'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { SQL_PROBLEM_MAP } from '@/data/sql'
 import { linksAround } from '@/lib/practiceTopics'
-import NotFound from './NotFound'
 
 export default function PracticeSqlProblem() {
   const { problemId } = useParams()
@@ -21,7 +21,7 @@ export default function PracticeSqlProblem() {
   }, profile.rollNo)
 
   const problem = problemId ? SQL_PROBLEM_MAP[problemId] : undefined
-  if (!problem) return <NotFound />
+  if (!problem) return <main className="px-12 py-10"><NoProblem /></main>
 
   return (
     <ProblemShell

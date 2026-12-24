@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Link2 } from 'lucide-react'
 import type { CommentInput, Target } from '@shared/contracts/forum'
 import { LoadError } from '@/components/friends/Status'
-import { Button, buttonClass } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
-import { BackLink, EmptyState, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
+import { BackLink, Missing, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
 import { ActionsMenu } from '@/components/forum/ActionsMenu'
 import { byline } from '@/components/forum/byline'
 import { CommentBox, CommentTree } from '@/components/forum/CommentTree'
@@ -80,10 +80,11 @@ function Thread({ postId }: { postId: string }) {
           </div>
         )}
         {gone && (
-          <EmptyState
-            title="This post isn't here"
+          <Missing
+            title="There is no post at this address"
             sub="Its author or an admin may have deleted it, or the link is incomplete."
-            action={<Link to="/forum" className={buttonClass()}>See all posts</Link>}
+            to="/forum"
+            action="Go to Forum"
           />
         )}
         {error && !gone && <LoadError message={`This post didn’t load. ${error.message}`} onRetry={thread.reload} />}

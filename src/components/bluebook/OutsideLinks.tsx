@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { Finding, WriteUp } from '@/data/writeUps'
 import { useWriteUps } from '@/hooks/useWriteUps'
@@ -9,10 +9,12 @@ const FIRST_ROWS = 4
 
 function PageLink({ writeUp, children }: { writeUp: WriteUp; children?: ReactNode }) {
   return (
-    <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link">
-      {children ?? writeUp.title}
-      <ExternalLink className="ml-1 inline size-3" aria-label="(opens in a new tab)" />
-    </a>
+    <>
+      <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link">
+        {children ?? writeUp.title}
+      </a>
+      <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
+    </>
   )
 }
 
@@ -29,7 +31,7 @@ function LinkList({ title, writeUps }: { title: string; writeUps: WriteUp[] }) {
         {rows.map((w) => (
           <li key={w.url}>
             <PageLink writeUp={w} />
-            <p>{w.learn}</p>
+            <p className="max-w-[80ch]">{w.learn}</p>
             <p className="text-xs text-muted">
               {w.source} · <PageDate writeUp={w} />
             </p>
@@ -79,7 +81,7 @@ function Findings({ findings, all }: { findings: Finding[]; all: WriteUp[] }) {
         {findings.map((f) => (
           <li key={f.text}>
             <p className="text-xs text-muted">{f.from === 'company' ? 'The company says' : 'Several students say'}</p>
-            <p>{f.text}</p>
+            <p className="max-w-[80ch]">{f.text}</p>
             <Sources writeUps={all.filter((w) => f.sources.includes(w.url))} />
           </li>
         ))}

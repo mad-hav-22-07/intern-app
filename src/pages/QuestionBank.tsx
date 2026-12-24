@@ -1,7 +1,8 @@
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { NoRole } from '@/components/study/NoRole'
+import { TopicSection } from '@/components/study/TopicSection'
 import { Button } from '@/components/ui/Button'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { SearchField, Select, Tick } from '@/components/ui/Field'
@@ -20,7 +21,6 @@ const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
 
 const plain = (text: string) => text.toLowerCase().replaceAll('’', "'")
 const searchText = new Map(QUESTION_BANK.map((q) => [q.id, plain(`${q.title} ${q.topics.join(' ')} ${q.source}`)]))
-const questions = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`
 
 /** Memoised, because one tick would otherwise draw every row again. The list hears the tick. */
 const Row = memo(function Row({ q, isDone, showDifficulty }: { q: BankItem; isDone: boolean; showDifficulty: boolean }) {
@@ -64,15 +64,6 @@ function TopicRows({ topic, ticked }: { topic: BankTopic; ticked: Set<string> })
       </RowGroup>
     )
   })
-}
-
-function Heading({ title, right }: { title: string; right: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="shrink-0 text-xs tabular-nums text-muted">{right}</p>
-    </div>
-  )
 }
 
 function Bank({ role }: { role: Role }) {
@@ -135,7 +126,7 @@ function Bank({ role }: { role: Role }) {
         title="Question bank"
         sub={`Questions for ${role.label} on other sites, by topic. Each one opens in a new tab. Tick it here once you’ve solved it.`}
       />
-      <FilterBar count={`${questions(everything.length)}, ${doneIn(everything)} done`}>
+      <FilterBar count={`${doneIn(everything)} of ${everything.length} done`}>
         <SearchField
           label="Search questions"
           className="w-64"
@@ -152,7 +143,7 @@ function Bank({ role }: { role: Role }) {
         </div>
         <div className="w-44">
           <Select aria-label="Source" value={source} onChange={(e) => set({ source: e.target.value })}>
-            <option value="">All sources</option>
+            <option value="">Any source</option>
             {sources.map((s) => (
               <option key={s}>{s}</option>
             ))}
@@ -172,14 +163,14 @@ function Bank({ role }: { role: Role }) {
             if (id) toggle(id)
           }}
         >
-          {shown.map((topic, i) => (
-            <section key={topic.id} className={cn(i > 0 && 'mt-12')}>
-              <Heading
-                title={topic.borrowed ? `Borrowed from ${topic.title}` : topic.title}
-                right={`${doneIn(found.get(topic.id)!)} of ${found.get(topic.id)!.length} done`}
-              />
+          {shown.map((topic) => (
+            <TopicSection
+              key={topic.id}
+              title={topic.borrowed ? `Borrowed from ${topic.title}` : topic.title}
+              right={`${doneIn(found.get(topic.id)!)} of ${found.get(topic.id)!.length} done`}
+            >
               <TopicRows topic={topic} ticked={ticked} />
-            </section>
+            </TopicSection>
           ))}
 
           {!shown.length && (

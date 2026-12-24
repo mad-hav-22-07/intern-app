@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import type { Company } from '@shared/contracts/bluebook'
 import { OutsideLinks } from '@/components/bluebook/OutsideLinks'
 import { LoadError } from '@/components/friends/Status'
 import { buttonClass } from '@/components/ui/Button'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
-import { BackLink, EmptyState, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
+import { BackLink, Missing, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
 import { BRANCHES, useCompanies } from '@/data/bluebook'
 import { metaFor } from '@/data/companyMeta'
 import { ROLE_MAP } from '@/data/roles'
@@ -78,9 +78,11 @@ export default function BlueBookCompany() {
     return (
       <>
         {back}
-        <EmptyState
-          title="No entry at this address"
-          sub="The link may be old. Go back to the Blue Book and search for the company."
+        <Missing
+          title="There is no entry at this address"
+          sub="The link may be old. Search for the company in the Blue Book."
+          to="/blue-book"
+          action="Go to Blue Book"
         />
       </>
     )
@@ -100,21 +102,21 @@ export default function BlueBookCompany() {
         title={c.name}
         sub={[c.role, label, c.edition].join(' · ')}
         actions={
-          <Link to={`/assistant?company=${encodeURIComponent(c.id)}`} className={buttonClass('primary')}>
+          <Link to={`/assistant?company=${encodeURIComponent(c.id)}`} className={buttonClass()}>
             Ask about this company
           </Link>
         }
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-x-14">
-        <div className="max-w-[80ch] space-y-10 text-sm leading-relaxed">
+        <div className="space-y-10 text-sm leading-relaxed">
           {c.rounds.length > 0 && (
             <Section title="Selection rounds">
               <ol className="divide-y divide-line-soft border-t border-line">
                 {c.rounds.map((round, i) => (
                   <li key={i} className="flex gap-4 py-2.5">
                     <span className="w-4 shrink-0 tabular-nums text-muted" aria-hidden>{i + 1}</span>
-                    <p className="min-w-0 wrap-anywhere">{round}</p>
+                    <p className="min-w-0 max-w-[80ch] wrap-anywhere">{round}</p>
                   </li>
                 ))}
               </ol>
@@ -122,7 +124,7 @@ export default function BlueBookCompany() {
           )}
           {c.feedback.length > 0 && (
             <Section title="What students said">
-              <ul className="list-disc space-y-2 pl-5 marker:text-muted">
+              <ul className="max-w-[80ch] list-disc space-y-2 pl-5 marker:text-muted">
                 {c.feedback.map((said, i) => (
                   <li key={i}>{said}</li>
                 ))}
@@ -140,7 +142,7 @@ export default function BlueBookCompany() {
           )}
           {c.jd && (
             <Section title="The role">
-              <p>{c.jd}</p>
+              <p className="max-w-[80ch]">{c.jd}</p>
             </Section>
           )}
           <OutsideLinks key={c.name} company={c.name} />
@@ -192,8 +194,8 @@ export default function BlueBookCompany() {
                       <li key={l.url}>
                         <a href={l.url} target="_blank" rel="noreferrer" className="link">
                           {l.label}
-                          <ExternalLink className="ml-1 inline size-3" aria-label="(opens in a new tab)" />
                         </a>
+                        <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
                       </li>
                     ))}
                   </ul>

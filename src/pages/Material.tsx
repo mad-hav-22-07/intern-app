@@ -85,10 +85,10 @@ export default function Material() {
   return (
     <>
       <PageHeader title="Study material" sub={`What to study for ${role.label}. ${role.tagline}`} />
-      <FilterBar count={loading ? undefined : `${sum('done')} of ${sum('total')} finished`}>
+      <FilterBar count={loading ? undefined : `${sum('done')} of ${sum('total')} done`}>
         <div className="w-44">
           <Select aria-label="Kind" value={kind} onChange={(e) => set({ kind: e.target.value as ResourceKind })}>
-            <option value="">Every kind</option>
+            <option value="">Any kind</option>
             {kinds.map((k) => (
               <option key={k} value={k}>
                 {KIND[k]}
@@ -98,7 +98,7 @@ export default function Material() {
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 px-1 text-sm">
           <Tick checked={todo} onChange={(e) => set({ todo: e.target.checked ? '1' : '' })} />
-          Not finished yet
+          Not done yet
         </label>
       </FilterBar>
 
@@ -113,7 +113,7 @@ export default function Material() {
               {section.title}
             </h2>
             <p className="mt-0.5 text-xs tabular-nums text-muted">
-              {section.done} of {section.total} finished
+              {section.done} of {section.total} done
             </p>
           </div>
           <ul className="divide-y divide-line-soft">
@@ -126,7 +126,7 @@ export default function Material() {
 
       {!withRows.length && (
         <EmptyState
-          title={kind ? `No ${KIND[kind as ResourceKind]?.toLowerCase() ?? 'material'} left here` : 'You have finished all of it'}
+          title={kind ? `No ${KIND[kind as ResourceKind]?.toLowerCase() ?? 'material'} left here` : 'You’ve done all of it'}
           sub="Clear the filters to see everything again."
           action={<Button onClick={() => set({ kind: '', todo: '' })}>Clear filters</Button>}
         />

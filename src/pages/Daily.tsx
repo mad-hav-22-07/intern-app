@@ -134,12 +134,12 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           )}
           {item.approach && (
             <Button aria-expanded={showApproach} onClick={() => setShowApproach(!showApproach)}>
-              {showApproach ? 'Hide' : 'Show'} a strong answer
+              {showApproach ? 'Hide the answer' : 'Show a strong answer'}
             </Button>
           )}
           {item.hint && !item.questions && (
             <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
-              {showHint ? 'Hide' : 'Show'} a hint
+              {showHint ? 'Hide the hint' : 'Show a hint'}
             </Button>
           )}
         </div>

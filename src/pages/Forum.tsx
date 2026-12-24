@@ -93,7 +93,7 @@ export default function Forum() {
     <>
       <PageHeader
         title="Forum"
-        sub="Interview write-ups, questions and case partners, from IITM students."
+        sub="Interview write-ups, questions and case partners, from IIT Madras students."
         actions={<Button variant="primary" onClick={() => setComposing(true)}>New post</Button>}
       />
       <FilterBar count={busy ? 'Loading…' : data ? (data.hasMore ? `First ${shown}` : shown) : undefined}>

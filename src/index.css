@@ -203,12 +203,10 @@
   }
 
   /* For things that appear because of a click: a menu, a dialog, an answer. */
-  .anim-in,
-  .anim-slide-up {
+  .anim-in {
     animation: rise 0.16s ease-out both;
   }
-  .anim-fade,
-  .anim-pop {
+  .anim-fade {
     animation: fade 0.12s ease-out both;
   }
 

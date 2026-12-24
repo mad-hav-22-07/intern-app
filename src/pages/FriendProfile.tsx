@@ -6,8 +6,8 @@ import { ActivityWall } from '@/components/account/StreakPanel'
 import { RemoveFriend } from '@/components/friends/RemoveFriend'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
-import { Button, buttonClass } from '@/components/ui/Button'
-import { BackLink, EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
+import { Button } from '@/components/ui/Button'
+import { BackLink, EmptyState, Missing, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { ROLE_MAP } from '@/data/roles'
 
@@ -62,10 +62,11 @@ export default function FriendProfilePage() {
     return (
       <>
         {back}
-        <EmptyState
+        <Missing
           title="You're not friends with this student"
-          sub="Only friends can open each other's pages. If you used to be friends, one of you has ended it. You can send a new request from Friends."
-          action={<Link to="/friends" className={buttonClass()}>Go to Friends</Link>}
+          sub="Only friends can open each other's pages. You can send a request from Friends."
+          to="/friends"
+          action="Go to Friends"
         />
       </>
     )

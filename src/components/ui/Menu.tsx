@@ -59,7 +59,7 @@ export function Menu({
       {open && (
         <div
           className={cn(
-            'anim-pop absolute z-40 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float',
+            'anim-fade absolute z-40 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float',
             panelClass,
           )}
           // The chosen item is about to go, and a dialog it opens hands focus back to this button.

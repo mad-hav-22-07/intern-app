@@ -8,7 +8,7 @@ import { duration, findPaper, titleOf } from '@/components/friends/papers'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { buttonClass } from '@/components/ui/Button'
-import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { BackLink, Missing, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { LANGS, PROBLEM_MAP } from '@/data/coding'
 
 export default function AttemptPage() {
@@ -20,10 +20,12 @@ export default function AttemptPage() {
     <>
       <BackLink to="/attempts">My attempts</BackLink>
       {!isId || missing ? (
-        <>
-          <PageHeader title="No attempt of yours is here" sub="You can open a paper once you have finished it, and only your own." />
-          <Link to="/attempts" className={buttonClass()}>Go to My attempts</Link>
-        </>
+        <Missing
+          title="No attempt of yours is here"
+          sub="You can open a paper once you have finished it, and only your own."
+          to="/attempts"
+          action="Go to My attempts"
+        />
       ) : data && !stale ? (
         <Review attempt={data} />
       ) : error ? (

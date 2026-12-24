@@ -4,7 +4,7 @@ import { NoRole } from '@/components/study/NoRole'
 import { TopicSection } from '@/components/study/TopicSection'
 import { Button } from '@/components/ui/Button'
 import { Difficulty } from '@/components/ui/Difficulty'
-import { SearchField, Select } from '@/components/ui/Field'
+import { SearchField, Select, Tick } from '@/components/ui/Field'
 import { EmptyState, FilterBar, PageHeader } from '@/components/ui/Page'
 import { RowGroup } from '@/components/ui/RowGroup'
 import { TopicNav } from '@/components/ui/TopicNav'
@@ -70,7 +70,8 @@ export default function Practice() {
   const all = [...own, ...rest]
   const type = params.get('type') ?? ''
   const difficulty = params.get('difficulty') ?? ''
-  const status = params.get('status') ?? ''
+  // Addresses from before say `status=unsolved`.
+  const todo = params.has('todo') || params.get('status') === 'unsolved'
   const topic = params.get('topic') ?? ''
   const asked = all.find((t) => t.id === topic)
   // An old link can name a topic that has no list of its own here. Searching for it finds the same problems.
@@ -80,16 +81,16 @@ export default function Practice() {
   const matches = (p: PracticeItem) =>
     (!type || p.type === type) &&
     (!difficulty || p.difficulty === difficulty) &&
-    (!status || done.includes(p.id) === (status === 'solved')) &&
     words.every((w) => `${p.title} ${p.topics.join(' ')} ${p.heading}`.toLowerCase().includes(w))
-  const filtered = !!(search.trim() || type || difficulty || status)
+  const filtered = !!(search.trim() || type || difficulty)
 
   const found = new Map(all.map((t) => [t, t.items.filter(matches)]))
   const foundIn = (topics: PracticeTopic[]) => topics.flatMap((t) => found.get(t)!)
   const doneIn = (items: PracticeItem[]) => items.filter((p) => done.includes(p.id)).length
   // What belongs to other roles stays out of the way until it is picked or looked for.
   const wide = filtered ? all : own
-  const shown = (asked ? [asked] : wide).filter((t) => found.get(t)!.length)
+  const left = (t: PracticeTopic) => found.get(t)!.filter((p) => !(todo && done.includes(p.id)))
+  const shown = (asked ? [asked] : wide).filter((t) => left(t).length)
   const items = foundIn(asked ? [asked] : wide)
 
   const addressOf = (id: string) => {
@@ -106,8 +107,6 @@ export default function Practice() {
     total: list.length,
   })
   const linkTo = (t: PracticeTopic) => link(t.id, t.title, found.get(t)!)
-
-  const word = items.length && items.every((p) => p.type === 'cases') ? 'case' : 'problem'
 
   const pickOne = () => {
     const open = items.filter((p) => !done.includes(p.id))
@@ -126,7 +125,7 @@ export default function Practice() {
           </Button>
         }
       />
-      <FilterBar count={`${items.length} ${items.length === 1 ? word : `${word}s`}, ${doneIn(items)} done`}>
+      <FilterBar count={`${doneIn(items)} of ${items.length} done`}>
         <SearchField label="Search practice" className="w-64" value={search} onChange={(q) => set({ q, topic: '' })} />
         <div className="w-36">
           <Select aria-label="Type" value={type} onChange={(e) => set({ type: e.target.value, topic: '' })}>
@@ -146,13 +145,10 @@ export default function Practice() {
             ))}
           </Select>
         </div>
-        <div className="w-40">
-          <Select aria-label="Status" value={status} onChange={(e) => set({ status: e.target.value })}>
-            <option value="">Any status</option>
-            <option value="unsolved">Not done yet</option>
-            <option value="solved">Done</option>
-          </Select>
-        </div>
+        <label className="flex cursor-pointer items-center gap-2.5 px-1 text-sm">
+          <Tick checked={todo} onChange={(e) => set({ todo: e.target.checked ? '1' : '', status: '' })} />
+          Not done yet
+        </label>
       </FilterBar>
 
       <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
@@ -171,10 +167,10 @@ export default function Practice() {
             return (
               <TopicSection key={t.id} title={t.title} right={`${doneIn(list)} of ${list.length} done`}>
                 {own.includes(t) ? (
-                  <ul className="mt-3 divide-y divide-line-soft border-t border-line">{rows(list)}</ul>
+                  <ul className="mt-3 divide-y divide-line-soft border-t border-line">{rows(left(t))}</ul>
                 ) : (
-                  [...new Set(list.map((p) => p.heading))].map((heading) => {
-                    const under = list.filter((p) => p.heading === heading)
+                  [...new Set(left(t).map((p) => p.heading))].map((heading) => {
+                    const under = left(t).filter((p) => p.heading === heading)
                     return (
                       <RowGroup key={heading} title={heading} count={under.length}>
                         {rows(under)}
@@ -188,10 +184,10 @@ export default function Practice() {
 
           {!shown.length && (
             <EmptyState
-              title={`Nothing matches${asked ? ` in ${asked.title}` : ''}`}
-              sub="Try fewer words, another topic, or no filters."
+              title={items.length ? 'You’ve done all of these' : `Nothing matches${asked ? ` in ${asked.title}` : ''}`}
+              sub={todo ? 'Untick “Not done yet” to see the ones you’ve done, or pick another topic.' : 'Try fewer words, another topic, or no filters.'}
               action={
-                <Button onClick={() => set({ q: '', type: '', difficulty: '', status: '', topic: asked?.id ?? '' })}>
+                <Button onClick={() => set({ q: '', type: '', difficulty: '', todo: '', status: '', topic: asked?.id ?? '' })}>
                   Clear filters
                 </Button>
               }

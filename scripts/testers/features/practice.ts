@@ -49,7 +49,7 @@ export const practice: Feature = {
       same(await editor.inputValue(), RIGHT, 'the code she wrote:')
     })
     await check('The list shows it as solved, and her streak goes from 4 to 5', async () => {
-      await asha.go('/practice?status=solved')
+      await asha.go('/practice')
       await shows(main.getByRole('listitem').filter({ hasText: 'Pair Sum' }), 'Solved')
       await shows(page.getByLabel('Streak'), '5-day streak')
     })

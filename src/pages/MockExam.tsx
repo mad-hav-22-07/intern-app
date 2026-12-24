@@ -14,7 +14,7 @@ import { useApi } from '@/components/friends/useApi'
 import { NoRole } from '@/components/study/NoRole'
 import { AdviceList } from '@/components/ui/AdviceList'
 import { buttonClass } from '@/components/ui/Button'
-import { EmptyState, PageHeader } from '@/components/ui/Page'
+import { EmptyState, Missing, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { TEST_ADVICE } from '@/data/advice'
@@ -47,10 +47,12 @@ function OnePaper({ id }: { id: string }) {
     <>
       <BackToList inChallenge={false} />
       {exams ? (
-        <>
-          <PageHeader title="This paper isn’t on the site" sub="It may have been taken off since." />
-          <Link to="/mock-exam" className={buttonClass('primary')}>See the other papers</Link>
-        </>
+        <Missing
+          title="This paper isn’t on the site"
+          sub="It may have been taken off since."
+          to="/mock-exam"
+          action="Go to Mock exams"
+        />
       ) : error ? (
         <LoadError message={error} onRetry={reload} />
       ) : (
@@ -75,7 +77,7 @@ function contentsOf(paper: Paper, borrowed: boolean) {
   const from = borrowed && `From ${ROLE_MAP[infoOf(paper).role].label}`
   const what =
     paper.kind === 'mcq'
-      ? [`${paper.exam.questionCount} questions`, paper.exam.difficulty.toLowerCase()]
+      ? [`${paper.exam.questionCount} questions`, paper.exam.difficulty]
       : [borrowed && 'coding', paper.round.problemIds.map((id) => PROBLEM_MAP[id].title).join(', ')]
   return [from, ...what].filter(Boolean).join(' · ')
 }

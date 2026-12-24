@@ -5,7 +5,7 @@ import type { Challenge } from '@shared/contracts/friends'
 import { BackToList } from '@/components/exam/BackToList'
 import { unsent } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
-import { PageHeader } from '@/components/ui/Page'
+import { Missing, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { RoundOutcome } from './ChallengeOutcome'
 import { dayAndTime, stageOf, statusLine } from './challengeState'
@@ -35,14 +35,30 @@ export function ChallengeLobby({
 
   const challenge = data.find((c) => c.id === id)
   if (!challenge) {
-    return <Lobby title="Challenge not found">It may have been cancelled, or it belongs to another account.</Lobby>
+    return (
+      <>
+        <BackToList inChallenge />
+        <Missing
+          title="There is no challenge at this address"
+          sub="It may have been cancelled, or it belongs to another account."
+          to="/friends?tab=challenges"
+          action="Go to Challenges"
+        />
+      </>
+    )
   }
   const paper = findPaper(exams.data, challenge.examId)
   if (!paper) {
     return (
-      <Lobby title="This paper is no longer on the site">
-        Ask {challenge.opponent.name} to pick another one.
-      </Lobby>
+      <>
+        <BackToList inChallenge />
+        <Missing
+          title="This paper isn't on the site"
+          sub={`It may have been taken off since. Ask ${challenge.opponent.name} to pick another one.`}
+          to="/friends?tab=challenges"
+          action="Go to Challenges"
+        />
+      </>
     )
   }
 
