@@ -31,11 +31,11 @@ export const tracker: Feature = {
       same(await third.getAttribute('aria-checked'), 'true', 'problem 3 ticked:')
       await shows(page.getByLabel('Streak'), '1 done today')
     })
-    await check('"Hide finished" leaves it out', async () => {
-      await page.getByRole('checkbox', { name: 'Hide finished' }).click()
+    await check('"Not done yet" leaves it out', async () => {
+      await page.getByRole('checkbox', { name: 'Not done yet' }).click()
       await page.getByRole('checkbox', { name: 'Problems 1 to 56, 4', exact: true }).waitFor()
       same(await third.count(), 0, 'boxes for problem 3:')
-      await page.getByRole('checkbox', { name: 'Hide finished' }).click()
+      await page.getByRole('checkbox', { name: 'Not done yet' }).click()
     })
     await check('"Mark all done" ticks the rest without counting old work toward today', async () => {
       await asha.save('/me/items', () => page.getByRole('button', { name: 'Mark all done' }).first().click())
@@ -50,7 +50,7 @@ export const tracker: Feature = {
       await asha.go('/questions?role=quant&q=dice+probability')
       await asha.save('/me/items', () => inBank.click())
       await asha.go('/study/cses')
-      same(await inTracker.getAttribute('aria-checked'), 'true', 'ticked in the tracker:')
+      same(await inTracker.isChecked(), true, 'ticked in the tracker:')
       await asha.save('/me/items', () => inTracker.click())
       await asha.go('/questions?role=quant&q=dice+probability')
       same(await inBank.isChecked(), false, 'ticked in the question bank:')

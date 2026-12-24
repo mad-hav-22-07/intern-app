@@ -289,11 +289,3 @@ export const KIND_WORD: Record<TrackKind, string> = {
   platform: 'Platform',
   drill: 'Drill',
 }
-
-export const LINK_WORD: Record<LinkKind, string> = {
-  official: 'Official',
-  buy: 'Buy',
-  free: 'Free',
-  borrow: 'Borrow',
-  practice: 'Practice',
-}
