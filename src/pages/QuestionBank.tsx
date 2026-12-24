@@ -1,6 +1,5 @@
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, Select } from '@/components/ui/Field'
@@ -8,16 +7,14 @@ import { EmptyState, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { BANK_SOURCES, QUESTION_BANK } from '@/data/questionBank'
 import { ROLES } from '@/data/roles'
+import { useFilterParams } from '@/hooks/useFilterParams'
 import { cn } from '@/lib/cn'
 
 const LEVEL_COLOUR = { Easy: 'text-accent', Medium: 'text-warn', Hard: 'text-danger' }
 
 export default function QuestionBank() {
   const { profile, done, toggleDone } = useApp()
-  const [url, setUrl] = useSearchParams()
-  // The router updates the URL at low priority, so inputs tied to it would drop letters. The URL follows these.
-  const [params, setParams] = useState(url)
-  useEffect(() => setParams(url), [url])
+  const { params, set, show } = useFilterParams()
 
   const role = params.get('role') ?? (profile.targetRoles.length ? 'mine' : 'all')
   const topic = params.get('topic') ?? ''
@@ -25,19 +22,6 @@ export default function QuestionBank() {
   const source = params.get('source') ?? ''
   const todo = params.has('todo')
   const search = params.get('q') ?? ''
-
-  const show = (next: URLSearchParams) => {
-    setParams(next)
-    setUrl(next, { replace: true })
-  }
-  const set = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(params)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value)
-      else next.delete(key)
-    }
-    show(next)
-  }
 
   const inRole = useMemo(() => {
     if (role === 'all') return QUESTION_BANK
@@ -132,13 +116,13 @@ export default function QuestionBank() {
           <table className="w-full table-fixed text-left text-[13px]">
             <thead>
               <tr className="text-xs text-muted">
-                <th className="sticky top-16 z-10 w-12 rounded-tl-2xl bg-surface-2 py-2 pl-4 font-medium">
+                <th className="sticky top-0 z-10 w-12 rounded-tl-2xl bg-surface-2 py-2 pl-4 font-medium">
                   <span className="sr-only">Done</span>
                 </th>
-                <th className="sticky top-16 z-10 bg-surface-2 py-2 pr-4 font-medium">Question</th>
-                <th className="sticky top-16 z-10 w-52 bg-surface-2 py-2 pr-4 font-medium">Topic</th>
-                <th className="sticky top-16 z-10 w-24 bg-surface-2 py-2 pr-4 font-medium">Level</th>
-                <th className="sticky top-16 z-10 w-60 rounded-tr-2xl bg-surface-2 py-2 pr-4 font-medium">Source</th>
+                <th className="sticky top-0 z-10 bg-surface-2 py-2 pr-4 font-medium">Question</th>
+                <th className="sticky top-0 z-10 w-52 bg-surface-2 py-2 pr-4 font-medium">Topic</th>
+                <th className="sticky top-0 z-10 w-24 bg-surface-2 py-2 pr-4 font-medium">Level</th>
+                <th className="sticky top-0 z-10 w-60 rounded-tr-2xl bg-surface-2 py-2 pr-4 font-medium">Source</th>
               </tr>
             </thead>
             <tbody>
