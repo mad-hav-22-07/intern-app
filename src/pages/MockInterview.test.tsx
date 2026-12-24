@@ -16,9 +16,10 @@ afterEach(() => {
 })
 
 const open = () =>
-  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <MockInterview /> }])} />)
+  render(<RouterProvider router={createMemoryRouter([{ path: '/mock-interview', element: <MockInterview /> }], { initialEntries: ['/mock-interview'] })} />)
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
-const heading = () => screen.getByRole('heading', { level: 1 }).textContent!
+const follow = (name: string | RegExp) => userEvent.click(screen.getByRole('link', { name }))
+const heading = () => screen.getAllByRole('heading', { level: 2 })[0].textContent!
 const asked = () => ALL.find((x) => x.q === heading())!
 const answer = async (text: string) => {
   await userEvent.type(screen.getByRole('textbox'), text)
@@ -40,10 +41,10 @@ async function finishRound() {
 
 test('asks each follow-up after its question, then shows what a good answer contains beside each answer', async () => {
   open()
-  await press('Start Your projects')
+  await follow('Start Your projects')
   const seen = await finishRound()
 
-  expect(heading()).toBe('Round finished')
+  screen.getByRole('heading', { name: 'Round finished' })
   expect(screen.getByText(/Nobody marks this\./)).toBeTruthy()
   for (const [i, { q, followUp, listeningFor }] of seen.entries()) {
     const block = within(screen.getByText(q).closest<HTMLElement>('.grid')!)
@@ -51,15 +52,15 @@ test('asks each follow-up after its question, then shows what a good answer cont
   }
   expect(app.logActivity.mock.calls).toEqual([['mock-interview']])
 
-  await press('Choose another round')
-  await press('Start Your projects')
+  await follow('Choose another round')
+  await follow('Start Your projects')
   const again = await finishRound()
   expect(again.filter((q) => seen.includes(q))).toEqual([])
 })
 
 test('shows what a good answer contains only when asked, and hides it again for the next question', async () => {
   open()
-  await press('Start Your projects')
+  await follow('Start Your projects')
   const { listeningFor } = asked()
   expect(screen.queryByText(listeningFor)).toBeNull()
   await press('Show what to cover')
@@ -72,7 +73,7 @@ test('shows what a good answer contains only when asked, and hides it again for 
 
 test('a question that doesn’t fit can be swapped, but not once something is written', async () => {
   open()
-  await press('Start Your projects')
+  await follow('Start Your projects')
   const before = heading()
   await press('Ask something else')
   expect(heading()).not.toBe(before)
@@ -82,9 +83,9 @@ test('a question that doesn’t fit can be swapped, but not once something is wr
 
 test('leaving with something written asks first', async () => {
   open()
-  await press('Start Your projects')
+  await follow('Start Your projects')
   await answer('Half an answer')
-  await press('Leave Your projects')
+  await follow('Mock interviews')
   within(screen.getByRole('dialog')).getByText('Your answers will be lost.')
   await press('Stay')
   screen.getByText('Half an answer')
@@ -92,19 +93,20 @@ test('leaving with something written asks first', async () => {
 
 test('the other rounds ask the same questions, with nothing to compare against', async () => {
   open()
-  await press('Start Model choice and serving')
+  await follow('Start Model choice and serving')
   expect(heading()).toMatch(/^Pick the project you are proudest of/)
   expect(screen.queryByRole('button', { name: 'Ask something else' })).toBeNull()
   for (const text of ['One', 'Two', 'Three']) await answer(text)
-  expect(heading()).toBe('Round finished')
+  screen.getByRole('heading', { name: 'Round finished' })
   expect(screen.queryByText('What a good answer contains')).toBeNull()
 })
 
 test('the questions can be read by group without starting a round', async () => {
   open()
+  await userEvent.click(screen.getByRole('tab', { name: 'Project questions' }))
   const rows = () => within(screen.getByRole('table')).getAllByRole('row').length - 1
   expect(rows()).toBe(PROJECT_QUESTIONS.any.length)
-  await userEvent.click(screen.getByRole('tab', { name: /^Research/ }))
+  await follow(/^Research/)
   expect(rows()).toBe(PROJECT_QUESTIONS.research.length)
   screen.getByText(PROJECT_QUESTIONS.research[0].listeningFor)
 })

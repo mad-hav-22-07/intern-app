@@ -1,20 +1,21 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import { LeaveDialog, LeaveGuard } from '@/components/exam/LeaveGuard'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { LeaveGuard } from '@/components/exam/LeaveGuard'
+import { TimeLeft } from '@/components/exam/TimeLeft'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { ProjectQuestionList } from '@/components/interview/ProjectQuestionList'
 import { NoRole } from '@/components/study/NoRole'
 import { AdviceList } from '@/components/ui/AdviceList'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
-import { PageHeader, SectionTitle } from '@/components/ui/Page'
+import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { INTERVIEW_ADVICE } from '@/data/advice'
 import { ROUNDS, type Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
-import type { RoleId } from '@/data/roles'
+import type { Role, RoleId } from '@/data/roles'
 import { drawProjectRound, PROJECT_ROUND, slotsFor, swapQuestion, type ProjectRound } from '@/lib/projectRound'
 import { clock } from '@/lib/time'
 
@@ -29,28 +30,28 @@ const questionsOf = (round: Round) =>
 
 function Answers({ answers }: { answers: Answer[] }) {
   return (
-    <Card className="divide-y divide-line">
+    <div className="divide-y divide-line-soft border-t border-line">
       {answers.map((a, i) => (
-        <div key={i} className="p-5 text-sm">
+        <div key={i} className="py-5 text-sm">
           <p className="font-medium">{a.question}</p>
-          <p className="mt-2 whitespace-pre-wrap text-muted">{a.answer}</p>
+          <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{a.answer}</p>
         </div>
       ))}
-    </Card>
+    </div>
   )
 }
 
 /** Each question with its follow-up, beside what a good answer contains. */
 function AnswersToCompare({ script, answers }: { script: Round['script']; answers: Answer[] }) {
   return (
-    <Card className="divide-y divide-line">
+    <div className="divide-y divide-line-soft border-t border-line">
       {script.map(({ q, listeningFor }, i) => (
-        <div key={q} className="grid grid-cols-[1fr_18rem] gap-8 p-5 text-sm">
-          <div className="min-w-0 space-y-4">
+        <div key={q} className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14 py-6 text-sm">
+          <div className="min-w-0 max-w-[70ch] space-y-5">
             {answers.slice(2 * i, 2 * i + 2).map((a) => (
               <div key={a.question}>
                 <p className="font-medium">{a.question}</p>
-                <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-muted">{a.answer}</p>
+                <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{a.answer}</p>
               </div>
             ))}
           </div>
@@ -60,30 +61,28 @@ function AnswersToCompare({ script, answers }: { script: Round['script']; answer
           </div>
         </div>
       ))}
-    </Card>
+    </div>
   )
 }
 
 type SessionProps = {
   round: Round
-  onExit: () => void
   /** Only the project round has this. It replaces the question at that place in the script. */
   onSwap?: (at: number) => void
 }
 
-function Session({ round, onExit, onSwap }: SessionProps) {
+function Session({ round, onSwap }: SessionProps) {
   const { logActivity } = useApp()
   const questions = questionsOf(round)
   const [answers, setAnswers] = useState<Answer[]>([])
   const [draft, setDraft] = useState('')
   const [copied, setCopied] = useState(false)
-  const [leaving, setLeaving] = useState(false)
   const [showing, setShowing] = useState(false)
   const current = questions[answers.length]
   const finished = current === undefined
   const seconds = useTimeLeft(round.minutes, !finished)
   const started = answers.length > 0 || draft.trim() !== ''
-  const warning = { title: 'Leave this interview?', sub: 'Your answers will be lost.' }
+  const back = <BackLink to="/mock-interview">Mock interviews</BackLink>
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -101,7 +100,8 @@ function Session({ round, onExit, onSwap }: SessionProps) {
 
   if (finished) {
     return (
-      <div className={onSwap ? 'max-w-5xl' : 'max-w-3xl'}>
+      <>
+        {back}
         <PageHeader
           title="Round finished"
           sub={`${round.label}, ${clock(round.minutes * 60 - seconds)} used. ${
@@ -110,38 +110,40 @@ function Session({ round, onExit, onSwap }: SessionProps) {
               : 'Read your answers back and ask a friend what they would push on.'
           }`}
         />
-        {onSwap ? <AnswersToCompare script={round.script} answers={answers} /> : <Answers answers={answers} />}
-        <div className="mt-5 flex gap-2">
-          <Button variant="primary" onClick={onExit}>
-            Choose another round
-          </Button>
-          <Button onClick={copy} className="w-32">
+        <div className="mb-8 flex items-center gap-4">
+          <Button variant="primary" onClick={copy} className="w-36">
             {copied ? 'Copied' : 'Copy answers'}
           </Button>
+          <Link to="/mock-interview" className={buttonClass()}>
+            Choose another round
+          </Link>
+          <p className="text-sm text-muted">Answers aren’t saved. Copy them if you want to keep them.</p>
         </div>
-        <p className="mt-3 text-xs text-muted">Answers are not saved. Copy them if you want to keep them.</p>
-      </div>
+        {onSwap ? (
+          <AnswersToCompare script={round.script} answers={answers} />
+        ) : (
+          <div className="max-w-3xl">
+            <Answers answers={answers} />
+          </div>
+        )}
+      </>
     )
   }
 
   return (
-    <div className="max-w-3xl">
-      {started && <LeaveGuard {...warning} />}
-      <LeaveDialog open={leaving} onStay={() => setLeaving(false)} onLeave={onExit} {...warning} />
-      <div className="mb-6 flex items-center justify-between text-xs">
-        <button type="button" onClick={() => (started ? setLeaving(true) : onExit())} className="flex items-center gap-1.5 text-muted hover:text-ink">
-          <ArrowLeft className="size-3.5" /> Leave {round.label}
-        </button>
-        <p className="tabular-nums text-muted">
-          Question {answers.length + 1} of {questions.length} ·{' '}
-          <span className="font-medium text-ink">{seconds > 0 ? `${clock(seconds)} left` : 'Time is up'}</span>
-        </p>
-      </div>
+    <>
+      {started && <LeaveGuard title="Leave this interview?" sub="Your answers will be lost." />}
+      {back}
+      <PageHeader
+        title={round.label}
+        sub={`Question ${answers.length + 1} of ${questions.length}`}
+        actions={<TimeLeft seconds={seconds} />}
+      />
 
-      <form onSubmit={submit}>
-        <h1 id="question" className="text-base font-semibold leading-relaxed">
+      <form onSubmit={submit} className="max-w-3xl">
+        <h2 id="question" className="text-xl font-semibold text-pretty">
           {current.text}
-        </h1>
+        </h2>
         <Textarea
           key={current.text}
           value={draft}
@@ -179,78 +181,96 @@ function Session({ round, onExit, onSwap }: SessionProps) {
             </div>
           )}
         </div>
-        {showing && <p className="mt-4 text-sm">{current.listeningFor}</p>}
+        {showing && <p className="anim-in mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{current.listeningFor}</p>}
       </form>
 
       {answers.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-12 max-w-3xl">
           <SectionTitle>Earlier answers</SectionTitle>
           <Answers answers={answers} />
         </section>
       )}
-    </div>
+    </>
   )
 }
 
+/** Drawn when it opens. It keeps the role it was drawn for, because the sidebar can change the role during a round. */
+function ProjectSession({ role: current, asked, onAsk }: { role: RoleId; asked: ProjectQuestion[]; onAsk: (script: ProjectQuestion[]) => void }) {
+  const [role] = useState(current)
+  const [round, setRound] = useState<ProjectRound>(() => drawProjectRound(role, asked))
+  useEffect(() => onAsk(round.script), [round, onAsk])
+  return <Session round={round} onSwap={(at) => setRound(swapQuestion(round, role, at, asked))} />
+}
+
 export default function MockInterview() {
-  const role = useRole().role?.id
-  const [active, setActive] = useState<Round | null>(null)
-  /** With the role it was drawn for, because the sidebar can change the role during a round. */
-  const [project, setProject] = useState<{ role: RoleId; round: ProjectRound } | null>(null)
+  const { role } = useRole()
+  const [params, setParams] = useSearchParams()
   /** Every project question shown since the page opened, so the next round asks others. */
   const [asked, setAsked] = useState<ProjectQuestion[]>([])
+  const onAsk = useCallback((script: ProjectQuestion[]) => setAsked((prev) => [...prev, ...script]), [])
 
-  if (active) return <Session round={active} onExit={() => setActive(null)} />
-
-  function open(role: RoleId, round: ProjectRound) {
-    setProject({ role, round })
-    setAsked((prev) => [...prev, ...round.script])
-  }
-  if (project) {
-    return (
-      <Session
-        round={project.round}
-        onExit={() => setProject(null)}
-        onSwap={(at) => open(project.role, swapQuestion(project.round, project.role, at, asked))}
-      />
-    )
-  }
   if (!role) return <NoRole title="Mock interviews" />
+  const id = params.get('round')
+  if (id === PROJECT_ROUND.id) return <ProjectSession role={role.id} asked={asked} onAsk={onAsk} />
+  const round = Object.values(ROUNDS).flat().find((r) => r.id === id)
+  if (round) return <Session key={round.id} round={round} />
 
-  const rows = [
-    // Each of its questions has a follow-up.
-    { ...PROJECT_ROUND, count: 2 * slotsFor(role).length, start: () => open(role, drawProjectRound(role, asked)) },
-    ...ROUNDS[role].map((round) => ({ ...round, count: questionsOf(round).length, start: () => setActive(round) })),
-  ]
+  const showsQuestions = params.get('tab') === 'questions'
   return (
     <>
       <PageHeader
         title="Mock interviews"
-        sub="Practise answering against the clock. Nobody marks your answers."
+        sub={`Practise answering ${role.label} questions against the clock. Nobody marks your answers.`}
       />
-      <div className="space-y-8">
-        <Card className="divide-y divide-line">
-          {rows.map((round) => (
-            <div key={round.id} className="flex items-center gap-6 px-5 py-4">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold">{round.label}</h2>
-                <p className="mt-0.5 text-sm text-muted">{round.desc}</p>
-              </div>
-              <p className="shrink-0 text-xs tabular-nums text-muted">
-                {round.count} questions · {round.minutes} min
-              </p>
-              <Button onClick={round.start} aria-label={`Start ${round.label}`}>
-                Start
-              </Button>
-            </div>
-          ))}
-        </Card>
-        <AdviceList
-          title="Before an interview"
-          items={INTERVIEW_ADVICE.filter((a) => !a.roles || a.roles.includes(role))}
+      <div className="mb-8">
+        <Tabs
+          label="What to look at"
+          value={showsQuestions ? 'questions' : 'rounds'}
+          onChange={(tab) => setParams(tab === 'questions' ? { tab } : {}, { replace: true })}
+          items={[
+            { value: 'rounds', label: 'Rounds' },
+            { value: 'questions', label: 'Project questions' },
+          ]}
         />
-        <ProjectQuestionList />
       </div>
+      {showsQuestions ? <ProjectQuestionList role={role} kind={params.get('kind')} /> : <Rounds role={role} />}
     </>
+  )
+}
+
+function Rounds({ role }: { role: Role }) {
+  const rounds = [
+    // Each of its questions has a follow-up.
+    { ...PROJECT_ROUND, count: 2 * slotsFor(role.id).length },
+    ...ROUNDS[role.id].map((round) => ({ ...round, count: questionsOf(round).length })),
+  ]
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+      <section>
+        <SectionTitle>Rounds for {role.label}</SectionTitle>
+        <ul className="divide-y divide-line-soft border-t border-line">
+          {rounds.map(({ id, label, desc, count, minutes }) => (
+            <li key={id} className="flex items-center gap-8 py-5">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold">{label}</h3>
+                <p className="mt-0.5 max-w-[65ch] text-pretty text-sm">{desc}</p>
+                <p className="mt-1 text-xs tabular-nums text-muted">
+                  {count} questions · {minutes} min
+                </p>
+              </div>
+              <Link to={`?round=${id}`} aria-label={`Start ${label}`} className={buttonClass()}>
+                Start
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <SectionTitle>Before an interview</SectionTitle>
+        <div className="border-t border-line pt-3.5">
+          <AdviceList items={INTERVIEW_ADVICE.filter((a) => !a.roles || a.roles.includes(role.id))} />
+        </div>
+      </section>
+    </div>
   )
 }

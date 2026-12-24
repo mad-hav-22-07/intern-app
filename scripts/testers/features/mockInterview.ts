@@ -7,17 +7,19 @@ export const mockInterview: Feature = {
     const asha = await open('asha')
     const { page } = asha
     const main = page.getByRole('main')
-    const question = page.getByRole('heading', { level: 1 })
+    const question = main.getByRole('heading', { level: 2 }).first()
+    const title = page.getByRole('heading', { level: 1 })
     const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    const follow = (name: string) => main.getByRole('link', { name, exact: true }).click()
 
     await check('Asha starts the DSA round', async () => {
       await asha.go('/mock-interview')
-      await press('Start DSA round')
-      await shows(main, /Question 1 of \d+ · \d+:\d\d left/)
+      await follow('Start DSA round')
+      await shows(main, /Question 1 of \d+ \d+:\d\d left/)
     })
     await check('Leaving with something written asks first', async () => {
       await page.getByRole('textbox').fill('Answer 1 from Asha')
-      await page.getByRole('button', { name: /^Leave / }).click()
+      await main.getByRole('link', { name: 'Mock interviews' }).click()
       await shows(page.getByRole('dialog'), 'Your answers will be lost.')
       await press('Stay')
     })
@@ -31,7 +33,7 @@ export const mockInterview: Feature = {
         await page.getByRole('textbox').fill(`Answer ${n} from Asha`)
         await press(n < total ? 'Next question' : 'Finish round')
       }
-      await shows(question, 'Round finished')
+      await shows(title, 'Round finished')
       await shows(main, 'Answer 1 from Asha')
       await shows(main, `Answer ${total} from Asha`)
       return asked
@@ -45,8 +47,8 @@ export const mockInterview: Feature = {
     const blocks = main.locator('.grid').filter({ hasText: 'What a good answer contains' })
     let first: string[] = []
     await check('She starts the round on her own projects, and sees what to cover only when she asks', async () => {
-      await press('Choose another round')
-      await press('Start Your projects')
+      await follow('Choose another round')
+      await follow('Start Your projects')
       await shows(main, 'Question 1 of 10')
       const show = page.getByRole('button', { name: 'Show what to cover' })
       await show.click()
@@ -71,19 +73,21 @@ export const mockInterview: Feature = {
       }
     })
     await check('The next round asks different questions', async () => {
-      await press('Choose another round')
-      await press('Start Your projects')
+      await follow('Choose another round')
+      await follow('Start Your projects')
       const repeated = (await finish()).filter((q) => first.includes(q))
       same(repeated, [], 'repeated questions:')
     })
     await check('She can read the questions by kind without starting a round', async () => {
-      await press('Choose another round')
-      await page.getByRole('tab', { name: /^Hardware and core/ }).click()
+      await follow('Choose another round')
+      await page.getByRole('tab', { name: 'Project questions' }).click()
+      await main.getByRole('link', { name: /^Hardware and core/ }).click()
       const rows = page.getByRole('table').getByRole('row')
       await shows(rows.nth(1), 'What were the target numbers for this design')
       await lacks(page.getByRole('table'), first[0])
     })
     await check('The advice says who it comes from, and links to them', async () => {
+      await page.getByRole('tab', { name: 'Rounds' }).click()
       const line = main.getByRole('listitem').filter({ hasText: 'off an IIT Madras resume' })
       const link = await line.getByRole('link').getAttribute('href')
       same(new URL(link!).hostname, 'internship.iitm.ac.in', 'a link to')
