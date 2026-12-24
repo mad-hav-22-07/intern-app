@@ -65,6 +65,9 @@ export const TESTERS = {
 
 export type TesterName = keyof typeof TESTERS
 
+/** What the browser keeps once they have seen the tour, which would otherwise open over Home. */
+export const tourSeen = (who: TesterName) => ({ name: `ipd.tour.v1:${TESTERS[who].roll.toUpperCase()}`, value: 'seen' })
+
 const ALL = Object.entries(TESTERS) as [TesterName, Tester][]
 
 /**

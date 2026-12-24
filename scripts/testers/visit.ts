@@ -2,7 +2,7 @@ import { chromium, type Browser, type Page } from 'playwright-core'
 import type { Db } from '../../api/src/db/client'
 import { DAY_MS } from '../../api/src/limits'
 import { Mismatch, PATIENCE_MS } from './check'
-import { TESTERS, type TesterName } from './people'
+import { TESTERS, tourSeen, type TesterName } from './people'
 import type { Servers } from './servers'
 
 const NO_CHROME = `Google Chrome isn't on this computer, and the testers need it.
@@ -65,7 +65,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
   const pages: { who: string; page: Page }[] = []
   const crashes: string[] = []
 
-  async function openPage(who: string, login?: string) {
+  async function openPage(who: string, localStorage: { name: string; value: string }[] = []) {
     const context = await browser.newContext({
       baseURL: site,
       viewport: { width: 1280, height: 800 },
@@ -73,7 +73,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
       locale: 'en-IN',
       storageState: {
         cookies: [],
-        origins: login ? [{ origin: site, localStorage: [{ name: 'ipd.login.v1', value: login }] }] : [],
+        origins: [{ origin: site, localStorage }],
       },
     })
     context.setDefaultTimeout(PATIENCE_MS)
@@ -109,7 +109,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
 
     async open(who: TesterName): Promise<Person> {
       const login = `dev.${TESTERS[who].roll}`
-      const page = await openPage(who, login)
+      const page = await openPage(who, [{ name: 'ipd.login.v1', value: login }, tourSeen(who)])
       return {
         page,
         go: async (path) => void (await page.goto(path)),

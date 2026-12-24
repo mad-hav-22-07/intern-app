@@ -1,0 +1,101 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import Shell from '@/components/layout/Shell'
+import Guide from '@/pages/Guide'
+
+const app = {
+  isAdmin: true,
+  profile: { id: 'u1', rollNo: 'ZZ24B101', name: 'Asha Tester', targetRoles: ['quant'] as string[] },
+  streak: { current: 0, best: 0, todayCount: 0 },
+  activity: {},
+  dailyGoal: 3,
+}
+vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+
+// jsdom has no dialogs. The browser's part, such as holding the focus, is checked by the tester feature.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = () => {}
+  Element.prototype.scrollIntoView = () => {}
+  window.scrollTo = () => {}
+})
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  app.profile = { ...app.profile, rollNo: 'ZZ24B101', targetRoles: ['quant'] }
+})
+
+const open = (path = '/') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route path="/guide" element={<Guide />} />
+          <Route path="*" element={<p>A page</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+const box = () => screen.queryByRole('dialog')
+
+test('opens by itself once for each student, on Home, once they have a role', async () => {
+  open('/forum')
+  expect(box()).toBeNull()
+  cleanup()
+  app.profile.targetRoles = []
+  open()
+  expect(box()).toBeNull()
+  cleanup()
+  app.profile.targetRoles = ['quant']
+  open()
+  expect(box()!.textContent).toContain('You’re preparing for Quant')
+  await userEvent.click(screen.getByRole('button', { name: 'Skip' }))
+  expect(box()).toBeNull()
+  cleanup()
+  open()
+  expect(box()).toBeNull()
+
+  cleanup()
+  app.profile = { ...app.profile, rollNo: 'ZZ24B102' }
+  open()
+  expect(box()).not.toBeNull()
+})
+
+test('waits while another dialog is asking something', () => {
+  const question = document.body.appendChild(document.createElement('div'))
+  question.setAttribute('role', 'dialog')
+  open()
+  expect(document.querySelector('dialog')).toBeNull()
+  question.remove()
+  cleanup()
+  open()
+  expect(document.querySelector('dialog')).not.toBeNull()
+})
+
+test('someone with no role yet can take it, without the step about the role', async () => {
+  app.profile.targetRoles = []
+  open('/forum')
+  await userEvent.click(screen.getByRole('button', { name: /^Account/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Take the tour' }))
+  expect(box()!.textContent).toContain('1 of 7')
+})
+
+test('the tour and the guide leave out no page in the sidebar', async () => {
+  open()
+  const sidebar = [...document.querySelectorAll('aside nav a')].map((a) => a.textContent!)
+  expect(sidebar.length).toBeGreaterThan(10)
+  let said = ''
+  for (let i = 0; i < 8; i++) {
+    said += box()!.textContent
+    await userEvent.keyboard('{ArrowRight}')
+  }
+  for (const name of sidebar) if (name !== 'Home' && name !== 'Admin') expect(said).toContain(name)
+
+  await userEvent.click(screen.getByRole('link', { name: 'Open the site guide' }))
+  expect(box()).toBeNull()
+  for (const name of sidebar) within(screen.getByRole('main')).getByRole('link', { name: new RegExp(`^${name}`) })
+})

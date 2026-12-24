@@ -1,0 +1,52 @@
+export type Step = {
+  /** Everything on the page that fits is outlined. The box sits beside the first. */
+  target: string
+  title: string
+  text: string
+}
+
+const links = (...paths: string[]) => paths.map((path) => `aside a[href="${path}"]`).join(', ')
+
+/** In the order of the sidebar. When a page changes, check that its line here and in `pages/Guide.tsx` still holds. */
+export const stepsFor = (role: string, dailyGoal: number): Step[] => [
+  {
+    target: 'aside button[aria-label^="Preparing for"]',
+    title: `You’re preparing for ${role}`,
+    text: 'The six pages in this panel follow the role shown here. This is also where you switch to another of your roles, or add one.',
+  },
+  {
+    target: links('/material', '/questions'),
+    title: 'Study material and Question bank',
+    text: `Study material is what to study for ${role}, with how far you’ve got. Question bank links to questions on other sites, by topic, and you tick the ones you’ve solved.`,
+  },
+  {
+    target: links('/practice', '/mock-interview'),
+    title: 'Practice and Mock interviews',
+    text: 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution. Mock interviews asks you questions against the clock, and nobody marks your answers.',
+  },
+  {
+    target: links('/mock-exam', '/attempts'),
+    title: 'Mock exams and My attempts',
+    text: 'Sit a timed paper or coding round, alone or against a friend. Once you finish, open it in My attempts to go over the questions and what you answered.',
+  },
+  {
+    target: links('/blue-book', '/competitions'),
+    title: 'Blue Book and Competitions',
+    text: 'Blue Book has the rounds, cutoffs and stipends of companies that hired interns from IIT Madras. Competitions lists contests you can still enter, and keeps the ones you add on a calendar.',
+  },
+  {
+    target: links('/assistant'),
+    title: 'Assistant',
+    text: 'Ask about a company, a competition or what to study next. It answers from this site’s own data and can be wrong, so check what matters in the Blue Book.',
+  },
+  {
+    target: links('/forum', '/friends'),
+    title: 'Forum and Friends',
+    text: 'Ask questions and share interview write-ups in Forum, under your name or anonymously. Add batchmates in Friends to compare streaks and challenge each other to mock exams.',
+  },
+  {
+    target: 'aside section[aria-label="Streak"], [data-tour="goal"]',
+    title: 'Your streak and daily goal',
+    text: `Tick an item, solve a problem or answer today’s question, and the day counts towards your streak. Your goal is ${dailyGoal} a day. You can change it in your profile.`,
+  },
+]

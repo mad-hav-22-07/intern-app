@@ -77,7 +77,7 @@ A day counts for the streak if its number is above zero. The daily goal never br
 does an empty today, since the day isn't over (`shared/streak.ts`). The server decides which day it is, in
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
-The browser keeps only the login, the current role, a forum post not yet sent, answers to practice problems and cases, and
+The browser keeps only the login, the current role, whether the student has seen the tour, a forum post not yet sent, answers to practice problems and cases, and
 finished papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
@@ -91,6 +91,11 @@ visit. A student with no role yet gets `NoRole` in place of the page.
 order: `BackLink` if it is about one thing, `PageHeader` with the words of its sidebar link, `FilterBar`, then the
 content. Lists are `RowGroup`, and `Table` where students compare columns. All are in `src/components/ui/`, and
 `src/pages/QuestionBank.tsx` is the example to copy.
+
+**The tour and the site guide.** `src/components/tour/steps.ts` has the words of the tour and what each step
+points at, and `src/pages/Guide.tsx` has a line for every page. When you change a page, check that both still
+say something true about it. The tour opens by itself once, on the first visit to Home with a role, and from
+"Take the tour" in the account menu. `Shell` draws it, so it never opens over the two editor pages.
 
 **Home and study material.** `src/data/roles.ts` lists the material for each role. If a resource
 names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 23
