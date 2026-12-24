@@ -10,6 +10,7 @@ import {
 import { rememberAdmins, requireLogin } from './auth'
 import type { Services } from './config'
 import type { Db } from './db/client'
+import { errorsInLog } from './error-log'
 import { AppError } from './errors'
 import { modules } from './modules'
 import { inMemory } from './modules/admin/memory'
@@ -35,6 +36,7 @@ export async function buildApp(
     logger: logger && {
       redact: ['req.headers.authorization', 'req.headers["x-login"]'],
       stream: logger === true ? undefined : logger,
+      ...errorsInLog,
     },
     // Fastify's own request lines hold the full address, search text included, and the IP.
     logController: new LogController({ disableRequestLogging: true }),
