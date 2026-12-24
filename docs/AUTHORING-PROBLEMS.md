@@ -8,7 +8,7 @@ multiple-choice questions in mock papers.
 **Write it yourself. Never copy one.**
 
 LeetCode, Codeforces and HackerRank own the text of their problems, and test sites own their questions.
-We link to them from `src/data/questionBank.ts`, and we never reproduce them.
+We link to them from the `src/data/bank*.ts` files, and we never reproduce them.
 
 A coding problem here can be modelled on a well-known one, with the same idea and difficulty, but the
 wording, names, examples and story are new. "Two Sum" became "Pair Sum". It names the original in

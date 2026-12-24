@@ -8,7 +8,8 @@ import { useApp } from '@/context/AppContext'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
 import { ROLE_MAP, type RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
-import { dailyFor, msUntilTomorrow, relatedPractice, solveKey } from '@/lib/daily'
+import { dailyFor, msUntilTomorrow, solveKey } from '@/lib/daily'
+import { relatedPractice } from '@/lib/relatedPractice'
 
 function useCountdown() {
   const [left, setLeft] = useState(() => msUntilTomorrow())

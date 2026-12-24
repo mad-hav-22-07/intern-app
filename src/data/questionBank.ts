@@ -1,25 +1,67 @@
+import { CODING } from './bankCoding'
+import { CONSULT } from './bankConsult'
+import { CORE } from './bankCore'
+import { FINANCE } from './bankFinance'
+import { ML } from './bankMl'
+import { QUANT } from './bankQuant'
 import type { RoleId } from './roles'
 
 // We keep a title, a topic and a link, never the question itself. Ids are what students' ticks refer to, so
 // they never change. `npm run check:links` checks every link.
 
 export type BankSource =
-  | 'LeetCode'
-  | 'NeetCode'
-  | 'Codeforces'
-  | 'HackerRank'
-  | 'GeeksforGeeks'
+  | 'AtCoder'
+  | 'Bain & Company'
   | 'Brainstellar'
+  | 'Bridgespan'
+  | 'Capital One'
+  | 'CFA Institute'
+  | 'Chip Huyen'
+  | 'Codeforces'
+  | 'CS:APP'
+  | 'CSES'
+  | 'Cut the Knot'
+  | 'Data Science Analytical Handbook'
   | 'Deep-ML'
-  | 'PrepLounge'
-  | 'McKinsey'
-  | 'IndiaBIX'
-  | 'NYU Stern'
-  | 'Wall Street Prep'
-  | 'Mergers & Inquisitions'
-  | 'MIT OCW'
+  | 'Deloitte'
+  | 'ETH Zurich'
   | 'GATE'
+  | 'GeeksforGeeks'
+  | 'HackerRank'
   | 'HDLBits'
+  | 'Hello Interview'
+  | 'HMMT'
+  | 'IndiaBIX'
+  | 'Institute of Actuaries of India'
+  | 'Jane Street'
+  | 'Kaggle'
+  | 'Kearney'
+  | 'Kurose and Ross'
+  | 'Lazaridis School'
+  | 'Learn C++'
+  | 'LeetCode'
+  | 'McKinsey'
+  | 'Mergers & Inquisitions'
+  | 'Milgard School'
+  | 'MIT OCW'
+  | 'MIT Sloan'
+  | 'NeetCode'
+  | 'NHH'
+  | 'NPTEL'
+  | 'NYU Stern'
+  | 'PrepLounge'
+  | 'Project Euler'
+  | 'PuzzledQuant'
+  | 'QuantGuide'
+  | 'Simon-Kucher'
+  | 'Society of Actuaries'
+  | 'The Product Folks'
+  | 'Three Easy Pieces'
+  | 'UC Berkeley'
+  | 'University of Cologne'
+  | 'Use The Index, Luke'
+  | 'Wall Street Prep'
+  | 'XLRI consulting club'
 
 export type BankDifficulty = 'Easy' | 'Medium' | 'Hard'
 
@@ -34,520 +76,6 @@ export type BankItem = {
   note?: string
 }
 
-const lc = (
-  slug: string,
-  title: string,
-  difficulty: BankDifficulty,
-  topics: string[],
-  roles: RoleId[] = ['sde'],
-): BankItem => ({
-  id: `lc-${slug}`,
-  title,
-  source: 'LeetCode',
-  url: `https://leetcode.com/problems/${slug}/`,
-  difficulty,
-  topics,
-  roles,
-})
-
-const bs = (n: number, title: string, difficulty: BankDifficulty, topic: string): BankItem => ({
-  id: `bs-${n}`,
-  title,
-  source: 'Brainstellar',
-  url: `https://brainstellar.com/puzzles/${n}/`,
-  difficulty,
-  topics: [topic],
-  roles: ['quant'],
-})
-
-const deepMl = (n: number, title: string, difficulty: BankDifficulty, topic: string): BankItem => ({
-  id: `dml-${n}`,
-  title,
-  source: 'Deep-ML',
-  url: `https://www.deep-ml.com/problems/${n}`,
-  difficulty,
-  topics: [topic],
-  roles: ['aiml'],
-})
-
-const mckinsey = (slug: string, title: string, roles: RoleId[] = ['consult']): BankItem => ({
-  id: `mck-${slug}`,
-  title,
-  source: 'McKinsey',
-  url: `https://www.mckinsey.com/careers/interviewing/${slug}`,
-  difficulty: 'Medium',
-  topics: ['Cases'],
-  roles,
-})
-
-/** The path carries PrepLounge's own level, and its last number is the case id. */
-const prepLounge = (path: string, title: string, topic: string, roles: RoleId[] = ['consult']): BankItem => ({
-  id: `pl-${path.slice(path.lastIndexOf('-') + 1)}`,
-  title,
-  source: 'PrepLounge',
-  url: `https://www.preplounge.com/en/management-consulting-cases/${path}`,
-  difficulty: path.includes('/beginner/') ? 'Easy' : path.includes('/advanced/') ? 'Hard' : 'Medium',
-  topics: [topic],
-  roles,
-  note: 'Sign up for the answer',
-})
-
-const indiaBix = (
-  path: string,
-  title: string,
-  topic: string,
-  roles: RoleId[],
-  difficulty: BankDifficulty = 'Easy',
-): BankItem => ({
-  id: `ix-${path.replace('/', '-')}`,
-  title,
-  source: 'IndiaBIX',
-  url: `https://www.indiabix.com/${path}/`,
-  difficulty,
-  topics: [topic],
-  roles,
-})
-
-const stern = (path: string, title: string, topic: string): BankItem => ({
-  id: `stern-${path.slice(path.lastIndexOf('/') + 1)}`,
-  title,
-  source: 'NYU Stern',
-  url: `https://www.stern.nyu.edu/~adamodar/pdfiles/${path}.pdf`,
-  difficulty: 'Medium',
-  topics: [topic],
-  roles: ['finance'],
-})
-
-const mitExams = (course: string, title: string, topic: string, roles: RoleId[]): BankItem => ({
-  id: `mit-${course}`,
-  title,
-  source: 'MIT OCW',
-  url: `https://ocw.mit.edu/courses/${course}/pages/exams/`,
-  difficulty: 'Hard',
-  topics: [topic],
-  roles,
-})
-
-const gate = (paper: string, subject: string, topic: string, roles: RoleId[] = ['core']): BankItem => ({
-  id: `gate-2025-${paper.toLowerCase()}`,
-  title: `GATE 2025 paper: ${subject}`,
-  source: 'GATE',
-  url: `https://gate2026.iitg.ac.in/doc/download/2025/${paper}2025.pdf`,
-  difficulty: 'Hard',
-  topics: [topic],
-  roles,
-})
-
-const hdl = (page: string, title: string, difficulty: BankDifficulty): BankItem => ({
-  id: `hdl-${page.replace('/', '-')}`,
-  title,
-  source: 'HDLBits',
-  url: `https://hdlbits.01xz.net/wiki/${page}`,
-  difficulty,
-  topics: ['Digital design'],
-  roles: ['core'],
-})
-
-export const QUESTION_BANK: BankItem[] = [
-  lc('two-sum', 'Two Sum', 'Easy', ['Arrays', 'Hashing']),
-  lc('contains-duplicate', 'Contains Duplicate', 'Easy', ['Arrays', 'Hashing']),
-  lc('valid-anagram', 'Valid Anagram', 'Easy', ['Strings', 'Hashing']),
-  lc('group-anagrams', 'Group Anagrams', 'Medium', ['Strings', 'Hashing']),
-  lc('top-k-frequent-elements', 'Top K Frequent Elements', 'Medium', ['Heap']),
-  lc('product-of-array-except-self', 'Product of Array Except Self', 'Medium', ['Arrays']),
-  lc('longest-consecutive-sequence', 'Longest Consecutive Sequence', 'Medium', ['Hashing']),
-  { id: 'lc-encode-and-decode-strings', title: 'Encode and Decode Strings', source: 'NeetCode', url: 'https://neetcode.io/problems/string-encode-and-decode', difficulty: 'Medium', topics: ['Strings', 'Design'], roles: ['sde'] },
-  lc('valid-sudoku', 'Valid Sudoku', 'Medium', ['Matrix', 'Hashing']),
-  lc('merge-intervals', 'Merge Intervals', 'Medium', ['Sorting', 'Intervals']),
-  lc('insert-interval', 'Insert Interval', 'Medium', ['Intervals']),
-  lc('non-overlapping-intervals', 'Non-overlapping Intervals', 'Medium', ['Greedy', 'Intervals']),
-  { id: 'lc-meeting-rooms-ii', title: 'Meeting Rooms II', source: 'NeetCode', url: 'https://neetcode.io/problems/meeting-schedule-ii', difficulty: 'Medium', topics: ['Heap', 'Intervals'], roles: ['sde'] },
-  lc('maximum-subarray', 'Maximum Subarray', 'Medium', ['Arrays', 'DP']),
-  lc('rotate-image', 'Rotate Image', 'Medium', ['Matrix']),
-  lc('spiral-matrix', 'Spiral Matrix', 'Medium', ['Matrix']),
-  lc('set-matrix-zeroes', 'Set Matrix Zeroes', 'Medium', ['Matrix']),
-  lc('valid-palindrome', 'Valid Palindrome', 'Easy', ['Two pointers', 'Strings']),
-  lc('3sum', '3Sum', 'Medium', ['Two pointers', 'Sorting']),
-  lc('container-with-most-water', 'Container With Most Water', 'Medium', ['Two pointers', 'Greedy']),
-  lc('trapping-rain-water', 'Trapping Rain Water', 'Hard', ['Two pointers', 'Stack']),
-  lc('two-sum-ii-input-array-is-sorted', 'Two Sum II - Input Array Is Sorted', 'Medium', ['Two pointers']),
-  lc('best-time-to-buy-and-sell-stock', 'Best Time to Buy and Sell Stock', 'Easy', ['Sliding window'], ['sde', 'quant']),
-  lc('longest-substring-without-repeating-characters', 'Longest Substring Without Repeating Characters', 'Medium', ['Sliding window']),
-  lc('longest-repeating-character-replacement', 'Longest Repeating Character Replacement', 'Medium', ['Sliding window']),
-  lc('permutation-in-string', 'Permutation in String', 'Medium', ['Sliding window']),
-  lc('minimum-window-substring', 'Minimum Window Substring', 'Hard', ['Sliding window']),
-  lc('sliding-window-maximum', 'Sliding Window Maximum', 'Hard', ['Sliding window']),
-  lc('valid-parentheses', 'Valid Parentheses', 'Easy', ['Stack']),
-  lc('min-stack', 'Min Stack', 'Medium', ['Stack', 'Design']),
-  lc('evaluate-reverse-polish-notation', 'Evaluate Reverse Polish Notation', 'Medium', ['Stack']),
-  lc('daily-temperatures', 'Daily Temperatures', 'Medium', ['Stack']),
-  lc('largest-rectangle-in-histogram', 'Largest Rectangle in Histogram', 'Hard', ['Stack']),
-  lc('lru-cache', 'LRU Cache', 'Medium', ['Design', 'Hashing', 'Linked list']),
-  lc('lfu-cache', 'LFU Cache', 'Hard', ['Design']),
-  lc('implement-trie-prefix-tree', 'Implement Trie (Prefix Tree)', 'Medium', ['Trie', 'Design']),
-  lc('design-add-and-search-words-data-structure', 'Design Add and Search Words Data Structure', 'Medium', ['Trie', 'Design']),
-  lc('binary-search', 'Binary Search', 'Easy', ['Binary search']),
-  lc('search-in-rotated-sorted-array', 'Search in Rotated Sorted Array', 'Medium', ['Binary search']),
-  lc('find-minimum-in-rotated-sorted-array', 'Find Minimum in Rotated Sorted Array', 'Medium', ['Binary search']),
-  lc('koko-eating-bananas', 'Koko Eating Bananas', 'Medium', ['Binary search']),
-  lc('median-of-two-sorted-arrays', 'Median of Two Sorted Arrays', 'Hard', ['Binary search']),
-  lc('search-a-2d-matrix', 'Search a 2D Matrix', 'Medium', ['Binary search', 'Matrix']),
-  lc('reverse-linked-list', 'Reverse Linked List', 'Easy', ['Linked list']),
-  lc('merge-two-sorted-lists', 'Merge Two Sorted Lists', 'Easy', ['Linked list']),
-  lc('linked-list-cycle', 'Linked List Cycle', 'Easy', ['Linked list', 'Two pointers']),
-  lc('reorder-list', 'Reorder List', 'Medium', ['Linked list']),
-  lc('remove-nth-node-from-end-of-list', 'Remove Nth Node From End of List', 'Medium', ['Two pointers']),
-  lc('copy-list-with-random-pointer', 'Copy List with Random Pointer', 'Medium', ['Hashing', 'Linked list']),
-  lc('merge-k-sorted-lists', 'Merge k Sorted Lists', 'Hard', ['Heap', 'Linked list']),
-  lc('invert-binary-tree', 'Invert Binary Tree', 'Easy', ['Trees']),
-  lc('maximum-depth-of-binary-tree', 'Maximum Depth of Binary Tree', 'Easy', ['Trees']),
-  lc('diameter-of-binary-tree', 'Diameter of Binary Tree', 'Easy', ['Trees']),
-  lc('balanced-binary-tree', 'Balanced Binary Tree', 'Easy', ['Trees']),
-  lc('same-tree', 'Same Tree', 'Easy', ['Trees']),
-  lc('lowest-common-ancestor-of-a-binary-search-tree', 'Lowest Common Ancestor of a Binary Search Tree', 'Medium', ['Trees']),
-  lc('binary-tree-level-order-traversal', 'Binary Tree Level Order Traversal', 'Medium', ['Trees']),
-  lc('validate-binary-search-tree', 'Validate Binary Search Tree', 'Medium', ['Trees']),
-  lc('kth-smallest-element-in-a-bst', 'Kth Smallest Element in a BST', 'Medium', ['Trees']),
-  lc('construct-binary-tree-from-preorder-and-inorder-traversal', 'Construct Binary Tree from Preorder and Inorder Traversal', 'Medium', ['Trees']),
-  lc('binary-tree-maximum-path-sum', 'Binary Tree Maximum Path Sum', 'Hard', ['Trees']),
-  lc('serialize-and-deserialize-binary-tree', 'Serialize and Deserialize Binary Tree', 'Hard', ['Trees', 'Design']),
-  lc('number-of-islands', 'Number of Islands', 'Medium', ['Graphs']),
-  lc('clone-graph', 'Clone Graph', 'Medium', ['Graphs', 'Hashing']),
-  lc('course-schedule', 'Course Schedule', 'Medium', ['Graphs']),
-  lc('pacific-atlantic-water-flow', 'Pacific Atlantic Water Flow', 'Medium', ['Graphs']),
-  lc('rotting-oranges', 'Rotting Oranges', 'Medium', ['Graphs']),
-  lc('word-ladder', 'Word Ladder', 'Hard', ['Graphs']),
-  { id: 'lc-alien-dictionary', title: 'Alien Dictionary', source: 'NeetCode', url: 'https://neetcode.io/problems/foreign-dictionary', difficulty: 'Hard', topics: ['Graphs'], roles: ['sde'] },
-  lc('climbing-stairs', 'Climbing Stairs', 'Easy', ['DP']),
-  lc('house-robber', 'House Robber', 'Medium', ['DP']),
-  lc('house-robber-ii', 'House Robber II', 'Medium', ['DP']),
-  lc('coin-change', 'Coin Change', 'Medium', ['DP']),
-  lc('longest-increasing-subsequence', 'Longest Increasing Subsequence', 'Medium', ['DP', 'Binary search']),
-  lc('word-break', 'Word Break', 'Medium', ['DP', 'Strings']),
-  lc('combination-sum', 'Combination Sum', 'Medium', ['Backtracking']),
-  lc('subsets', 'Subsets', 'Medium', ['Backtracking']),
-  lc('permutations', 'Permutations', 'Medium', ['Backtracking']),
-  lc('word-search', 'Word Search', 'Medium', ['Backtracking', 'Matrix']),
-  lc('n-queens', 'N-Queens', 'Hard', ['Backtracking']),
-  lc('longest-common-subsequence', 'Longest Common Subsequence', 'Medium', ['DP']),
-  lc('edit-distance', 'Edit Distance', 'Medium', ['DP']),
-  lc('partition-equal-subset-sum', 'Partition Equal Subset Sum', 'Medium', ['DP']),
-  lc('unique-paths', 'Unique Paths', 'Medium', ['DP', 'Maths'], ['sde', 'quant']),
-  lc('longest-palindromic-substring', 'Longest Palindromic Substring', 'Medium', ['DP', 'Strings']),
-  lc('regular-expression-matching', 'Regular Expression Matching', 'Hard', ['DP', 'Strings']),
-  lc('kth-largest-element-in-an-array', 'Kth Largest Element in an Array', 'Medium', ['Heap']),
-  lc('find-median-from-data-stream', 'Find Median from Data Stream', 'Hard', ['Heap', 'Design'], ['sde', 'quant']),
-  lc('task-scheduler', 'Task Scheduler', 'Medium', ['Greedy', 'Heap']),
-  lc('jump-game', 'Jump Game', 'Medium', ['Greedy']),
-  lc('gas-station', 'Gas Station', 'Medium', ['Greedy']),
-  lc('number-of-1-bits', 'Number of 1 Bits', 'Easy', ['Bit manipulation']),
-  lc('counting-bits', 'Counting Bits', 'Easy', ['Bit manipulation', 'DP']),
-  lc('missing-number', 'Missing Number', 'Easy', ['Bit manipulation', 'Maths']),
-  lc('single-number', 'Single Number', 'Easy', ['Bit manipulation']),
-  lc('combine-two-tables', 'Combine Two Tables', 'Easy', ['SQL'], ['aiml', 'sde']),
-  lc('second-highest-salary', 'Second Highest Salary', 'Medium', ['SQL'], ['aiml', 'sde']),
-  lc('department-highest-salary', 'Department Highest Salary', 'Medium', ['SQL'], ['aiml']),
-  lc('rank-scores', 'Rank Scores', 'Medium', ['SQL'], ['aiml']),
-  lc('consecutive-numbers', 'Consecutive Numbers', 'Medium', ['SQL'], ['aiml']),
-  { id: 'hr-prep-kit', title: 'Interview Preparation Kit', source: 'HackerRank', url: 'https://www.hackerrank.com/interview/interview-preparation-kit', difficulty: 'Medium', topics: ['Mixed sets'], roles: ['sde'] },
-  { id: 'hr-algorithms', title: 'Algorithms track', source: 'HackerRank', url: 'https://www.hackerrank.com/domains/algorithms', difficulty: 'Medium', topics: ['Mixed sets'], roles: ['sde'] },
-  { id: 'hr-datastructures', title: 'Data structures track', source: 'HackerRank', url: 'https://www.hackerrank.com/domains/data-structures', difficulty: 'Medium', topics: ['Mixed sets'], roles: ['sde'] },
-  { id: 'hr-sql', title: 'SQL track', source: 'HackerRank', url: 'https://www.hackerrank.com/domains/sql', difficulty: 'Medium', topics: ['SQL'], roles: ['aiml', 'sde'] },
-  { id: 'hr-python', title: 'Python track', source: 'HackerRank', url: 'https://www.hackerrank.com/domains/python', difficulty: 'Easy', topics: ['Python'], roles: ['aiml'] },
-
-  { id: 'cf-800', title: 'Problems rated 800 to 1100', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=800-1100', difficulty: 'Easy', topics: ['Mixed sets'], roles: ['sde', 'quant'] },
-  { id: 'cf-dp', title: 'Dynamic programming problems', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=dp', difficulty: 'Medium', topics: ['DP'], roles: ['sde'] },
-  { id: 'cf-greedy', title: 'Greedy problems', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=greedy', difficulty: 'Medium', topics: ['Greedy'], roles: ['sde'] },
-  { id: 'cf-graphs', title: 'Graph problems', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=graphs', difficulty: 'Hard', topics: ['Graphs'], roles: ['sde'] },
-  { id: 'cf-probability', title: 'Probability problems', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=probabilities', difficulty: 'Hard', topics: ['Probability'], roles: ['quant'] },
-  { id: 'cf-math', title: 'Maths problems', source: 'Codeforces', url: 'https://codeforces.com/problemset?tags=math', difficulty: 'Medium', topics: ['Maths'], roles: ['quant', 'sde'] },
-
-  { id: 'gfg-os', title: 'Operating systems, last-minute notes', source: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/operating-systems/last-minute-notes-operating-systems/', difficulty: 'Medium', topics: ['CS fundamentals'], roles: ['sde'] },
-  { id: 'gfg-dbms', title: 'DBMS, last-minute notes', source: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/dbms/last-minute-notes-dbms/', difficulty: 'Medium', topics: ['CS fundamentals'], roles: ['sde', 'aiml'] },
-  { id: 'gfg-cn', title: 'Computer networks, last-minute notes', source: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/computer-networks/last-minute-notes-computer-network/', difficulty: 'Medium', topics: ['CS fundamentals'], roles: ['sde'] },
-  { id: 'gfg-aptitude', title: 'Aptitude questions by topic', source: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/aptitude/aptitude-questions-and-answers/', difficulty: 'Easy', topics: ['Aptitude'], roles: ['fmcg', 'finance', 'consult'] },
-  { id: 'gfg-puzzles', title: 'Interview puzzles', source: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/aptitude/puzzles/', difficulty: 'Medium', topics: ['Logic puzzles'], roles: ['quant', 'consult'] },
-
-  bs(1, 'Rolling the bullet', 'Easy', 'Probability'),
-  bs(2, 'Pirates & The Treasure', 'Easy', 'Strategy'),
-  bs(3, 'The Returning Explorer', 'Easy', 'Discrete maths'),
-  bs(4, 'Which Switch?', 'Easy', 'Logic puzzles'),
-  bs(5, 'Lucky Candy', 'Easy', 'Probability'),
-  bs(6, 'All Girls World?', 'Easy', 'Probability'),
-  bs(7, 'Tigers & The Sheep', 'Easy', 'Strategy'),
-  bs(8, 'Duck & Fox', 'Easy', 'Strategy'),
-  bs(9, 'The Plane in the Wind', 'Easy', 'Logic puzzles'),
-  bs(10, 'Burning Cords', 'Easy', 'Logic puzzles'),
-  bs(11, 'Pair of Socks', 'Easy', 'Discrete maths'),
-  bs(12, 'Antipodal points', 'Easy', 'Discrete maths'),
-  bs(13, 'Half Time', 'Easy', 'Probability'),
-  bs(14, 'Monty Hall Problem', 'Easy', 'Probability'),
-  bs(15, "Prisoner's Hat", 'Easy', 'Strategy'),
-  bs(16, 'Knight and Knave', 'Easy', 'Strategy'),
-  bs(17, 'Water & Wine', 'Easy', 'Logic puzzles'),
-  bs(18, '100 Light bulbs', 'Easy', 'Logic puzzles'),
-  bs(19, 'UnBiased coin', 'Easy', 'Probability'),
-  bs(20, 'You have a train to catch!', 'Easy', 'Probability'),
-  bs(21, '2 Eggs', 'Easy', 'Strategy'),
-  bs(22, 'e^Pi or Pi^e', 'Hard', 'Logic puzzles'),
-  bs(23, 'Shooting in Circle', 'Easy', 'Logic puzzles'),
-  bs(24, 'Invisible Dice', 'Easy', 'Probability'),
-  bs(25, 'Daughter or Son', 'Easy', 'Probability'),
-  bs(26, 'Dark Room Deck', 'Easy', 'Logic puzzles'),
-  bs(27, 'Cheating Husbands', 'Easy', 'Strategy'),
-  bs(28, 'Father of lies', 'Easy', 'Probability'),
-  bs(29, "Devil's Penny", 'Easy', 'Logic puzzles'),
-  bs(30, 'Witches at the coffee shop', 'Easy', 'Probability'),
-  bs(31, 'Poisonous wine', 'Easy', 'Strategy'),
-  bs(32, 'Half Heads', 'Easy', 'Probability'),
-  bs(101, 'Drunk Passenger', 'Medium', 'Probability'),
-  bs(102, 'Stick to Triangle', 'Medium', 'Probability'),
-  bs(103, 'Rabbit on the Staircase', 'Medium', 'Discrete maths'),
-  bs(104, 'Sharing Wood', 'Medium', 'Discrete maths'),
-  bs(105, 'Infinity & Beyond', 'Medium', 'Strategy'),
-  bs(106, 'Chuck a Luck', 'Medium', 'Probability'),
-  bs(107, 'MULTILINGUAL', 'Medium', 'Discrete maths'),
-  bs(108, 'Guess the Toss', 'Medium', 'Probability'),
-  bs(109, 'Pattern on Snowflakes', 'Medium', 'Probability'),
-  bs(110, "King's Salary", 'Medium', 'Strategy'),
-  bs(111, 'Counting on friends', 'Medium', 'Discrete maths'),
-  bs(112, 'Random Ratio', 'Medium', 'Probability'),
-  bs(114, 'Second Chance', 'Medium', 'Probability'),
-  bs(115, 'Innocent Monkey', 'Medium', 'Probability'),
-  bs(116, 'Consecutive Heads', 'Medium', 'Probability'),
-  bs(117, 'Chess Tournament', 'Medium', 'Probability'),
-  bs(118, 'Number of Double Heads', 'Medium', 'Probability'),
-  bs(119, 'Breaking Stick', 'Medium', 'Probability'),
-  bs(120, "Prisoner's Hat (multicolor)", 'Medium', 'Strategy'),
-  bs(121, 'Rainbow Hats', 'Medium', 'Strategy'),
-  bs(122, '2 Equations & 3 Unknowns', 'Medium', 'Logic puzzles'),
-  bs(123, 'Domino Covering', 'Medium', 'Discrete maths'),
-  bs(124, 'Fruit Magic', 'Medium', 'Discrete maths'),
-  bs(125, 'Catching Ants', 'Medium', 'Discrete maths'),
-  bs(126, 'Color Complex', 'Medium', 'Discrete maths'),
-  bs(127, 'Light Bulbs in circle', 'Medium', 'Discrete maths'),
-  bs(128, 'Chocolate Bar', 'Medium', 'Discrete maths'),
-  bs(129, 'Dead Men Walking', 'Medium', 'Discrete maths'),
-  bs(130, 'Square Infection', 'Medium', 'Discrete maths'),
-  bs(201, 'Colored Runs of Cards', 'Hard', 'Probability'),
-  bs(202, 'Drunk Ant', 'Hard', 'Probability'),
-  bs(203, 'Distance from North Pole', 'Hard', 'Probability'),
-  bs(204, 'Expected Breakup Length', 'Hard', 'Probability'),
-  bs(205, 'Messing with Envelops', 'Hard', 'Probability'),
-  bs(206, 'Collecting Lucky coupons', 'Hard', 'Probability'),
-  bs(207, 'The Noodles', 'Hard', 'Probability'),
-  bs(208, 'Distinct Number Draws', 'Hard', 'Probability'),
-  bs(209, 'Greed for an ACE', 'Hard', 'Probability'),
-  bs(210, 'Random point on disk', 'Hard', 'Probability'),
-  bs(211, 'Enclosing The Center', 'Hard', 'Probability'),
-  bs(213, 'Sum To One', 'Hard', 'Probability'),
-  bs(215, 'Random Walk', 'Hard', 'Probability'),
-  bs(216, 'Left Some Candies', 'Hard', 'Probability'),
-  bs(217, 'Catching the Submarine', 'Hard', 'Strategy'),
-  bs(218, 'Catching the Spy', 'Hard', 'Strategy'),
-  bs(220, 'Pure Gold', 'Hard', 'Strategy'),
-  bs(221, 'Game of Divisors', 'Hard', 'Strategy'),
-  bs(222, 'Counter Strike', 'Hard', 'Strategy'),
-  bs(223, 'Sharing a Secret', 'Hard', 'Discrete maths'),
-  bs(224, 'Weights Reckoning', 'Hard', 'Discrete maths'),
-  bs(225, 'Gas Stations on Circular Trek', 'Hard', 'Discrete maths'),
-  bs(226, 'Bricking Box', 'Hard', 'Discrete maths'),
-  bs(1002, 'To Begin or Not to begin?', 'Medium', 'Probability'),
-  bs(1003, 'Crazy Postman', 'Medium', 'Probability'),
-  bs(1004, 'Single Bid', 'Medium', 'Probability'),
-  bs(1005, 'Waiting for a Truck', 'Medium', 'Probability'),
-  bs(1006, 'The Blind Archer', 'Medium', 'Probability'),
-  bs(1008, 'Bullets of Fate', 'Hard', 'Probability'),
-  bs(1009, 'Clan Size', 'Hard', 'Probability'),
-  bs(1011, 'Min & Max', 'Medium', 'Strategy'),
-  bs(1012, "Prisoner's Hat (Infinity)", 'Hard', 'Strategy'),
-  bs(1013, 'Crazy Clock', 'Medium', 'Discrete maths'),
-  bs(1014, 'Candy Game', 'Medium', 'Discrete maths'),
-  bs(1015, 'Overlapping Coins', 'Medium', 'Discrete maths'),
-  bs(1016, 'Scaling a Square', 'Medium', 'Discrete maths'),
-  bs(1017, 'Consecutive sums', 'Hard', 'Discrete maths'),
-  bs(1018, 'Intersecting Pillars', 'Hard', 'Discrete maths'),
-  bs(1019, 'Weird Sequences', 'Medium', 'Logic puzzles'),
-  bs(1020, 'Color Switches', 'Hard', 'Probability'),
-  deepMl(10, 'Covariance matrix', 'Easy', 'Linear algebra'),
-  deepMl(12, 'SVD of a 2x2 matrix', 'Hard', 'Linear algebra'),
-  deepMl(14, 'Linear regression with the normal equation', 'Easy', 'Machine learning'),
-  deepMl(15, 'Linear regression with gradient descent', 'Easy', 'Machine learning'),
-  deepMl(16, 'Feature scaling', 'Easy', 'Machine learning'),
-  deepMl(17, 'K-means clustering', 'Medium', 'Machine learning'),
-  deepMl(18, 'K-fold cross-validation', 'Medium', 'Machine learning'),
-  deepMl(19, 'Principal component analysis', 'Medium', 'Machine learning'),
-  deepMl(20, 'Decision tree learning', 'Hard', 'Machine learning'),
-  deepMl(38, 'AdaBoost fit method', 'Hard', 'Machine learning'),
-  deepMl(43, 'Ridge regression loss', 'Easy', 'Machine learning'),
-  deepMl(46, 'Precision', 'Easy', 'Machine learning'),
-  deepMl(52, 'Recall for binary classification', 'Easy', 'Machine learning'),
-  deepMl(60, 'TF-IDF', 'Medium', 'Machine learning'),
-  deepMl(23, 'Softmax', 'Easy', 'Deep learning'),
-  deepMl(25, 'Single neuron with backpropagation', 'Medium', 'Deep learning'),
-  deepMl(26, 'Basic autograd operations', 'Medium', 'Deep learning'),
-  deepMl(41, 'Simple 2D convolution layer', 'Medium', 'Deep learning'),
-  deepMl(49, 'Adam optimiser', 'Medium', 'Deep learning'),
-  deepMl(53, 'Self-attention', 'Medium', 'Deep learning'),
-  deepMl(54, 'Simple RNN', 'Medium', 'Deep learning'),
-  deepMl(59, 'LSTM network', 'Medium', 'Deep learning'),
-
-  mckinsey('beautify', 'Beautify: moving beauty consultants online', ['consult', 'fmcg']),
-  mckinsey('electrolight', 'Electro-Light: launching a sports drink', ['consult', 'fmcg']),
-  mckinsey('diconsa', 'Diconsa: financial services for rural Mexico'),
-  mckinsey('national-education', 'Transforming a national education system'),
-  mckinsey('talbot-trucks', 'Talbot Trucks: an electric truck'),
-  prepLounge('candidate-led/beginner/market-sizing-with-solution-number-of-taxis-317', 'Number of taxis', 'Guesstimates'),
-  prepLounge('candidate-led/intermediate/market-sizing-with-solution-coffee-shop-revenue-318', 'Coffee shop revenue', 'Guesstimates'),
-  prepLounge('interviewer-led/beginner/music-streaming-market-sizing-187', 'Music streaming market size', 'Guesstimates'),
-  prepLounge('interviewer-led/intermediate/mbb-taxis-in-manhattan-229', 'Taxis in Manhattan', 'Guesstimates'),
-  prepLounge('interviewer-led/beginner/dhl-consulting-case-bike-shop-70', 'DHL Consulting: bike shop', 'Cases'),
-  prepLounge('interviewer-led/beginner/dhl-consulting-case-local-commerce-346', 'DHL Consulting: local commerce', 'Cases'),
-  prepLounge('candidate-led/beginner/oliver-wyman-case-on-the-right-track-78', 'Oliver Wyman: on the right track', 'Cases'),
-  prepLounge('candidate-led/intermediate/oliver-wyman-case-full-electrons-ahead-79', 'Oliver Wyman: full electrons ahead', 'Cases'),
-  prepLounge('interviewer-led/beginner/bcg-beginner-case-fashion-startup-405', 'BCG beginner case: fashion startup', 'Cases'),
-  prepLounge('interviewer-led/beginner/simon-kucher-case-unlocking-revenue-at-alpenglide-383', 'Simon-Kucher: revenue at AlpenGlide', 'Cases'),
-  prepLounge('candidate-led/intermediate/simon-kucher-case-gst-cruise-company-230', 'Simon-Kucher: GST Cruise Company', 'Cases'),
-  prepLounge('candidate-led/intermediate/bain-case-old-winery-166', 'Bain: old winery', 'Cases', ['consult', 'fmcg']),
-  prepLounge('candidate-led/intermediate/bain-case-beautyco-where-did-the-profits-go-309', 'Bain: where BeautyCo’s profits went', 'Cases', ['consult', 'fmcg']),
-  prepLounge('candidate-led/intermediate/roland-berger-case-onlinestar-169', 'Roland Berger: Onlinestar', 'Cases'),
-  prepLounge('candidate-led/intermediate/roland-berger-case-launch-of-a-mobile-neobroker-430', 'Roland Berger: launching a mobile neobroker', 'Cases', ['consult', 'finance']),
-  prepLounge('candidate-led/intermediate/ey-parthenon-case-virtual-marketplace-164', 'EY-Parthenon: virtual marketplace', 'Cases'),
-  prepLounge('candidate-led/beginner/commercial-feasibility-of-natural-gas-pipeline-329', 'Is a natural gas pipeline feasible?', 'Cases'),
-  prepLounge('interviewer-led/intermediate/inverto-case-fast-dish-restaurant-283', 'Inverto: Fast Dish restaurant', 'Cases', ['consult', 'fmcg']),
-  prepLounge('candidate-led/beginner/options-evaluation-profitability-of-brewing-company-startup-327', 'Profitability of a brewing startup', 'Cases', ['consult', 'fmcg']),
-  prepLounge('interviewer-led/intermediate/hara-coffee-cos-innovative-coffee-subscription-model-284', 'Hara Coffee’s subscription model', 'Cases', ['consult', 'fmcg']),
-  prepLounge('candidate-led/intermediate/baby-formula-106', 'Baby formula', 'Cases', ['consult', 'fmcg']),
-  prepLounge('candidate-led/advanced/mbb-1st-round-case-hazella-light-273', 'Hazella Light', 'Cases'),
-  prepLounge('candidate-led/advanced/bain-final-round-pharmacy-delivery-entry-315', 'Bain final round: pharmacy delivery', 'Cases'),
-
-  indiaBix('aptitude/percentage', 'Percentages', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/profit-and-loss', 'Profit and loss', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/ratio-and-proportion', 'Ratio and proportion', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/average', 'Averages', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/alligation-or-mixture', 'Mixtures and alligation', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/time-and-work', 'Time and work', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/time-and-distance', 'Time and distance', 'Aptitude', ['finance', 'fmcg', 'consult']),
-  indiaBix('aptitude/permutation-and-combination', 'Permutations and combinations', 'Aptitude', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('aptitude/probability', 'Probability', 'Aptitude', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('aptitude/compound-interest', 'Compound interest', 'Aptitude', ['finance']),
-  indiaBix('aptitude/stocks-and-shares', 'Stocks and shares', 'Aptitude', ['finance']),
-  indiaBix('data-interpretation/table-charts', 'Reading tables', 'Data interpretation', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('data-interpretation/bar-charts', 'Reading bar charts', 'Data interpretation', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('data-interpretation/pie-charts', 'Reading pie charts', 'Data interpretation', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('data-interpretation/line-charts', 'Reading line charts', 'Data interpretation', ['finance', 'fmcg', 'consult'], 'Medium'),
-  indiaBix('verbal-ability/comprehension', 'Reading comprehension', 'Verbal', ['fmcg']),
-  indiaBix('verbal-ability/sentence-correction', 'Sentence correction', 'Verbal', ['fmcg']),
-  indiaBix('verbal-ability/paragraph-formation', 'Ordering a paragraph', 'Verbal', ['fmcg']),
-  indiaBix('verbal-ability/closet-test', 'Fill the gaps in a passage', 'Verbal', ['fmcg']),
-  indiaBix('group-discussion/which-is-more-important-creativity-or-efficiency', 'Creativity or efficiency?', 'Group discussion', ['fmcg', 'core'], 'Medium'),
-  indiaBix('group-discussion/is-india-ready-for-electric-vehicles', 'Is India ready for electric vehicles?', 'Group discussion', ['fmcg', 'core'], 'Medium'),
-  indiaBix('group-discussion/make-in-india-vs-make-for-india', 'Make in India or make for India', 'Group discussion', ['fmcg', 'core'], 'Medium'),
-  indiaBix('group-discussion/impact-of-technology-on-jobs', 'What technology does to jobs', 'Group discussion', ['fmcg', 'core'], 'Medium'),
-  indiaBix('group-discussion/economic-growth-is-more-important-than-ecological-protection', 'Economic growth or ecology?', 'Group discussion', ['fmcg', 'core'], 'Medium'),
-  indiaBix('group-discussion/walmart-and-flipkart-deal-impact-on-indian-economy', 'Walmart buying Flipkart', 'Group discussion', ['fmcg'], 'Medium'),
-  indiaBix('group-discussion/merits-and-demerits-of-cashless-economy', 'A cashless economy', 'Group discussion', ['fmcg'], 'Medium'),
-  indiaBix('group-discussion/is-gst-really-a-one-nation-one-tax-system', 'Is GST one nation, one tax?', 'Group discussion', ['fmcg'], 'Medium'),
-
-  { id: 'wsp-accounting', title: 'Accounting interview questions', source: 'Wall Street Prep', url: 'https://www.wallstreetprep.com/knowledge/accounting-interview-questions/', difficulty: 'Medium', topics: ['Accounting'], roles: ['finance'] },
-  { id: 'wsp-finance', title: 'Basic finance interview questions', source: 'Wall Street Prep', url: 'https://www.wallstreetprep.com/knowledge/finance-interview-questions-and-answers/', difficulty: 'Easy', topics: ['Valuation'], roles: ['finance'] },
-  { id: 'wsp-ma', title: 'M&A interview questions', source: 'Wall Street Prep', url: 'https://www.wallstreetprep.com/knowledge/ma-interview-questions/', difficulty: 'Medium', topics: ['Corporate finance'], roles: ['finance'] },
-  { id: 'mi-ib', title: 'Investment banking interview questions', source: 'Mergers & Inquisitions', url: 'https://mergersandinquisitions.com/investment-banking-interview-questions-and-answers/', difficulty: 'Medium', topics: ['Corporate finance'], roles: ['finance'] },
-  { id: 'mi-trading', title: 'Sales and trading interview questions', source: 'Mergers & Inquisitions', url: 'https://mergersandinquisitions.com/sales-and-trading-interview-questions/', difficulty: 'Medium', topics: ['Markets'], roles: ['finance', 'quant'] },
-
-  stern('valonlinetests/session2', 'Intrinsic value: business or equity', 'Valuation'),
-  stern('valonlinetests/session3', 'The risk-free rate', 'Valuation'),
-  stern('valonlinetests/session4', 'Equity risk premiums', 'Valuation'),
-  stern('valonlinetests/session5', 'Betas', 'Valuation'),
-  stern('valonlinetests/session6', 'Cost of debt and cost of capital', 'Valuation'),
-  stern('valonlinetests/session7', 'Estimating cash flows', 'Valuation'),
-  stern('valonlinetests/session8', 'Estimating growth', 'Valuation'),
-  stern('valonlinetests/session9', 'Terminal value', 'Valuation'),
-  stern('valonlinetests/session11', 'From firm value to equity value', 'Valuation'),
-  stern('valonlinetests/session12', 'Synergy and control in acquisitions', 'Valuation'),
-  stern('valonlinetests/session14', 'How to use a multiple', 'Valuation'),
-  stern('valonlinetests/session15', 'PE ratios', 'Valuation'),
-  stern('valonlinetests/session16', 'EBITDA and other earnings multiples', 'Valuation'),
-  stern('valonlinetests/session17', 'Book value multiples', 'Valuation'),
-  stern('valonlinetests/session19A', 'Valuing a private company', 'Valuation'),
-  stern('acf4E/webcasttests/session14test', 'Earnings, cash flow and accounting returns', 'Corporate finance'),
-  stern('acf4E/webcasttests/session15test', 'Time-weighted cash flows', 'Corporate finance'),
-  stern('acf4E/webcasttests/session17test', 'Debt or equity: the trade-off', 'Corporate finance'),
-  stern('acf4E/webcasttests/session25test', 'Why companies pay dividends', 'Corporate finance'),
-
-  mitExams('15-401-finance-theory-i-fall-2008', 'Finance Theory I exams', 'Corporate finance', ['finance']),
-  mitExams('15-501-introduction-to-financial-and-managerial-accounting-spring-2004', 'Financial and managerial accounting exams', 'Accounting', ['finance']),
-  mitExams('18-05-introduction-to-probability-and-statistics-spring-2022', 'Probability and statistics exams', 'Probability', ['quant', 'aiml']),
-  mitExams('6-002-circuits-and-electronics-spring-2007', 'Circuits and electronics exams', 'Electrical', ['core']),
-  mitExams('6-012-microelectronic-devices-and-circuits-fall-2009', 'Microelectronic devices exams', 'Electrical', ['core']),
-  mitExams('10-37-chemical-and-biological-reaction-engineering-spring-2007', 'Reaction engineering exams', 'Chemical', ['core']),
-  mitExams('10-302-transport-processes-fall-2004', 'Heat and mass transfer exams', 'Chemical', ['core']),
-  mitExams('3-012-fundamentals-of-materials-science-fall-2005', 'Materials science exams', 'Materials', ['core']),
-  mitExams('16-100-aerodynamics-fall-2005', 'Aerodynamics exams', 'Aerospace', ['core']),
-  mitExams('7-012-introduction-to-biology-fall-2004', 'Introductory biology exams', 'Biotech', ['core']),
-
-  gate('ME', 'mechanical', 'Mechanical'),
-  gate('PI', 'production and industrial', 'Mechanical'),
-  gate('EE', 'electrical', 'Electrical'),
-  gate('EC', 'electronics', 'Electrical'),
-  gate('CH', 'chemical', 'Chemical'),
-  gate('CE1', 'civil', 'Civil'),
-  gate('MT', 'metallurgy', 'Materials'),
-  gate('AE', 'aerospace', 'Aerospace'),
-  gate('BT', 'biotechnology', 'Biotech'),
-  gate('NM', 'naval architecture', 'Naval architecture'),
-  gate('CS1', 'computer science', 'CS fundamentals', ['sde']),
-  gate('DA', 'data science and AI', 'Machine learning', ['aiml']),
-
-  indiaBix('mechanical-engineering/strength-of-materials', 'Strength of materials', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/thermodynamics', 'Thermodynamics', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/hydraulics-and-fluid-mechanics', 'Fluid mechanics', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/heat-transfer-refrigeration-and-air-conditioning', 'Heat transfer and refrigeration', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/theory-of-machines', 'Theory of machines', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/machine-design', 'Machine design', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/production-engineering', 'Production engineering', 'Mechanical', ['core']),
-  indiaBix('mechanical-engineering/engineering-materials', 'Engineering materials', 'Materials', ['core']),
-  indiaBix('chemical-engineering/stoichiometry', 'Stoichiometry', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/fluid-mechanics', 'Fluid mechanics for chemical engineers', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/heat-transfer', 'Heat transfer', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/mass-transfer', 'Mass transfer', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/chemical-engineering-thermodynamics', 'Chemical engineering thermodynamics', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/chemical-reaction-engineering', 'Reaction engineering', 'Chemical', ['core']),
-  indiaBix('chemical-engineering/process-control-and-instrumentation', 'Process control', 'Chemical', ['core']),
-  indiaBix('electrical-engineering/circuit-theorems-and-conversions', 'Circuit theorems', 'Electrical', ['core']),
-  indiaBix('electrical-engineering/rlc-circuits-and-resonance', 'RLC circuits and resonance', 'Electrical', ['core']),
-  indiaBix('electrical-engineering/transformers', 'Transformers', 'Electrical', ['core']),
-  indiaBix('electrical-engineering/three-phase-systems-in-power-applications', 'Three-phase systems', 'Electrical', ['core']),
-  indiaBix('civil-engineering/soil-mechanics-and-foundation-engineering', 'Soil mechanics and foundations', 'Civil', ['core']),
-  indiaBix('civil-engineering/theory-of-structures', 'Theory of structures', 'Civil', ['core']),
-  indiaBix('civil-engineering/concrete-technology', 'Concrete technology', 'Civil', ['core']),
-  indiaBix('civil-engineering/rcc-structures-design', 'Reinforced concrete design', 'Civil', ['core']),
-  indiaBix('digital-electronics/boolean-algebra-and-logic-simplification', 'Boolean algebra', 'Digital design', ['core']),
-  indiaBix('digital-electronics/combinational-logic-circuits', 'Combinational circuits', 'Digital design', ['core']),
-  indiaBix('digital-electronics/flip-flops', 'Flip-flops', 'Digital design', ['core']),
-  indiaBix('digital-electronics/counters', 'Counters', 'Digital design', ['core']),
-
-  hdl('mux2to1v', '2-to-1 bus multiplexer', 'Easy'),
-  hdl('fadd', 'Full adder', 'Easy'),
-  hdl('popcount3', '3-bit population count', 'Easy'),
-  hdl('kmap1', '3-variable Karnaugh map', 'Easy'),
-  hdl('dff', 'D flip-flop', 'Easy'),
-  hdl('dff8ar', 'Flip-flops with asynchronous reset', 'Easy'),
-  hdl('count15', 'Four-bit binary counter', 'Easy'),
-  hdl('module_cseladd', 'Carry-select adder', 'Medium'),
-  hdl('always_case2', 'Priority encoder', 'Medium'),
-  hdl('always_nolatches', 'Avoiding latches', 'Medium'),
-  hdl('exams/ece241_2014_q1c', 'Signed addition overflow', 'Medium'),
-  hdl('edgedetect', 'Detect an edge', 'Medium'),
-  hdl('countbcd', '4-digit decimal counter', 'Medium'),
-  hdl('shift18', 'Arithmetic shift by 1 or 8', 'Medium'),
-  hdl('lfsr5', '5-bit LFSR', 'Medium'),
-  hdl('fsm1', 'State machine with asynchronous reset', 'Medium'),
-  hdl('exams/ece241_2013_q4', 'Design a Moore state machine', 'Hard'),
-  hdl('count_clock', '12-hour clock', 'Hard'),
-  hdl('fsm_serial', 'Serial receiver', 'Hard'),
-  hdl('fsm_hdlc', 'Sequence recognition', 'Hard'),
-  hdl('exams/review2015_fancytimer', 'The complete timer', 'Hard'),
-]
+export const QUESTION_BANK: BankItem[] = [...CODING, ...QUANT, ...ML, ...CONSULT, ...FINANCE, ...CORE]
 
 export const BANK_SOURCES = [...new Set(QUESTION_BANK.map((q) => q.source))].sort()

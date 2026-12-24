@@ -82,17 +82,19 @@ confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offe
 ## Features
 
 **Dashboard and study material.** `src/data/roles.ts` lists the material for each role. If a resource
-names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 13
-tracks are in `src/data/quant.ts`, `probstat.ts` and `neetcode.ts`. They load after the page does, because
-they are large. Books we can't copy from are numbered grids, so a student ticks numbers against their own
+names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 23
+tracks are listed in `src/data/quant.ts`, and most of their items are in `probstat.ts`, `neetcode.ts` and the
+`*Tracks.ts` files beside it. They load after the page does, because they are large. Books we can't copy from are numbered grids, so a student ticks numbers against their own
 copy.
 
 **Today's challenge.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
-**Question bank.** `src/data/questionBank.ts` holds 388 links to questions on other sites, never the
-questions themselves. `src/pages/QuestionBank.tsx` keeps its filters in the address, so Back and shared
-links work.
+**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 887 links to questions
+on other sites, never the questions themselves. `src/pages/QuestionBank.tsx` draws 100 rows at a time and
+keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
+`src/data/sameQuestion.ts` matches the two by their link, and ticking one ticks both. Pages in the first
+download, such as the dashboard, must not import the bank or the tracks.
 
 **Forum.** `src/lib/forumApi.ts` has one function per route, and `src/hooks/useForum.ts` loads and
 refreshes. An open page refreshes every 30 seconds, and stops after 5 minutes with nobody at the mouse or
@@ -230,8 +232,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | A table | `api/src/db/schema.ts`, then `npm run db:generate` |
 | Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and `NAV` or `TITLES` in `src/components/layout/Shell.tsx` |
 | Add an API feature | A folder in `api/src/modules/`, and a line in its `index.ts` |
-| Study material | `src/data/roles.ts`; tracks in `quant.ts`, `probstat.ts` and `neetcode.ts` |
-| Question bank links | `src/data/questionBank.ts`, then `npm run check:links` |
+| Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
+| Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |
 | Daily challenges | `src/data/daily.ts` |
 | Coding and SQL problems | `docs/AUTHORING-PROBLEMS.md` |
 | Mock paper questions | `api/data/questions/` |

@@ -1,6 +1,7 @@
-/* Opens every link in the question bank, resources and competitions. Run: npx tsx scripts/check-links.mts */
+/* Opens every link in the question bank, trackers, resources and competitions. Run: npx tsx scripts/check-links.mts */
 import { readFileSync } from 'node:fs'
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
+import { STUDY_TRACKS } from '../src/data/quant'
 import { QUESTION_BANK } from '../src/data/questionBank'
 import { COMMON_SECTION, ROLES } from '../src/data/roles'
 
@@ -21,6 +22,10 @@ const add = (where: string, url?: string) => {
   if (url?.startsWith('http')) places.set(url, places.has(url) ? `${places.get(url)}; ${where}` : where)
 }
 for (const q of QUESTION_BANK) add(`question ${q.id}`, q.url)
+for (const t of STUDY_TRACKS) {
+  for (const r of t.links) add(`tracker ${t.id}`, r.url)
+  for (const i of t.groups.flatMap((g) => g.items)) add(`tracker ${t.id}`, i.url)
+}
 for (const r of resources) add(`resource ${r.id}`, r.url)
 for (const c of competitions) add(`competition "${c.title}"`, c.url)
 

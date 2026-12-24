@@ -11,7 +11,8 @@ Paste this into Claude to start a task:
 **Your files:** `api/src/modules/competitions`, `api/data/competitions.json`, `api/data/questions`,
 `shared/contracts/competitions.ts`, `src/pages/Competitions.tsx`, `src/pages/QuestionBank.tsx`,
 `src/pages/Dashboard.tsx`, `src/hooks/useContests.ts`, `src/lib/contests.ts`, `src/data/questionBank.ts`,
-`src/data/roles.ts`, `src/components/admin`, `src/components/ui`, `src/components/layout`.
+`src/data/bank*.ts`, `src/data/*Tracks.ts`, `src/data/roles.ts`, `src/components/admin`,
+`src/components/ui`, `src/components/layout`.
 
 **Ask Madhav before changing:** `api/src/db/schema.ts`, `api/src/auth.ts`, `src/context/`.
 

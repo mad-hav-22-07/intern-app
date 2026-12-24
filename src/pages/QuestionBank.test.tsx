@@ -19,6 +19,7 @@ const open = (search = '') =>
     </MemoryRouter>,
   )
 const rowCount = () => within(screen.getByRole('table')).getAllByRole('row').length - 1
+const total = () => Number(/^\d+/.exec(screen.getByText(/questions?, \d+ done/).textContent!)![0])
 
 afterEach(() => {
   cleanup()
@@ -30,21 +31,21 @@ afterEach(() => {
 test('starts on the student’s own roles and narrows to a difficulty', async () => {
   open()
   const quant = QUESTION_BANK.filter((q) => q.roles.includes('quant'))
-  expect(rowCount()).toBe(quant.length)
+  expect(total()).toBe(quant.length)
   await userEvent.selectOptions(screen.getByLabelText('Difficulty'), 'Medium')
-  expect(rowCount()).toBe(quant.filter((q) => q.difficulty === 'Medium').length)
+  expect(total()).toBe(quant.filter((q) => q.difficulty === 'Medium').length)
   expect(screen.getByRole('status').textContent).toBe('?difficulty=Medium')
 })
 
 test('shows everything to a student with no roles yet', () => {
   app.profile.targetRoles = []
   open()
-  expect(rowCount()).toBe(QUESTION_BANK.length)
+  expect(total()).toBe(QUESTION_BANK.length)
 })
 
 test('opens with the filters in the link', () => {
   open('?role=consult&topic=Guesstimates')
-  expect(rowCount()).toBe(QUESTION_BANK.filter((q) => q.topics.includes('Guesstimates')).length)
+  expect(rowCount()).toBe(QUESTION_BANK.filter((q) => q.roles.includes('consult') && q.topics.includes('Guesstimates')).length)
 })
 
 test('unticks a question, and hides finished ones under “Not done yet”', async () => {
@@ -55,4 +56,18 @@ test('unticks a question, and hides finished ones under “Not done yet”', asy
   await userEvent.click(screen.getByLabelText('Not done yet'))
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getByText('You’ve done all of these')).toBeTruthy()
+})
+
+test('shows 100 rows at a time, and starts again when a filter changes', async () => {
+  open('?role=all')
+  expect(rowCount()).toBe(100)
+  await userEvent.click(screen.getByRole('button', { name: 'Show 100 more' }))
+  expect(rowCount()).toBe(200)
+  await userEvent.selectOptions(screen.getByLabelText('Difficulty'), 'Medium')
+  expect(rowCount()).toBe(100)
+})
+
+test('finds a title with a curly apostrophe when a straight one is typed', () => {
+  open("?role=all&q=beautyco's")
+  expect(rowCount()).toBe(1)
 })
