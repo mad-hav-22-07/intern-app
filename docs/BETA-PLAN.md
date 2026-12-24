@@ -29,10 +29,10 @@ acceptable for practice, not for real exams.
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
-| Blue Book answers | Counts worked out by the API, and search results | The same, plus Claude on Bedrock |
+| Blue Book answers | Counts worked out by the API, and search results | The same, plus Claude Haiku 5.5 through the Claude API |
 
-Everything on AWS is in Mumbai (`ap-south-1`), except that Bedrock may answer from another region, so
-no names or roll numbers are sent to it.
+Everything on AWS is in Mumbai (`ap-south-1`), behind CloudFront, which works worldwide. Blue Book questions
+and the entries that match them go to Anthropic, outside AWS, without names, emails or roll numbers.
 
 The live database sleeps when idle, and the first request then takes 15 to 30 seconds. Pages must show
 a loading state and not give up early. We keep it awake during testing hours.

@@ -5,19 +5,63 @@ this folder to put the site live. It has its own packages, so nobody else has to
 
 ## First time
 
-1. Sign in to AWS as `internapp-admin`, never as root. The commands below refuse root.
-2. `npm --prefix infra ci`
-3. `npm --prefix infra run bootstrap`, once per account. It makes a bucket and roles that CDK deploys with. They
-   have our own name, `internapp`, so another project's CDK setup isn't touched.
-4. `npm run release`
+Run every command in a terminal, from the main folder of the project, one at a time.
+
+1. **Keep two browser windows.** Root's MFA belongs to someone else, so stay signed in as root in your normal
+   window and leave that window alone. Sign in to AWS as `internapp-admin`, with its MFA code, in a private window.
+2. **Sign the laptop in:** `aws login --profile internapp --region ap-south-1`. It opens your normal window, where
+   root is signed in. Don't choose root. Copy the address the command prints into the private window and choose
+   `internapp-admin` there. This lasts up to 12 hours. After that, run it again.
+3. **Check who you are:** `AWS_PROFILE=internapp aws sts get-caller-identity`. The `Arn` line must end in
+   `user/internapp-admin`.
+4. **Install the packages:** `npm ci`, then `npm --prefix infra ci`.
+5. **Prepare the account:** `AWS_PROFILE=internapp npm --prefix infra run bootstrap`. This is needed only once. It
+   makes the limits, storage and roles that our releases use, all with our own name, so another project's CDK setup
+   isn't touched.
+6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
+   everything should be new.
+7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
+8. **Turn on Blue Book answers** with a Claude key, as described below. The rest of the site works without it.
+9. **Sign up on the live site** with your own `@smail.iitm.ac.in` address, and sign in.
+10. **Make yourself an admin.** In the private window, open CloudFormation in Mumbai, then `internapp-data`, then
+    Outputs. Copy three values into `.env.local`: `DatabaseName` as `DB_NAME`, `ClusterArn` as `DB_CLUSTER_ARN` and
+    `SecretArn` as `DB_SECRET_ARN`. Then run `AWS_PROFILE=internapp npm run make-admin -- <your roll> --live`.
+
+## The Claude key
+
+Blue Book answers come from Claude Haiku 5.5, through the Claude API. They are paid from the owner's own Claude
+account, not from AWS: the Max plan includes $100 of API credits a month, already linked. The Claude Console
+organization has a limit of $40 a month and no card, so there is no other bill. When the credits or the limit run
+out, students see the closest entries instead. Leave auto-reload off and don't add a card.
+
+1. Open [API keys](https://platform.claude.com/keys/api-keys) in Claude Console and click **Create key**. If it first
+   offers other ways to connect, click **Somewhere else**.
+2. Name it `internapp-live`. Set **Expires** to **Never**, **Linked account** to your own name, marked **(you)**, and
+   **Scope** to the workspace `internapp`. A key for the whole organization won't work here.
+3. Create it and copy it. Claude Console shows it only once.
+4. In the private AWS window, open Secrets Manager in Mumbai and the secret whose name starts with
+   `internappClaudeKey`. Click **Retrieve secret value**. It says there is no value yet. Click **Set secret value**,
+   paste the key and save. For a later key, click **Edit** instead.
+5. Ask the Blue Book something on the live site. A new key works within five minutes, without a release.
+
+Never paste the key into a chat, not even with Claude, or into a message or a file that Git keeps. If it may have leaked, delete it on the API keys
+page, make a new one and paste that into the same secret.
+
+**What leaves AWS:** the question and the entries that match it go to Anthropic, with no name, email or roll number
+added. Anthropic normally deletes both
+[within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data).
+See what it has cost on the [Cost](https://platform.claude.com/spending/cost) page, and the limit under
+[Spend limits](https://platform.claude.com/spending/spend-limits).
 
 ## Every release
 
-`npm run release` from the main folder. It builds, shows what would change on AWS and waits for you to type `yes`.
-Then it deploys the database and accounts, updates the tables, deploys the API, publishes the site and checks the
-live address. If a step fails it stops there and says why. Running it again is safe.
+1. `AWS_PROFILE=internapp npm run release -- --plan` shows what would change. Look for "destroy" or "replace" next to a
+   database or a user pool. Either means losing data, so stop and ask.
+2. `AWS_PROFILE=internapp npm run release -- --yes` deploys the database and accounts, updates the tables, deploys the
+   API, publishes the site and checks the live address.
 
-Before you type `yes`, look for "destroy" or "replace" next to a database or a user pool. Either means losing data.
+If a step fails, it stops there and says why. Fix that and run it again. If the very first deploy of `internapp-data`
+fails, AWS keeps a half-made stack that has to be cleared before another try, and the release says how.
 
 `npm --prefix infra test` checks all of this without AWS.
 
@@ -25,15 +69,22 @@ Before you type `yes`, look for "destroy" or "replace" next to a database or a u
 
 | Stack | Holds | How often it changes |
 | --- | --- | --- |
+| `internapp-permissions` | The most that a release and our functions may do in the shared account | Almost never |
 | `internapp-toolkit` | The bucket and roles CDK deploys with | Almost never |
-| `internapp-data` | The database with its password and private network, the user pool, and the function and small table that limit sign-ups | Rarely. It can't be deleted by accident |
+| `internapp-data` | The database with its password and private network, the user pool, the function and small table that limit sign-ups, and the secret for the Claude key | Rarely. It can't be deleted by accident |
 | `internapp-app` | The API on Lambda, the site's files in S3, and CloudFront in front of both | Every release |
 
 - **The login travels as `x-login`.** CloudFront signs every request to Lambda, and Lambda refuses any it didn't
   sign, so nobody can go around CloudFront. The signature sits in `Authorization`, where the login used to be. Lambda
   also needs a hash of the body of every change. `src/lib/api.ts` sends both.
-- **A flood stays ours.** `COPIES` in `settings.ts` is the most copies of our functions that can run at once. The
-  rest of the account's Lambda capacity stays free for the other projects.
+- **A flood of our API can't use up the other projects' Lambda.** `COPIES` in `settings.ts` is the most copies of our
+  functions that can run at once. This holds for Lambda only. Cognito's limits on requests per second are shared by
+  every user pool in the account and region, and the browser calls Cognito directly.
+- **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
+  thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
+  then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
+  password, and Cognito sends only 50 emails a day for the whole AWS account. Sign-ups that are started and never
+  finished count too.
 - **Waiting for the database.** The API waits 35 seconds for it to wake, Lambda allows 45 and CloudFront 50. After a
   day or more of sleep, AWS says waking can take over 30 seconds, so the first try may fail and the second work.
 - **What a page may load** is in `content-security-policy.ts`. A new outside address has to be added there.
@@ -49,15 +100,33 @@ the whole account, so the table counts them only where it says so.
 | [Database storage](https://aws.amazon.com/rds/aurora/pricing/) | $0.11 per GB, and $0.22 per million reads and writes | $0.11 | $0.33 |
 | [Database backups](https://aws.amazon.com/rds/aurora/pricing/) | $0.023 per GB above the size of the database | $0.02 | $0.05 |
 | [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.24 |
-| [Database password](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.40 | $0.40 |
+| [Database password and Claude key](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.80 | $0.80 |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $0.35 |
 | [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.15 |
 | [CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/) | $0.109 per GB and $0.012 per 10,000 requests in India, after 1 TB and 10 million free | $0 | $0 inside the free allowance, or about $0.75 |
 | [Files in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
-| **Total** | | **about $0.55** | **about $12 to $24** |
+| **Total** | | **about $0.95** | **about $13 to $24** |
 
 The 20-tester column is a guess, not a measurement: the database awake 4 hours a day for 30 days at 0.5 to 1 unit,
-and 200 requests a day each, with 5 questions to the database per request. The database decides the bill. If something
-kept it awake all month it would cost $66 at half a unit, and $263 at the 2 units it can't go above. Claude is extra when it is on.
+and 200 requests a day each, with 5 questions to the database per request. The database decides the normal bill.
+
+**Claude** is paid from the API credits, not on the AWS bill.
+[Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) costs $0.10 per million tokens it reads and
+$0.50 per million it writes. We measured 46 typical questions in characters, not tokens, so this is an estimate: about
+3,500 tokens read and 300 written, or **$0.0005 a question**. A student can ask 20 a day. If 20 students all did, every
+day for 30 days, that is 12,000 questions and about $6. If each of them were as long as our limits allow, about $33.
+
+### If something goes wrong
+
+AWS never stops at an amount by itself. The first two below have a ceiling. The third doesn't, so it is an example.
+
+| What happens | Cost |
+| --- | --- |
+| Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
+| Someone keeps all 40 copies of the API busy all month | About $1,380 for the time, and up to $210 for the requests |
+| Someone downloads our files at 1 gigabit a second for a day | About $1,070 at the price for India. It also uses up the free 1 TB the other projects share |
+
+To stop an attack, open CloudFront in the AWS console, select the distribution described as `internapp` and choose
+**Disable**. The site is then offline, and nothing is lost. **Enable** brings it back.

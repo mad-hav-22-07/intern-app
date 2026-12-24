@@ -16,21 +16,20 @@ Paste this into Claude to start a task:
 
 ## Tasks
 
-- [ ] **Put `beta` on GitHub.** Yadhu and Joel branch from it, and so far it is only on this laptop. Merge
-      the finished work into it first, then `git push -u origin beta`.
+- [x] **Put `beta` on GitHub.** Yadhu and Joel branch from it.
       Done when: `git ls-remote --heads origin beta` prints a line.
-- [ ] **AWS access.** Other projects run in this account, so root is used once: to create an admin user
-      called `internapp-admin` with MFA. Then sign out of root. Don't change root's own password or MFA
-      without asking the account's owner, because it could lock other people out.
-      Done when: `aws sts get-caller-identity` ends in `user/internapp-admin`, not `root`.
+- [x] **AWS access.** Other projects run in this account, so all our work uses `internapp-admin`, which has
+      MFA. Root's MFA belongs to someone else: stay signed in as root in one browser window, use a private
+      window for `internapp-admin`, and don't change root's password or MFA.
+      Done when: `AWS_PROFILE=internapp aws sts get-caller-identity` ends in `user/internapp-admin`, not `root`.
 - [ ] **Claude review on pull requests.** Run `/install-github-app` in Claude Code and choose your Claude
       subscription. It reviews each pull request once; comment `@claude` for another look.
       Done when: a test pull request gets a review comment.
 - [ ] **Lock `main` and `beta`.** On GitHub, require a pull request, the `check` job and one approval.
       Done when: a direct push to `beta` is refused.
 - [ ] **Infrastructure.** `infra/` describes the site, API, database and sign-in, and has only been tested on
-      a laptop. `infra/README.md` has the steps for the first time and what it costs. After that, `npm run release`
-      puts everything live.
+      a laptop. Follow "First time" in `infra/README.md`, which also says what it costs. After that,
+      `npm run release -- --plan` shows what would change and `npm run release -- --yes` puts it live.
       Done when: the live `/api/health` returns `{"ok":true}`, and opening `/forum` directly shows our
       sign-in page, not an error from AWS.
 - [ ] **Sign-in with Cognito.** Only `@smail.iitm.ac.in` addresses, with email confirmation. Use the exact
@@ -42,11 +41,11 @@ Paste this into Claude to start a task:
       out. It creates or updates the tables and loads our competitions. The Blue Book loads itself the first time
       someone asks it something.
       Done when: a release has run it, and running it twice changes nothing.
-- [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then run
-      `npm run make-admin -- <your roll> --live` with the three `DB_` values from `.env.example`. They are the
-      `DatabaseName`, `ClusterArn` and `SecretArn` outputs of the stack `internapp-data` in CloudFormation.
+- [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then follow
+      step 10 of "First time" in `infra/README.md`.
       Done when: it says you are an admin, and Admin is in the sidebar after a refresh.
-- [ ] **Blue Book answers.** Turn on Claude in Bedrock, fill in `BEDROCK` in `infra/settings.ts` and release.
+- [ ] **Blue Book answers.** Make a Claude key and paste it into its secret on AWS, as "The Claude key" in
+      `infra/README.md` says. It is paid from your own Claude account and needs no release.
       Done when: ten real questions get right answers with sources, and one it can't answer says so.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
       Done when: a small text change merged to `beta` shows on the test site without you doing anything.
@@ -85,10 +84,11 @@ Paste this into Claude to start a task:
 | Changing an email | The old one counts until the new one's code is entered | So nobody can put another student's address on their account. |
 | Forgotten password | By email only | |
 | Plan | Lite | Free for 10,000 students a month. |
-| Pre sign-up trigger | A Lambda that throws an error unless the email matches `^[a-z]{2}\d{2}[a-z]\d{3}@smail\.iitm\.ac\.in$`, or on the sixth sign-up for one address within an hour. It never confirms anyone by itself | The form's own check can be skipped, and without the limit a script could guess codes. |
+| Pre sign-up trigger | A Lambda that throws an error unless the email matches `^[a-z]{2}\d{2}[a-z]\d{3}@smail\.iitm\.ac\.in$`, on the sixth sign-up for one address within an hour, or once 30 accounts have been started that day. It never confirms anyone by itself | The form's own check can be skipped. Without the first limit a script could guess codes, and without the second it could start thousands of accounts. |
 
 Cognito's built-in email sends 50 messages a day for the whole AWS account. If another project there uses it too,
-our sign-ups and theirs share the 50. That is enough for 20 testers. More needs Amazon SES.
+our sign-ups and theirs share the 50. That is enough for 20 testers. More needs Amazon SES, and a higher
+`SIGN_UPS_PER_DAY` in `infra/settings.ts`.
 
 ### Cognito app client
 
@@ -110,11 +110,11 @@ our sign-ups and theirs share the 50. That is enough for 20 testers. More needs 
 | --- | --- |
 | The site, when it is built | `VITE_COGNITO_REGION` (`ap-south-1`) and `VITE_COGNITO_CLIENT_ID`. Changing them means building again. |
 | The API on Lambda | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DB_NAME`, `DB_CLUSTER_ARN` and `DB_SECRET_ARN`. It won't start without all five. |
-| The API, for Blue Book answers | `BEDROCK_REGION`, and `BEDROCK_MODEL` only to change the model |
+| The API, for Blue Book answers | `CLAUDE_KEY_SECRET_ARN`, which says where the Claude key is. You paste the key itself into that secret. |
 
 - `npm run build` makes the site in `dist/`. `npm run build:api` makes `dist-api/lambda.mjs`, for Node.js 24.
 - The site calls `/api` on its own address, so CloudFront must send `/api/*` to Lambda. Every other
   address that isn't a file must return `index.html`, but an error from `/api` must stay an error.
 - The database needs its Data API turned on.
-- A sleeping database takes 15 to 30 seconds to wake. Let Lambda and CloudFront wait 40 seconds, as the site
-  does.
+- A sleeping database takes 15 to 30 seconds to wake. The API waits 35 seconds for it and the site 40. Lambda
+  allows 45 and CloudFront 50.
