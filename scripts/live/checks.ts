@@ -147,7 +147,7 @@ export async function blueBook({ check, open }: LiveVisit) {
   })
 }
 
-export async function assistant({ check, open, isLive }: LiveVisit) {
+export async function assistant({ check, open }: LiveVisit) {
   const divya = await open('divya')
   const { page } = divya
   const { on } = (await divya.api('GET', '/assistant')).json<AssistantStatus>()
@@ -156,7 +156,7 @@ export async function assistant({ check, open, isLive }: LiveVisit) {
   if (!on) {
     await check("The assistant says it isn't switched on, since there is no Claude key", async () => {
       await shows(main(page), "The assistant isn't switched on yet")
-      return isLive ? 'infra/README.md says how to add the key' : undefined
+      return 'infra/README.md says how to add the key'
     })
     return
   }

@@ -37,6 +37,15 @@ export function eventsOf({ text = [], look = [], stop = look.length ? 'tool_use'
 export const errorEvent = (type: string, message: string) => event('error', { error: { type, message } })
 
 export function streamOf(events: Iterable<string> | AsyncIterable<string>): Response {
-  const body = ReadableStream.from(events).pipeThrough(new TextEncoderStream())
+  const all = (async function* () {
+    yield* events
+  })()
+  const body = new ReadableStream<string>({
+    async pull(controller) {
+      const { done, value } = await all.next()
+      if (done) controller.close()
+      else controller.enqueue(value)
+    },
+  }).pipeThrough(new TextEncoderStream())
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'request-id': 'req_1' } })
 }

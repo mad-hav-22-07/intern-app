@@ -132,15 +132,17 @@ export default function Assistant() {
         </section>
       )}
 
-      <ol role="log" aria-label="Conversation" aria-busy={replying} className="space-y-8 pb-8">
-        {exchanges.map((exchange, i) => (
-          <Turn
-            key={i}
-            exchange={exchange}
-            onRetry={i === exchanges.length - 1 && left !== 0 ? () => send(exchange.question) : undefined}
-          />
-        ))}
-      </ol>
+      <div role="log" aria-label="Conversation" aria-busy={replying}>
+        <ol className="space-y-8 pb-8">
+          {exchanges.map((exchange, i) => (
+            <Turn
+              key={i}
+              exchange={exchange}
+              onRetry={i === exchanges.length - 1 && left !== 0 ? () => send(exchange.question) : undefined}
+            />
+          ))}
+        </ol>
+      </div>
 
       <form onSubmit={submit} className="sticky bottom-0 mt-auto space-y-2 border-t border-line bg-bg py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
