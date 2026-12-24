@@ -46,7 +46,7 @@ export function AddFriend({ onChange, autoFocus }: { onChange: () => Promise<unk
       ) : (
         <>
           <ActionError message={add.error} />
-          <ul className={cn('divide-y divide-line', !isCurrent && 'opacity-50')}>
+          <ul className={cn('divide-y divide-line-soft', !isCurrent && 'opacity-50')}>
             {people.data.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                 <PersonName person={p} />

@@ -3,10 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { uuid } from '@shared/contracts/common'
 import { FRIEND_WEEKS, type FriendProfile } from '@shared/contracts/friends'
 import { ActivityWall } from '@/components/account/StreakPanel'
+import { RemoveFriend } from '@/components/friends/RemoveFriend'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { Button, buttonClass } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { BackLink, EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { ROLE_MAP } from '@/data/roles'
@@ -14,7 +14,7 @@ import { ROLE_MAP } from '@/data/roles'
 const ChallengeModal = lazy(() => import('@/components/friends/ChallengeModal'))
 const FinishedChallenges = lazy(() => import('@/components/friends/FinishedChallenges'))
 
-const COLUMNS = 'grid items-start gap-5 lg:grid-cols-[340px_minmax(0,1fr)]'
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14'
 
 function Numbers({ streak, bestStreak, activity, weekCount, solved }: FriendProfile) {
   const rows: [string, string][] = [
@@ -22,27 +22,27 @@ function Numbers({ streak, bestStreak, activity, weekCount, solved }: FriendProf
     ['Problems solved', String(solved)],
   ]
   return (
-    <Card className="p-5">
-      <p className="text-3xl font-semibold tabular-nums tracking-tight">
+    <section aria-label="Streak and progress">
+      <p className="text-2xl font-semibold tabular-nums">
         {streak} <span className="text-base font-medium">day streak</span>
       </p>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-0.5 text-xs text-muted">
         {bestStreak ? `Best ${bestStreak}.` : 'Nothing logged yet. Each day with something done fills in a square here.'}
       </p>
       {bestStreak > 0 && (
-        <div className="mt-5">
+        <div className="mt-4">
           <ActivityWall activity={activity} weeksShown={FRIEND_WEEKS} />
         </div>
       )}
-      <dl className="mt-5 divide-y divide-line border-t border-line text-sm">
+      <dl className="mt-5 divide-y divide-line-soft border-y border-line text-sm">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 py-2.5 last:pb-0">
+          <div key={label} className="flex justify-between gap-3 py-2.5">
             <dt className="text-muted">{label}</dt>
             <dd className="tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-    </Card>
+    </section>
   )
 }
 
@@ -60,33 +60,33 @@ export default function FriendProfilePage() {
 
   if (!isId || missing) {
     return (
-      <div className="space-y-5">
+      <>
         {back}
         <EmptyState
           title="You're not friends with this student"
           sub="Only friends can open each other's pages. If you used to be friends, one of you has ended it. You can send a new request from Friends."
           action={<Link to="/friends" className={buttonClass()}>Go to Friends</Link>}
         />
-      </div>
+      </>
     )
   }
   if (!data || stale) {
     return (
-      <div className="space-y-5">
+      <>
         {back}
         {error ? (
           <LoadError message={error} onRetry={reload} />
         ) : (
           <div aria-label="Loading">
-            <Skeleton className="h-7 w-56" />
-            <Skeleton className="mb-6 mt-2 h-4 w-80" />
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="mb-8 mt-2.5 h-4 w-80" />
             <div className={COLUMNS}>
-              <Skeleton className="h-96" />
               <Skeleton className="h-40" />
+              <Skeleton className="h-80" />
             </div>
           </div>
         )}
-      </div>
+      </>
     )
   }
 
@@ -100,26 +100,29 @@ export default function FriendProfilePage() {
   ]
 
   return (
-    <div className="space-y-5">
-      <div className="mb-0 flex items-start justify-between gap-3">
-        {back}
-        {isMe && (
-          <p className="text-xs text-muted">
-            This is what your friends see.{' '}
-            <Link to="/profile" className="link">Edit your profile</Link>
-          </p>
-        )}
-      </div>
-      {error && <LoadError message={error} onRetry={reload} />}
+    <>
+      {back}
+      {error && (
+        <div className="mb-6">
+          <LoadError message={error} onRetry={reload} />
+        </div>
+      )}
       <PageHeader
         title={name}
         sub={details.filter(Boolean).join(' · ')}
         actions={!isMe && <Button variant="primary" onClick={() => setChallenging(true)}>Challenge</Button>}
       />
-      <div className={COLUMNS}>
-        <Numbers {...data} />
-        {!isMe &&
-          (challenges.length ? (
+      {isMe ? (
+        <div className="max-w-80 space-y-6">
+          <p className="text-sm">
+            This is what your friends see, plus the challenges they finished with you.{' '}
+            <Link to="/profile" className="link">Edit your profile</Link>
+          </p>
+          <Numbers {...data} />
+        </div>
+      ) : (
+        <div className={COLUMNS}>
+          {challenges.length ? (
             <Suspense fallback={<RowSkeletons rows={2} />}>
               <FinishedChallenges challenges={challenges} />
             </Suspense>
@@ -128,8 +131,13 @@ export default function FriendProfilePage() {
               title="No finished challenges yet"
               sub={`Challenge ${name} to a mock exam. Once you've both taken it, your scores show here.`}
             />
-          ))}
-      </div>
+          )}
+          <div className="space-y-4">
+            <Numbers {...data} />
+            <RemoveFriend friend={data} />
+          </div>
+        </div>
+      )}
 
       {challenging && (
         <Suspense fallback={null}>
@@ -140,6 +148,6 @@ export default function FriendProfilePage() {
           />
         </Suspense>
       )}
-    </div>
+    </>
   )
 }

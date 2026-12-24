@@ -77,7 +77,7 @@ export default function ChallengeModal({
       {exams ? (
         <form id="challenge" onSubmit={send} className="space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-muted">Friend</span>
+            <span className="mb-1.5 block text-xs font-medium">Friend</span>
             <Select value={opponent} onChange={(e) => setOpponent(e.target.value)}>
               {friends.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -87,7 +87,7 @@ export default function ChallengeModal({
             </Select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-muted">Paper</span>
+            <span className="mb-1.5 block text-xs font-medium">Paper</span>
             <Select value={paper} onChange={(e) => setChoice(e.target.value)}>
               <optgroup label="Multiple-choice papers">
                 {exams.map((e) => (
@@ -102,7 +102,7 @@ export default function ChallengeModal({
             </Select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-muted">Start time, within 14 days</span>
+            <span className="mb-1.5 block text-xs font-medium">Start time, within 14 days</span>
             <Input
               type="datetime-local"
               required
@@ -111,7 +111,7 @@ export default function ChallengeModal({
               onChange={(e) => setStart(e.target.value)}
             />
           </label>
-          <p className="text-xs leading-relaxed text-muted">
+          <p className="text-xs text-muted">
             The paper opens at the start time, even if your friend accepts sooner. You can each take it once, any time in
             the 24 hours after that. You both get the same questions, and scores stay hidden until you've both finished.
           </p>
