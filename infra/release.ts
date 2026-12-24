@@ -1,30 +1,171 @@
 // Puts the whole site live, in the order that never leaves a new API with old tables: npm run release
+// `npm run release -- --plan` only shows what would change. `npm run release -- --yes` doesn't ask, and
+// refuses if a database, the accounts or the Claude key would be lost.
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { setTimeout as wait } from 'node:timers/promises'
-import { checkCaller, INFRA, main, read, ROOT, run, stackOutputs, Stop } from './aws'
-import { COPIES, REGION } from './settings'
+import { checkCaller, findStack, INFRA, main, read, ROOT, run, runAndRead, stackOutputs, Stop } from './aws'
+import { COPIES, REGION, ZONES } from './settings'
 
 const DATA = 'internapp-data'
 const APP = 'internapp-app'
 
-/** AWS refuses to set copies aside if fewer than 100 would be left for everyone else. */
-function checkCopies() {
-  if (!COPIES || stackOutputs(APP)) return
+/** The one in data-stack.ts. */
+const POSTGRES = '17.7'
+
+/** What a student or the owner would lose for good. */
+const PRECIOUS = ['AWS::RDS::DBCluster', 'AWS::RDS::DBInstance', 'AWS::Cognito::UserPool', 'AWS::SecretsManager::Secret']
+
+const READY = /^(CREATE|UPDATE|UPDATE_ROLLBACK|IMPORT|IMPORT_ROLLBACK)_COMPLETE$/
+/** AWS never finished making it, so nothing was ever live on it. */
+const NEVER_FINISHED = ['ROLLBACK_COMPLETE', 'ROLLBACK_FAILED', 'CREATE_FAILED', 'REVIEW_IN_PROGRESS']
+
+type Resource = { ResourceType: string; LogicalResourceId: string; PhysicalResourceId?: string; ResourceStatus: string }
+
+const resourcesOf = (stack: string) =>
+  read<{ StackResources: Resource[] }>('cloudformation', 'describe-stack-resources', '--stack-name', stack).StackResources
+
+/** An aws command to copy, for the same sign-in and region as this one. */
+const command = (words: string) =>
+  `  aws ${words} --region ${REGION}${process.env.AWS_PROFILE ? ` --profile ${process.env.AWS_PROFILE}` : ''}`
+
+/** The commands that remove a stack AWS can't build on, for what is really left in it. */
+function clearing(stack: string) {
+  const resources = resourcesOf(stack).filter((r) => r.PhysicalResourceId && r.ResourceStatus !== 'DELETE_COMPLETE')
+  const left = (type: string, name = '') =>
+    resources.filter((r) => r.ResourceType === type && r.LogicalResourceId.startsWith(name)).map((r) => r.PhysicalResourceId)
+  return [
+    ...left('AWS::RDS::DBCluster').map((id) =>
+      command(`rds modify-db-cluster --db-cluster-identifier ${id} --no-deletion-protection --apply-immediately`)),
+    ...left('AWS::Cognito::UserPool').flatMap((id) => [
+      command(`cognito-idp update-user-pool --user-pool-id ${id} --deletion-protection INACTIVE`),
+      command(`cognito-idp delete-user-pool --user-pool-id ${id}`),
+    ]),
+    command(`cloudformation update-termination-protection --stack-name ${stack} --no-enable-termination-protection`),
+    command(`cloudformation delete-stack --stack-name ${stack}`),
+    command(`cloudformation wait stack-delete-complete --stack-name ${stack}`),
+    // Deleting the stack leaves these two behind.
+    ...left('AWS::SecretsManager::Secret', 'internappClaudeKey').map((id) => command(`secretsmanager delete-secret --secret-id ${id}`)),
+    ...left('AWS::S3::Bucket').map((id) => command(`s3 rb s3://${id} --force`)),
+  ].join('\n')
+}
+
+/** Stops with the way out if AWS would refuse to deploy over the stack. True if it is there. */
+function checkStack(name: string): boolean {
+  const status = findStack(name)?.StackStatus
+  if (!status) return false
+  if (READY.test(status)) return true
+
+  const why = command(
+    `cloudformation describe-stack-events --stack-name ${name} --output table ` +
+      `--query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]"`,
+  )
+  const start = `The stack ${name} is in ${status}, so AWS won't deploy to it. Nothing was changed.`
+  if (NEVER_FINISHED.includes(status)) {
+    throw new Stop(
+      `${start}\nNo student data can be lost: AWS never finished making this stack, so the site never ran on it.\n\n` +
+        `See what went wrong, and put that right first:\n${why}\n\nThen clear it, one line at a time:\n${clearing(name)}\n\n` +
+        'Then run the release again. If RDS keeps a last snapshot of the empty database, you can delete that too.',
+    )
+  }
+  if (status.endsWith('_IN_PROGRESS')) {
+    throw new Stop(`${start} It is still busy, perhaps with someone else's release. Wait until it is done, then run this again.`)
+  }
+  if (status === 'DELETE_FAILED') {
+    const databases = resourcesOf(name).filter((r) => r.ResourceType === 'AWS::RDS::DBCluster' && r.ResourceStatus !== 'DELETE_COMPLETE')
+    const copies = databases.flatMap(({ PhysicalResourceId: id }) => [
+      command(`rds create-db-cluster-snapshot --db-cluster-identifier ${id} --db-cluster-snapshot-identifier internapp-before-clearing`),
+      command('rds wait db-cluster-snapshot-available --db-cluster-snapshot-identifier internapp-before-clearing'),
+    ])
+    throw new Stop(
+      `${start} Someone began to delete it, and AWS stopped part-way.\n` +
+        (name === DATA
+          ? 'STUDENT DATA COULD BE LOST. If students ever used the site, their work and accounts may still be in this stack.\n' +
+            'The steps below delete both. A snapshot can bring the database back, but nothing brings the accounts back.\n'
+          : `No student data can be lost: that is all in ${DATA}, which these steps don't touch.\n`) +
+        `\nSee what stopped it:\n${why}\n` +
+        (copies.length ? `\nKeep a copy of the database first:\n${copies.join('\n')}\n` : '') +
+        `\nThen clear it, one line at a time:\n${clearing(name)}\n\nThen run the release again.`,
+    )
+  }
+  const undo = { UPDATE_FAILED: 'rollback-stack', UPDATE_ROLLBACK_FAILED: 'continue-update-rollback' }[status]
+  throw new Stop(
+    `${start}\n${name === DATA ? 'Student data is still in it. ' : ''}DO NOT DELETE THIS STACK.\n\nSee what went wrong, and put that right first:\n${why}\n` +
+      (undo
+        ? `\nThen take it back to how it was before the last release. This deletes no student data:\n${command(`cloudformation ${undo} --stack-name ${name}`)}\n` +
+          `${command(`cloudformation wait stack-rollback-complete --stack-name ${name}`)}\n\nThen run the release again.`
+        : '\nThen open the stack in CloudFormation, which says what it can do from here.'),
+  )
+}
+
+/** The two things that would stop a first deploy half-way. */
+function checkRoom() {
+  const { Vpcs } = read<{ Vpcs: unknown[] }>('ec2', 'describe-vpcs')
+  const { Quota } = read<{ Quota: { Value: number } }>(
+    'service-quotas', 'get-service-quota', '--service-code', 'vpc', '--quota-code', 'L-F678F1CE',
+  )
+  if (Vpcs.length >= Quota.Value) {
+    throw new Stop(
+      `This account has ${Vpcs.length} networks in ${REGION} and may have ${Quota.Value}, so there is no room for the database's. ` +
+        'Ask AWS to raise "VPCs per Region", under Service Quotas. Don\'t delete one: they belong to other projects.',
+    )
+  }
+  const { OrderableDBInstanceOptions } = read<{ OrderableDBInstanceOptions: { AvailabilityZones: { Name: string }[] }[] }>(
+    'rds', 'describe-orderable-db-instance-options',
+    '--engine', 'aurora-postgresql', '--engine-version', POSTGRES, '--db-instance-class', 'db.serverless',
+  )
+  const sold = OrderableDBInstanceOptions.flatMap((o) => o.AvailabilityZones.map((zone) => zone.Name))
+  const missing = ZONES.filter((zone) => !sold.includes(zone))
+  if (missing.length) {
+    throw new Stop(`AWS doesn't offer Aurora PostgreSQL ${POSTGRES} on db.serverless in ${missing.join(' and ')}, which data-stack.ts asks for.`)
+  }
+}
+
+/**
+ * AWS refuses to set copies aside if fewer than 100 would be left for everyone else. Returns what this
+ * release takes from the other projects, or null if ours are set aside already.
+ */
+function checkCopies(hasData: boolean, hasApp: boolean): string | null {
+  const ours = COPIES ? (hasData ? 0 : COPIES.signUp) + (hasApp ? 0 : COPIES.api) : 0
+  if (!ours) return null
   const { AccountLimit } = read<{ AccountLimit: { UnreservedConcurrentExecutions: number } }>('lambda', 'get-account-settings')
   const free = AccountLimit.UnreservedConcurrentExecutions
-  const needed = COPIES.api + COPIES.signUp + 100
-  if (free < needed) {
+  if (free < ours + 100) {
     throw new Stop(
-      `This account lets ${free} more Lambda copies run at once, and ${needed} are needed before AWS will set ours aside. ` +
+      `This account lets ${free} more Lambda copies run at once, and ${ours + 100} are needed before AWS will set ours aside. ` +
         'Ask AWS to raise "Concurrent executions" for Lambda, under Service Quotas. The comment in infra/settings.ts explains the other choice.',
     )
   }
+  return `Other projects can run ${free} Lambda copies at once now, and ${free - ours} after this.`
+}
+
+/** Shows what a stack's deploy would change, and returns what would be destroyed or replaced. */
+function showChanges(stack: string, method: string): string[] {
+  const color = process.stdout.isTTY ? ['--color'] : []
+  const { worked, text } = runAndRead(
+    `What would change in ${stack}`,
+    'npx',
+    ['cdk', '--app=cdk.out', 'diff', stack, '--exclusively', `--method=${method}`, '--fail-on=destructive', ...color],
+    INFRA,
+  )
+  if (worked) return []
+  // CDK ends with a list of them, and fails the same way when it couldn't compare at all.
+  const count = Number(/Found (\d+) destructive change/.exec(text)?.[1])
+  const found = text.split('\n').filter((line) => line.startsWith(`  ${stack}: `)).map((line) => line.trim())
+  if (!count || found.length !== count) throw new Stop(`CDK couldn't say what would change in ${stack}. The reason is above. Nothing was changed.`)
+  return found
 }
 
 async function sayYes() {
   const terminal = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await terminal.question('\nRead the changes above. "destroy" or "replace" on a database or user pool means losing data.\nType yes to put this live: ')
+  const answer = await Promise.race([
+    terminal.question('\nRead the changes above. Type yes to put this live: '),
+    once(terminal, 'close').then(() => ''),
+  ])
   terminal.close()
   if (answer.trim().toLowerCase() !== 'yes') throw new Stop('You didn’t say yes, so nothing was changed.')
 }
@@ -52,12 +193,44 @@ async function check(what: string, url: string, request: RequestInit, isRight: (
   throw new Stop(`Everything was deployed, but this check failed: ${what}. ${url} answered: ${seen}`)
 }
 
-await main(async () => {
-  checkCaller()
-  if (!stackOutputs('internapp-toolkit')) {
-    throw new Stop('This account has no CDK setup of ours yet. Run this once first: npm --prefix infra run bootstrap')
+/** Asks the real function about an address it must refuse. That writes nothing and makes no account. */
+function checkSignUp() {
+  const name = resourcesOf(DATA).find((r) => r.ResourceType === 'AWS::Lambda::Function' && r.LogicalResourceId.startsWith('PreSignUp'))
+    ?.PhysicalResourceId
+  if (!name) throw new Stop(`Everything was deployed, but ${DATA} has no sign-up function, so nobody can sign up.`)
+  const event = {
+    triggerSource: 'PreSignUp_SignUp',
+    request: { userAttributes: { email: 'release-check@example.com' } },
+    response: { autoConfirmUser: false, autoVerifyEmail: false, autoVerifyPhone: false },
   }
-  checkCopies()
+  const folder = mkdtempSync(join(tmpdir(), 'internapp-sign-up-'))
+  try {
+    const file = join(folder, 'answer.json')
+    read('lambda', 'invoke', '--function-name', name, '--cli-binary-format', 'raw-in-base64-out', '--payload', JSON.stringify(event), file)
+    const answer = readFileSync(file, 'utf8')
+    if (!answer.includes('Accounts are limited to')) {
+      throw new Stop(`Everything was deployed, but nobody can sign up: the sign-up function didn't refuse a wrong address the way ours does. It answered: ${answer.slice(0, 500)}`)
+    }
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
+  console.log('  The sign-up function loads and refuses a wrong address ... works')
+}
+
+await main(async () => {
+  const asked = process.argv.slice(2)
+  const [mode] = asked
+  if (asked.length > 1 || (mode && mode !== '--plan' && mode !== '--yes')) {
+    throw new Stop('Use one of these: npm run release, npm run release -- --plan, or npm run release -- --yes')
+  }
+  checkCaller()
+  const isSetUp = READY.test(findStack('internapp-toolkit')?.StackStatus ?? '')
+  const setUpFirst = 'This account has no CDK setup of ours yet. Run this once first: npm --prefix infra run bootstrap'
+  if (!isSetUp && mode !== '--plan') throw new Stop(setUpFirst)
+  const hasData = checkStack(DATA)
+  const hasApp = checkStack(APP)
+  if (!hasData) checkRoom()
+  const copies = checkCopies(hasData, hasApp)
 
   run('Checking the types', 'npm', ['run', 'typecheck'])
   run('Building the API', 'npm', ['run', 'build:api'])
@@ -65,8 +238,20 @@ await main(async () => {
 
   // Everything below uses the files made above, so what you say yes to is what goes out.
   const cdk = (what: string, ...args: string[]) => run(what, 'npx', ['cdk', '--app=cdk.out', ...args], INFRA)
-  cdk('What would change on AWS', 'diff', DATA, APP)
-  await sayYes()
+  // For a stack that is there, AWS itself says what it would replace. For a new one that would make an empty
+  // stack before you said yes. The API's can need something the database's stack doesn't give out yet, and
+  // then CDK compares the files instead.
+  const lost = [...showChanges(DATA, hasData ? 'change-set' : 'template'), ...showChanges(APP, hasApp ? 'auto' : 'template')]
+  const precious = lost.filter((line) => PRECIOUS.some((type) => line.includes(` ${type} `)))
+  if (precious.length) console.log(`\nTHIS CAN LOSE STUDENT DATA, ACCOUNTS OR A KEY:\n${precious.join('\n')}`)
+  if (copies) console.log(`\n${copies}`)
+  if (mode === '--plan') {
+    console.log(`\nNothing was changed. ${isSetUp ? 'To put this live: npm run release' : setUpFirst}`)
+    return
+  }
+  if (mode === '--yes') {
+    if (precious.length) throw new Stop('--yes never does that, so nothing was changed. If it is meant, run npm run release and answer the question.')
+  } else await sayYes()
 
   cdk('Deploying the database and accounts', 'deploy', DATA, '--exclusively', '--require-approval=never')
   const data = outputsOf(DATA)
@@ -90,6 +275,7 @@ await main(async () => {
   run('Publishing the page', 'aws', ['s3', 'cp', 'dist/index.html', `${files}/index.html`, '--cache-control', 'no-cache'])
 
   console.log('\n== Checking the live site')
+  checkSignUp()
   await check('The API answers', `${app.SiteUrl}/api/health`, {}, (_reply, text) => text === '{"ok":true}')
   await check('/forum opens our page', `${app.SiteUrl}/forum`, {}, (reply, text) =>
     reply.ok && text.includes('id="root"') && reply.headers.has('content-security-policy'))
