@@ -69,7 +69,7 @@ export function McqPaper({
     <Live
       questions={started.questions}
       minutes={paper.minutes}
-      label={challenge ? `Challenge with ${challenge.opponent.name}` : 'Individual'}
+      label={challenge ? `Challenge with ${challenge.opponent.name}` : paper.title}
       onFinish={finish}
     />
   )

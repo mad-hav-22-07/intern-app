@@ -251,11 +251,11 @@ const puzzledQuant: StudyTrack = {
 
 const mentalMath: StudyTrack = {
   id: 'mental-math',
-  title: 'Mental Maths: 80 in 8',
+  title: 'Mental maths: 80 in 8',
   by: 'Optiver-style arithmetic test',
   kind: 'drill',
   blurb:
-    '80 sums in 8 minutes without a calculator. Optiver uses it as a first round, and so do other trading firms. Ten minutes a day is how people get fast enough.',
+    '80 sums in 8 minutes without a calculator. Optiver uses it as a first round, and so do other trading firms. Practise for ten minutes a day.',
   effort: '10 min a day',
   links: [
     { label: '80in8 trainer', url: 'https://80in8.netlify.app/', kind: 'practice' },

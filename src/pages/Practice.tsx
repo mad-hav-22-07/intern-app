@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -43,21 +43,15 @@ function Solved({ label, done, total }: { label: string; done: number; total: nu
 export default function Practice() {
   const { done } = useApp()
   const navigate = useNavigate()
-  // In the URL, so going back from a problem returns to the same list. The router updates the URL at low
-  // priority, so inputs tied to it would drop letters. The URL follows these.
-  const [url, setUrl] = useSearchParams()
-  const [params, setParams] = useState(url)
-  useEffect(() => setParams(url), [url])
+  // In the URL, so going back from a problem returns to the same list.
+  const [params, setParams] = useSearchParams()
   const type = params.get('type') === 'sql' ? 'sql' : 'code'
   const difficulty = params.get('difficulty') ?? ''
   const topic = params.get('topic') ?? ''
   const status = params.get('status') ?? ''
   const query = params.get('q') ?? ''
 
-  const show = (next: URLSearchParams) => {
-    setParams(next)
-    setUrl(next, { replace: true })
-  }
+  const show = (next: URLSearchParams) => setParams(next, { replace: true })
   const setFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)

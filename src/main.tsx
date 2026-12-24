@@ -22,6 +22,7 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    {/* With transitions the URL updates late, and search boxes kept in it drop letters typed quickly. */}
+    <RouterProvider router={router} useTransitions={false} />
   </StrictMode>,
 )
