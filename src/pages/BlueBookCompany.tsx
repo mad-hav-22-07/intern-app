@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { OutsideLinks } from '@/components/bluebook/OutsideLinks'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -160,6 +161,7 @@ export default function BlueBookCompany() {
               <p>{meta.about}</p>
             </Section>
           )}
+          <OutsideLinks key={c.name} company={c.name} />
         </div>
 
         <div className="space-y-6 text-xs">
