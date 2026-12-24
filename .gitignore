@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-api
+cdk.out
+cdk.context.json
 tester-pictures
 .data
 .claude/worktrees

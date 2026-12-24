@@ -1,0 +1,11 @@
+{
+  "app": "tsx app.ts",
+  "toolkitStackName": "internapp-toolkit",
+  "versionReporting": false,
+  "context": {
+    "@aws-cdk/core:bootstrapQualifier": "internapp",
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "cli-telemetry": false
+  }
+}
