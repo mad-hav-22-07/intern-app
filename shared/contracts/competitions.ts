@@ -5,11 +5,12 @@ export const COMPETITION_SOURCES = [
   'Unstop',
   'Codeforces',
   'LeetCode',
+  'CodeChef',
   'Insti Mail',
   'Devfolio',
   'Kaggle',
   'LinkedIn',
-  'Company site',
+  'Official site',
 ] as const
 export const COMPETITION_TAGS = ['Contest', 'Case Comp', 'Hackathon', 'Quiz', 'Workshop'] as const
 
@@ -32,6 +33,8 @@ export const competitionInput = z.object({
   url: httpsUrl,
 })
 export type CompetitionInput = z.infer<typeof competitionInput>
+
+export const competitionEdit = competitionInput.partial()
 
 export const competition = competitionInput.extend({ id: z.string() })
 export type Competition = z.infer<typeof competition>
