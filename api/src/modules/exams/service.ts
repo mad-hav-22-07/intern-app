@@ -38,7 +38,7 @@ export async function startExam(db: Db, me: string, paperId: string, challengeId
   if (challengeId) {
     const found = await getChallenge(db, me, challengeId)
     checkPaper(found, paper)
-    if (found.mine) throw conflict("You've already taken this paper.")
+    if (found.mine) throw conflict('You’ve already taken this paper.')
     checkOpen(found)
   }
   const seed = challengeId ?? randomUUID()
@@ -68,7 +68,7 @@ export async function submitExam(
   const id = challengeId ?? seed
   const questions = draw(paper, id, Boolean(challengeId))
   if (versionOf(questions) !== version) {
-    throw conflict("This paper's questions changed while you were taking it, so it can't be marked. Start it again.")
+    throw conflict('This paper’s questions changed while you were taking it, so it can’t be marked. Start it again.')
   }
   if (answers.length !== questions.length) throw badRequest('Send one answer for each question.')
   if (durationSecs > paper.minutes * 60) throw badRequest(`This paper has a ${paper.minutes} minute limit.`)

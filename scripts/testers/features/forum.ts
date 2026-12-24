@@ -1,4 +1,4 @@
-import type { ForumPost, Thread } from '@shared/contracts/forum'
+import type { Thread } from '@shared/contracts/forum'
 import { lacks, Mismatch, same, shows } from '../check'
 import { TESTERS } from '../people'
 import type { Feature, Person } from '../visit'
@@ -61,7 +61,7 @@ export const forum: Feature = {
       await shows(main(asha), 'Karma 1')
     })
 
-    await check("Chitra posts anonymously, and it doesn't count toward today, which friends could notice", async () => {
+    await check('Chitra posts anonymously, and it doesn’t count toward today, which friends could notice', async () => {
       secret = await write(chitra, SECRET, 'Did yours get better with practice?', true)
       await shows(topOf(chitra), 'You, anonymously')
       await shows(chitra.page.getByLabel('Streak'), 'No streak yet')
@@ -98,7 +98,7 @@ export const forum: Feature = {
       await shows(topOf(divya), 'Anonymous · ')
       await lacks(main(divya), /Chitra|ZZ24B103/i)
     })
-    await check("Chitra's name, roll number and id are in none of the API's raw answers to Divya", async () => {
+    await check('Chitra’s name, roll number and id are in none of the API’s raw answers to Divya', async () => {
       const { id } = (await chitra.api('GET', '/me')).json<{ profile: { id: string } }>().profile
       for (const path of [`/forum/posts/${secret}`, '/forum/posts?range=all', '/forum/posts?q=interview', '/forum/reports']) {
         const { text } = await divya.api('GET', path)
@@ -114,7 +114,7 @@ export const forum: Feature = {
       await row.getByRole('button', { name: 'Delete post' }).click()
       await divya.save('/forum/posts', () => row.getByRole('button', { name: 'Delete for good?' }).click())
       await bala.page.reload()
-      await shows(main(bala), "This post isn't here")
+      await shows(main(bala), 'There is no post at this address')
     })
     await check('Bala deletes his comment, and the reply to it stays', async () => {
       await bala.go(`/forum/${post}`)

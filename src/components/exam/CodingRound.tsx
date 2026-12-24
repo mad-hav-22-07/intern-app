@@ -223,7 +223,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         {!allJudged && (
           <LeaveGuard
             title="Leave before everything is judged?"
-            sub={`The code you submitted isn't saved.${challenge ? ` ${challenge.opponent.name} hasn't been sent your score.` : ''}`}
+            sub={`The code you submitted isn’t saved.${challenge ? ` ${challenge.opponent.name} hasn’t been sent your score.` : ''}`}
           />
         )}
         <BackToList inChallenge={challenge !== undefined} />

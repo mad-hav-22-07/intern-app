@@ -82,7 +82,7 @@ export async function addTesters(db: Db) {
   const ask = async <T>(who: TesterName, method: 'GET' | 'POST' | 'PATCH', path: string, payload?: object) => {
     const headers = { authorization: `Bearer dev.${TESTERS[who].roll}` }
     const reply = await app.inject({ method, url: `/api${path}`, payload, headers })
-    if (reply.statusCode >= 400) throw new Error(`Couldn't add ${who}: ${method} ${path} answered ${reply.body}`)
+    if (reply.statusCode >= 400) throw new Error(`Couldn’t add ${who}: ${method} ${path} answered ${reply.body}`)
     return (reply.body ? reply.json() : undefined) as T
   }
 

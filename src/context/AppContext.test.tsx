@@ -95,7 +95,7 @@ test('shows neither zeros nor the login page while the account loads', async () 
 test('offers a retry when the account does not load', async () => {
   answer = () => new Error('offline')
   open()
-  await screen.findByText(/Can't reach the server/)
+  await screen.findByText(/Can’t reach the server/)
   expect(screen.queryByText(/today:/)).toBeNull()
 
   answer = () => me()
@@ -129,7 +129,7 @@ test('a failed save is undone and the student is told', async () => {
   open()
   await userEvent.click(await screen.findByText('tick'))
   await screen.findByRole('alert')
-  screen.getByText(/wasn't saved/)
+  screen.getByText(/wasn’t saved/)
   screen.getByText('done: nothing')
   screen.getByText('today: 1')
 })
@@ -191,7 +191,7 @@ test('solved problems and study material are saved as different kinds', async ()
   ])
 })
 
-test("a daily challenge that can't be saved is tried once, not in a loop", async () => {
+test('a daily challenge that can’t be saved is tried once, not in a loop', async () => {
   // The Daily page saves a finished set from an effect like this one.
   function Daily() {
     const { solvedDaily, markDailySolved } = useApp()

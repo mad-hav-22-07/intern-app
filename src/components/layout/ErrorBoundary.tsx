@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="grid min-h-[70dvh] place-items-center p-6">
         <div className="w-full max-w-md">
-          <h1 className="text-xl font-semibold">This page didn't load</h1>
+          <h1 className="text-xl font-semibold">This page didn’t load</h1>
           <p className="mt-1 text-sm text-muted">
             Reload to try again. If it keeps happening, send this line to the team:
           </p>

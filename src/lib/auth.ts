@@ -116,7 +116,7 @@ function addressProblem(typed: string): string | null {
     return WRONG_DOMAIN
   }
   // Mail to `me23b000+1@` arrives too, so only the plain roll number counts.
-  return ROLL_NUMBER.test(local) ? null : "That isn't a roll number. They look like ME23B000."
+  return ROLL_NUMBER.test(local) ? null : 'That isn’t a roll number. They look like ME23B000.'
 }
 
 const COMMON_PASSWORDS = ['password', 'iitmadras', 'iitm2026', '1234567890', 'qwertyuiop', 'admin12345', 'letmein123']
@@ -130,16 +130,16 @@ export function passwordChecks(password: string): { label: string; met: boolean 
   ]
 }
 
-const WEAK_PASSWORD = "That password doesn't meet the rules."
+const WEAK_PASSWORD = 'That password doesn’t meet the rules.'
 const passwordOk = (password: string) => passwordChecks(password).every((c) => c.met)
 
 const TOO_MANY = 'Too many attempts. Wait 15 minutes and try again.'
 // Cognito counts codes by the hour: 15 tries and 5 resends for a sign-up, 5 to 20 for a reset.
 const TOO_MANY_CODES = 'Too many attempts. Wait an hour and try again.'
-const SIGN_UPS_FULL = "We've opened all the new accounts we can today. Try again tomorrow."
-const NOT_SET_UP = "Sign-in isn't set up on this copy of the site."
-const NO_MATCH = "That email and password don't match."
-const WRONG_CODE = "That code isn't right. Use the one in our newest email."
+const SIGN_UPS_FULL = 'We’ve opened all the new accounts we can today. Try again tomorrow.'
+const NOT_SET_UP = 'Sign-in isn’t set up on this copy of the site.'
+const NO_MATCH = 'That email and password don’t match.'
+const WRONG_CODE = 'That code isn’t right. Use the one in our newest email.'
 
 const MESSAGES: Record<string, string> = {
   NotAuthorizedException: NO_MATCH,
@@ -148,11 +148,11 @@ const MESSAGES: Record<string, string> = {
   CodeMismatchException: WRONG_CODE,
   ExpiredCodeException: 'That code has expired. Ask for a new one.',
   InvalidPasswordException: WEAK_PASSWORD,
-  CodeDeliveryFailureException: "We couldn't send the email. Try again in a few minutes.",
+  CodeDeliveryFailureException: 'We couldn’t send the email. Try again in a few minutes.',
   LimitExceededException: TOO_MANY_CODES,
   TooManyFailedAttemptsException: TOO_MANY_CODES,
   TooManyRequestsException: TOO_MANY,
-  Offline: "Can't reach the sign-in service. Check your connection and try again.",
+  Offline: 'Can’t reach the sign-in service. Check your connection and try again.',
 }
 
 function explain(error: unknown): string {
@@ -164,8 +164,8 @@ function explain(error: unknown): string {
     if (/too many codes/i.test(error.message)) return TOO_MANY_CODES
     if (/tomorrow/i.test(error.message)) return SIGN_UPS_FULL
   }
-  if (/daily email limit/i.test(error.message)) return "We've sent all the emails we can today. Try again tomorrow."
-  return MESSAGES[error.code] ?? "Sign-in isn't working right now. Try again in a few minutes."
+  if (/daily email limit/i.test(error.message)) return 'We’ve sent all the emails we can today. Try again tomorrow.'
+  return MESSAGES[error.code] ?? 'Sign-in isn’t working right now. Try again in a few minutes.'
 }
 
 async function attempt(action: () => Promise<unknown>): Promise<AuthResult> {

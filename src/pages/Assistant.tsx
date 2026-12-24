@@ -119,8 +119,8 @@ export default function Assistant() {
       <>
         {header}
         <EmptyState
-          title="The assistant isn't switched on yet"
-          sub="Until it is, the Blue Book has every company's rounds, cutoffs and stipends, and what students said."
+          title="The assistant isn’t switched on yet"
+          sub="Until it is, the Blue Book has every company’s rounds, cutoffs and stipends, and what students said."
           action={<Link to="/blue-book" className={buttonClass('primary')}>Open the Blue Book</Link>}
         />
       </>

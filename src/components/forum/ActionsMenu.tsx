@@ -39,7 +39,7 @@ export function ActionsMenu({
         open={confirming}
         onClose={() => setConfirming(false)}
         title={`Delete this ${subject}?`}
-        sub={subject === 'post' ? "Its comments go with it. You can't undo this." : "Replies to it stay. You can't undo this."}
+        sub={subject === 'post' ? 'Its comments go with it. You can’t undo this.' : 'Replies to it stay. You can’t undo this.'}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirming(false)}>

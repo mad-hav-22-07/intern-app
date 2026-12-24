@@ -46,7 +46,7 @@ test('the status says who won, declined or ran out of time', () => {
   expect(line({ status: 'declined' })).toBe('Bala Iyer declined')
   expect(line({ status: 'declined', sentByMe: false })).toBe('You declined')
   expect(line({ status: 'expired' })).toBe('Ran out of time')
-  expect(line({ status: 'expired', mine: score(3) })).toBe("Bala Iyer didn't finish in time")
+  expect(line({ status: 'expired', mine: score(3) })).toBe('Bala Iyer didn’t finish in time')
 })
 
 test('nearby days are named', () => {

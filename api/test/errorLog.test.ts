@@ -50,7 +50,7 @@ test('a failed anonymous post leaves neither its author nor its text in the log'
   expect(error.err.stack).toContain('modules/forum')
 })
 
-test("the database's own reply, which quotes the row, stays out too", async () => {
+test('the database’s own reply, which quotes the row, stays out too', async () => {
   const { log, error, id } = await errorsAfter(
     'create unique index one_post on forum_posts (author_id, title)',
   )
@@ -58,7 +58,7 @@ test("the database's own reply, which quotes the row, stays out too", async () =
   expect(error.err).toMatchObject({ constraint: 'one_post', message: expect.stringContaining('23505') })
 })
 
-test("Aurora's error is described by its code, wherever it sits", () => {
+test('Aurora’s error is described by its code, wherever it sits', () => {
   const aurora = Object.assign(new Error('ERROR: duplicate key; Detail: Key (author_id)=(secret-1) exists.; SQLState: 23505'), {
     name: 'DatabaseErrorException',
   })

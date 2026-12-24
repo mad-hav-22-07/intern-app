@@ -1,5 +1,5 @@
 import type { Signature } from '../harness'
-import { MARK, argName, callArgs, readArgs } from './shared'
+import { MARK, callArgs, readArgs } from './shared'
 
 export function pythonDriver(sig: Signature, user: string) {
   return `import sys

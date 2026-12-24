@@ -59,7 +59,7 @@ async function readKey(key: ClaudeKey | null, signal: AbortSignal, log: Log): Pr
   try {
     return (await key?.read(signal)) ?? null
   } catch (error) {
-    log.error({ type: (error as Error).name }, "No answer from the assistant. The secret with the Claude API key couldn't be read.")
+    log.error({ type: (error as Error).name }, 'No answer from the assistant. The secret with the Claude API key couldn’t be read.')
     throw new AppError(503, 'assistant_broken', signal.aborted ? TO_STUDENT.unreachable : TO_STUDENT.broken)
   }
 }
@@ -95,7 +95,7 @@ function contextFor({ role, companyId }: AssistantInput): string {
   if (companyId && !company) throw notFound('Blue Book entry')
   return [
     `Today is ${today.format(new Date())}.`,
-    role && `The student is preparing for ${ROLE_MAP[role].label}. When they don't name a role, they mean that one.`,
+    role && `The student is preparing for ${ROLE_MAP[role].label}. When they don’t name a role, they mean that one.`,
     company &&
       `They opened this chat from the ${company.edition} Blue Book entry for ${company.name}, ${company.role}. Until they name another company, they mean that one.`,
   ]
@@ -121,7 +121,7 @@ export async function answer(
   const day = indiaDay()
   const left = await claimQuestion(db, userId, day)
   if (left === null) {
-    throw new AppError(429, 'daily_limit', `You've asked all ${DAILY_LIMIT} questions for today. You get ${DAILY_LIMIT} more after midnight.`)
+    throw new AppError(429, 'daily_limit', `You’ve asked all ${DAILY_LIMIT} questions for today. You get ${DAILY_LIMIT} more after midnight.`)
   }
 
   const messages = [...recent(input.history), { from: 'student', text: input.question }].map(({ from, text }) => ({

@@ -194,13 +194,13 @@ export default function Daily() {
   const { role } = useRole()
   const resetsIn = useCountdown()
   const item = role && dailyFor(role.id)
-  if (!item) return <NoRole title="Today's question" />
+  if (!item) return <NoRole title="Today’s question" />
 
   return (
     <>
       <BackLink to="/">Home</BackLink>
       <PageHeader
-        title="Today's question"
+        title="Today’s question"
         sub={`Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`}
       />
       {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}

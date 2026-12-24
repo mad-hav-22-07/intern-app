@@ -16,7 +16,7 @@ const app = {
   dailyGoal: 3,
 }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
-vi.mock('@/hooks/useContests', () => ({ useContests: () => ({ all: [], loading: false, error: "Can't reach the server.", refresh }) }))
+vi.mock('@/hooks/useContests', () => ({ useContests: () => ({ all: [], loading: false, error: 'Can’t reach the server.', refresh }) }))
 const refresh = vi.fn()
 afterEach(() => {
   cleanup()
@@ -33,8 +33,8 @@ test('choosing roles saves once, and says so when it fails', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Saving…' }))
   expect(setProfile.mock.calls).toEqual([[{ targetRoles: ['sde'] }]])
 
-  fail(new Error("Can't reach the server. Check your connection and try again."))
-  expect((await screen.findByRole('alert')).textContent).toContain("Can't reach the server")
+  fail(new Error('Can’t reach the server. Check your connection and try again.'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Can’t reach the server')
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save and continue' }).disabled).toBe(false)
 })
 
@@ -54,7 +54,7 @@ test('picks up the list ticked last at its next item, and suggests a section not
 test('deadlines that failed to load can be tried again', async () => {
   app.profile.targetRoles = ['sde']
   render(<Home />, { wrapper: MemoryRouter })
-  expect(screen.getByRole('alert').textContent).toBe("Can't reach the server.")
+  expect(screen.getByRole('alert').textContent).toBe('Can’t reach the server.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(refresh).toHaveBeenCalledTimes(1)
 })

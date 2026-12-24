@@ -37,7 +37,7 @@ test.each([
   })
 })
 
-test("passes on the server's own error message", async () => {
+test('passes on the server’s own error message', async () => {
   vi.stubGlobal('fetch', reply(409, { error: { code: 'conflict', message: 'Already friends.' } }))
   await expect(api.post('/friends/requests', {})).rejects.toMatchObject({
     status: 409,

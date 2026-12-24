@@ -4,7 +4,7 @@ import type { Feature, Person } from '../visit'
 const main = (who: Person) => who.page.getByRole('main')
 
 export const daily: Feature = {
-  name: "Today's challenge",
+  name: 'Today’s challenge',
   async run({ check, open }) {
     const [asha, bala] = await Promise.all([open('asha'), open('bala')])
     const title = (who: Person) => who.page.getByRole('main').getByRole('heading', { level: 2 }).first()
@@ -12,7 +12,7 @@ export const daily: Feature = {
     await check('Asha and Bala, who both picked SDE, get the same question today', async () => {
       await Promise.all([asha.go('/daily?role=sde'), bala.go('/daily?role=sde')])
       await Promise.all([title(asha).waitFor(), title(bala).waitFor()])
-      same(await textOf(title(bala)), await textOf(title(asha)), "Asha's question")
+      same(await textOf(title(bala)), await textOf(title(asha)), 'Asha’s question')
     })
     await check('Asha does it, and it counts toward today', async () => {
       const markDone = asha.page.getByRole('button', { name: 'Mark as done' })

@@ -163,7 +163,7 @@ export async function searchPeople(db: Db, me: string, q: string): Promise<Perso
 
 /** Safe to repeat. If they had already asked me, this accepts their request. */
 export async function sendRequest(db: Db, me: string, userId: string): Promise<FriendRequest> {
-  if (userId === me) throw badRequest("You can't add yourself.")
+  if (userId === me) throw badRequest('You can’t add yourself.')
   const [them] = await db.select(person).from(users).where(eq(users.id, userId))
   if (!them) throw notFound('Student')
 
@@ -394,7 +394,7 @@ export async function createChallenge(db: Db, me: string, input: ChallengeInput)
         gt(challenges.startsAt, new Date(Date.now() - DAY_MS)),
       ),
       max: MAX_OPEN,
-      message: `You've sent ${friend.person.name} ${MAX_OPEN} challenges that haven't closed yet. Wait for one to close.`,
+      message: `You’ve sent ${friend.person.name} ${MAX_OPEN} challenges that haven’t closed yet. Wait for one to close.`,
     })
     return sent.id
   })
@@ -426,20 +426,20 @@ export async function answerChallenge(
     .set({ status: answer })
     .where(and(eq(challenges.id, id), eq(challenges.opponentId, me), eq(challenges.status, 'pending')))
     .returning({ id: challenges.id })
-  if (!rows.length) throw conflict("You've already answered this challenge.")
+  if (!rows.length) throw conflict('You’ve already answered this challenge.')
   return { ...found, status: answer }
 }
 
 const NOT_OPEN: Partial<Record<Challenge['status'], string>> = {
-  pending: "This challenge hasn't been accepted yet.",
+  pending: 'This challenge hasn’t been accepted yet.',
   declined: 'This challenge was declined.',
-  expired: "This challenge closed 24 hours after its start time, so the score can't be counted.",
+  expired: 'This challenge closed 24 hours after its start time, so the score can’t be counted.',
 }
 
 export function checkOpen(found: Challenge) {
   const reason = NOT_OPEN[found.status]
   if (reason) throw conflict(reason)
-  if (Date.parse(found.startsAt) > Date.now()) throw conflict("This challenge hasn't started yet.")
+  if (Date.parse(found.startsAt) > Date.now()) throw conflict('This challenge hasn’t started yet.')
 }
 
 /** Sending the same result again is a retry and succeeds. A different one is refused. */
@@ -461,7 +461,7 @@ export async function submitResult(
   }
   const { mine } = found
   if (mine?.score !== score || mine.total !== total || mine.durationSecs !== durationSecs) {
-    throw conflict("You've already submitted a score for this challenge, and it can't be changed.")
+    throw conflict('You’ve already submitted a score for this challenge, and it can’t be changed.')
   }
   return found
 }

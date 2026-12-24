@@ -114,7 +114,7 @@ export default function Login() {
     form = (
       <form onSubmit={submit(() => checkCode(pending))} className="space-y-4">
         <AuthHeading title="Check your email">
-          Step 2 of 3. We've sent a 6-digit code to{' '}
+          Step 2 of 3. We’ve sent a 6-digit code to{' '}
           <span className="break-words font-medium text-ink">{pending.email}</span>. It can take a minute, and it
           may be in spam.
         </AuthHeading>
@@ -133,7 +133,7 @@ export default function Login() {
     form = (
       <form onSubmit={submit(() => finish(pending))} className="space-y-4">
         <AuthHeading title="Choose a name and password">
-          Step 3 of 3. <span className="break-words font-medium text-ink">{pending.email}</span> is confirmed. Don't
+          Step 3 of 3. <span className="break-words font-medium text-ink">{pending.email}</span> is confirmed. Don’t
           reuse your smail password here.
         </AuthHeading>
         {/* Tells password managers which account the new password is for. */}
@@ -159,7 +159,7 @@ export default function Login() {
     form = (
       <form onSubmit={submit(sendCode)} className="space-y-4">
         <AuthHeading title="Create your account">
-          Step 1 of 3. We'll email you a code to check that the address is yours.
+          Step 1 of 3. We’ll email you a code to check that the address is yours.
         </AuthHeading>
         <AddressField value={address} onChange={setAddress} />
         <FormError>{error}</FormError>

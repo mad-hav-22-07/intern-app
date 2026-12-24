@@ -51,7 +51,7 @@ export const hasRound = (c: Company, kind: keyof typeof ROUND_KINDS) =>
 const RESOURCES: [string, RegExp][] = [
   ['LeetCode', /leetcode/i],
   ['Codeforces', /codeforces/i],
-  ["Striver's sheets", /striver/i],
+  ['Striver’s sheets', /striver/i],
   ['Brainstellar', /brainstellar/i],
   ['50 Challenging Problems in Probability', /50 challenging/i],
   ['Heard on the Street', /heard on the street/i],

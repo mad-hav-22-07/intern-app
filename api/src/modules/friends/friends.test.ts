@@ -78,7 +78,7 @@ test('repeated and simultaneous requests keep one row', async () => {
   expect(await t.db.select().from(friendships)).toMatchObject([{ status: 'accepted' }])
 })
 
-test("you can't add yourself, a stranger's id or a bad id", async () => {
+test('you can’t add yourself, a stranger’s id or a bad id', async () => {
   const ask = (userId: string) => asha.send('POST', '/api/friends/requests', { userId })
   expect((await ask(asha.id)).status).toBe(400)
   expect((await ask(asha.id.toUpperCase())).status).toBe(400)
@@ -186,7 +186,7 @@ test('the leaderboard ranks only me and my friends, from real activity', async (
   expect(alone).toHaveLength(1)
 })
 
-test("made-up problems don't count as solved, and one huge day doesn't win the week", async () => {
+test('made-up problems don’t count as solved, and one huge day doesn’t win the week', async () => {
   await befriend(asha, bala)
   const ids = Array.from({ length: 1200 }, (_, i) => `made-up-${i}`)
   await asha.send('PUT', '/api/me/items', { kind: 'problem', ids: [...ids.slice(1), 'cp-pair-sum'], done: true, log: true })

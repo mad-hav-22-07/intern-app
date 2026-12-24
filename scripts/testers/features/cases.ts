@@ -46,7 +46,7 @@ export const cases: Feature = {
       same(await tick.isChecked(), true, 'ticked:')
       await shows(page.getByLabel('Streak'), '5-day streak')
     })
-    await check("Bala doesn't see what she wrote, or her tick", async () => {
+    await check('Bala doesn’t see what she wrote, or her tick', async () => {
       await bala.go(CASE)
       const his = bala.page.getByRole('textbox', { name: 'Your answer' })
       await his.waitFor()

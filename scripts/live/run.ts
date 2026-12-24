@@ -180,7 +180,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
   if (first.answer && first.data) {
     console.log(`\nHow fast it was
   First answer from the API: ${inSeconds(first.answer)}
-  First page with a student's data: ${inSeconds(first.data)}. After 5 minutes without visitors this includes waking the database.
+  First page with a student’s data: ${inSeconds(first.data)}. After 5 minutes without visitors this includes waking the database.
   After that: half the ${times.length} answers came within ${percentile(times, 0.5)} ms, and 95% within ${percentile(times, 0.95)} ms.`)
   }
   console.log(`\nNot checked:
@@ -207,7 +207,7 @@ async function rehearse(): Promise<boolean> {
     const { site, db, accounts, recordFile, changed, close } = await openRehearsal(folder)
     const worked = await tryEverything({ site, accounts, openDb: async () => db, recordFile, isLive: false })
     const tables = await changed()
-    console.log(tables.length ? `Rows that aren't the testers' CHANGED in: ${tables.join(', ')}` : "Every other student's rows are exactly as they were.")
+    console.log(tables.length ? `Rows that aren’t the testers' CHANGED in: ${tables.join(', ')}` : 'Every other student’s rows are exactly as they were.')
     await close()
     return worked && !tables.length
   } finally {

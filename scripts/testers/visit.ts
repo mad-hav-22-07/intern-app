@@ -5,7 +5,7 @@ import { Mismatch, PATIENCE_MS } from './check'
 import { TESTERS, tourSeen, type TesterName } from './people'
 import type { Servers } from './servers'
 
-const NO_CHROME = `Google Chrome isn't on this computer, and the testers need it.
+const NO_CHROME = `Google Chrome isn’t on this computer, and the testers need it.
   Install it from https://www.google.com/chrome/ (on a Mac, drag it into Applications).
   Then run this again.`
 

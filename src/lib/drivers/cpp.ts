@@ -1,5 +1,5 @@
 import type { Signature } from '../harness'
-import { MARK, argName, callArgs, readArgs } from './shared'
+import { MARK, callArgs, readArgs } from './shared'
 
 /** The headers are added above the student's class, so the starters have none. */
 export function cppDriver(sig: Signature, user: string) {

@@ -1,5 +1,5 @@
 import type { CType, Signature } from '../harness'
-import { MARK, argName, callArgs, readArgs } from './shared'
+import { MARK, callArgs, readArgs } from './shared'
 
 // The student writes the `impl Solution` block and the driver declares the struct. `int` is `i64` because
 // some answers don't fit in 32 bits. Methods are snake_case, as on LeetCode.

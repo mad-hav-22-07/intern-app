@@ -31,7 +31,7 @@ export default function Challenges({
     return (
       <EmptyState
         title="No challenges yet"
-        sub="Pick a friend, a mock exam and a start time. You both take the same paper, and see each other's score once you've both finished."
+        sub="Pick a friend, a mock exam and a start time. You both take the same paper, and see each other’s score once you’ve both finished."
         action={onNew && <Button onClick={onNew}>Pick a friend and a paper</Button>}
       />
     )

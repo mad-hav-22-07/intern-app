@@ -53,7 +53,7 @@ export function ChallengeLobby({
       <>
         <BackToList inChallenge />
         <Missing
-          title="This paper isn't on the site"
+          title="This paper isn’t on the site"
           sub={`It may have been taken off since. Ask ${challenge.opponent.name} to pick another one.`}
           to="/friends?tab=challenges"
           action="Go to Challenges"
@@ -73,7 +73,7 @@ export function ChallengeLobby({
     >
       {saved && paper.kind === 'mcq' ? (
         <>
-          <p>Your answers are saved in this browser but haven't been sent yet.</p>
+          <p>Your answers are saved in this browser but haven’t been sent yet.</p>
           <Button variant="primary" onClick={() => onStart(challenge, paper)}>Send your answers</Button>
         </>
       ) : saved?.problems && !challenge.mine ? (
@@ -85,7 +85,7 @@ export function ChallengeLobby({
           {challenge.theirs && (
             <p className="tabular-nums">{challenge.opponent.name}: {scoreLine(challenge.examId, challenge.theirs)}</p>
           )}
-          {stage === 'upcoming' && <p>The start button appears here when it's time.</p>}
+          {stage === 'upcoming' && <p>The start button appears here when it’s time.</p>}
           {stage === 'ready' && (
             <>
               <p>You both get the same questions. You can submit once, and your score is sent when you finish.</p>

@@ -110,7 +110,7 @@ test('a paper opens from its own address, and one that is gone says so', async (
   await screen.findByRole('heading', { name: 'This paper isn’t on the site' })
 })
 
-test("a friend's challenge opens whatever the current role is", async () => {
+test('a friend’s challenge opens whatever the current role is', async () => {
   open('?challenge=c1')
   await screen.findByRole('heading', { name: 'Guesstimates' })
   screen.getByText(/^With Bala Iyer/)

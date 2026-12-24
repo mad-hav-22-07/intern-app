@@ -97,7 +97,7 @@ export function OutsideLinks({ company }: { company: string }) {
   if (failed) {
     return (
       <div className="flex items-center gap-3 border-t border-line pt-6">
-        <p>The links to other sites didn't load. Check your connection.</p>
+        <p>The links to other sites didn’t load. Check your connection.</p>
         <Button size="sm" onClick={retry}>Try again</Button>
       </div>
     )

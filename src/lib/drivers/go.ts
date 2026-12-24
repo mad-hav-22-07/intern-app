@@ -1,5 +1,5 @@
 import type { CType, Signature } from '../harness'
-import { MARK, argName, callArgs, readArgs } from './shared'
+import { MARK, callArgs, readArgs } from './shared'
 
 /** The student's code comes after our imports, so they can add imports of their own above the function. */
 export function goDriver(sig: Signature, user: string) {

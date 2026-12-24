@@ -66,7 +66,7 @@ export const competitions: Feature = {
       const ends = `DTEND:${day.replaceAll('-', '')}T130000Z`
       if (!text.includes(TITLE) || !text.includes(ends)) throw new Mismatch(`"${TITLE}" with ${ends}`, text, page)
     })
-    await check("Divya renames it, and Asha's calendar follows", async () => {
+    await check('Divya renames it, and Asha’s calendar follows', async () => {
       await divya.page.getByRole('button', { name: `Edit ${TITLE}` }).click()
       await divya.page.getByRole('dialog').getByLabel('Name').fill(EDITED)
       await divya.page.getByRole('button', { name: 'Save changes' }).click()

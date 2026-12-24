@@ -235,7 +235,7 @@ describe('who can ask, and how often', () => {
     expect(await statusOf('me23b000')).toEqual({ on: false, questionsLeftToday: DAILY_LIMIT })
     const res = await post({ question: QUESTION, history: [] })
     expect(res.statusCode).toBe(503)
-    expect(res.json().error).toMatchObject({ code: 'assistant_off', message: expect.stringContaining("isn't switched on yet") })
+    expect(res.json().error).toMatchObject({ code: 'assistant_off', message: expect.stringContaining('isn’t switched on yet') })
     expect(await t.db.select().from(aiUsage)).toEqual([])
   })
 
@@ -246,7 +246,7 @@ describe('who can ask, and how often', () => {
     const refused = all.find((r) => r.statusCode === 429)!
     expect(refused.json().error).toEqual({
       code: 'daily_limit',
-      message: `You've asked all ${DAILY_LIMIT} questions for today. You get ${DAILY_LIMIT} more after midnight.`,
+      message: `You’ve asked all ${DAILY_LIMIT} questions for today. You get ${DAILY_LIMIT} more after midnight.`,
     })
     expect(await statusOf('me23b000')).toEqual({ on: true, questionsLeftToday: 0 })
     expect(await statusOf('ee23b001')).toEqual({ on: true, questionsLeftToday: DAILY_LIMIT })

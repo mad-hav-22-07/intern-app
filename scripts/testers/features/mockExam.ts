@@ -58,7 +58,7 @@ export const mockExam: Feature = {
       await shows(main, /Correct 5 Wrong 1 Not attempted 2/)
       same(await review.allInnerTexts(), marked, 'the questions as they were marked:')
     })
-    await check("Asha can't open it", async () => {
+    await check('Asha can’t open it', async () => {
       const [{ id }] = (await bala.api('GET', '/attempts')).json<AttemptSummary[]>()
       const asha = await open('asha')
       same((await asha.api('GET', `/attempts/${id}`)).status, 404, 'answer')

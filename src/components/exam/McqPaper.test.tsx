@@ -84,7 +84,7 @@ test('answers survive a lost connection and a reload, then get marked', async ()
 })
 
 test('a paper that can no longer be marked says why and is not kept', async () => {
-  const message = "This paper's questions changed while you were taking it."
+  const message = 'This paper’s questions changed while you were taking it.'
   fetch
     .mockResolvedValueOnce(reply(200, started))
     .mockResolvedValueOnce(reply(409, { error: { code: 'conflict', message } }))

@@ -49,7 +49,7 @@ test('a new student starts with nothing', async () => {
   })
 })
 
-test("a second student can't see or change the first one's data", async () => {
+test('a second student can’t see or change the first one’s data', async () => {
   const [first, second] = [newStudent(), newStudent()]
   await first('PUT', '/api/me/items', tick(['r-os', 'r-dbms']))
   await first('PATCH', '/api/me/profile', { name: 'First Student', cgpa: '9.1' })
@@ -114,7 +114,7 @@ test('unticking takes back what the tick added, and no more', async () => {
   expect((await as('PUT', '/api/me/items', tick(['never-ticked'], { done: false }))).body.count).toBe(1)
 })
 
-test("unticking yesterday's work leaves both days alone", async () => {
+test('unticking yesterday’s work leaves both days alone', async () => {
   const as = newStudent()
   await as('PUT', '/api/me/items', tick(['r-os']))
   vi.setSystemTime(new Date('2026-12-24T18:40:00Z'))
@@ -158,7 +158,7 @@ test('one account can hold 6000 items, far more than the site has', async () => 
   expect((await as('PUT', '/api/me/items', tick(['one-more']))).status).toBe(200)
 })
 
-test("clearing in bulk can't be used to count the same tick again", async () => {
+test('clearing in bulk can’t be used to count the same tick again', async () => {
   const as = newStudent()
   for (let i = 0; i < 3; i++) {
     await as('PUT', '/api/me/items', tick(['r-os']))
@@ -224,7 +224,7 @@ test('saves a trimmed profile and returns it', async () => {
   expect((await as('PATCH', '/api/me/profile', {})).status).toBe(200)
 })
 
-test("a name can't turn the text beside it backwards, and Indian scripts keep their joiners", async () => {
+test('a name can’t turn the text beside it backwards, and Indian scripts keep their joiners', async () => {
   const save = async (name: string) => (await newStudent()('PATCH', '/api/me/profile', { name })).body.name
   expect(await save('\u202eadmin')).toBe('admin')
   expect(await save('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')).toBe('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')

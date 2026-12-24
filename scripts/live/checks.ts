@@ -102,7 +102,7 @@ export async function signingIn({ check, openSignedOut, signInOn, loginOf, site,
     await page.getByLabel('Roll number or institute email', { exact: true }).fill(TESTERS.chitra.roll)
     await page.getByLabel('Password', { exact: true }).fill('not-her-password-1')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    await shows(page.getByRole('alert'), "email and password don't match")
+    await shows(page.getByRole('alert'), 'email and password don’t match')
   })
   if (isLive) {
     await check("A login that someone has changed is refused", async () => {
@@ -156,8 +156,8 @@ export async function assistant({ check, open }: LiveVisit) {
   await divya.go('/assistant')
 
   if (!on) {
-    await check("The assistant says it isn't switched on, since there is no Claude key", async () => {
-      await shows(main(page), "The assistant isn't switched on yet")
+    await check('The assistant says it isn’t switched on, since there is no Claude key', async () => {
+      await shows(main(page), 'The assistant isn’t switched on yet')
       return 'infra/README.md says how to add the key'
     })
     return
@@ -272,7 +272,7 @@ export async function friends({ check, open, ids }: LiveVisit) {
     await press(asha, 'Add Bala Tester')
     await shows(main(asha.page), 'Request sent')
   })
-  await check("He accepts, and each sees the other's streak", async () => {
+  await check('He accepts, and each sees the other’s streak', async () => {
     await bala.go('/friends')
     await press(bala, 'Accept Asha Tester')
     await shows(row(bala, 'Asha Tester'), `${await streakOf(asha.page)} days`)

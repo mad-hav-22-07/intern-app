@@ -58,11 +58,11 @@ export function ImportOffer({
       }
     >
       <p className="text-sm leading-relaxed">
-        This browser has {things} saved from before accounts existed. If they're yours, copy them. If
+        This browser has {things} saved from before accounts existed. If they’re yours, copy them. If
         someone else used this laptop, delete them.
       </p>
       <p className="mt-2 text-xs leading-relaxed text-muted">
-        Copied items show as done but don't add to your streak.
+        Copied items show as done but don’t add to your streak.
       </p>
       {error && (
         <p role="alert" className="mt-3 text-xs text-danger">

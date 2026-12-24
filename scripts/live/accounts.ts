@@ -26,7 +26,7 @@ function aws<T>(args: string[], secret = ''): Promise<T> {
     child.on('error', reject)
     child.on('close', (code) => {
       if (code === 0) resolve((out.trim() ? JSON.parse(out) : {}) as T)
-      else reject(new Stop(`AWS didn't do "${args[0]}". It said: ${said.trim()}`))
+      else reject(new Stop(`AWS didn’t do "${args[0]}". It said: ${said.trim()}`))
     })
     child.stdin.on('error', () => undefined)
     child.stdin.end(secret)

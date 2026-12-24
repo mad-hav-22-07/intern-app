@@ -58,7 +58,7 @@ test('being removed while the page is open takes the numbers away', async () => 
   open(fetch)
   await screen.findByText('Bala Iyer')
   window.dispatchEvent(new Event('focus'))
-  await screen.findByText("You're not friends with this student")
+  await screen.findByText('You’re not friends with this student')
   expect(screen.queryByText('Bala Iyer')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Challenge' })).toBeNull()
 })
@@ -78,7 +78,7 @@ test('removing a friend asks first, then goes back to the list', async () => {
 test.each(['leaderboard', 'nope'])('an address that is not an id asks the server nothing: %s', async (id) => {
   const fetch = vi.fn()
   open(fetch, id)
-  await screen.findByText("You're not friends with this student")
+  await screen.findByText('You’re not friends with this student')
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -88,7 +88,7 @@ test('a friend who has done nothing yet gets no empty grid', async () => {
   screen.getByText('No finished challenges yet')
 })
 
-test("you can't challenge yourself from your own page", async () => {
+test('you can’t challenge yourself from your own page', async () => {
   open(vi.fn(async () => reply(200, { ...bala, id: ME })), ME)
   await screen.findByText(/what your friends see/)
   expect(screen.queryByRole('button', { name: 'Challenge' })).toBeNull()

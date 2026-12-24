@@ -191,7 +191,7 @@ export async function runRemote(
     const late = err instanceof DOMException && err.name === 'TimeoutError'
     return {
       stdout: '',
-      judgeDown: `${SERVICE} ${late ? "didn't answer in 30 seconds, so it is probably down" : 'is down'}. ${LATER}`,
+      judgeDown: `${SERVICE} ${late ? 'didn’t answer in 30 seconds, so it is probably down' : 'is down'}. ${LATER}`,
     }
   }
 }

@@ -28,7 +28,7 @@ export const roundProblem = z
     passed: z.number().int().nonnegative(),
     total: z.number().int().positive().max(1000),
   })
-  .refine((p) => p.passed <= p.total, { path: ['passed'], message: "can't be more than the total" })
+  .refine((p) => p.passed <= p.total, { path: ['passed'], message: 'can’t be more than the total' })
   .refine((p) => p.submitted !== null || p.passed === 0, { path: ['passed'], message: 'must be 0 if nothing was submitted' })
 export type RoundProblem = z.infer<typeof roundProblem>
 

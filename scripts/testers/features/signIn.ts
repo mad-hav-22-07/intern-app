@@ -37,7 +37,7 @@ export const signIn: Feature = {
       await page.goto('/forum')
       await shows(heading, 'Sign in')
     })
-    await check("An address that isn't an institute one is refused", async () => {
+    await check('An address that isn’t an institute one is refused', async () => {
       await press(page, 'Create an account')
       await typeInto(page, 'Roll number or institute email', 'someone@gmail.com')
       await press(page, 'Send code')
@@ -51,7 +51,7 @@ export const signIn: Feature = {
     await check('A wrong code is refused', async () => {
       await typeInto(page, 'Code from the email', code === '111111' ? '222222' : '111111')
       await press(page, 'Continue')
-      await shows(alert, "That code isn't right")
+      await shows(alert, 'That code isn’t right')
     })
     await check('The right code lets her choose a name and password', async () => {
       await typeInto(page, 'Code from the email', code)
@@ -62,7 +62,7 @@ export const signIn: Feature = {
       await typeInto(page, 'Full name', 'Esha Tester')
       await typeInto(page, 'Password', 'short')
       await press(page, 'Create account')
-      await shows(alert, "doesn't meet the rules")
+      await shows(alert, 'doesn’t meet the rules')
     })
     await check('A good one creates the account and signs her in', async () => {
       await typeInto(page, 'Password', FIRST)
@@ -86,7 +86,7 @@ export const signIn: Feature = {
       await typeInto(page, 'Roll number or institute email', ROLL)
       await typeInto(page, 'Password', 'not-my-password-1')
       await press(page, 'Sign in')
-      await shows(alert, "email and password don't match")
+      await shows(alert, 'email and password don’t match')
     })
     await check('The right password signs her in again', async () => {
       await typeInto(page, 'Password', FIRST)
@@ -109,7 +109,7 @@ export const signIn: Feature = {
       await typeInto(page, 'Roll number or institute email', ROLL)
       await typeInto(page, 'Password', FIRST)
       await press(page, 'Sign in')
-      await shows(alert, "email and password don't match")
+      await shows(alert, 'email and password don’t match')
       await typeInto(page, 'Password', SECOND)
       await press(page, 'Sign in')
       await shows(heading, 'Which roles are you preparing for?')

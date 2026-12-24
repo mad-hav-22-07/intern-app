@@ -38,7 +38,7 @@ export function AccountFailed({
   return (
     <div className="grid min-h-dvh place-items-center p-6">
       <div className="anim-in max-w-sm text-center" role="alert">
-        <h1 className="text-lg font-semibold tracking-tight">Your account didn't load</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Your account didn’t load</h1>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{message}</p>
         <div className="mt-5 flex justify-center gap-2">
           <Button variant="ghost" onClick={onSignOut}>
@@ -60,7 +60,7 @@ export function SaveFailed({ message, onClose }: { message: string; onClose: () 
       className="anim-in fixed bottom-6 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 items-start gap-4 rounded-xl border border-danger/30 bg-surface px-4 py-3 shadow-float"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-danger">A change wasn't saved, so it was undone</p>
+        <p className="text-sm font-medium text-danger">A change wasn’t saved, so it was undone</p>
         <p className="mt-0.5 text-xs leading-relaxed text-muted">{message}</p>
       </div>
       <Button size="sm" variant="ghost" onClick={onClose}>

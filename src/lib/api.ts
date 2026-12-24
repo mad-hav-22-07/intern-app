@@ -43,7 +43,7 @@ async function send(method: string, path: string, body: unknown, signal: AbortSi
       signal,
     })
   } catch {
-    throw new ApiError(0, 'offline', "Can't reach the server. Check your connection and try again.")
+    throw new ApiError(0, 'offline', 'Can’t reach the server. Check your connection and try again.')
   }
 
   if (res.ok) return res

@@ -19,7 +19,7 @@ const profile: Profile = {
   isAdmin: false,
 }
 
-test("the server's complaint shows on the field it is about, and goes away on edit", async () => {
+test('the server’s complaint shows on the field it is about, and goes away on edit', async () => {
   const onSave = vi.fn(async () => {
     throw new ApiError(400, 'invalid', 'cgpa: Enter a CGPA from 0 to 10, like 8.74.')
   })
@@ -36,9 +36,9 @@ test("the server's complaint shows on the field it is about, and goes away on ed
 })
 
 test('a dropped connection keeps what was typed', async () => {
-  render(<ProfileForm profile={profile} onSave={() => Promise.reject(new ApiError(0, 'offline', "Can't reach the server."))} />)
+  render(<ProfileForm profile={profile} onSave={() => Promise.reject(new ApiError(0, 'offline', 'Can’t reach the server.'))} />)
   await userEvent.type(screen.getByLabelText('Full name'), ' K')
   await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-  expect((await screen.findByRole('alert')).textContent).toBe("Can't reach the server.")
+  expect((await screen.findByRole('alert')).textContent).toBe('Can’t reach the server.')
   expect(screen.getByLabelText<HTMLInputElement>('Full name').value).toBe('Asha Rao K')
 })

@@ -25,7 +25,7 @@ const open = (search = '') =>
     </MemoryRouter>,
   )
 const rows = () => screen.queryAllByRole('checkbox', { name: /^Done: / })
-const total = () => Number(/^\d+/.exec(screen.getByText(/questions?, \d+ done/).textContent!)![0])
+const total = () => Number(/of (\d+) done/.exec(screen.getAllByText(/of \d+ done$/)[0].textContent!)![1])
 const topic = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Topics' })).getByRole('link', { name })
 const quant = QUESTION_BANK.filter((q) => q.roles.includes('quant'))
 
@@ -94,6 +94,6 @@ test('a search looks through every topic', async () => {
 })
 
 test('finds a title with a curly apostrophe when a straight one is typed', () => {
-  open("?role=consult&q=beautyco's")
+  open('?role=consult&q=beautyco’s')
   expect(rows()).toHaveLength(1)
 })

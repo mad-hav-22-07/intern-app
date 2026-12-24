@@ -110,14 +110,14 @@ test.each<[string, Given, string, forLog: string, number]>([
   ['no credits left', { claude: refused(400, 'Your credit balance is too low to access the Anthropic API.') }, TO_STUDENT.spent, 'no API credits left', FREE],
   ['no credits left, by its status', { claude: refused(402) }, TO_STUDENT.spent, 'no API credits left', FREE],
   ['our spend limit', { claude: refused(400, 'You have reached your specified workspace API usage limits.') }, TO_STUDENT.spent, 'spend limit', FREE],
-  ["the account's spend limit", { claude: refused(429, 'no', 'enforced_spend_limit_reached') }, TO_STUDENT.spent, 'spend limit', FREE],
+  ['the account’s spend limit', { claude: refused(429, 'no', 'enforced_spend_limit_reached') }, TO_STUDENT.spent, 'spend limit', FREE],
   ['a key for something else', { claude: refused(403) }, TO_STUDENT.broken, 'may not be used', FREE],
   ['a wrong model name', { claude: refused(404) }, TO_STUDENT.broken, 'no model with the name', FREE],
   ['a request Claude does not take', { claude: refused(400) }, TO_STUDENT.broken, 'refused the request', FREE],
   ['a rate limit', { claude: refused(429) }, TO_STUDENT.busy, 'Too many questions', FREE],
   ['an overloaded service', { claude: refused(529) }, TO_STUDENT.busy, 'overloaded', FREE],
   ['an error at Claude', { claude: refused(500) }, TO_STUDENT.unreachable, 'error of its own', FREE],
-  ['no connection', { claude: () => Promise.reject(new TypeError('fetch failed', { cause: new Error(`${QUESTION} sk-ant-first`) })) }, TO_STUDENT.unreachable, "couldn't be reached", FREE],
+  ['no connection', { claude: () => Promise.reject(new TypeError('fetch failed', { cause: new Error(`${QUESTION} sk-ant-first`) })) }, TO_STUDENT.unreachable, 'couldn’t be reached', FREE],
   ['a timeout before the first word', { claude: (_key, signal) => untilGivenUp(signal), before: useClock }, TO_STUDENT.slow, 'too long', COUNTED],
   ['a timeout halfway', { claude: (_key, signal) => streamOf(thenStalls(signal)), before: useClock }, TO_STUDENT.slow, 'too long', COUNTED],
   ['an overload halfway', { claude: () => streamOf([...HALF, errorEvent('overloaded_error', QUESTION)]) }, TO_STUDENT.busy, 'overloaded', COUNTED],
@@ -139,7 +139,7 @@ test.each<[string, Given, string, forLog: string, number]>([
 test.each<[string, () => void, string, string]>([
   ['no key yet', () => (secret = null), TO_STUDENT.off, 'no Claude API key yet'],
   ['something else in the secret', () => (secret = 'to do'), TO_STUDENT.off, 'no Claude API key yet'],
-  ['a secret we may not read', () => (secretStatus = 403), TO_STUDENT.broken, "couldn't be read"],
+  ['a secret we may not read', () => (secretStatus = 403), TO_STUDENT.broken, 'couldn’t be read'],
 ])('%s is said before anything is counted', async (_name, before, message, words) => {
   before()
   expect(await ask()).toEqual({ status: 503, type: 'refused', message })
@@ -193,7 +193,7 @@ test('a slow Secrets Manager is part of the same time limit', async () => {
   secrets.on('request', () => clock.abort())
   try {
     expect(await ask()).toEqual({ status: 503, type: 'refused', message: TO_STUDENT.unreachable })
-    checkLog("couldn't be read")
+    checkLog('couldn’t be read')
   } finally {
     secrets.closeAllConnections()
     secrets.removeAllListeners('request')

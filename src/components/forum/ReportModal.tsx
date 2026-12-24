@@ -38,7 +38,7 @@ export function ReportModal({
       open
       onClose={onClose}
       title={`Report this ${subject}`}
-      sub="An admin will look at it. They won't see who reported it."
+      sub="An admin will look at it. They won’t see who reported it."
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

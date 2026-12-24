@@ -4,11 +4,11 @@ const SEE_BOOK = 'The Blue Book page still has every entry.'
 
 /** What the student reads. Each says what happened and what to do next. */
 export const TO_STUDENT = {
-  off: `The assistant isn't switched on yet. ${SEE_BOOK}`,
-  broken: `The assistant isn't working because of a mistake on our side, and trying again won't help until we fix it. ${SEE_BOOK}`,
-  spent: `The assistant has used up its credits, so it can't answer until they are renewed. ${SEE_BOOK}`,
+  off: `The assistant isn’t switched on yet. ${SEE_BOOK}`,
+  broken: `The assistant isn’t working because of a mistake on our side, and trying again won’t help until we fix it. ${SEE_BOOK}`,
+  spent: `The assistant has used up its credits, so it can’t answer until they are renewed. ${SEE_BOOK}`,
   busy: 'Too many people are asking Claude at once. Wait a minute, then send your question again.',
-  unreachable: "The assistant couldn't be reached. Wait a minute, then send your question again.",
+  unreachable: 'The assistant couldn’t be reached. Wait a minute, then send your question again.',
   slow: 'This took too long, so the reply stops here. Ask about less at once, such as one company.',
   declined: 'Claude declined to answer this. Ask it another way, or ask something else about internships.',
   long: 'The reply got too long and stops here. Ask for one part of it.',
@@ -32,8 +32,8 @@ export const NO_KEY = 'There is no Claude API key yet. infra/README.md says how 
 const BAD_KEY =
   'Claude refused the API key: it was deleted, has expired or was pasted wrong. Make a new one and paste it into the secret, as infra/README.md says.'
 const NO_CREDITS =
-  "The Claude account has no API credits left. The plan's monthly credits come back at its next billing date. See Billing in Claude Console."
-const SPEND_LIMIT = "The spend limit in Claude Console is reached. Raise the workspace's limit there, or wait until next month."
+  'The Claude account has no API credits left. The plan’s monthly credits come back at its next billing date. See Billing in Claude Console.'
+const SPEND_LIMIT = 'The spend limit in Claude Console is reached. Raise the workspace’s limit there, or wait until next month.'
 const WRONG_REQUEST = 'Claude refused the request. The request built in api/src/modules/assistant/claude.ts is probably wrong.'
 
 function reasonFor({ status, type, message, errorCode }: APIError): [forLog: string, toStudent: string] {
@@ -59,11 +59,11 @@ export function toFailure(error: unknown, { timedOut, worked }: { timedOut: bool
   if (error instanceof ClaudeFailure) return error
   if (timedOut) return new ClaudeFailure('Claude took too long to answer.', TO_STUDENT.slow, true)
   if (error instanceof APIConnectionError) {
-    return new ClaudeFailure("Claude couldn't be reached.", TO_STUDENT.unreachable, worked)
+    return new ClaudeFailure('Claude couldn’t be reached.', TO_STUDENT.unreachable, worked)
   }
   if (error instanceof APIError) {
     const { status, type, requestID } = error
     return new ClaudeFailure(...reasonFor(error), worked || !status, { status, type, requestID })
   }
-  return new ClaudeFailure("Claude's reply broke off.", TO_STUDENT.halfway, true, { type: (error as Error).name })
+  return new ClaudeFailure('Claude’s reply broke off.', TO_STUDENT.halfway, true, { type: (error as Error).name })
 }

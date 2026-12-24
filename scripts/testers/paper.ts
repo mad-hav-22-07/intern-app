@@ -14,7 +14,7 @@ async function rightOption(page: Page) {
   const question = bank.consulting.find(
     (q) => q.options.every((option) => shown.includes(option)) && text.includes(q.text.split('\n')[0]),
   )
-  if (!question) throw new Error(`This question isn't in api/data/questions/consulting.json: ${text.slice(0, 200)}`)
+  if (!question) throw new Error(`This question isn’t in api/data/questions/consulting.json: ${text.slice(0, 200)}`)
   return shown.indexOf(question.options[question.answer])
 }
 

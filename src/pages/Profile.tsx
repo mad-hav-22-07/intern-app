@@ -91,7 +91,7 @@ function ForumNumbers() {
   if (failed) {
     return (
       <p role="alert" className="text-sm text-muted">
-        Your forum numbers didn't load.{' '}
+        Your forum numbers didn’t load.{' '}
         <button type="button" onClick={load} className="link">
           Try again
         </button>
@@ -126,7 +126,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile and settings" sub={details} />
       <Section
         title="Roles"
-        sub="They decide what you see in Study material, Practice, today's question and Competitions. Each click is saved."
+        sub="They decide what you see in Study material, Practice, today’s question and Competitions. Each click is saved."
       >
         <TargetRoles />
       </Section>
@@ -138,11 +138,11 @@ export default function ProfilePage() {
       </Section>
       <Section
         title="Streak and daily goal"
-        sub="Friends see your streak, how much you did each day and how many problems you've solved."
+        sub="Friends see your streak, how much you did each day and how many problems you’ve solved."
       >
         <StreakPanel />
       </Section>
-      <Section title="Study material" sub="How much of each role's list you've done.">
+      <Section title="Study material" sub="How much of each role’s list you’ve done.">
         <StudyProgress />
       </Section>
       <Section title="Forum" sub="Karma is the votes on what you wrote, up minus down.">

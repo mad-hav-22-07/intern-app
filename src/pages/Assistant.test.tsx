@@ -148,7 +148,7 @@ test('opened from a company, that company is the subject until the student drops
 test('without a key it says the assistant is not switched on, and shows no search', async () => {
   status = () => Response.json({ on: false, questionsLeftToday: 12 })
   open()
-  await screen.findByText("The assistant isn't switched on yet")
+  await screen.findByText('The assistant isn’t switched on yet')
   expect(screen.queryByRole('textbox')).toBeNull()
   expect(screen.getByRole('link', { name: 'Open the Blue Book' }).getAttribute('href')).toBe('/blue-book')
 })
@@ -163,10 +163,10 @@ test('when nothing loads it says why, and Try again loads it', async () => {
 })
 
 test('with no questions left a notice takes the place of the box, and a refusal is shown in its own words', async () => {
-  refusal = Response.json({ error: { code: 'daily_limit', message: "You've asked all 12 questions for today." } }, { status: 429 })
+  refusal = Response.json({ error: { code: 'daily_limit', message: 'You’ve asked all 12 questions for today.' } }, { status: 429 })
   open()
   await ask('one')
-  await screen.findByText("You've asked all 12 questions for today.")
+  await screen.findByText('You’ve asked all 12 questions for today.')
   cleanup()
   rollNo++
   status = () => Response.json({ on: true, questionsLeftToday: 0 })

@@ -1,5 +1,5 @@
 import type { Signature } from '../harness'
-import { MARK, argName, callArgs, readArgs } from './shared'
+import { MARK, callArgs, readArgs } from './shared'
 
 export function javascriptDriver(sig: Signature, user: string) {
   // Runs as a Function body in the worker, so the student's `var twoSum = ...`

@@ -63,8 +63,8 @@ export default function FriendProfilePage() {
       <>
         {back}
         <Missing
-          title="You're not friends with this student"
-          sub="Only friends can open each other's pages. You can send a request from Friends."
+          title="You’re not friends with this student"
+          sub="Only friends can open each other’s pages. You can send a request from Friends."
           to="/friends"
           action="Go to Friends"
         />
@@ -130,7 +130,7 @@ export default function FriendProfilePage() {
           ) : (
             <EmptyState
               title="No finished challenges yet"
-              sub={`Challenge ${name} to a mock exam. Once you've both taken it, your scores show here.`}
+              sub={`Challenge ${name} to a mock exam. Once you’ve both taken it, your scores show here.`}
             />
           )}
           <div className="space-y-4">

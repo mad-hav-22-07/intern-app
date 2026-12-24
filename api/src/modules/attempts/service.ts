@@ -32,7 +32,7 @@ export async function saveAttempt(tx: Db, me: string, attempt: Omit<typeof attem
   if (!added) {
     const saved = await readItems(tx, me, attempt.id)
     if (!isDeepStrictEqual(didOf(saved.map((row) => row.item)), didOf(attempt.items))) {
-      throw conflict("You've already handed this in, and it can't be changed. It's in My attempts.")
+      throw conflict('You’ve already handed this in, and it can’t be changed. It’s in My attempts.')
     }
     return
   }

@@ -118,7 +118,7 @@ test('in a challenge each student sees only their own answers, and none before f
   expect((await chen.send('GET', url)).status).toBe(404)
 })
 
-test("nobody opens another student's attempt taken alone", async () => {
+test('nobody opens another student’s attempt taken alone', async () => {
   const { id } = await takePaper(asha)
   await asha.send('POST', '/api/attempts', round())
   for (const { id } of await list(asha)) expect((await bala.send('GET', `/api/attempts/${id}`)).status).toBe(404)
@@ -199,7 +199,7 @@ test('code the database cannot store is saved without those characters, not lost
   expect((await asha.send('POST', '/api/attempts', work)).status).toBe(200)
 })
 
-test(`the newest ${MAX_ATTEMPTS} are kept, and nobody else's go`, async () => {
+test(`the newest ${MAX_ATTEMPTS} are kept, and nobody else’s go`, async () => {
   const theirs = round()
   await bala.send('POST', '/api/attempts', theirs)
   const { id: _, inChallenge: __, problems: items, ...rest } = round()

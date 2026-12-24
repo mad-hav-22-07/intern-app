@@ -171,7 +171,7 @@ test.each([
   expect(res.body.error.message).toBeTruthy()
 })
 
-test("one student can't bury everyone else's posts", async () => {
+test('one student can’t bury everyone else’s posts', async () => {
   await newPost(asha)
   const replies = await Promise.all(Array.from({ length: 12 }, () => ravi('POST', '/api/forum/posts', draft)))
   expect(replies.map((r) => r.status).sort()).toEqual([...Array(10).fill(200), 429, 429])

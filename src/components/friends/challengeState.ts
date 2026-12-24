@@ -35,7 +35,7 @@ function outcome({ status, mine, theirs, sentByMe, opponent }: Challenge): strin
     if (mine.score === theirs.score) return 'Draw'
     return mine.score > theirs.score ? 'You won' : `${opponent.name} won`
   }
-  return mine ? `${opponent.name} didn't finish in time` : 'Ran out of time'
+  return mine ? `${opponent.name} didn’t finish in time` : 'Ran out of time'
 }
 
 /** "in 14 min" during the last hour, and the day and time before that. */

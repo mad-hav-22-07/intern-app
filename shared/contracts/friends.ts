@@ -42,7 +42,7 @@ export const challengeResult = z
     total: z.number().int().positive().max(10_000),
     durationSecs: z.number().int().nonnegative().max(86_400),
   })
-  .refine((r) => r.score <= r.total, { path: ['score'], message: "can't be more than the total" })
+  .refine((r) => r.score <= r.total, { path: ['score'], message: 'can’t be more than the total' })
 export type ChallengeResult = z.infer<typeof challengeResult>
 
 export const challenge = z.object({

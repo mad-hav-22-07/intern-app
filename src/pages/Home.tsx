@@ -21,7 +21,7 @@ function DailyGoal() {
   const { todayCount } = streak
 
   return (
-    <div data-tour="goal" className="ml-auto w-44" title="Today's question, a solved problem or a ticked item each count as one.">
+    <div data-tour="goal" className="ml-auto w-44" title="Today’s question, a solved problem or a ticked item each count as one.">
       <p className="text-xs tabular-nums">
         {todayCount > dailyGoal ? `${todayCount} done today, goal ${dailyGoal}` : `${todayCount} of ${dailyGoal} done today`}
       </p>
@@ -49,7 +49,7 @@ function TodaysQuestion({ role }: { role: Role }) {
       <p className="mt-3 line-clamp-4 max-w-[65ch] text-base leading-relaxed">{item.prompt}</p>
       <div className="mt-6 flex items-center gap-4">
         <Link to={`/daily?role=${role.id}`} className={buttonClass(solved ? 'secondary' : 'primary')}>
-          {solved ? 'Look at it again' : "Answer today's question"}
+          {solved ? 'Look at it again' : 'Answer today’s question'}
         </Link>
         {solved && (
           <p className="flex items-center gap-1.5 text-sm font-medium text-correct">

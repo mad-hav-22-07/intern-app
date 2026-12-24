@@ -27,7 +27,7 @@ test.each(['', 'Bearer', 'Bearer nope', 'Bearer dev.admin'])(
   },
 )
 
-test("the site's own login header wins over the signature CloudFront puts in authorization", async () => {
+test('the site’s own login header wins over the signature CloudFront puts in authorization', async () => {
   const me = (login: string) =>
     t.app.inject({ url: '/api/me', headers: { 'x-login': login, authorization: 'AWS4-HMAC-SHA256 Credential=x' } })
   expect((await me('Bearer dev.zz24b105')).json().profile.rollNo).toBe('ZZ24B105')

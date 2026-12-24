@@ -75,7 +75,7 @@ export function computedAnswer(r: Reading): string | null {
     return (
       `${open.length} ${describe(r)} state a cutoff of ${r.cgpa} or lower` +
       (open.length ? `: ${nameList(open)}.` : '.') +
-      ` Another ${unstated} don't state a firm cutoff.`
+      ` Another ${unstated} don’t state a firm cutoff.`
     )
   }
 

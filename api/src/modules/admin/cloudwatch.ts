@@ -9,7 +9,7 @@ import type {
   StartQueryCommandInput,
   StartQueryCommandOutput,
 } from '@aws-sdk/client-cloudwatch-logs'
-import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
+import type { Delay, ServerRange } from '@shared/contracts/admin'
 import { UNKNOWN_ADDRESS } from '../../traffic'
 import { IGNORED_ROUTES, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
 

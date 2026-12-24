@@ -92,7 +92,7 @@ export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken, 
       // Cognito's keys couldn't be fetched, so the login may be fine. A 401 would sign the student out.
       if (error instanceof FetchError || error instanceof WaitPeriodNotYetEndedJwkError) {
         request.log.error(error)
-        throw new AppError(503, 'sign_in_unavailable', "Sign-in can't be checked right now. Try again in a few seconds.")
+        throw new AppError(503, 'sign_in_unavailable', 'Sign-in can’t be checked right now. Try again in a few seconds.')
       }
       throw signedOut
     })

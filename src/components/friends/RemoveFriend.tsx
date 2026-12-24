@@ -32,8 +32,8 @@ export function RemoveFriend({ friend }: { friend: Person }) {
         }
       >
         <p className="text-sm text-muted">
-          You'll leave each other's friends list and leaderboard, and any unanswered challenges
-          between you are cancelled. They aren't told.
+          You’ll leave each other’s friends list and leaderboard, and any unanswered challenges
+          between you are cancelled. They aren’t told.
         </p>
         <ActionError message={error} />
       </Modal>

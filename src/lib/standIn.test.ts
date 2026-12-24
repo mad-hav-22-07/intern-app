@@ -82,7 +82,7 @@ test('signs up, signs in with the new name, and is still signed in after a resta
   const reloaded = await laptop()
   expect(await reloaded.restore()).toBe(true)
   reloaded.signOut()
-  expect(errorOf(await reloaded.signIn(EMAIL, 'wrongpassword1'))).toContain("don't match")
+  expect(errorOf(await reloaded.signIn(EMAIL, 'wrongpassword1'))).toContain('don’t match')
   expect(await reloaded.signIn(EMAIL, PASSWORD)).toEqual({ ok: true })
 })
 
@@ -123,7 +123,7 @@ test('a tab closed before the code can start again, and the old code is no use t
   const auth = await laptop()
   const second = await askForCode(auth)
   if (first.code !== second.code) {
-    expect(errorOf(await auth.confirmCode(second.pending, first.code))).toContain("isn't right")
+    expect(errorOf(await auth.confirmCode(second.pending, first.code))).toContain('isn’t right')
   }
   expect(await auth.confirmCode(second.pending, second.code)).toEqual({ ok: true })
 })

@@ -114,7 +114,7 @@ test('a revoked login signs out, but a dropped connection does not', async () =>
   localStorage.setItem('ipd.login.v1', 'refresh1')
   answer = () => new TypeError('network')
   const { auth } = await loadAuth()
-  await expect(auth.restore()).rejects.toThrow("Can't reach the sign-in service")
+  await expect(auth.restore()).rejects.toThrow('Can’t reach the sign-in service')
   expect(auth.hasLogin()).toBe(true)
 
   answer = () => refused('NotAuthorizedException', 'Refresh Token has been revoked')
@@ -134,12 +134,12 @@ test('signing out while a refresh is on its way stays signed out', async () => {
 })
 
 test.each([
-  ['NotAuthorizedException', 'Incorrect username or password.', "don't match"],
-  ['UserNotFoundException', 'User does not exist.', "don't match"],
-  ['com.amazon.coral#NotAuthorizedException:http://x', '', "don't match"],
+  ['NotAuthorizedException', 'Incorrect username or password.', 'don’t match'],
+  ['UserNotFoundException', 'User does not exist.', 'don’t match'],
+  ['com.amazon.coral#NotAuthorizedException:http://x', '', 'don’t match'],
   ['NotAuthorizedException', 'Password attempts exceeded', 'Too many attempts'],
   ['TooManyRequestsException', '', 'Too many attempts'],
-  ['InternalErrorException', '', "isn't working"],
+  ['InternalErrorException', '', 'isn’t working'],
 ])('sign-in turns %s (%s) into a readable message', async (type, message, shown) => {
   answer = () => refused(type, message)
   const { auth } = await loadAuth()
@@ -192,7 +192,7 @@ test('sign-up refuses other domains and mistyped roll numbers without asking Cog
     expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining('limited to @smail.iitm.ac.in') })
   }
   for (const address of ['me23b42', 'dean', 'me23b000+1@smail.iitm.ac.in', 'a b@smail.iitm.ac.in']) {
-    expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining("isn't a roll number") })
+    expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining('isn’t a roll number') })
   }
   expect(await auth.startSignUp(' ')).toMatchObject({ error: 'Enter your roll number.' })
   expect(calls).toHaveLength(0)
@@ -216,7 +216,7 @@ test('an existing account is only mentioned once the code is right', async () =>
   const { auth } = await loadAuth()
   const pending = await askForCode(auth)
   answer = () => refused('CodeMismatchException')
-  expect(await auth.confirmCode(pending, '000000')).toEqual({ ok: false, error: expect.stringContaining("isn't right") })
+  expect(await auth.confirmCode(pending, '000000')).toEqual({ ok: false, error: expect.stringContaining('isn’t right') })
   answer = () => refused('AliasExistsException', 'An account with the email already exists.')
   expect(await auth.confirmCode(pending, '123456')).toMatchObject({ ok: false, hasAccount: true })
 })
@@ -293,9 +293,9 @@ test.each([
   ['LimitExceededException', 'Attempt limit exceeded, please try after some time.', 'Wait an hour'],
   ['TooManyFailedAttemptsException', '', 'Wait an hour'],
   ['LimitExceededException', 'Exceeded daily email limit for the operation or the account.', 'tomorrow'],
-  ['CodeDeliveryFailureException', '', "couldn't send"],
-  ['UserLambdaValidationException', 'PreSignUp failed with error Task timed out after 5.00 seconds', "isn't working right now"],
-  ['UnexpectedLambdaException', 'PreSignUp invocation failed due to error Unhandled.', "isn't working right now"],
+  ['CodeDeliveryFailureException', '', 'couldn’t send'],
+  ['UserLambdaValidationException', 'PreSignUp failed with error Task timed out after 5.00 seconds', 'isn’t working right now'],
+  ['UnexpectedLambdaException', 'PreSignUp invocation failed due to error Unhandled.', 'isn’t working right now'],
 ])('asking for a code turns %s (%s) into a readable message', async (type, message, shown) => {
   answer = () => refused(type, message)
   const { auth } = await loadAuth()
@@ -314,9 +314,9 @@ test('every refusal the live sign-up check can give is readable in the form', as
   expect(shown).toEqual({
     'Accounts are limited to roll-number @smail.iitm.ac.in addresses.': 'Accounts are limited to @smail.iitm.ac.in addresses.',
     'Too many codes for this address.': 'Too many attempts. Wait an hour and try again.',
-    'No sign-ups left today. Try again tomorrow.': "We've opened all the new accounts we can today. Try again tomorrow.",
+    'No sign-ups left today. Try again tomorrow.': 'We’ve opened all the new accounts we can today. Try again tomorrow.',
     'Sign-up is not working right now. Try again in a few minutes.':
-      "Sign-in isn't working right now. Try again in a few minutes.",
+      'Sign-in isn’t working right now. Try again in a few minutes.',
   })
 })
 
@@ -340,7 +340,7 @@ test('a reset looks the same whether or not the address has an account', async (
 test('a reset code: a wrong one, an expired one, and a good one', async () => {
   const { auth } = await loadAuth()
   answer = () => refused('CodeMismatchException')
-  expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining("isn't right") })
+  expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining('isn’t right') })
   answer = () => refused('ExpiredCodeException')
   expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining('expired') })
   answer = () => ok()

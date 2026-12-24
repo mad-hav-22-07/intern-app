@@ -58,7 +58,7 @@ test('asks for the code first, and for a name and password only once it is right
   refuse.ConfirmSignUp = 'CodeMismatchException'
   await userEvent.type(field(CODE)!, '111111')
   await press('Continue')
-  expect(screen.getByRole('alert').textContent).toContain("isn't right")
+  expect(screen.getByRole('alert').textContent).toContain('isn’t right')
   expect(field(CODE)!.value).toBe('111111')
   expect(field('Password')).toBeNull()
 

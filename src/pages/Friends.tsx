@@ -66,7 +66,7 @@ export default function Friends() {
         <SectionTitle>Add a friend</SectionTitle>
         {!friends.length && (
           <p className="-mt-1 mb-4 text-sm text-muted">
-            Search for someone in your batch. Once they accept, you'll see each other's streak, how much you each did
+            Search for someone in your batch. Once they accept, you’ll see each other’s streak, how much you each did
             per day and problems solved, and can challenge each other to mock exams.
           </p>
         )}

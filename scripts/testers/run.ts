@@ -125,7 +125,7 @@ let worked = false
 try {
   worked = await main(folder, process.argv.slice(2))
 } catch (error) {
-  if (!interrupted) console.error(`\nThe testers couldn't start or finish.\n  ${(error as Error).message}`)
+  if (!interrupted) console.error(`\nThe testers couldn’t start or finish.\n  ${(error as Error).message}`)
 }
 await browser?.close()
 // Windows keeps a file locked for a moment after its server closes.

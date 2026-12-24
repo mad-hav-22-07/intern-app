@@ -17,23 +17,23 @@ export const friends: Feature = {
   async run({ check, open }) {
     const [asha, bala, chitra] = await Promise.all([open('asha'), open('bala'), open('chitra')])
 
-    await check("Asha sees Bala's streak: 2 days, up to yesterday", async () => {
+    await check('Asha sees Bala’s streak: 2 days, up to yesterday', async () => {
       await asha.go('/friends')
       await shows(row(asha, 'Bala Tester'), '2 days')
     })
-    await check("Bala ticks a question, and Asha sees Bala's streak: 3 days", async () => {
+    await check('Bala ticks a question, and Asha sees Bala’s streak: 3 days', async () => {
       await bala.go('/questions')
       await bala.save('/me/items', () => bala.page.getByRole('checkbox', { name: /^Done: / }).first().click())
       await asha.page.reload()
       await shows(row(asha, 'Bala Tester'), '3 days')
     })
-    await check("Asha opens Bala's page: 3-day streak, 6 done in the last 7 days, 1 problem solved", async () => {
+    await check('Asha opens Bala’s page: 3-day streak, 6 done in the last 7 days, 1 problem solved', async () => {
       await asha.page.getByRole('link', { name: 'Bala Tester' }).click()
       await shows(asha.page.getByRole('heading', { level: 1 }), 'Bala Tester')
       await shows(main(asha), '3 day streak')
       await shows(main(asha), 'Last 7 days 6 done Problems solved 1')
     })
-    await check("Their past challenge is there: Asha won 7 to 5, and Bala's email and CGPA aren't", async () => {
+    await check('Their past challenge is there: Asha won 7 to 5, and Bala’s email and CGPA aren’t', async () => {
       await shows(main(asha), /You won You: 7\/8 questions .* Them: 5\/8 questions/)
       await lacks(main(asha), /smail|7\.42/)
     })
@@ -44,7 +44,7 @@ export const friends: Feature = {
     })
     await check('Leaderboard for problems solved: Asha first with 3', async () => {
       await asha.page.getByLabel('Rank by').selectOption({ label: 'Most problems solved' })
-      await shows(main(asha), "You're ranked 1 of 2")
+      await shows(main(asha), 'You’re ranked 1 of 2')
     })
 
     await check('Chitra has no friends yet, so she sees nobody', async () => {

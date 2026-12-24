@@ -48,7 +48,7 @@ const accounts = ({ idOf = async () => null, remove = async () => undefined }: P
   remove: vi.fn(remove),
 })
 
-test("removes every row of the testers and leaves every other student's exactly as it was", async () => {
+test('removes every row of the testers and leaves every other student’s exactly as it was', async () => {
   const before = await everyRow(aurora.db)
   const { ids, close } = await addTesterRows()
   expect(await everyRow(aurora.db)).not.toEqual(before)
@@ -60,7 +60,7 @@ test("removes every row of the testers and leaves every other student's exactly 
   await close()
 })
 
-test("another student's id removes nothing, even if it gets into the list", async () => {
+test('another student’s id removes nothing, even if it gets into the list', async () => {
   const before = await everyRow(aurora.db)
   const all = await aurora.db.select({ id: users.id }).from(users)
   expect(await removeRows(aurora.db, all.map((u) => u.id))).toEqual({ removed: {} })

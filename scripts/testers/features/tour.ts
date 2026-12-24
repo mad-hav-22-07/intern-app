@@ -85,7 +85,7 @@ export const tour: Feature = {
       await box.getByRole('button', { name: 'Skip' }).click()
       await gone(box, 'tour')
       await page.reload()
-      await page.getByRole('link', { name: "Answer today's question" }).waitFor()
+      await page.getByRole('link', { name: 'Answer today’s question' }).waitFor()
       same(await box.count(), 0, 'dialogs:')
     })
     await check('She starts it again from the account menu, Escape closes it, and focus is back on that menu', async () => {
@@ -114,7 +114,7 @@ export const tour: Feature = {
     await check('Asha, who has seen it, goes straight to Home', async () => {
       const asha = await open('asha')
       await asha.go('/')
-      await asha.page.getByRole('link', { name: "Answer today's question" }).waitFor()
+      await asha.page.getByRole('link', { name: 'Answer today’s question' }).waitFor()
       same(await asha.page.getByRole('dialog').count(), 0, 'dialogs:')
     })
   },

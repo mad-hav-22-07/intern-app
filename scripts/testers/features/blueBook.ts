@@ -33,30 +33,30 @@ export const blueBook: Feature = {
       await shows(main, `${entries.filter((c) => c.name.includes('Optiver')).length} entries`)
       await gone(cells(1).filter({ hasNotText: 'Optiver' }), 'other companies')
     })
-    await check("Optiver's page shows its rounds and facts", async () => {
+    await check('Optiver’s page shows its rounds and facts', async () => {
       await page.getByRole('link', { name: 'Optiver' }).first().click()
       await shows(page.getByRole('heading', { level: 1 }), 'Optiver')
       await shows(main, 'Selection rounds')
       await shows(main, 'Stipend')
     })
-    await check("Below that, it keeps the company's own guides apart from what students wrote", async () => {
+    await check('Below that, it keeps the company’s own guides apart from what students wrote', async () => {
       const part = (heading: string) =>
         main.locator('section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) })
       await part('What the company says').getByRole('link', { name: 'Trading internship and sample projects' }).waitFor()
       const byOthers = await shows(part('Write-ups and forum posts by others'), 'Optiver trader, summer 2026')
-      if (byOthers.includes('sample projects')) throw new Error("The company's own guide is listed among the write-ups")
+      if (byOthers.includes('sample projects')) throw new Error('The company’s own guide is listed among the write-ups')
       const findings = part('Main points from these pages')
       await shows(findings, 'Several students say')
       await findings.getByText('3 sources').first().click()
       await findings.getByRole('link', { name: 'Optiver trader, summer 2026' }).waitFor()
     })
-    await check("When those links don't load, it says so, and Try again brings them back", async () => {
+    await check('When those links don’t load, it says so, and Try again brings them back', async () => {
       const script = /\/assets\/index-.*\.js/
       await asha.go('/blue-book?profile=all&q=Optiver')
       await cells(1).first().waitFor()
       await page.route(script, (route) => route.abort())
       await page.getByRole('link', { name: 'Optiver' }).first().click()
-      await shows(main, "The links to other sites didn't load")
+      await shows(main, 'The links to other sites didn’t load')
       await page.unroute(script)
       await page.getByRole('button', { name: 'Try again' }).click()
       await shows(main, 'From outside the Blue Book')
@@ -124,7 +124,7 @@ export const blueBook: Feature = {
       await page.getByRole('button', { name: 'Clear filters' }).click()
       await shows(main, /[1-9]\d* pages/)
     })
-    await check("A page's company leads to its entries, whatever their role", async () => {
+    await check('A page’s company leads to its entries, whatever their role', async () => {
       await pages.getByRole('link').and(page.locator('[href*="/blue-book?"]')).first().click()
       const name = await page.getByLabel('Search companies or topics').inputValue()
       await shows(cells(1), name)

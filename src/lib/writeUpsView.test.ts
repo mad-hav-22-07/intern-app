@@ -16,7 +16,7 @@ const pages = [
   page('Test rules', { kind: 'guide', official: true, companies: ['Amazon'], roles: ['sde', 'aiml'] }),
   page('Mock interview', { kind: 'video', official: true, companies: ['Jane Street (Software)'], roles: ['quant'] }),
   page('Resume guide', { kind: 'guide', learn: 'How to write a project line.' }),
-  page("One student's season", { roles: ['quant'], learn: 'Puzzles, then a market game.' }),
+  page('One student’s season', { roles: ['quant'], learn: 'Puzzles, then a market game.' }),
 ]
 const titles = (filters: { role?: string; text?: string }) =>
   filterWriteUps(pages, { role: '', text: '', ...filters }).map((w) => w.title)
@@ -27,7 +27,7 @@ test('no filter keeps every page', () => {
 
 test('a role narrows it', () => {
   expect(titles({ role: 'aiml' })).toEqual(['Test rules'])
-  expect(titles({ role: 'quant' })).toEqual(['Mock interview', "One student's season"])
+  expect(titles({ role: 'quant' })).toEqual(['Mock interview', 'One student’s season'])
 })
 
 test('what a company published is one part, whatever its kind', () => {
@@ -42,7 +42,7 @@ test('pages are under their year, except old and undated ones', () => {
 test('a search looks in the title, the company and what it covers, and needs every word', () => {
   expect(titles({ text: 'AMAZON rules' })).toEqual(['Test rules'])
   expect(titles({ text: 'project' })).toEqual(['Resume guide'])
-  expect(titles({ text: 'student’s puzzles' })).toEqual(["One student's season"])
+  expect(titles({ text: 'student’s puzzles' })).toEqual(['One student’s season'])
   expect(titles({ text: 'amazon puzzles' })).toEqual([])
 })
 

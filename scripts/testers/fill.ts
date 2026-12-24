@@ -19,7 +19,7 @@ function refuse(reason: string): never {
   process.exit(1)
 }
 
-if (process.argv.length > 2) refuse("This takes no options. It only fills this laptop's own database.")
+if (process.argv.length > 2) refuse('This takes no options. It only fills this laptop’s own database.')
 const live = LIVE_SETTINGS.find((name) => process.env[name])
 if (live) refuse(`${live} is set, here or in .env.local, so this could be meant for the live site. Empty it and try again.`)
 const port = await runningApiPort()
@@ -30,7 +30,7 @@ const { db, close } = await openLocalDb('.data/postgres')
 await addTesters(db)
 await close()
 
-console.log(`The four testers are in this laptop's database, as they were at the start.
+console.log(`The four testers are in this laptop’s database, as they were at the start.
 Run npm run dev, open http://localhost:5173 and sign in with a roll number and no password.
 To be two of them at once, use a private window.
 `)
