@@ -28,8 +28,8 @@ const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
   const { signedIn } = useApp()
-  const { pathname } = useLocation()
-  if (!signedIn) return <Navigate to="/login" replace state={{ from: pathname }} />
+  const { pathname, search, hash } = useLocation()
+  if (!signedIn) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
   return <Outlet />
 }
 

@@ -361,8 +361,21 @@ function Material({ role }: { role: RoleId }) {
 }
 
 function ChooseRoles() {
-  const { profile, setProfile } = useApp()
+  const { setProfile } = useApp()
   const [roles, setRoles] = useState<RoleId[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    setSaving(true)
+    setError(null)
+    try {
+      await setProfile({ targetRoles: roles })
+    } catch (e) {
+      setError((e as Error).message)
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="max-w-xl">
@@ -381,14 +394,12 @@ function ChooseRoles() {
           />
         ))}
       </div>
-      <Button
-        variant="primary"
-        className="mt-5"
-        disabled={!roles.length}
-        onClick={() => setProfile({ ...profile, targetRoles: roles })}
-      >
-        Save and continue
-      </Button>
+      <div className="mt-5 flex items-center gap-4">
+        <Button variant="primary" className="w-40" disabled={!roles.length || saving} onClick={save}>
+          {saving ? 'Saving…' : 'Save and continue'}
+        </Button>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      </div>
     </div>
   )
 }

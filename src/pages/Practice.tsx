@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -48,23 +48,28 @@ function Solved({ label, done, total }: { label: string; done: number; total: nu
 export default function Practice() {
   const { done } = useApp()
   const navigate = useNavigate()
-  // In the URL, so going back from a problem returns to the same list.
-  const [params, setParams] = useSearchParams()
+  // In the URL, so going back from a problem returns to the same list. The router updates the URL at low
+  // priority, so inputs tied to it would drop letters. The URL follows these.
+  const [url, setUrl] = useSearchParams()
+  const [params, setParams] = useState(url)
+  useEffect(() => setParams(url), [url])
   const type = params.get('type') === 'sql' ? 'sql' : 'code'
   const difficulty = params.get('difficulty') ?? ''
   const topic = params.get('topic') ?? ''
   const status = params.get('status') ?? ''
   const query = params.get('q') ?? ''
 
-  const setFilter = (key: string, value: string) =>
-    setParams(
-      (prev) => {
-        if (value) prev.set(key, value)
-        else prev.delete(key)
-        return prev
-      },
-      { replace: true },
-    )
+  const show = (next: URLSearchParams) => {
+    setParams(next)
+    setUrl(next, { replace: true })
+  }
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    show(next)
+  }
+  const showAll = (of: 'code' | 'sql') => show(new URLSearchParams(of === 'sql' ? { type: 'sql' } : {}))
 
   const solved = useMemo(() => new Set(done), [done])
   const pool = type === 'sql' ? SQL : CODING
@@ -105,7 +110,7 @@ export default function Practice() {
         <Tabs
           label="Problem type"
           value={type}
-          onChange={(next) => setParams(next === 'sql' ? { type: 'sql' } : {}, { replace: true })}
+          onChange={showAll}
           items={[
             { value: 'code', label: 'Coding', count: CODING.length },
             { value: 'sql', label: 'SQL', count: SQL.length },
@@ -177,11 +182,7 @@ export default function Practice() {
       ) : (
         <EmptyState
           title="No problems match these filters"
-          action={
-            <Button onClick={() => setParams(type === 'sql' ? { type: 'sql' } : {}, { replace: true })}>
-              Clear filters
-            </Button>
-          }
+          action={<Button onClick={() => showAll(type)}>Clear filters</Button>}
         />
       )}
     </>

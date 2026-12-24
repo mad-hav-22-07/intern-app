@@ -153,7 +153,12 @@ export function CodeEditor({
         const next = lines
           .map((l) => (e.shiftKey ? l.replace(/^ {1,2}/, '') : INDENT + l))
           .join('\n')
-        apply(blockStart, blockEnd, next, blockStart, blockStart + next.length)
+        if (multiline) {
+          apply(blockStart, blockEnd, next, blockStart, blockStart + next.length)
+          return
+        }
+        const removed = blockEnd - blockStart - next.length
+        apply(blockStart, blockEnd, next, Math.max(blockStart, s - removed), Math.max(blockStart, t - removed))
         return
       }
 
