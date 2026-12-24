@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
-import { cn } from '@/lib/cn'
+import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
 
 /** Edit and delete for your own content. Admins get it without `onEdit` on everyone else's. */
 export function ActionsMenu({
@@ -15,6 +16,7 @@ export function ActionsMenu({
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -27,13 +29,13 @@ export function ActionsMenu({
     return () => {
       document.removeEventListener('mousedown', away)
       document.removeEventListener('keydown', esc)
-      setConfirming(false)
     }
   }, [open])
 
   return (
     <div ref={ref} className="relative">
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={`Actions for this ${subject}`}
@@ -60,19 +62,40 @@ export function ActionsMenu({
           <button
             type="button"
             onClick={() => {
-              if (!confirming) return setConfirming(true)
+              // The dialog hands focus back to where it was, and this item is about to go.
+              trigger.current?.focus()
               setOpen(false)
-              onDelete()
+              setConfirming(true)
             }}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-danger transition-colors',
-              confirming ? 'bg-danger/10 font-medium' : 'hover:bg-danger/8',
-            )}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-danger transition-colors hover:bg-danger/8"
           >
-            <Trash2 className="size-3.5" /> {confirming ? `Yes, delete this ${subject}` : 'Delete'}
+            <Trash2 className="size-3.5" /> Delete
           </button>
         </div>
       )}
+
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Delete this ${subject}?`}
+        sub={subject === 'post' ? "Its comments go with it. You can't undo this." : "Replies to it stay. You can't undo this."}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Keep it
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirming(false)
+                onDelete()
+              }}
+            >
+              Delete {subject}
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }
