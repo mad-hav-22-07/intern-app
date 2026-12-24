@@ -6,7 +6,6 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { CheckMark, Checkbox } from '@/components/ui/Field'
 import { PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
-import { Progress } from '@/components/ui/Progress'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { daysUntil, istDate, istTime, relativeLabel } from '@/data/competitions'
@@ -116,7 +115,10 @@ function DailyGoal() {
     <Card className="p-6">
       <h2 className="text-sm font-semibold">Daily goal</h2>
       <p className="mt-2 text-xl font-semibold tabular-nums">
-        {todayCount} <span className="text-sm font-normal text-muted">of {dailyGoal} done today</span>
+        {todayCount}{' '}
+        <span className="text-sm font-normal text-muted">
+          {todayCount > dailyGoal ? `done today, goal ${dailyGoal}` : `of ${dailyGoal} done today`}
+        </span>
       </p>
       <div className="mt-3 flex gap-1" aria-hidden>
         {Array.from({ length: dailyGoal }, (_, i) => (
@@ -164,18 +166,12 @@ function WhereYouLeftOff({ role }: { role: RoleId }) {
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{resource.title}</span>
-                <span className="block truncate text-xs text-muted">
-                  {[resource.by ?? KIND[resource.kind], resource.effort].filter(Boolean).join(' · ')}
+                <span className="block truncate text-xs tabular-nums text-muted">
+                  {state.items?.done
+                    ? `${state.items.done} of ${state.items.total} done`
+                    : [resource.by ?? KIND[resource.kind], resource.effort].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              {state.items && state.items.done > 0 && (
-                <span className="flex w-32 shrink-0 items-center gap-2.5">
-                  <Progress className="flex-1" value={(state.items.done / state.items.total) * 100} />
-                  <span className="text-xs tabular-nums text-muted">
-                    {state.items.done}/{state.items.total}
-                  </span>
-                </span>
-              )}
               <span className="shrink-0 text-xs font-medium text-accent">
                 {state.items?.done ? 'Continue' : 'Open'}
               </span>

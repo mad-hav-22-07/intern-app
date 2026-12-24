@@ -215,7 +215,7 @@ export default function StudyTrackPage() {
       </Link>
       <PageHeader title={track.title} sub={track.blurb} />
 
-      <div className="grid grid-cols-[1fr_17rem] items-start gap-10">
+      <div className="grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-8">
         <div className="min-w-0 space-y-8">
           {ids.length > 0 && (
             <div className="flex items-center gap-4">
@@ -227,7 +227,7 @@ export default function StudyTrackPage() {
           )}
 
           {ids.length > 0 && (
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               {difficulties.length > 1 ? (
                 <Tabs
                   label="Difficulty"
@@ -247,7 +247,7 @@ export default function StudyTrackPage() {
                 role="checkbox"
                 aria-checked={hideDone}
                 onClick={() => setHideDone((v) => !v)}
-                className="flex items-center gap-2 text-xs"
+                className="flex items-center gap-2 whitespace-nowrap text-xs"
               >
                 <CheckMark checked={hideDone} /> Hide finished
               </button>

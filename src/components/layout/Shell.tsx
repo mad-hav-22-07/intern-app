@@ -91,6 +91,9 @@ function NavLinkRow({ to, label, icon: Icon }: NavItem) {
   )
 }
 
+/** Leaves room for every link when the window is shorter than about 700 px. */
+const hideWhenShort = '[@media(max-height:43rem)]:hidden'
+
 function StreakPanel() {
   const { streak, dailyGoal, activity } = useApp()
   const cells = heatmap(activity, 14)
@@ -107,7 +110,7 @@ function StreakPanel() {
         )}
       </div>
 
-      <div className="mt-2.5 flex gap-1" aria-hidden>
+      <div className={cn('mt-2.5 flex gap-1', hideWhenShort)} aria-hidden>
         {cells.map((c, i) => {
           const level = intensity(c.count, dailyGoal)
           return (
@@ -127,9 +130,9 @@ function StreakPanel() {
         })}
       </div>
 
-      <p className="mt-2.5 text-2xs text-nav-muted">
+      <p className={cn('mt-2.5 text-2xs text-nav-muted', hideWhenShort)}>
         {streak.todayCount > 0
-          ? `${streak.todayCount} of ${dailyGoal} done today`
+          ? `${streak.todayCount} done today, goal ${dailyGoal}`
           : streak.current > 0
             ? 'Do one thing today to keep it.'
             : 'Do one thing today to start.'}

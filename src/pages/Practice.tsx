@@ -123,10 +123,9 @@ export default function Practice() {
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input
-            type="search"
             value={query}
             onChange={(e) => setFilter('q', e.target.value)}
-            placeholder="Search by title or topic"
+            placeholder="Search problems"
             aria-label="Search problems"
             className="pl-9"
           />

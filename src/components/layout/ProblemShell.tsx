@@ -86,7 +86,7 @@ export function ProblemShell({
       {justSolved && (
         <div
           role="status"
-          className="anim-in fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-line bg-surface py-3 pl-5 pr-3 shadow-float"
+          className="anim-in fixed bottom-6 left-6 flex items-center gap-4 rounded-2xl border border-line bg-surface py-3 pl-5 pr-3 shadow-float"
         >
           <p className="text-sm">
             <span className="font-semibold text-accent">Accepted.</span> Counted toward today.
