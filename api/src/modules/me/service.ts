@@ -83,26 +83,22 @@ async function moveToday(db: Db, userId: string, day: string, by: number): Promi
   return { today: day, count: row.count }
 }
 
-/**
- * Saves items that aren't saved yet and returns how many were new. The list travels as one JSON
- * value: Aurora's Data API takes no arrays and caps a statement at 64 KB.
- */
-async function addItems(db: Db, userId: string, items: { kind: string; id: string }[], at: Date) {
-  const added = await db
-    .insert(progressItems)
-    .select(
-      db
-        .select({
-          userId: sql`${userId}::uuid`.as('user_id'),
-          kind: sql`item.kind`.as('kind'),
-          itemId: sql`item.id`.as('item_id'),
-          createdAt: sql`${at.toISOString()}::timestamptz`.as('created_at'),
-        })
-        .from(sql`jsonb_to_recordset(${JSON.stringify(items)}::jsonb) as item(kind text, id text)`),
-    )
-    .onConflictDoNothing()
-    .returning({ id: progressItems.itemId })
-  return added.length
+/** Aurora's Data API refuses a statement over 64 KB, and each row adds about 30 characters. */
+const ROWS_PER_INSERT = 500
+
+/** Saves items that aren't saved yet and returns how many were new. */
+async function addItems(db: Db, userId: string, items: { kind: string; id: string }[], createdAt: Date) {
+  let added = 0
+  for (let i = 0; i < items.length; i += ROWS_PER_INSERT) {
+    const rows = items.slice(i, i + ROWS_PER_INSERT)
+    const saved = await db
+      .insert(progressItems)
+      .values(rows.map(({ kind, id }) => ({ userId, kind, itemId: id, createdAt })))
+      .onConflictDoNothing()
+      .returning({ id: progressItems.itemId })
+    added += saved.length
+  }
+  return added
 }
 
 export async function updateItems(db: Db, userId: string, change: ItemsUpdate): Promise<TodayCount> {
@@ -114,13 +110,15 @@ export async function updateItems(db: Db, userId: string, change: ItemsUpdate): 
       const added = await addItems(tx, userId, items, change.log ? now : NEVER_COUNTED)
       return moveToday(tx, userId, today, change.log ? added : 0)
     }
+    // One JSON value, because the Data API takes no arrays and 1200 parameters is a lot.
+    const ids = sql`(select jsonb_array_elements_text(${JSON.stringify(change.ids)}::jsonb))`
     const removed = await tx
       .delete(progressItems)
       .where(
         and(
           eq(progressItems.userId, userId),
           eq(progressItems.kind, change.kind),
-          sql`${progressItems.itemId} in (select jsonb_array_elements_text(${JSON.stringify(change.ids)}::jsonb))`,
+          inArray(progressItems.itemId, ids),
         ),
       )
       .returning({ at: progressItems.createdAt })
@@ -156,6 +154,6 @@ export async function importItems(
   items: Partial<Record<ItemKind, string[]>>,
 ): Promise<Me> {
   const rows = Object.entries(items).flatMap(([kind, ids]) => ids.map((id) => ({ kind, id })))
-  if (rows.length) await addItems(db, user.id, rows, NEVER_COUNTED)
+  await addItems(db, user.id, rows, NEVER_COUNTED)
   return getMe(db, user)
 }
