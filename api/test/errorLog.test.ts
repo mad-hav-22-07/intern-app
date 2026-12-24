@@ -87,7 +87,8 @@ test('the same post failing on Aurora leaves nothing of it either', async () => 
     await live.close()
     await aurora.close()
   }
-})
+  // It sets up a database of its own, which gets the same time in `hookTimeout`.
+}, 30_000)
 
 const thrownBy = (work: () => unknown) => {
   try {

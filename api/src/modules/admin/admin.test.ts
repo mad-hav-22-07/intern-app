@@ -140,4 +140,5 @@ test('an admin who was just checked can read the server numbers while the databa
   expect((await down.as('zz24b299')('GET', SERVER)).status).toBe(403)
   vi.useRealTimers()
   await down.close()
-})
+  // It sets up a database of its own, which gets the same time in `hookTimeout`.
+}, 30_000)

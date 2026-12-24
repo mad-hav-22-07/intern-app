@@ -16,7 +16,8 @@ export const mockExam: Feature = {
     let first: string[] = []
 
     await check('The page says which companies allow AI tools, and links to each', async () => {
-      await bala.go('/mock-exam')
+      // The paper he takes is a consulting one, and My attempts lists only the current role.
+      await bala.go('/mock-exam?role=consult')
       const line = main.getByRole('listitem').filter({ hasText: 'Rules on AI tools differ' })
       await shows(line, 'NVIDIA')
       same(await line.getByRole('link').count(), 5, 'links:')
