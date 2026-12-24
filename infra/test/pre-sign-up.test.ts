@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inspect } from 'node:util'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { DataStack } from '../data-stack'
 import { REGION, SIGN_UPS_PER_DAY } from '../settings'
@@ -35,9 +36,13 @@ const writes: Record<string, (body: any, values: Values) => boolean> = {
     return true
   },
 }
+let trouble: 'none' | 'never answers' | 'errors' | 'saves, then errors' = 'none'
 const table = createServer(async (request, response) => {
+  if (trouble === 'never answers') return
+  if (trouble === 'errors') return void response.writeHead(500).end()
   const body = JSON.parse(Buffer.concat(await request.toArray()).toString())
   const done = writes[String(request.headers['x-amz-target']).split('.').pop()!](body, body.ExpressionAttributeValues)
+  if (trouble === 'saves, then errors' && Math.random() < 0.3) return void response.writeHead(500).end()
   const refusal = { __type: 'com.amazonaws.dynamodb.v20120810#ConditionalCheckFailedException', message: 'no' }
   response.writeHead(done ? 200 : 400, { 'content-type': 'application/x-amz-json-1.0' }).end(JSON.stringify(done ? {} : refusal))
 })
@@ -51,6 +56,8 @@ beforeAll(async () => {
   const [packed] = Object.values(Template.fromStack(data).findResources('AWS::Lambda::Function'))
   expect(packed.Properties.Handler).toBe('index.handler')
   Object.assign(process.env, {
+    // As on Lambda, where the day would otherwise change at 5:30 am in India.
+    TZ: 'UTC',
     ...packed.Properties.Environment.Variables,
     AWS_ENDPOINT_URL_DYNAMODB: `http://127.0.0.1:${(table.address() as AddressInfo).port}`,
     AWS_REGION: REGION,
@@ -63,6 +70,7 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   items.clear()
+  trouble = 'none'
   vi.useRealTimers()
 })
 afterAll(() => {
@@ -71,9 +79,9 @@ afterAll(() => {
   rmSync(folder, { recursive: true, force: true })
 })
 
-const signUp = (userAttributes: Record<string, string>) =>
+const signUp = (userAttributes: Record<string, string>, triggerSource = 'PreSignUp_SignUp') =>
   handler({
-    triggerSource: 'PreSignUp_SignUp',
+    triggerSource,
     request: { userAttributes },
     response: { autoConfirmUser: false, autoVerifyEmail: false, autoVerifyPhone: false },
   } as PreSignUpTriggerEvent)
@@ -123,23 +131,64 @@ test('any hour holds at most five, also across the turn of the clock', async () 
 
 const roll = (n: number) => `zz24b${String(n).padStart(3, '0')}@smail.iitm.ac.in`
 
+const placesUsed = () => [...items].filter(([slot]) => slot.startsWith('day#')).map(([, { places }]) => places)
+const accepted = async (emails: string[]) =>
+  (await Promise.allSettled(emails.map((email) => signUp({ email })))).filter((r) => r.status === 'fulfilled').length
+
 test('a hundred different addresses at the same moment open only as many accounts as a day allows', async () => {
   const results = await Promise.allSettled(Array.from({ length: 100 }, (_, n) => signUp({ email: roll(n) })))
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(SIGN_UPS_PER_DAY)
   for (const r of results) if (r.status === 'rejected') expect(r.reason.message).toContain('Try again tomorrow')
+  expect(placesUsed()).toEqual([SIGN_UPS_PER_DAY])
+})
+
+test('the total also holds when ten addresses are each tried twenty times at once', async () => {
+  expect(await accepted(Array.from({ length: 200 }, (_, n) => roll(n % 10)))).toBe(SIGN_UPS_PER_DAY)
+  expect(placesUsed()).toEqual([SIGN_UPS_PER_DAY])
 })
 
 test("refused addresses use up none of the day's places", async () => {
-  const placesUsed = () => [...items].find(([slot]) => slot.startsWith('day#'))?.[1].places
-  await Promise.allSettled(Array.from({ length: 50 }, () => signUp({ email: EMAIL })))
-  await Promise.allSettled(Array.from({ length: 50 }, (_, n) => signUp({ email: `made.up.${n}@gmail.com` })))
-  expect(placesUsed()).toBe(5)
+  expect(await accepted(Array.from({ length: 50 }, () => EMAIL))).toBe(5)
+  expect(await accepted(Array.from({ length: 50 }, (_, n) => `made.up.${n}@gmail.com`))).toBe(0)
+  expect(placesUsed()).toEqual([5])
 })
 
-test("the day's places come back at midnight in India", async () => {
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 28, 18, 29) })
-  for (let n = 0; n < SIGN_UPS_PER_DAY; n++) await signUp({ email: roll(n) })
-  await expect(signUp({ email: roll(900) })).rejects.toThrow('tomorrow')
-  vi.setSystemTime(Date.UTC(2026, 11, 28, 18, 31))
-  await signUp({ email: roll(901) })
+test("the day's places come back at midnight in India, and each day has its own total", async () => {
+  const crowd = (from: number) => Array.from({ length: 60 }, (_, n) => roll(from + n))
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 28, 18, 29, 59) })
+  expect(await accepted(crowd(0))).toBe(SIGN_UPS_PER_DAY)
+  vi.setSystemTime(Date.UTC(2026, 11, 28, 18, 30))
+  expect(await accepted(crowd(100))).toBe(SIGN_UPS_PER_DAY)
+  // 5:30 am in India, when the date changes in UTC.
+  vi.setSystemTime(Date.UTC(2026, 11, 29, 0, 0))
+  expect(await accepted(crowd(200))).toBe(0)
+  expect(placesUsed()).toEqual([SIGN_UPS_PER_DAY, SIGN_UPS_PER_DAY])
+})
+
+test('an administrator can make an account for a roll number, even on a full day, without using a place', async () => {
+  await accepted(Array.from({ length: SIGN_UPS_PER_DAY }, (_, n) => roll(n)))
+  const before = structuredClone([...items])
+  for (let n = 0; n < 10; n++) await signUp({ email: EMAIL }, 'PreSignUp_AdminCreateUser')
+  await expect(signUp({ email: 'zz24b101@gmail.com' }, 'PreSignUp_AdminCreateUser')).rejects.toThrow('limited to')
+  expect([...items]).toEqual(before)
+})
+
+test.each(['never answers', 'errors'] as const)('a table that %s lets nobody in, and says so in time', async (kind) => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  trouble = kind
+  const start = performance.now()
+  await expect(signUp({ email: EMAIL })).rejects.toThrow(/^Sign-up is not working right now\. Try again in a few minutes\.$/)
+  // Cognito gives up after 5 seconds, and a new copy needs some of them to start.
+  expect(performance.now() - start).toBeLessThan(3500)
+  expect(log).toHaveBeenCalledOnce()
+  expect(inspect(log.mock.calls, { depth: 9, showHidden: true })).not.toContain('zz24b101')
+  log.mockRestore()
+})
+
+test('replies lost on the way can waste places but never add any', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  trouble = 'saves, then errors'
+  expect(await accepted(Array.from({ length: 100 }, (_, n) => roll(n)))).toBeLessThanOrEqual(SIGN_UPS_PER_DAY)
+  expect(placesUsed()).toEqual([SIGN_UPS_PER_DAY])
+  log.mockRestore()
 })

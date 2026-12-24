@@ -99,6 +99,7 @@ export function signOut(): void {
   void cognito.revoke(saved).catch(() => undefined)
 }
 
+const WRONG_DOMAIN = `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
 const ROLL_NUMBER = /^[a-z]{2}\d{2}[a-z]\d{3}$/
 
 /** Students type a roll number. The rest of the address is always the same. */
@@ -112,7 +113,7 @@ function addressProblem(typed: string): string | null {
   if (!value) return 'Enter your roll number.'
   const [local, ...domain] = value.split('@')
   if (domain.length && domain.join('@') !== INSTITUTE_DOMAIN) {
-    return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
+    return WRONG_DOMAIN
   }
   // Mail to `me23b000+1@` arrives too, so only the plain roll number counts.
   return ROLL_NUMBER.test(local) ? null : "That isn't a roll number. They look like ME23B000."
@@ -147,7 +148,6 @@ const MESSAGES: Record<string, string> = {
   CodeMismatchException: WRONG_CODE,
   ExpiredCodeException: 'That code has expired. Ask for a new one.',
   InvalidPasswordException: WEAK_PASSWORD,
-  UserLambdaValidationException: `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`,
   CodeDeliveryFailureException: "We couldn't send the email. Try again in a few minutes.",
   LimitExceededException: TOO_MANY_CODES,
   TooManyFailedAttemptsException: TOO_MANY_CODES,
@@ -158,9 +158,12 @@ const MESSAGES: Record<string, string> = {
 function explain(error: unknown): string {
   if (!(error instanceof CognitoError)) throw error
   if (/password attempts exceeded/i.test(error.message)) return TOO_MANY
-  // Our own limits, from the trigger described in `.env.example`.
-  if (error.code === 'UserLambdaValidationException' && /too many/i.test(error.message)) return TOO_MANY_CODES
-  if (error.code === 'UserLambdaValidationException' && /tomorrow/i.test(error.message)) return SIGN_UPS_FULL
+  // Refusals from `infra/pre-sign-up.ts`. Cognito puts "PreSignUp failed with error" in front of their text.
+  if (error.code === 'UserLambdaValidationException') {
+    if (/limited to/i.test(error.message)) return WRONG_DOMAIN
+    if (/too many codes/i.test(error.message)) return TOO_MANY_CODES
+    if (/tomorrow/i.test(error.message)) return SIGN_UPS_FULL
+  }
   if (/daily email limit/i.test(error.message)) return "We've sent all the emails we can today. Try again tomorrow."
   return MESSAGES[error.code] ?? "Sign-in isn't working right now. Try again in a few minutes."
 }

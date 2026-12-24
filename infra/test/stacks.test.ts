@@ -4,15 +4,13 @@ import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
 import { DataStack } from '../data-stack'
-import { COPIES, REGION, type BEDROCK } from '../settings'
+import { COPIES, REGION, SIGN_UPS_PER_DAY } from '../settings'
 
-type Bedrock = typeof BEDROCK
-
-function build(copies: typeof COPIES = COPIES, bedrock: Bedrock = null) {
+function build(copies: typeof COPIES = COPIES) {
   const app = new App({ context: { '@aws-cdk/core:bootstrapQualifier': 'internapp' } })
   const env = { region: REGION }
   const data = new DataStack(app, 'internapp-data', { env, terminationProtection: true, copies })
-  const site = new AppStack(app, 'internapp-app', { env, data, copies, bedrock })
+  const site = new AppStack(app, 'internapp-app', { env, data, copies })
   Tags.of(app).add('project', 'internapp')
   return { dataStack: data, data: Template.fromStack(data), site: Template.fromStack(site) }
 }
@@ -24,7 +22,7 @@ beforeAll(() => {
 
 const all = () => [stacks.data, stacks.site]
 const resources = (template: Template) => Object.entries(template.toJSON().Resources as Record<string, Resource>)
-type Resource = { Type: string; Properties: Record<string, any>; DeletionPolicy?: string }
+type Resource = { Type: string; Properties: Record<string, any>; DeletionPolicy?: string; UpdateReplacePolicy?: string }
 
 /** Every permission a function's role has, one line per action and resource. */
 function permissions(template: Template, policyName: RegExp) {
@@ -94,7 +92,9 @@ describe('the database', () => {
 describe('sign-in', () => {
   test('the user pool is as .env.example says', () => {
     stacks.data.hasResource('AWS::Cognito::UserPool', {
-      DeletionPolicy: 'Retain',
+      // Kept in every case but one: a first deploy that fails, when it is still empty.
+      DeletionPolicy: 'RetainExceptOnCreate',
+      UpdateReplacePolicy: 'Retain',
       Properties: Match.objectLike({
         AliasAttributes: ['email'],
         UsernameAttributes: Match.absent(),
@@ -133,13 +133,45 @@ describe('sign-in', () => {
   })
 })
 
+describe('the sign-up check', () => {
+  test('is told the daily total, and may only write to its own table and log', () => {
+    stacks.data.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: { TABLE: { Ref: Match.stringLikeRegexp('^SignUps') }, PER_DAY: String(SIGN_UPS_PER_DAY) } },
+    })
+    const lines = permissions(stacks.data, /^PreSignUpRole/)
+    expect(lines).toHaveLength(4)
+    for (const line of lines) {
+      expect(line).toMatch(/^dynamodb:(PutItem|UpdateItem) .*"SignUps|^logs:(CreateLogStream|PutLogEvents) .*"PreSignUpLogs/)
+    }
+  })
+
+  test('answers our user pool and nobody else', () => {
+    const doors = Object.values(stacks.data.findResources('AWS::Lambda::Permission')).map((p) => p.Properties)
+    expect(doors).toHaveLength(1)
+    expect(doors[0].Principal).toBe('cognito-idp.amazonaws.com')
+    expect(JSON.stringify(doors[0].SourceArn)).toMatch(/"Accounts/)
+  })
+})
+
+describe('the Claude key', () => {
+  test('is kept if the stack goes, and no deploy can put anything over a pasted one', () => {
+    const secrets = resources(stacks.data).filter(([, r]) => r.Type === 'AWS::SecretsManager::Secret')
+    const [, key] = secrets.find(([name]) => name === 'internappClaudeKey')!
+    expect(key.DeletionPolicy).toBe('RetainExceptOnCreate')
+    expect(key.UpdateReplacePolicy).toBe('Retain')
+    // AWS writes a value only for SecretString or GenerateSecretString, and a new name would mean a new, empty secret.
+    expect(Object.keys(key.Properties).sort()).toEqual(['Description', 'Tags'])
+  })
+})
+
 describe('the API', () => {
-  test('may use our database, its password, its own log and numbers, and nothing else', () => {
+  test('may use our database, its password, the Claude key, its own log and numbers, and nothing else', () => {
     const lines = permissions(stacks.site, /^ApiRole/)
     const allowed = [
       /^logs:(CreateLogStream|PutLogEvents|StartQuery|GetQueryResults) .*ApiLogs/,
       /^rds-data:\w+ .*:cluster:.*internapp-data:ExportsOutputRefDatabase/,
       /^secretsmanager:(DescribeSecret|GetSecretValue) .*internapp-data:ExportsOutputRefDatabaseSecret/,
+      /^secretsmanager:GetSecretValue .*internapp-data:ExportsOutputRefinternappClaudeKey/,
       /^cloudwatch:GetMetricData "\*"$/,
     ]
     for (const line of lines) expect(allowed.some((rule) => rule.test(line)), line).toBe(true)
@@ -150,15 +182,6 @@ describe('the API', () => {
     for (const template of all()) {
       template.allResourcesProperties('AWS::IAM::Role', { ManagedPolicyArns: Match.absent() })
     }
-  })
-
-  test('may call Claude only when it is switched on, and only the one model', () => {
-    const model = 'global.anthropic.claude-test'
-    const on = permissions(build(COPIES, { region: 'ap-south-1', model }).site, /^ApiRole/)
-    const claude = on.filter((line) => line.startsWith('bedrock:'))
-    expect(claude).toHaveLength(3)
-    for (const line of claude) expect(line).toMatch(/^bedrock:InvokeModel .*anthropic\.claude-test/)
-    expect(permissions(stacks.site, /^ApiRole/).join()).not.toContain('bedrock')
   })
 
   test('each part waits longer than the one behind it', () => {
