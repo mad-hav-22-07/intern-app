@@ -60,6 +60,7 @@ there.
 | `npm run testers` | Adds the four testers to your local database. |
 | `npm run db:generate` | Writes a migration after you change `api/src/db/schema.ts`. |
 | `npm run build:api` | Bundles the API into `dist-api/lambda.mjs`, which is what runs on AWS. |
+| `npm run release` | Puts everything live on AWS. Needs the packages in `infra/`; see `infra/README.md`. |
 | `npm run check:links` | Opens every link in the question bank, trackers, resources and competitions. |
 | `npm run verify:problems` | Runs every coding problem's solutions through the judge. |
 | `npm run verify:sql` | The same for the SQL problems. |

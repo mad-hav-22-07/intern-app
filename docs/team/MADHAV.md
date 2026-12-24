@@ -28,10 +28,9 @@ Paste this into Claude to start a task:
       Done when: a test pull request gets a review comment.
 - [ ] **Lock `main` and `beta`.** On GitHub, require a pull request, the `check` job and one approval.
       Done when: a direct push to `beta` is refused.
-- [ ] **Infrastructure.** Describe the site, API, database and sign-in with AWS CDK in `infra/`. What the
-      code expects is listed under "Settings" below. The API waits up to 35 seconds for a sleeping
-      database, so give Lambda and whatever sits in front of it at least 40. API Gateway's HTTP API stops
-      at 30.
+- [ ] **Infrastructure.** `infra/` describes the site, API, database and sign-in, and has only been tested on
+      a laptop. `infra/README.md` has the steps for the first time and what it costs. After that, `npm run release`
+      puts everything live.
       Done when: the live `/api/health` returns `{"ok":true}`, and opening `/forum` directly shows our
       sign-in page, not an error from AWS.
 - [ ] **Sign-in with Cognito.** Only `@smail.iitm.ac.in` addresses, with email confirmation. Use the exact
@@ -39,14 +38,15 @@ Paste this into Claude to start a task:
       but the laptop sign-in.
       Done when: a student can sign up, sign in on a second laptop, and see the same streak. Also: another
       email address is refused, and resetting a password works.
-- [ ] **Fill the live database at every deploy.** Before each new API goes out, run `npm run db:live` with
-      the three `DB_` values from `.env.example`. It creates or updates the tables and loads our
-      competitions. The Blue Book loads itself the first time someone asks it something.
-      Done when: a deploy runs it, and running it twice changes nothing.
+- [ ] **Fill the live database at every deploy.** `npm run release` runs `npm run db:live` before the new API goes
+      out. It creates or updates the tables and loads our competitions. The Blue Book loads itself the first time
+      someone asks it something.
+      Done when: a release has run it, and running it twice changes nothing.
 - [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then run
-      `npm run make-admin -- <your roll> --live` with the same three `DB_` values.
+      `npm run make-admin -- <your roll> --live` with the three `DB_` values from `.env.example`. They are the
+      `DatabaseName`, `ClusterArn` and `SecretArn` outputs of the stack `internapp-data` in CloudFormation.
       Done when: it says you are an admin, and Admin is in the sidebar after a refresh.
-- [ ] **Blue Book answers.** Turn on Claude in Bedrock and set `BEDROCK_REGION`.
+- [ ] **Blue Book answers.** Turn on Claude in Bedrock, fill in `BEDROCK` in `infra/settings.ts` and release.
       Done when: ten real questions get right answers with sources, and one it can't answer says so.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
       Done when: a small text change merged to `beta` shows on the test site without you doing anything.
@@ -71,21 +71,24 @@ Paste this into Claude to start a task:
 
 ### Cognito user pool, in `ap-south-1`
 
-Sign-in by email and the required details can't be changed once the pool exists, so get those right first.
+`infra/data-stack.ts` makes the pool with these. The first two can't be changed once it exists.
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| Sign in with | Email only, as the username | The site sends the email as the username. |
-| Required details | `email` and `name` | The sign-up form sends both. |
+| Sign in with | A username, with the email as an alias | Sign-up uses a random username, so it never says an address has an account, and nobody can start one for another student with a password they know. |
+| Capital letters | Ignored in usernames and emails | |
+| Required details | None | The name is added after the code. The trigger below refuses a sign-up without an email. |
 | Sign-up | Students can create their own account | |
 | Confirming an email | A code, not a link | The form asks for a 6-digit code. |
 | Password | At least 10 characters, with a number. No rule about capitals, small letters or symbols | Stricter rules would refuse passwords the form says are fine. |
 | MFA | Off | The site has no screen for it. |
+| Changing an email | The old one counts until the new one's code is entered | So nobody can put another student's address on their account. |
 | Forgotten password | By email only | |
-| Pre sign-up trigger | A Lambda that throws an error unless the email matches `^[a-z]{2}\d{2}[a-z]\d{3}@smail\.iitm\.ac\.in$`, and never confirms anyone by itself | The form's own check can be skipped. |
+| Plan | Lite | Free for 10,000 students a month. |
+| Pre sign-up trigger | A Lambda that throws an error unless the email matches `^[a-z]{2}\d{2}[a-z]\d{3}@smail\.iitm\.ac\.in$`, or on the sixth sign-up for one address within an hour. It never confirms anyone by itself | The form's own check can be skipped, and without the limit a script could guess codes. |
 
-Cognito's built-in email sends 50 messages a day for the whole AWS account, other projects included. That
-is enough for ten testers. More than that needs Amazon SES.
+Cognito's built-in email sends 50 messages a day for the whole AWS account. If another project there uses it too,
+our sign-ups and theirs share the 50. That is enough for 20 testers. More needs Amazon SES.
 
 ### Cognito app client
 
@@ -96,8 +99,12 @@ is enough for ten testers. More than that needs Amazon SES.
 | Refresh token rotation | Off | Staying signed in stops working with it on. |
 | Token revocation | On | Logging out uses it. |
 | Prevent user existence errors | On | So nobody can find out who has an account. |
+| The site can read | `email`, `email_verified` and `name` | |
+| The site can write | `email` and `name` | Sign-up has to send the email. The API knows a student by an id that nobody can write, so a changed email never opens another account. |
 
 ### What each part needs
+
+`npm run release` fills all of these in from the stacks.
 
 | Where | Settings |
 | --- | --- |

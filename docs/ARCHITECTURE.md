@@ -13,8 +13,8 @@ How the code fits together, and where to change things. `docs/API.md` lists ever
 | Contracts: Zod schemas both sides import | `shared/contracts/` | | |
 
 `api/src/config.ts` picks between the two columns. `api/src/dev.ts` starts the laptop version and
-`api/src/lambda.ts` the live one. The live version doesn't exist yet: the tasks for it are in
-`docs/team/MADHAV.md`.
+`api/src/lambda.ts` the live one. `infra/` describes the live version and `infra/README.md` explains it. It hasn't
+been put on AWS yet: the tasks for that are in `docs/team/MADHAV.md`.
 
 ## From a click to the database and back
 
@@ -23,7 +23,8 @@ A student ticks a question in the question bank.
 1. `src/pages/QuestionBank.tsx` calls `toggleDone(id)`, which it gets from `useApp()`.
 2. `src/context/AppContext.tsx` shows the tick at once and puts the save in a queue
    (`src/lib/account.ts`). Saves go one at a time, so quick clicks end where the last one left them.
-3. `src/lib/api.ts` sends `PUT /api/me/items` with the login token. Vite passes `/api` to port 8787.
+3. `src/lib/api.ts` sends `PUT /api/me/items` with the login token as `x-login`. Vite passes `/api` to port 8787,
+   and CloudFront passes it to Lambda.
 4. `api/src/auth.ts` checks the token and sets `request.user`. Fastify checks the body against
    `itemsUpdate` in `shared/contracts/me.ts`, and refuses it with a 400 if it doesn't fit.
 5. `api/src/modules/me/routes.ts` calls `updateItems` in `service.ts`, which writes to `progress_items`
@@ -259,6 +260,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Advice on Mock interview and Mock exam | `src/data/advice.ts`. Each line links to who says it |
 | Competitions | The Admin page, or `api/data/competitions.json` |
 | Contest feeds | `src/lib/contests.ts` |
+| An outside address the site loads or calls | The code, and `infra/content-security-policy.ts` |
+| Anything on AWS | `infra/`, then `npm run release` |
 | Blue Book entries | `api/data/bluebook/` |
 | How Claude answers | `RULES` in `api/src/modules/bluebook/claude.ts` |
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
