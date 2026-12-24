@@ -122,7 +122,7 @@ export async function addTesters(db: Db) {
   })
   await ask('asha', 'POST', `/forum/posts/${question.id}/comments`, {
     parentId: null,
-    body: 'The Guesstimates paper in Mock exam. It draws new questions each time.',
+    body: 'The Guesstimates paper in Mock exams. It draws new questions each time.',
     isAnonymous: false,
   })
   const anonymous = await ask<ForumPost>('chitra', 'POST', '/forum/posts', {

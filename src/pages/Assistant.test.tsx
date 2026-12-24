@@ -10,7 +10,7 @@ const optiver = { id: 'bb-optiver', name: 'Optiver', role: 'Trading Intern', edi
 vi.mock('@/data/bluebook', () => ({ useCompanies: () => ({ companies: [optiver], error: null, retry: () => {} }) }))
 /** The chat is kept by roll number, so a new one is a fresh start. */
 let rollNo = 0
-vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: `ZZ24B${rollNo}`, targetRoles: ['sde', 'quant'] } }) }))
+vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { id: 'u1', rollNo: `ZZ24B${rollNo}`, targetRoles: ['sde', 'quant'] } }) }))
 vi.mock('@/lib/auth', () => ({ restore: async () => true }))
 
 let status: () => Response
@@ -39,6 +39,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -72,8 +73,9 @@ test('shows what it is doing, then the reply as it is written, then what is left
   expect(screen.queryAllByRole('link')).toEqual([])
 })
 
-test('a follow-up carries what was said, and a reply that failed is left out', async () => {
-  open('?role=quant')
+test('a follow-up carries what was said and the current role, and a reply that failed is left out', async () => {
+  localStorage.setItem('ipd.role.v1:u1', 'quant')
+  open()
   await ask('one')
   await say({ type: 'text', text: 'First.' }, { type: 'done', questionsLeftToday: 11 })
   await act(async () => reply.close())

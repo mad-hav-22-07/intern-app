@@ -63,7 +63,7 @@ test('asks a student with no roles to choose one', () => {
 
 test('opens the role, topic and difficulty in the link', () => {
   open('?role=consult&topic=Guesstimates&difficulty=Easy')
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Consulting question bank')
+  screen.getByText(/^Questions for Consulting/)
   expect(rows()).toHaveLength(
     QUESTION_BANK.filter((q) => q.roles[0] === 'consult' && q.topics[0] === 'Guesstimates' && q.difficulty === 'Easy').length,
   )

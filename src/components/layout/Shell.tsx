@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   BookMarked,
@@ -12,6 +12,7 @@ import {
   House,
   Library,
   LogOut,
+  Map,
   MessageCircleQuestion,
   MessagesSquare,
   Mic,
@@ -21,6 +22,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
+import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
@@ -72,18 +74,25 @@ function NavRow({ to, label, icon: Icon, also }: NavItem) {
   const { pathname } = useLocation()
   const isPage = pathname === to
   const isCurrent = under(pathname, to) || (!!also && under(pathname, also))
+  const link = useRef<HTMLAnchorElement>(null)
+
+  // In a very short window the list scrolls, and the current page could be out of sight.
+  useEffect(() => {
+    if (isCurrent) link.current?.scrollIntoView({ block: 'nearest' })
+  }, [isCurrent])
 
   return (
     <Link
+      ref={link}
       to={to}
       aria-current={isPage ? 'page' : isCurrent ? 'true' : undefined}
       className={cn(
         onNav,
-        'flex h-8.5 items-center gap-3 rounded-lg px-2.5 text-sm',
-        isCurrent ? 'bg-accent font-semibold text-accent-fg' : 'text-nav-ink hover:bg-nav-line/60',
+        'flex h-8.5 items-center gap-3 rounded-lg px-2.5 text-sm short:h-7.5 shorter:h-7',
+        isCurrent ? 'bg-nav-on font-semibold text-nav-ink' : 'text-nav-ink hover:bg-nav-line/60',
       )}
     >
-      <Icon className={cn('size-4 shrink-0', !isCurrent && 'text-nav-muted')} />
+      <Icon className={cn('size-4 shrink-0', isCurrent ? 'text-nav-accent' : 'text-nav-muted')} />
       <span className="truncate">{label}</span>
     </Link>
   )
@@ -155,9 +164,6 @@ function Prepare() {
   )
 }
 
-/** Leaves room for every link on a short window. */
-const hideWhenShort = '[@media(max-height:49rem)]:hidden'
-
 function StreakPanel() {
   const { streak, dailyGoal, activity } = useApp()
   const cells = heatmap(activity, 14)
@@ -165,14 +171,14 @@ function StreakPanel() {
   return (
     <section aria-label="Streak" className="px-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-nav-ink">
-        {streak.current > 0 && <Flame className="size-4 text-nav-accent" />}
+        {streak.current > 0 && <Flame className="size-4 text-nav-muted" />}
         {streak.current > 0 ? `${streak.current}-day streak` : 'No streak yet'}
         {streak.best > streak.current && (
           <span className="ml-auto text-2xs font-normal text-nav-muted">Best {streak.best}</span>
         )}
       </p>
 
-      <div className={cn('mt-2 flex gap-1', hideWhenShort)} aria-hidden>
+      <div className="mt-2 flex gap-1 shorter:hidden" aria-hidden>
         {cells.map((c, i) => {
           const level = intensity(c.count, dailyGoal)
           return (
@@ -182,17 +188,17 @@ function StreakPanel() {
               className={cn(
                 'h-3 flex-1 rounded-xs',
                 level === 0 && 'bg-nav-line',
-                level === 1 && 'bg-nav-accent/40',
-                level === 2 && 'bg-nav-accent/70',
-                level === 3 && 'bg-nav-accent',
-                i === cells.length - 1 && level === 0 && 'outline outline-nav-accent',
+                level === 1 && 'bg-nav-muted/35',
+                level === 2 && 'bg-nav-muted/65',
+                level === 3 && 'bg-nav-muted',
+                i === cells.length - 1 && level === 0 && 'outline outline-nav-muted',
               )}
             />
           )
         })}
       </div>
 
-      <p className={cn('mt-1.5 text-2xs text-nav-muted', hideWhenShort)}>
+      <p className="mt-1.5 text-2xs text-nav-muted shorter:hidden">
         {streak.todayCount > 0
           ? `${streak.todayCount} done today, goal ${dailyGoal}`
           : streak.current > 0
@@ -229,6 +235,9 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
       <Link to="/profile" className={menuItem}>
         <Settings className="size-4 text-muted" /> Profile and settings
       </Link>
+      <button type="button" onClick={() => startTour()} className={menuItem}>
+        <Map className="size-4 text-muted" /> Take the tour
+      </button>
       <button type="button" onClick={onSignOut} className={menuItem}>
         <LogOut className="size-4 text-muted" /> Log out
       </button>
@@ -258,10 +267,10 @@ export default function Shell() {
       <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col gap-2.5 bg-nav p-3">
         <Link to="/" className={cn(onNav, 'rounded-lg px-2.5 py-1.5')}>
           <span className="block text-base font-bold text-nav-ink">Internship Prep</span>
-          <span className="block text-2xs text-nav-muted">IIT Madras</span>
+          <span className="block text-2xs text-nav-muted shorter:hidden">IIT Madras</span>
         </Link>
 
-        <nav aria-label="Main" className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-2.5 overflow-y-auto px-1.5">
+        <nav aria-label="Main" className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-4.5 overflow-y-auto px-1.5 short:space-y-2">
           <NavRow {...HOME} />
           <Prepare />
           <NavGroup label="Companies" items={COMPANIES} />
@@ -270,8 +279,10 @@ export default function Shell() {
           {isAdmin && <NavRow {...ADMIN} />}
         </nav>
 
-        <StreakPanel />
-        <Account onSignOut={() => setConfirmOut(true)} />
+        <div className="space-y-2.5 border-t border-nav-line pt-3">
+          <StreakPanel />
+          <Account onSignOut={() => setConfirmOut(true)} />
+        </div>
       </aside>
 
       <main id="content" tabIndex={-1} className="pl-60 outline-none">

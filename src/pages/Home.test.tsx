@@ -38,13 +38,14 @@ test('choosing roles saves once, and says so when it fails', async () => {
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save and continue' }).disabled).toBe(false)
 })
 
-test('picks up the list ticked last, and suggests a section not started yet', async () => {
+test('picks up the list ticked last at its next item, and suggests a section not started yet', async () => {
   app.profile.targetRoles = ['sde', 'quant']
   app.done = ['r-os', trackItemIds(TRACK_MAP.cses)[0]]
   render(<Home />, { wrapper: MemoryRouter })
 
   const left = (await screen.findByRole('heading', { name: 'Where you left off' })).closest('section')!
   expect(left.textContent).toContain('CSES Problem Set')
+  expect(left.textContent).toContain(`Next: ${TRACK_MAP.cses.groups[0].items[1].title}`)
   const next = screen.getByRole('heading', { name: 'Start next' }).closest('section')!
   expect(next.textContent).toContain('Computer networking lectures')
   expect(next.textContent).not.toContain('NeetCode')

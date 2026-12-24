@@ -44,7 +44,7 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
       <span className="w-28 shrink-0 pt-px text-xs tabular-nums">
         {!track && (
           <label className="flex cursor-pointer items-center gap-2 text-muted">
-            <Tick checked={isDone} onChange={() => toggleDone(resource.id)} aria-label={`${title} done`} />
+            <Tick tone="correct" checked={isDone} onChange={() => toggleDone(resource.id)} aria-label={`${title} done`} />
             Done
           </label>
         )}
@@ -84,7 +84,7 @@ export default function Material() {
 
   return (
     <>
-      <PageHeader title={`${role.label} study material`} sub={role.tagline} />
+      <PageHeader title="Study material" sub={`What to study for ${role.label}. ${role.tagline}`} />
       <FilterBar count={loading ? undefined : `${sum('done')} of ${sum('total')} finished`}>
         <div className="w-44">
           <Select aria-label="Kind" value={kind} onChange={(e) => set({ kind: e.target.value as ResourceKind })}>

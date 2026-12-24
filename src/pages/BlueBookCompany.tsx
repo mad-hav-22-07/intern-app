@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { OutsideLinks } from '@/components/bluebook/OutsideLinks'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
-import { EmptyState, Skeleton } from '@/components/ui/Page'
+import { BackLink, EmptyState, Skeleton } from '@/components/ui/Page'
 import { BRANCHES, useCompanies } from '@/data/bluebook'
 import { metaFor } from '@/data/companyMeta'
 import { ROLE_MAP } from '@/data/roles'
@@ -27,14 +27,7 @@ export default function BlueBookCompany() {
   const { state } = useLocation()
   const { companies, error, retry } = useCompanies()
 
-  const back = (
-    <Link
-      to={`/blue-book${state?.list ?? ''}`}
-      className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink"
-    >
-      <ArrowLeft className="size-3.5" /> Blue Book
-    </Link>
-  )
+  const back = <BackLink to={`/blue-book${state?.list ?? ''}`}>Blue Book</BackLink>
 
   if (error) {
     return (

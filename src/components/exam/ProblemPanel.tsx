@@ -404,7 +404,7 @@ export function SolverPane({
               onClick={() => setBottomTab(id)}
               className={cn(
                 '-mb-px border-b-2 py-2.5 text-xs font-medium transition-colors duration-150',
-                bottomTab === id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink',
+                bottomTab === id ? 'border-mark text-ink' : 'border-transparent text-muted hover:text-ink',
               )}
             >
               {label}

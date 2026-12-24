@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
+import { NoRole } from '@/components/study/NoRole'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
-import { ROLE_MAP, type RoleId } from '@/data/roles'
+import type { RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { dailyFor, msUntilTomorrow, solveKey } from '@/lib/daily'
 import { relatedPractice } from '@/lib/relatedPractice'
@@ -198,71 +199,24 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
 }
 
 export default function Daily() {
-  const { profile, solvedDaily } = useApp()
-  const { role: chosen, choose } = useRole()
+  const { role } = useRole()
   const resetsIn = useCountdown()
-
-  const items = profile.targetRoles.flatMap((role) => {
-    const item = dailyFor(role)
-    return item ? [{ role, item, solved: solvedDaily.includes(solveKey(role)) }] : []
-  })
-
-  if (!items.length) {
-    return (
-      <>
-        <PageHeader title="Today's question" />
-        <EmptyState
-          title="Choose your roles first"
-          sub="You get one question a day for each role you are preparing for."
-          action={
-            <Link to="/" className={buttonClass('primary')}>
-              Choose roles
-            </Link>
-          }
-        />
-      </>
-    )
-  }
-
-  const current = items.find((x) => x.role === chosen?.id) ?? items[0]
+  const item = role && dailyFor(role.id)
+  if (!item) return <NoRole title="Today's question" />
 
   return (
     <>
       <PageHeader
         title="Today's question"
-        sub={`Everyone preparing for a role gets the same question. New ones in ${resetsIn}.`}
+        sub={`Everyone preparing for ${role.label} gets the same question. A new one comes in ${resetsIn}.`}
         actions={
           <Link to="/forum" className={buttonClass('secondary')}>
             Discuss in the forum
           </Link>
         }
       />
-      <div className={cn('grid items-start gap-8', items.length > 1 && 'grid-cols-[15rem_1fr]')}>
-        {items.length > 1 && (
-          <nav aria-label="Roles" className="space-y-0.5">
-            {items.map(({ role, item, solved }) => (
-              <button
-                key={role}
-                type="button"
-                aria-current={role === current.role}
-                onClick={() => choose(role)}
-                className={cn(
-                  'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150',
-                  role === current.role ? 'bg-surface-2' : 'hover:bg-surface-2',
-                )}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{ROLE_MAP[role].label}</span>
-                  <span className="block truncate text-xs text-muted">{item.title}</span>
-                </span>
-                {solved && <Check className="mt-0.5 size-4 shrink-0 text-correct" aria-label="Done" />}
-              </button>
-            ))}
-          </nav>
-        )}
-        {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
-        <Challenge key={solveKey(current.role)} role={current.role} item={current.item} />
-      </div>
+      {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
+      <Challenge key={solveKey(role.id)} role={role.id} item={item} />
     </>
   )
 }

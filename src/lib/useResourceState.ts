@@ -16,8 +16,8 @@ export const KIND: Record<ResourceKind, string> = {
 
 export type ResourceState = {
   isDone: boolean
-  /** Items ticked in the tracker. Null when there is no tracker, or it is still loading. */
-  items: { done: number; total: number; lastTick: number } | null
+  /** Items ticked in the tracker. Null when there is no tracker, or it is still loading. `next` is set once one is ticked. */
+  items: { done: number; total: number; lastTick: number; next?: string } | null
   effort?: string
 }
 
@@ -38,7 +38,12 @@ export function useResourceState() {
       const lastTick = Math.max(-1, ...ids.flatMap((id) => position.get(id) ?? []))
       return {
         isDone: count === ids.length,
-        items: { done: count, total: ids.length, lastTick },
+        items: {
+          done: count,
+          total: ids.length,
+          lastTick,
+          next: lastTick < 0 ? undefined : progress.nextIn(r.track, ticked, done[lastTick]),
+        },
         effort: progress.effortByTrack[r.track],
       }
     }

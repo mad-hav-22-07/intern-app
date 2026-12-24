@@ -97,19 +97,26 @@ export function Checkbox({
   )
 }
 
-/** A plain checkbox, for table rows and filters. */
-export function Tick(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>) {
-  return <input type="checkbox" className="tick" {...props} />
+/** `correct` says that something is done, and is green. Any other choice or filter leaves it out. */
+type TickTone = 'correct'
+
+/** A plain checkbox, for rows and filters. */
+export function Tick({
+  tone,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'> & { tone?: TickTone }) {
+  return <input type="checkbox" className={cn('tick', tone && 'tick-correct')} {...rest} />
 }
 
 /** The box itself, for rows that build their own checkbox button. */
-export function CheckMark({ checked }: { checked: boolean }) {
+export function CheckMark({ checked, tone }: { checked: boolean; tone?: TickTone }) {
   return (
     <span
       aria-hidden
       className={cn(
         'grid size-4.5 shrink-0 place-items-center rounded-md border transition-colors duration-150',
-        checked ? 'border-mark bg-mark text-mark-fg' : 'border-control bg-surface',
+        !checked && 'border-control bg-surface',
+        checked && (tone ? 'border-correct bg-correct text-correct-fg' : 'border-mark bg-mark text-mark-fg'),
       )}
     >
       {checked && (

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Link2 } from 'lucide-react'
+import { Link2 } from 'lucide-react'
 import type { CommentInput, Target } from '@shared/contracts/forum'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { EmptyState, Skeleton } from '@/components/ui/Page'
+import { BackLink, EmptyState, Skeleton } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { ActionsMenu } from '@/components/forum/ActionsMenu'
 import { Byline } from '@/components/forum/Byline'
@@ -49,11 +49,7 @@ function Thread({ postId }: { postId: string }) {
   const [reporting, setReporting] = useState<Target | null>(null)
   const { error: postError, run } = useAction()
 
-  const back = (
-    <Link to="/forum" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink">
-      <ArrowLeft className="size-4" /> Back to forum
-    </Link>
-  )
+  const back = <BackLink to="/forum">Forum</BackLink>
 
   if (!data && !error) {
     return (

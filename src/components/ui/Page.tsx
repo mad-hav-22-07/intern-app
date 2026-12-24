@@ -1,5 +1,16 @@
 import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+
+/** Above the title of a page about one thing. It names the list that the thing is in. */
+export function BackLink({ to, children }: { to: string; children: string }) {
+  return (
+    <Link to={to} className="mb-3 flex w-fit items-center gap-1.5 text-xs text-muted hover:text-ink">
+      <ArrowLeft className="size-3.5" /> {children}
+    </Link>
+  )
+}
 
 export function PageHeader({
   title,

@@ -68,7 +68,7 @@ function StudyRow({ resource, state }: { resource: Resource; state: ResourceStat
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium group-hover:underline">{resource.title}</span>
         <span className="block truncate text-xs text-muted">
-          {[resource.by, KIND[resource.kind]].filter(Boolean).join(' · ')}
+          {state.items?.next ? `Next: ${state.items.next}` : [resource.by, KIND[resource.kind]].filter(Boolean).join(' · ')}
         </span>
       </span>
       {state.items?.done ? (
@@ -187,11 +187,15 @@ function DueSoon({ role }: { role: Role }) {
                     className={cn('group min-w-0 flex-1 py-3.5 outline-offset-[-2px]', i > 0 && 'border-t border-line-soft')}
                   >
                     <span className="line-clamp-2 wrap-anywhere text-sm font-medium group-hover:underline">{c.title}</span>
-                    <span className="block truncate text-xs text-muted">{c.org}</span>
-                    <span className="block text-xs text-muted">
-                      <span className={cn(soon && 'font-medium text-warn')}>{soon ? relativeLabel(c.startsAt) : weekday}</span>,{' '}
-                      {istTime(c.startsAt)}
+                    <span className="block truncate text-xs text-muted">
+                      {c.org}
                       {registered.includes(c.id) && ', on your calendar'}
+                    </span>
+                    <span className="flex justify-between gap-3 text-xs tabular-nums text-muted">
+                      <span>
+                        {weekday}, {istTime(c.startsAt)}
+                      </span>
+                      <span className={cn(soon && 'font-medium text-warn')}>{relativeLabel(c.startsAt)}</span>
                     </span>
                   </Link>
                 </li>

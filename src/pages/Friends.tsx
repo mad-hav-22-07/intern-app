@@ -26,7 +26,7 @@ export default function Friends() {
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useApi<Challenge[]>('/friends/challenges')
 
-  // `?paper=` comes from the Mock exam page, with the paper already picked.
+  // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
   const [draft, setDraft] = useState<{ opponentId?: string; examId?: string } | null>(
     paper ? { examId: paper } : null,

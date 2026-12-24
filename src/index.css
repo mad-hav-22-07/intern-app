@@ -2,6 +2,10 @@
 @import "@fontsource-variable/anek-latin/wght.css";
 @import "tailwindcss";
 
+/* The sidebar tightens so that every link fits. */
+@custom-variant short (@media (max-height: 53rem));
+@custom-variant shorter (@media (max-height: 49rem));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -19,6 +23,7 @@
   --color-mark-fg: var(--mark-fg);
   --color-correct: var(--correct);
   --color-correct-soft: var(--correct-soft);
+  --color-correct-fg: var(--correct-fg);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-control: var(--control);
@@ -27,6 +32,7 @@
   --color-nav: var(--nav);
   --color-nav-2: var(--nav-2);
   --color-nav-line: var(--nav-line);
+  --color-nav-on: var(--nav-on);
   --color-nav-ink: var(--nav-ink);
   --color-nav-muted: var(--nav-muted);
   --color-nav-accent: var(--nav-accent);
@@ -62,7 +68,7 @@
 }
 
 /*
- * Bark for structure, marigold for the one action and the current place.
+ * Bark for structure, marigold for the one action and, as an icon in the sidebar, the current place.
  * Marigold is too light to be text or a thin line on white: use `mark` or the `link` class there.
  * Green means correct or solved and nothing else.
  */
@@ -83,6 +89,7 @@
   --mark-fg: #ffffff;
   --correct: #1f7347;
   --correct-soft: rgba(31, 115, 71, 0.08);
+  --correct-fg: #ffffff;
   --warn: #8c4a06;
   --danger: #b3261e;
   --selection: #ffd98c;
@@ -93,6 +100,7 @@
   --nav: #38242d;
   --nav-2: #472f3a;
   --nav-line: #5c404d;
+  --nav-on: #664654;
   --nav-ink: #fbf7f9;
   --nav-muted: #c9b8c0;
   --nav-accent: #f2a81d;
@@ -166,6 +174,10 @@
     border-color: var(--mark);
     background-color: var(--mark);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+  }
+  .tick-correct:checked {
+    border-color: var(--correct);
+    background-color: var(--correct);
   }
 }
 

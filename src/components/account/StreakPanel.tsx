@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { heatmapWeeks, intensity } from '@/lib/streak'
 
 const MAX_GOAL = 20
-const SHADES = ['bg-surface-2 ring-1 ring-inset ring-line', 'bg-accent/35', 'bg-accent/65', 'bg-accent']
+const SHADES = ['bg-surface-2 ring-1 ring-inset ring-line', 'bg-mark/30', 'bg-mark/60', 'bg-mark']
 
 const shortDate = (date: Date) => date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 

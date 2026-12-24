@@ -4,12 +4,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { dailyFor } from '@/lib/daily'
 import Daily from './Daily'
 
-const app = { profile: { targetRoles: ['fmcg'] }, solvedDaily: [] as string[], markDailySolved: vi.fn() }
+const app = { profile: { id: 'u1', targetRoles: ['fmcg'] }, solvedDaily: [] as string[], markDailySolved: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime('2026-12-24T23:50:00+05:30')
+  localStorage.clear()
+  app.profile.targetRoles = ['fmcg']
   app.solvedDaily = []
   app.markDailySolved.mockReset()
 })
@@ -42,6 +44,14 @@ test('a page left open past midnight does not mark the new challenge as done', a
   expect(screen.getByRole('heading', { name: dailyFor('fmcg')!.title })).toBeTruthy()
   expect(app.markDailySolved).toHaveBeenCalledTimes(1)
   expect(options().every((o) => !(o as HTMLButtonElement).disabled)).toBe(true)
+})
+
+test('shows the question of the current role, with no second way to choose one', () => {
+  app.profile.targetRoles = ['fmcg', 'core']
+  localStorage.setItem('ipd.role.v1:u1', 'core')
+  render(page)
+  screen.getByRole('heading', { name: dailyFor('core')!.title })
+  expect(screen.queryByRole('button', { name: /^FMCG/ })).toBeNull()
 })
 
 test('a set that did not save can be saved again', async () => {

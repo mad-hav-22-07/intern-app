@@ -2,7 +2,7 @@ import { lacks, Mismatch, same, shows, textOf } from '../check'
 import type { Feature } from '../visit'
 
 export const mockInterview: Feature = {
-  name: 'Mock interview',
+  name: 'Mock interviews',
   async run({ check, open }) {
     const asha = await open('asha')
     const { page } = asha

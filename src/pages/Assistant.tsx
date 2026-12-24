@@ -5,9 +5,8 @@ import { ReplyText } from '@/components/assistant/ReplyText'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
-import { useApp } from '@/context/AppContext'
+import { useRole } from '@/context/useRole'
 import { useCompanies } from '@/data/bluebook'
-import { ROLE_MAP, ROLES } from '@/data/roles'
 import { useAssistant, type Exchange } from '@/hooks/useAssistant'
 
 const EXAMPLES = [
@@ -40,7 +39,7 @@ function Turn({ exchange: { question, reply, doing, problem }, onRetry }: { exch
 }
 
 export default function Assistant() {
-  const { targetRoles } = useApp().profile
+  const { role } = useRole()
   const [params, setParams] = useSearchParams()
   const { companies } = useCompanies()
   const { on, error, retry, exchanges, replying, questionsLeft: left, ask, stop, clear } = useAssistant()
@@ -48,7 +47,6 @@ export default function Assistant() {
   const box = useRef<HTMLTextAreaElement>(null)
   const readingAlong = useRef(true)
 
-  const role = ROLES.find((r) => r.id === params.get('role'))?.id ?? targetRoles[0]
   const company = companies?.find((c) => c.id === params.get('company'))
 
   useEffect(() => {
@@ -66,7 +64,7 @@ export default function Assistant() {
   function send(text: string) {
     if (!text.trim() || replying) return
     readingAlong.current = true
-    ask(text.trim(), { role, companyId: company?.id })
+    ask(text.trim(), { role: role?.id, companyId: company?.id })
     setQuestion('')
     box.current?.focus()
   }
@@ -115,7 +113,7 @@ export default function Assistant() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col">
+    <div className="flex min-h-[calc(100dvh-5rem)] max-w-3xl flex-col">
       {header}
       {exchanges.length === 0 && (
         <section aria-label="Questions to start with" className="space-y-2">
@@ -123,7 +121,7 @@ export default function Assistant() {
           <ul className="space-y-1">
             {(company ? ['What are the rounds, and what do they ask?', 'What cutoff and stipend did they give?', 'How should I prepare for them?'] : EXAMPLES).map((example) => (
               <li key={example}>
-                <button type="button" onClick={() => send(example)} disabled={left === 0} className="text-left text-sm text-accent hover:underline disabled:text-muted disabled:no-underline">
+                <button type="button" onClick={() => send(example)} disabled={left === 0} className="link text-left text-sm disabled:text-muted disabled:no-underline">
                   {example}
                 </button>
               </li>
@@ -147,7 +145,7 @@ export default function Assistant() {
       <form onSubmit={submit} className="sticky bottom-0 mt-auto space-y-2 border-t border-line bg-bg py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
           <label htmlFor="question" className="min-w-0 truncate">
-            {company ? `About ${company.name}, ${company.role} (${company.edition})` : role ? `Preparing for ${ROLE_MAP[role].label}` : 'Your question'}
+            {company ? `About ${company.name}, ${company.role} (${company.edition})` : role ? `Preparing for ${role.label}` : 'Your question'}
           </label>
           {company && (
             <button

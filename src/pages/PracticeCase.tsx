@@ -1,13 +1,13 @@
 import { use, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Checkbox, Textarea } from '@/components/ui/Field'
-import { PageHeader } from '@/components/ui/Page'
+import { BackLink, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
 import { cn } from '@/lib/cn'
@@ -85,9 +85,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
 
   return (
     <>
-      <Link to="/practice?type=cases" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> All cases
-      </Link>
+      <BackLink to="/practice?type=cases">Practice cases</BackLink>
       <PageHeader
         title={title}
         sub={`${kind} · ${difficulty} · ${minutes} minutes`}

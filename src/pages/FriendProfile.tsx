@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { uuid } from '@shared/contracts/common'
 import { FRIEND_WEEKS, type FriendProfile } from '@shared/contracts/friends'
@@ -8,7 +7,7 @@ import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
+import { BackLink, EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { ROLE_MAP } from '@/data/roles'
 
@@ -57,14 +56,7 @@ export default function FriendProfilePage() {
   const { data, stale, error, missing, reload } = useApi<FriendProfile>(isId ? `/friends/${userId}` : null)
   const [challenging, setChallenging] = useState(false)
 
-  const back = (
-    <Link
-      to={`/friends${state?.list ?? ''}`}
-      className="flex w-fit items-center gap-1.5 text-xs text-muted hover:text-ink"
-    >
-      <ArrowLeft className="size-3.5" /> Friends
-    </Link>
-  )
+  const back = <BackLink to={`/friends${state?.list ?? ''}`}>Friends</BackLink>
 
   if (!isId || missing) {
     return (
@@ -109,7 +101,7 @@ export default function FriendProfilePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="mb-0 flex items-start justify-between gap-3">
         {back}
         {isMe && (
           <p className="text-xs text-muted">

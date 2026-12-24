@@ -23,7 +23,7 @@ export function RoundOutcome({ round, challenge }: { round: RoundSubmission; cha
         {reply ? (
           <p>
             Saved.{' '}
-            <Link to={`/attempts/${round.id}`} className="font-medium text-accent hover:underline">
+            <Link to={`/attempts/${round.id}`} className="link">
               Open it in My attempts
             </Link>
           </p>

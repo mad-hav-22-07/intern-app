@@ -1,21 +1,20 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { LeaveDialog, LeaveGuard } from '@/components/exam/LeaveGuard'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { ProjectQuestionList } from '@/components/interview/ProjectQuestionList'
+import { NoRole } from '@/components/study/NoRole'
 import { AdviceList } from '@/components/ui/AdviceList'
-import { Button, buttonClass } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Field'
-import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
-import { Tabs } from '@/components/ui/Tabs'
+import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { INTERVIEW_ADVICE } from '@/data/advice'
 import { ROUNDS, type Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
-import { ROLE_MAP, type RoleId } from '@/data/roles'
+import type { RoleId } from '@/data/roles'
 import { drawProjectRound, PROJECT_ROUND, slotsFor, swapQuestion, type ProjectRound } from '@/lib/projectRound'
 import { clock } from '@/lib/time'
 
@@ -194,69 +193,40 @@ function Session({ round, onExit, onSwap }: SessionProps) {
 }
 
 export default function MockInterview() {
-  const { profile } = useApp()
-  const roles = profile.targetRoles
-  const { role: chosen, choose } = useRole()
+  const role = useRole().role?.id
   const [active, setActive] = useState<Round | null>(null)
-  const [project, setProject] = useState<ProjectRound | null>(null)
+  /** With the role it was drawn for, because the sidebar can change the role during a round. */
+  const [project, setProject] = useState<{ role: RoleId; round: ProjectRound } | null>(null)
   /** Every project question shown since the page opened, so the next round asks others. */
   const [asked, setAsked] = useState<ProjectQuestion[]>([])
 
-  if (!roles.length) {
-    return (
-      <>
-        <PageHeader title="Mock interview" />
-        <EmptyState
-          title="Choose your roles first"
-          sub="Each role has its own interview rounds."
-          action={
-            <Link to="/" className={buttonClass('primary')}>
-              Choose roles
-            </Link>
-          }
-        />
-      </>
-    )
-  }
-
   if (active) return <Session round={active} onExit={() => setActive(null)} />
 
-  const role = roles.find((r) => r === chosen?.id) ?? roles[0]
-
-  function open(next: ProjectRound) {
-    setProject(next)
-    setAsked((prev) => [...prev, ...next.script])
+  function open(role: RoleId, round: ProjectRound) {
+    setProject({ role, round })
+    setAsked((prev) => [...prev, ...round.script])
   }
   if (project) {
     return (
       <Session
-        round={project}
+        round={project.round}
         onExit={() => setProject(null)}
-        onSwap={(at) => open(swapQuestion(project, role, at, asked))}
+        onSwap={(at) => open(project.role, swapQuestion(project.round, project.role, at, asked))}
       />
     )
   }
+  if (!role) return <NoRole title="Mock interviews" />
 
   const rows = [
     // Each of its questions has a follow-up.
-    { ...PROJECT_ROUND, count: 2 * slotsFor(role).length, start: () => open(drawProjectRound(role, asked)) },
+    { ...PROJECT_ROUND, count: 2 * slotsFor(role).length, start: () => open(role, drawProjectRound(role, asked)) },
     ...ROUNDS[role].map((round) => ({ ...round, count: questionsOf(round).length, start: () => setActive(round) })),
   ]
   return (
     <>
       <PageHeader
-        title="Mock interview"
+        title="Mock interviews"
         sub="Practise answering against the clock. Nobody marks your answers."
-        actions={
-          roles.length > 1 && (
-            <Tabs
-              label="Role"
-              value={role}
-              onChange={choose}
-              items={roles.map((r) => ({ value: r, label: ROLE_MAP[r].label }))}
-            />
-          )
-        }
       />
       <div className="space-y-8">
         <Card className="divide-y divide-line">

@@ -4,7 +4,7 @@ import { answerPaper, PAPER, QUESTIONS, submitPaper } from '../paper'
 import type { Feature } from '../visit'
 
 export const mockExam: Feature = {
-  name: 'Mock exam',
+  name: 'Mock exams',
   async run({ check, open }) {
     const bala = await open('bala')
     const { page } = bala
@@ -55,7 +55,7 @@ export const mockExam: Feature = {
       await shows(asha.page.getByRole('main'), 'No attempt of yours is here')
     })
     await check('The second time, the questions are different', async () => {
-      await page.getByRole('link', { name: 'Mock exam' }).click()
+      await page.getByRole('link', { name: 'Mock exams' }).click()
       await start.click()
       await shows(main, `Question 1 of ${QUESTIONS}`)
       await submitPaper(page)

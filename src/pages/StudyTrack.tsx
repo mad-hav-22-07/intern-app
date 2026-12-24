@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { CheckMark } from '@/components/ui/Field'
-import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { BackLink, EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
 import { Tabs } from '@/components/ui/Tabs'
 import {
@@ -45,7 +45,7 @@ function ItemRow({
         onClick={onToggle}
         className="flex h-full min-w-0 flex-1 items-center gap-3 text-left -outline-offset-2"
       >
-        <CheckMark checked={isDone} />
+        <CheckMark tone="correct" checked={isDone} />
         {title !== label && <span className="w-8 shrink-0 text-xs tabular-nums text-muted">{label}</span>}
         <span className={cn('truncate', isDone && 'text-muted')}>{title}</span>
       </button>
@@ -121,7 +121,7 @@ function Group({
                 onClick={() => toggle(item.id)}
                 className={cn(
                   'grid size-9 place-items-center rounded-lg border text-xs tabular-nums transition-colors duration-150',
-                  isDone ? 'border-mark bg-mark text-mark-fg' : 'border-line hover:bg-surface-2',
+                  isDone ? 'border-correct bg-correct text-correct-fg' : 'border-line hover:bg-surface-2',
                 )}
               >
                 {item.label}
@@ -215,9 +215,7 @@ export default function StudyTrackPage() {
 
   return (
     <>
-      <Link to="/material" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> Study material
-      </Link>
+      <BackLink to="/material">Study material</BackLink>
       <PageHeader title={track.title} sub={track.blurb} />
 
       <div className="grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-8">

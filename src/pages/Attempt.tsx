@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { MAX_CODE, type Attempt, type RoundProblem } from '@shared/contracts/attempts'
 import { uuid } from '@shared/contracts/common'
@@ -10,7 +9,7 @@ import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { buttonClass } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
-import { EmptyState, PageHeader } from '@/components/ui/Page'
+import { BackLink, EmptyState, PageHeader } from '@/components/ui/Page'
 import { Ring } from '@/components/ui/Progress'
 import { LANGS, PROBLEM_MAP } from '@/data/coding'
 
@@ -21,9 +20,7 @@ export default function AttemptPage() {
 
   return (
     <div className="space-y-5">
-      <Link to="/attempts" className="flex w-fit items-center gap-1.5 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> My attempts
-      </Link>
+      <BackLink to="/attempts">My attempts</BackLink>
       {!isId || missing ? (
         <EmptyState
           title="No attempt of yours is here"

@@ -25,7 +25,7 @@ const questions = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`
 const Row = memo(function Row({ q, isDone, showDifficulty }: { q: BankItem; isDone: boolean; showDifficulty: boolean }) {
   return (
     <li className="flex min-h-11 items-center gap-4 py-2.5">
-      <Tick readOnly checked={isDone} data-id={q.id} aria-label={`Done: ${q.title}`} />
+      <Tick tone="correct" readOnly checked={isDone} data-id={q.id} aria-label={`Done: ${q.title}`} />
       <p className="min-w-0 flex-1 wrap-anywhere text-sm">
         <a
           href={q.url}
@@ -146,8 +146,8 @@ function Bank({ role }: { role: Role }) {
   return (
     <>
       <PageHeader
-        title={`${role.label} question bank`}
-        sub="Questions on other sites, by topic. Each one opens in a new tab. Tick it here once you’ve solved it."
+        title="Question bank"
+        sub={`Questions for ${role.label} on other sites, by topic. Each one opens in a new tab. Tick it here once you’ve solved it.`}
       />
       <FilterBar count={`${questions(everything.length)}, ${doneIn(everything)} done`}>
         <SearchField

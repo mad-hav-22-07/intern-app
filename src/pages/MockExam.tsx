@@ -148,7 +148,7 @@ function PaperList() {
   return (
     <>
       <PageHeader
-        title="Mock exam"
+        title="Mock exams"
         sub="Coding rounds and multiple-choice papers against the clock."
         actions={
           <Link to="/practice" className={buttonClass()}>
