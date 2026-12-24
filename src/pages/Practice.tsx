@@ -1,201 +1,204 @@
-import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check } from 'lucide-react'
+import { NoRole } from '@/components/study/NoRole'
+import { TopicSection } from '@/components/study/TopicSection'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { SearchField, Select } from '@/components/ui/Field'
-import { EmptyState, PageHeader } from '@/components/ui/Page'
-import { Tabs } from '@/components/ui/Tabs'
+import { EmptyState, FilterBar, PageHeader } from '@/components/ui/Page'
+import { RowGroup } from '@/components/ui/RowGroup'
+import { TopicNav } from '@/components/ui/TopicNav'
 import { useApp } from '@/context/AppContext'
-import { CASES } from '@/data/cases'
-import { CODING_PROBLEMS } from '@/data/coding'
+import { useRole } from '@/context/useRole'
 import type { BankDifficulty } from '@/data/questionBank'
-import { SQL_PROBLEMS } from '@/data/sql'
 import { useFilterParams } from '@/hooks/useFilterParams'
-import { LANGS } from '@/lib/harness'
-
-type Listed = {
-  id: string
-  title: string
-  difficulty: BankDifficulty
-  topics: string[]
-  minutes?: number
-  href: string
-}
-
-const listed = (base: string) => (p: Omit<Listed, 'href'>): Listed => ({ ...p, href: `${base}/${p.id}` })
-const CODING = CODING_PROBLEMS.map(listed('/practice'))
-const SQL = SQL_PROBLEMS.map(listed('/practice/sql'))
-const CASE_LIST = CASES.map((c) => listed('/practice/case')({ ...c, topics: [c.kind] }))
-
-const LANGUAGES = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(LANGS.map((l) => l.label))
-
-type Type = 'code' | 'sql' | 'cases'
-
-const problems = { items: 'problems', item: 'Problem', topic: 'Topic', done: 'Solved', notDone: 'Not solved' }
-const LISTS: Record<Type, { pool: Listed[]; sub: string; words: typeof problems }> = {
-  code: { pool: CODING, sub: `Solve in the browser in ${LANGUAGES}.`, words: problems },
-  sql: { pool: SQL, sub: 'Write the query and check it against real rows in SQLite.', words: problems },
-  cases: {
-    pool: CASE_LIST,
-    sub: 'Write your answer, take the follow-up questions one at a time, then compare with the worked solution.',
-    words: { items: 'cases', item: 'Case', topic: 'Kind', done: 'Done', notDone: 'Not done' },
-  },
-}
+import { cn } from '@/lib/cn'
+import { practiceFor, TYPE_LABEL, type PracticeItem, type PracticeTopic, type PracticeType } from '@/lib/practiceTopics'
 
 const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
 
-function Solved({ label, done, total }: { label: string; done: number; total: number }) {
+/** Such as "Coding problems and SQL". */
+function namesOf(topics: PracticeTopic[]) {
+  const types = [...new Set(topics.flatMap((t) => t.items.map((p) => p.type)))]
+  const cases = topics.some((t) => t.id === 'Business') ? 'cases' : 'guesstimates'
+  const names: Record<PracticeType, string> = { code: 'coding problems', sql: 'SQL', cases }
+  const text = new Intl.ListFormat('en-GB').format(types.map((t) => names[t]))
+  return text[0].toUpperCase() + text.slice(1)
+}
+
+function Row({ item, isDone }: { item: PracticeItem; isDone: boolean }) {
+  const { title, type, topics, minutes, difficulty, href } = item
   return (
-    <p className="text-xs text-muted">
-      {label}{' '}
-      <span className="font-medium tabular-nums text-ink">
-        {done}/{total}
+    <li className="group relative flex min-h-11 items-center gap-4 py-2.5">
+      {/* The link covers the whole row. */}
+      <Link
+        to={href}
+        className={cn(
+          'min-w-0 flex-1 wrap-anywhere text-sm font-medium after:absolute after:inset-0 group-hover:underline',
+          'focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-mark',
+          isDone && 'text-muted',
+        )}
+      >
+        {title}
+      </Link>
+      <span className={cn('shrink-0 truncate text-xs tabular-nums text-muted', type === 'cases' ? 'w-20' : 'w-52')}>
+        {minutes ? `${minutes} min` : topics.join(', ')}
       </span>
-    </p>
+      <span className="w-16 shrink-0">
+        <Difficulty level={difficulty} />
+      </span>
+      <span className="flex w-18 shrink-0 items-center justify-end gap-1.5 text-xs text-correct">
+        {isDone && (
+          <>
+            <Check className="size-4" /> {type === 'cases' ? 'Done' : 'Solved'}
+          </>
+        )}
+      </span>
+    </li>
   )
 }
 
 export default function Practice() {
   const { done } = useApp()
+  const { role } = useRole()
   const navigate = useNavigate()
-  // In the URL, so going back from a problem returns to the same list.
-  const { params, set, show } = useFilterParams()
-  const asked = params.get('type')
-  const type: Type = asked === 'sql' || asked === 'cases' ? asked : 'code'
-  const { pool, sub, words } = LISTS[type]
+  // In the address, so going back from a problem returns to the same list.
+  const { params, set } = useFilterParams()
+  if (!role) return <NoRole title="Practice" />
+
+  const { own, rest } = practiceFor(role.id)
+  const all = [...own, ...rest]
+  const type = params.get('type') ?? ''
   const difficulty = params.get('difficulty') ?? ''
-  const topic = params.get('topic') ?? ''
   const status = params.get('status') ?? ''
-  const query = params.get('q') ?? ''
+  const topic = params.get('topic') ?? ''
+  const asked = all.find((t) => t.id === topic)
+  // An old link can name a topic that has no list of its own here. Searching for it finds the same problems.
+  const search = params.get('q') ?? (asked ? '' : topic)
 
-  const showAll = (of: Type) => show(new URLSearchParams(of === 'code' ? {} : { type: of }))
+  const words = search.toLowerCase().split(/\s+/)
+  const matches = (p: PracticeItem) =>
+    (!type || p.type === type) &&
+    (!difficulty || p.difficulty === difficulty) &&
+    (!status || done.includes(p.id) === (status === 'solved')) &&
+    words.every((w) => `${p.title} ${p.topics.join(' ')} ${p.heading}`.toLowerCase().includes(w))
+  const filtered = !!(search.trim() || type || difficulty || status)
 
-  const solved = useMemo(() => new Set(done), [done])
-  const topics = useMemo(() => [...new Set(pool.flatMap((p) => p.topics))].sort(), [pool])
+  const found = new Map(all.map((t) => [t, t.items.filter(matches)]))
+  const foundIn = (topics: PracticeTopic[]) => topics.flatMap((t) => found.get(t)!)
+  const doneIn = (items: PracticeItem[]) => items.filter((p) => done.includes(p.id)).length
+  // What belongs to other roles stays out of the way until it is picked or looked for.
+  const wide = filtered ? all : own
+  const shown = (asked ? [asked] : wide).filter((t) => found.get(t)!.length)
+  const items = foundIn(asked ? [asked] : wide)
 
-  const list = pool.filter(
-    (p) =>
-      (!difficulty || p.difficulty === difficulty) &&
-      (!topic || p.topics.includes(topic)) &&
-      (!status || solved.has(p.id) === (status === 'solved')) &&
-      `${p.title} ${p.topics.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()),
-  )
-  const count = (problems: Listed[]) => ({
-    done: problems.filter((p) => solved.has(p.id)).length,
-    total: problems.length,
+  const addressOf = (id: string) => {
+    const to = new URLSearchParams(params)
+    if (id) to.set('topic', id)
+    else to.delete('topic')
+    return `?${to}`
+  }
+  const link = (id: string, title: string, list: PracticeItem[]) => ({
+    id,
+    title,
+    to: addressOf(id),
+    done: doneIn(list),
+    total: list.length,
   })
+  const linkTo = (t: PracticeTopic) => link(t.id, t.title, found.get(t)!)
+
+  const word = items.length && items.every((p) => p.type === 'cases') ? 'case' : 'problem'
+
+  const pickOne = () => {
+    const open = items.filter((p) => !done.includes(p.id))
+    const from = open.length ? open : items
+    navigate(from[Math.floor(Math.random() * from.length)].href)
+  }
 
   return (
     <>
       <PageHeader
         title="Practice"
-        sub={sub}
+        sub={`${namesOf(own)} for ${role.label}, by topic. You work on them here, in the browser.`}
         actions={
-          <Button
-            disabled={!list.length}
-            onClick={() => navigate(list[Math.floor(Math.random() * list.length)].href)}
-          >
+          <Button disabled={!items.length} onClick={pickOne}>
             Pick one for me
           </Button>
         }
       />
+      <FilterBar count={`${items.length} ${items.length === 1 ? word : `${word}s`}, ${doneIn(items)} done`}>
+        <SearchField label="Search practice" className="w-64" value={search} onChange={(q) => set({ q, topic: '' })} />
+        <div className="w-36">
+          <Select aria-label="Type" value={type} onChange={(e) => set({ type: e.target.value, topic: '' })}>
+            <option value="">Any type</option>
+            {Object.entries(TYPE_LABEL).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="w-40">
+          <Select aria-label="Difficulty" value={difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
+            <option value="">Any difficulty</option>
+            {DIFFICULTIES.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="w-40">
+          <Select aria-label="Status" value={status} onChange={(e) => set({ status: e.target.value })}>
+            <option value="">Any status</option>
+            <option value="unsolved">Not done yet</option>
+            <option value="solved">Done</option>
+          </Select>
+        </div>
+      </FilterBar>
 
-      <div className="mb-4 flex items-center justify-between">
-        <Tabs
-          label="Problem type"
-          value={type}
-          onChange={showAll}
-          items={[
-            { value: 'code', label: 'Coding', count: CODING.length },
-            { value: 'sql', label: 'SQL', count: SQL.length },
-            { value: 'cases', label: 'Cases', count: CASE_LIST.length },
+      <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+        <TopicNav
+          groups={[
+            { topics: [link('', filtered ? 'All matches' : 'All topics', foundIn(wide))] },
+            { topics: own.map(linkTo) },
+            { title: 'For other roles', topics: rest.map(linkTo) },
           ]}
+          current={asked?.id ?? ''}
         />
-        <div className="flex gap-5">
-          <Solved label={words.done} {...count(pool)} />
-          {DIFFICULTIES.map((d) => (
-            <Solved key={d} label={d} {...count(pool.filter((p) => p.difficulty === d))} />
-          ))}
+        <div>
+          {shown.map((t) => {
+            const list = found.get(t)!
+            const rows = (some: PracticeItem[]) => some.map((p) => <Row key={p.id} item={p} isDone={done.includes(p.id)} />)
+            return (
+              <TopicSection key={t.id} title={t.title} right={`${doneIn(list)} of ${list.length} done`}>
+                {own.includes(t) ? (
+                  <ul className="mt-3 divide-y divide-line-soft border-t border-line">{rows(list)}</ul>
+                ) : (
+                  [...new Set(list.map((p) => p.heading))].map((heading) => {
+                    const under = list.filter((p) => p.heading === heading)
+                    return (
+                      <RowGroup key={heading} title={heading} count={under.length}>
+                        {rows(under)}
+                      </RowGroup>
+                    )
+                  })
+                )}
+              </TopicSection>
+            )
+          })}
+
+          {!shown.length && (
+            <EmptyState
+              title={`Nothing matches${asked ? ` in ${asked.title}` : ''}`}
+              sub="Try fewer words, another topic, or no filters."
+              action={
+                <Button onClick={() => set({ q: '', type: '', difficulty: '', status: '', topic: asked?.id ?? '' })}>
+                  Clear filters
+                </Button>
+              }
+            />
+          )}
         </div>
       </div>
-
-      <div className="mb-3 grid grid-cols-[1fr_10rem_12rem_10rem] gap-2">
-        <SearchField label={`Search ${words.items}`} value={query} onChange={(q) => set({ q })} />
-        <Filter label="Difficulty" value={difficulty} onChange={(difficulty) => set({ difficulty })} all="Any difficulty">
-          {DIFFICULTIES.map((d) => <option key={d}>{d}</option>)}
-        </Filter>
-        <Filter label={words.topic} value={topic} onChange={(topic) => set({ topic })} all={`Any ${words.topic.toLowerCase()}`}>
-          {topics.map((t) => <option key={t}>{t}</option>)}
-        </Filter>
-        <Filter label="Status" value={status} onChange={(status) => set({ status })} all="Any status">
-          <option value="unsolved">{words.notDone}</option>
-          <option value="solved">{words.done}</option>
-        </Filter>
-      </div>
-
-      {list.length ? (
-        <Card className="overflow-hidden">
-          <table className="w-full table-fixed text-left text-sm">
-            <thead className="bg-surface-2 text-2xs text-muted">
-              <tr>
-                <th scope="col" className="w-12 py-2 pl-4 font-medium">
-                  <span className="sr-only">{words.done}</span>
-                </th>
-                <th scope="col" className="py-2 font-medium">{words.item}</th>
-                <th scope="col" className="w-2/5 py-2 font-medium">{type === 'cases' ? 'Kind' : 'Topics'}</th>
-                {type === 'cases' && <th scope="col" className="w-28 py-2 font-medium">Time</th>}
-                <th scope="col" className="w-28 py-2 font-medium">Difficulty</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((p) => (
-                <tr key={p.id} className="relative border-t border-line transition-colors duration-150 hover:bg-surface-2">
-                  <td className="pl-4">
-                    {solved.has(p.id) && <Check className="size-4 text-correct" aria-label={words.done} />}
-                  </td>
-                  <td className="h-11 truncate pr-4 font-medium">
-                    {/* The link covers the whole row. */}
-                    <Link to={p.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark">
-                      {p.title}
-                    </Link>
-                  </td>
-                  <td className="truncate pr-4 text-xs text-muted">{p.topics.join(', ')}</td>
-                  {p.minutes && <td className="text-xs tabular-nums text-muted">{p.minutes} min</td>}
-                  <td><Difficulty level={p.difficulty} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      ) : (
-        <EmptyState
-          title={`No ${words.items} match these filters`}
-          action={<Button onClick={() => showAll(type)}>Clear filters</Button>}
-        />
-      )}
     </>
-  )
-}
-
-function Filter({
-  label,
-  value,
-  onChange,
-  all,
-  children,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  all: string
-  children: ReactNode
-}) {
-  return (
-    <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{all}</option>
-      {children}
-    </Select>
   )
 }

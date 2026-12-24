@@ -56,6 +56,9 @@ const LOCAL_TIMEOUT_MS = 6_000
 const REMOTE_TIMEOUT_MS = 30_000
 const LANGUAGES_TIMEOUT_MS = 5_000
 
+const SERVICE = 'The outside service that runs code'
+const LATER = 'Try again in a few minutes.'
+
 const JUDGE_URL = (import.meta.env.VITE_JUDGE0_URL || 'https://ce.judge0.com').replace(/\/+$/, '')
 
 // A string, so the bundler can't move it to a file that fails to load from a Blob URL. Each line is
@@ -168,8 +171,8 @@ export async function runRemote(
       body: JSON.stringify({ language_id, source_code: source, ...options }),
     })
 
-    if (res.status === 429) return { stdout: '', judgeDown: 'The judge is busy. Wait a few seconds and try again.' }
-    if (!res.ok) return { stdout: '', judgeDown: `The judge isn't working right now (error ${res.status}).` }
+    if (res.status === 429) return { stdout: '', judgeDown: `${SERVICE} is busy. Try again in a few seconds.` }
+    if (!res.ok) return { stdout: '', judgeDown: `${SERVICE} is down (error ${res.status}). ${LATER}` }
 
     const d = (await res.json()) as Judge0Reply
     const stdout = d.stdout ?? ''
@@ -181,14 +184,14 @@ export async function runRemote(
       return { stdout, runtimeError: d.stderr || d.message || d.status.description }
     }
     if (id !== 3 && id !== 4) {
-      return { stdout, judgeDown: d.message || d.status?.description || 'Judge error.' }
+      return { stdout, judgeDown: `${SERVICE} failed (${d.message || d.status?.description || 'no reason given'}). ${LATER}` }
     }
     return { stdout }
   } catch (err) {
     const late = err instanceof DOMException && err.name === 'TimeoutError'
     return {
       stdout: '',
-      judgeDown: late ? 'The judge did not answer in 30 seconds.' : "Can't reach the judge. Check your connection and try again.",
+      judgeDown: `${SERVICE} ${late ? "didn't answer in 30 seconds, so it is probably down" : 'is down'}. ${LATER}`,
     }
   }
 }
@@ -222,7 +225,7 @@ export async function runCases(
   })
 
   if (raw.judgeDown) {
-    const judgeDown = ids ? `${raw.judgeDown} JavaScript runs in this tab and doesn't need it.` : raw.judgeDown
+    const judgeDown = ids ? `${raw.judgeDown} JavaScript still works, because it runs in this browser.` : raw.judgeDown
     return { cases: cases.map((_, i) => blank('judge-down', i)), stdout: '', judgeDown }
   }
   if (raw.compileError) {

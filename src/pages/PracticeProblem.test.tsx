@@ -4,11 +4,18 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import PracticeProblem from './PracticeProblem'
 import PracticeSqlProblem from './PracticeSqlProblem'
 
-const app = { profile: { rollNo: 'ZZ24B101' }, done: [], toggleDone: vi.fn() }
+const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['sde'] }
+const app = { profile: student, done: [], toggleDone: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
-beforeEach(() => localStorage.clear())
-afterEach(cleanup)
+beforeEach(() => {
+  localStorage.clear()
+  app.profile = student
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 const open = (path: string) =>
   render(
@@ -53,7 +60,30 @@ test('the language is remembered with the code, and another student sees neither
   expect(editor().value).toBe('class Mine {}')
   cleanup()
 
-  app.profile = { rollNo: 'ZZ24B102' }
+  app.profile = { ...student, id: 'bala', rollNo: 'ZZ24B102' }
   open('/practice/cp-pair-sum')
   expect(editor().value).toMatch(/^from typing/)
+})
+
+test('when the code service is down, the student hears that JavaScript works, not that their connection is bad', async () => {
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+  open('/practice/cp-pair-sum')
+  write('my python')
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+  expect(await screen.findByText(/outside service that runs code is down.*JavaScript still works/)).toBeTruthy()
+  expect(screen.queryByText(/connection/)).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to JavaScript' }))
+  expect(editor().value).toMatch(/twoSum = function/)
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'python' } })
+  expect(editor().value).toBe('my python')
+})
+
+test('a query the service never ran is not called wrong', async () => {
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 503 })))
+  open('/practice/sql/sq-popular-branches')
+  fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+  expect(await screen.findByText('Your query was not run')).toBeTruthy()
+  expect(screen.getByText(/service that runs code is down \(error 503\).*JavaScript still work/)).toBeTruthy()
+  expect(screen.queryByText('Not accepted')).toBeNull()
 })

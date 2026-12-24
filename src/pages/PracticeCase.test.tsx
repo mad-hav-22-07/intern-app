@@ -5,10 +5,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { CASES, caseTexts } from '@/data/cases'
 import { doneKind } from '@/lib/browserProgress'
-import Practice from './Practice'
 import PracticeCase from './PracticeCase'
 
-const app = { profile: { rollNo: 'ZZ24B101' }, done: [] as string[], toggleDone: vi.fn() }
+const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['consult'] }
+const app = { profile: student, done: [] as string[], toggleDone: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 const ID = 'pc-loss-making-centre'
@@ -16,7 +16,7 @@ const { followUps, solution, mistakes } = (await caseTexts('Business'))[ID]
 
 beforeEach(() => {
   localStorage.clear()
-  app.profile = { rollNo: 'ZZ24B101' }
+  app.profile = student
   app.done = []
   app.toggleDone.mockClear()
 })
@@ -28,7 +28,6 @@ const open = (path = `/practice/case/${ID}`) =>
       <MemoryRouter initialEntries={[path]}>
         <Suspense>
           <Routes>
-            <Route path="/practice" element={<Practice />} />
             <Route path="/practice/case/:caseId" element={<PracticeCase />} />
           </Routes>
         </Suspense>
@@ -37,7 +36,7 @@ const open = (path = `/practice/case/${ID}`) =>
   })
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
 const shows = (text: string) => screen.queryByText(text) !== null
-const box = () => screen.findByLabelText<HTMLTextAreaElement>('Your structure and answer')
+const box = () => screen.findByLabelText<HTMLTextAreaElement>('Your answer')
 
 test('questions open one at a time, answers only when asked for, and the solution last', async () => {
   await open()
@@ -74,7 +73,7 @@ test('an answer survives a reload, belongs to one case, and another student neve
   expect((await box()).value).toBe('')
   cleanup()
 
-  app.profile = { rollNo: 'ZZ24B102' }
+  app.profile = { ...student, id: 'bala', rollNo: 'ZZ24B102' }
   await open()
   expect((await box()).value).toBe('')
 })
@@ -85,18 +84,6 @@ test('a finished case can be unticked without going through it again', async () 
   expect(shows(solution[0])).toBe(false)
   await userEvent.click(screen.getByRole('checkbox', { checked: true }))
   expect(app.toggleDone.mock.calls).toEqual([[ID]])
-})
-
-test('the list filters by kind, difficulty and done', async () => {
-  app.done = ['pc-hostel-laundry', ID]
-  const titles = () => screen.getAllByRole('row').slice(1).map((row) => row.querySelector('a')?.textContent)
-
-  await open('/practice?type=cases&topic=Product&status=solved')
-  expect(titles()).toEqual(['Sunday at the hostel laundry'])
-  cleanup()
-
-  await open('/practice?type=cases&topic=Business&difficulty=Easy&status=unsolved')
-  expect(titles()).toEqual(['Cycles on campus: per ride or a pass?'])
 })
 
 test('every case has its text, and its tick is saved as study material, not as a solved problem', async () => {

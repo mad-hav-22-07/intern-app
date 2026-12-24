@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { SqlProblem } from '@/data/sql'
 import { cn } from '@/lib/cn'
@@ -9,23 +9,21 @@ import { ResetButton, useDrafts } from './useDrafts'
 
 function Sql({ children }: { children: string }) {
   return (
-    <pre className="scroll-thin max-h-56 overflow-auto rounded-lg bg-surface-2 px-3.5 py-3 font-mono text-2xs leading-5">
+    <pre className="scroll-thin max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-3.5 py-3 font-mono text-2xs leading-5">
       {children}
     </pre>
   )
 }
 
-const VERDICT_LABEL: Record<SqlVerdict, string> = {
+const VERDICT_LABEL: Record<Exclude<SqlVerdict, 'judge-down'>, string> = {
   accepted: 'Matches',
   wrong: 'Does not match',
   error: 'SQL error',
   timeout: 'Time limit exceeded',
-  'judge-down': 'Judge unavailable',
 }
 
 function VerdictIcon({ v }: { v: SqlVerdict }) {
   if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-correct" />
-  if (v === 'judge-down') return <AlertTriangle className="size-3.5 shrink-0 text-warn" />
   return <XCircle className="size-3.5 shrink-0 text-danger" />
 }
 
@@ -70,19 +68,17 @@ function OutcomeBlock({
   wanted?: string[]
 }) {
   const { verdict, columns, rows } = outcome
+  if (verdict === 'judge-down') return null
   const ran = verdict === 'accepted' || verdict === 'wrong'
   return (
     <div className="space-y-2.5">
       <p className="flex items-center gap-2 text-xs">
-        <VerdictIcon v={outcome.verdict} />
+        <VerdictIcon v={verdict} />
         <span className="font-medium">{label}</span>
-        <span className="text-muted">{VERDICT_LABEL[outcome.verdict]}</span>
+        <span className="text-muted">{VERDICT_LABEL[verdict]}</span>
       </p>
-      {outcome.verdict === 'judge-down' && (
-        <p className="text-xs text-muted">{outcome.judgeDown} This does not count against you.</p>
-      )}
-      {outcome.verdict === 'error' && <Sql>{outcome.message || 'The query failed to run.'}</Sql>}
-      {outcome.verdict === 'timeout' && <p className="text-xs text-muted">Your query did not finish in time.</p>}
+      {verdict === 'error' && <Sql>{outcome.message || 'The query failed to run.'}</Sql>}
+      {verdict === 'timeout' && <p className="text-xs text-muted">Your query did not finish in time.</p>}
       {ran &&
         (wanted ? (
           <>
@@ -147,17 +143,18 @@ export function SqlSolverPane({
   const { queryFor, setQuery, resetQuery, checks, busy, lastMode, run, submit } = solver
   const check = checks[problem.id]
   const mode = lastMode[problem.id]
+  const down = check?.visible.judgeDown ?? check?.hidden?.judgeDown
 
   return (
     <section className={cn('min-h-0 flex-col', className)}>
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
-        <span className="pl-1 text-xs text-muted">SQLite</span>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
+        <span className="text-sm text-muted">SQLite</span>
         {queryFor(problem) !== problem.starter && <ResetButton what="query" onReset={() => resetQuery(problem)} />}
         <span className="flex-1" />
-        <Button size="sm" disabled={busy} onClick={() => run(problem)} className="w-20">
+        <Button disabled={busy} onClick={() => run(problem)} className="w-24">
           {busy && mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => submit(problem)} className="w-20">
+        <Button variant="primary" disabled={busy} onClick={() => submit(problem)} className="w-24">
           {busy && mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
@@ -168,7 +165,6 @@ export function SqlSolverPane({
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        wrap="off"
         aria-label="SQL query"
         className="scroll-thin min-h-40 flex-1 resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
       />
@@ -184,7 +180,16 @@ export function SqlSolverPane({
           </p>
         ) : (
           <>
-            {mode === 'submit' && (
+            {down && (
+              <div className="max-w-xl">
+                <p className="text-base font-semibold">
+                  {check.hidden ? 'The hidden rows were not checked' : 'Your query was not run'}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed">{down}</p>
+                <p className="mt-1 text-sm text-muted">This does not count against you, and your query stays here.</p>
+              </div>
+            )}
+            {mode === 'submit' && !down && (
               <p className={cn('text-base font-semibold', check.solved ? 'text-correct' : 'text-danger')}>
                 {check.solved ? 'Accepted' : 'Not accepted'}
               </p>

@@ -25,7 +25,8 @@ export const practice: Feature = {
 
     await check('Asha finds Pair Sum by searching and opens it', async () => {
       await asha.go('/practice')
-      await page.getByLabel('Search problems').fill('pair sum')
+      await shows(main, 'Coding problems and SQL for SDE')
+      await page.getByLabel('Search practice').fill('pair sum')
       await page.getByRole('link', { name: 'Pair Sum', exact: true }).click()
       await shows(page.getByRole('heading', { level: 1 }), 'Pair Sum')
     })
@@ -49,7 +50,7 @@ export const practice: Feature = {
     })
     await check('The list shows it as solved, and her streak goes from 4 to 5', async () => {
       await asha.go('/practice?status=solved')
-      await page.getByRole('row', { name: /Pair Sum/ }).getByLabel('Solved').waitFor()
+      await shows(main.getByRole('listitem').filter({ hasText: 'Pair Sum' }), 'Solved')
       await shows(page.getByLabel('Streak'), '5-day streak')
     })
     await check('Every other language opens with its starter code (not run here)', async () => {
@@ -60,9 +61,16 @@ export const practice: Feature = {
         await shows(page.locator('pre').filter({ hasText: /twoSum/i }).first(), /your code here/)
       }
     })
+    await check('As Quant she sees no cases or SQL, but both are still there for other roles', async () => {
+      await asha.go('/practice?role=quant')
+      await shows(main, 'Coding problems and guesstimates for Quant')
+      same(await main.getByRole('heading', { level: 2, name: /^(SQL|Business cases)$/ }).count(), 0, 'headings for other roles:')
+      await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: /^More cases/ }).click()
+      await main.getByRole('link', { name: 'Close the loss-making centre?', exact: true }).waitFor()
+    })
     await check('A SQL problem opens with its tables and editor (not run here)', async () => {
       await asha.go('/practice?type=sql')
-      await page.getByRole('table').getByRole('link').first().click()
+      await main.getByRole('link', { name: 'Shortlisted Companies', exact: true }).click()
       await shows(main, 'Expected output')
       await page.getByLabel('SQL query').waitFor()
     })

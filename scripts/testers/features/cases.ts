@@ -10,7 +10,7 @@ export const cases: Feature = {
     const [asha, bala] = await Promise.all([open('asha'), open('bala')])
     const { page } = asha
     const main = page.getByRole('main')
-    const answer = page.getByRole('textbox', { name: 'Your structure and answer' })
+    const answer = page.getByRole('textbox', { name: 'Your answer' })
     const show = page.getByRole('button', { name: /^Show a good answer to question/ })
     const hide = page.getByRole('button', { name: /^Hide the answer to question/ })
     const solution = page.getByRole('heading', { name: 'Worked solution' })
@@ -43,12 +43,12 @@ export const cases: Feature = {
       await page.reload()
       await answer.waitFor()
       same(await answer.inputValue(), WRITTEN, 'what she wrote:')
-      same(await tick.getAttribute('aria-checked'), 'true', 'ticked:')
+      same(await tick.isChecked(), true, 'ticked:')
       await shows(page.getByLabel('Streak'), '5-day streak')
     })
     await check("Bala doesn't see what she wrote, or her tick", async () => {
       await bala.go(CASE)
-      const his = bala.page.getByRole('textbox', { name: 'Your structure and answer' })
+      const his = bala.page.getByRole('textbox', { name: 'Your answer' })
       await his.waitFor()
       same(await his.inputValue(), '', 'his answer box:')
       same(await bala.page.getByRole('checkbox', { name: /^I have worked/ }).count(), 0, 'ticks showing:')

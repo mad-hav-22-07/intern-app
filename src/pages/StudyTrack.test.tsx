@@ -23,11 +23,11 @@ const open = (track: string, done: string[]) => {
     </MemoryRouter>,
   )
 }
-const box = (name: RegExp) => screen.getByRole('checkbox', { name })
+const box = (name: RegExp) => screen.getByRole<HTMLInputElement>('checkbox', { name })
 
 test('a LeetCode question ticked in one list is ticked in the others', async () => {
   open('neetcode-150', ['nc75-3'])
-  expect(box(/Two Sum$/).getAttribute('aria-checked')).toBe('true')
+  expect(box(/Two Sum$/).checked).toBe(true)
 
   await userEvent.click(box(/Two Sum$/))
   const [ids, value] = app.setManyDone.mock.calls[0]
@@ -41,4 +41,16 @@ test('a LeetCode question ticked in one list is ticked in the others', async () 
 test('lectures that share a link are still separate items', () => {
   open('mit-prob', ['mit-l1'])
   expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1)
+})
+
+test('the main button opens the item after the last one ticked, and the filters narrow the list', async () => {
+  open('brainstellar', ['bs-1', 'bs-3'])
+  const next = screen.getByRole('link', { name: /^Next: / })
+  expect(next.textContent).toBe('Next: Which Switch?')
+  expect(next.getAttribute('href')).toMatch(/^https:/)
+
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Not done yet' }))
+  await userEvent.click(screen.getByRole('link', { name: /^Easy ?\d/ }))
+  expect(screen.queryByRole('checkbox', { name: 'Done: Rolling the bullet' })).toBeNull()
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Easy'])
 })

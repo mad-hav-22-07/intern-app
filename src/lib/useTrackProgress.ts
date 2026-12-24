@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
 
+/** What to do next in a tracker: the first item left after the latest one ticked. */
+export function nextItem<T extends { id: string }>(items: T[], ticked: Set<string>, latest?: string) {
+  const from = items.findIndex((item) => item.id === latest) + 1
+  return [...items.slice(from), ...items.slice(0, from)].find((item) => !ticked.has(item.id))
+}
+
 const load = () =>
   Promise.all([import('@/data/quant'), import('@/data/sameQuestion')]).then(
     ([{ STUDY_TRACKS, TRACK_MAP, trackItemIds }, { copiesOf }]) => ({
-      /** What to do next in a tracker: the first item left after the latest one ticked. */
+      /** The name of the next item in a tracker. */
       nextIn(track: string, ticked: Set<string>, latest: string) {
         const items = TRACK_MAP[track].groups.flatMap((group) =>
           group.items.map((item) => ({ id: item.id, name: item.title ?? `${group.title}, number ${item.label}` })),
         )
-        const from = items.findIndex((item) => item.id === latest) + 1
-        return [...items.slice(from), ...items.slice(0, from)].find((item) => !ticked.has(item.id))?.name
+        return nextItem(items, ticked, latest)?.name
       },
       itemsByTrack: Object.fromEntries(STUDY_TRACKS.map((t) => [t.id, trackItemIds(t)])),
       effortByTrack: Object.fromEntries(STUDY_TRACKS.map((t) => [t.id, t.effort])),
