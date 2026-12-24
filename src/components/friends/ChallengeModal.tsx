@@ -89,7 +89,7 @@ export default function ChallengeModal({
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-muted">Paper</span>
             <Select value={paper} onChange={(e) => setChoice(e.target.value)}>
-              <optgroup label="Aptitude and MCQ papers">
+              <optgroup label="Multiple-choice papers">
                 {exams.map((e) => (
                   <option key={e.id} value={e.id}>{e.title}, {e.minutes} min</option>
                 ))}

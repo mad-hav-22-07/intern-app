@@ -60,7 +60,7 @@ function Answer({
           <p className="mt-3 text-xs text-muted">{INTRO[mode]}</p>
           <ul className="mt-1.5 divide-y divide-line-soft">
             {sources.map((s) => (
-              <li key={s.companyId} className="py-2 text-[13px] leading-relaxed">
+              <li key={s.companyId} className="py-2 text-xs leading-relaxed">
                 <Link
                   to={`/blue-book/${s.companyId}`}
                   state={{ list: search }}

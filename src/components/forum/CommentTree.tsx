@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
@@ -29,6 +29,16 @@ export type CommentActions = {
   startAnonymous: boolean
 }
 
+type Draft = { body: string; anonymous: boolean }
+
+function loadDraft(key: string): Draft | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as Draft | null
+  } catch {
+    return null
+  }
+}
+
 /** The writing box for a new comment, a reply or an edit. Edits can't change who it is from. */
 export function CommentBox({
   initial = '',
@@ -37,6 +47,7 @@ export function CommentBox({
   onSubmit,
   onCancel,
   anonymity,
+  draftId,
 }: {
   initial?: string
   label: string
@@ -44,12 +55,23 @@ export function CommentBox({
   onSubmit: (body: string, isAnonymous: boolean) => Promise<unknown>
   onCancel?: () => void
   anonymity?: { start: boolean }
+  /** The post or comment being answered. Unsent text is kept under it. */
+  draftId?: string
 }) {
   const { profile } = useApp()
-  const [body, setBody] = useState(initial)
-  const [anonymous, setAnonymous] = useState(anonymity?.start ?? false)
+  const draftKey = draftId && `ipd.comment.draft.${profile.rollNo}.${draftId}`
+  const [saved] = useState(() => (draftKey ? loadDraft(draftKey) : null))
+  const [body, setBody] = useState(saved?.body ?? initial)
+  // Saved with the text, so an anonymous comment can't come back as a named one.
+  const [anonymous, setAnonymous] = useState(saved?.anonymous ?? anonymity?.start ?? false)
   const [busy, setBusy] = useState(false)
   const { error, run } = useAction()
+
+  useEffect(() => {
+    if (!draftKey) return
+    if (body.trim()) localStorage.setItem(draftKey, JSON.stringify({ body, anonymous }))
+    else localStorage.removeItem(draftKey)
+  }, [draftKey, body, anonymous])
 
   const tooLong = body.length > COMMENT_MAX
   const valid = Boolean(body.trim()) && !tooLong && !busy
@@ -59,6 +81,7 @@ export function CommentBox({
     setBusy(true)
     await run(async () => {
       await onSubmit(body, anonymous)
+      if (draftKey) localStorage.removeItem(draftKey)
       setBody('')
       onCancel?.()
     })
@@ -130,7 +153,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
             <span className="italic">This comment was removed.</span>
           ) : (
             <>
-              <span className="text-[13px] font-medium text-ink">
+              <span className="text-xs font-medium text-ink">
                 <Byline item={comment} />
               </span>
               <span className="shrink-0">
@@ -222,6 +245,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
               label={comment.deleted ? 'Reply to this thread' : `Reply to ${comment.author?.name ?? 'Anonymous'}`}
               submitLabel="Reply"
               anonymity={{ start: actions.startAnonymous }}
+              draftId={comment.id}
               onCancel={() => setReplying(false)}
               onSubmit={(body, isAnonymous) => actions.onReply({ parentId: comment.id, body, isAnonymous })}
             />

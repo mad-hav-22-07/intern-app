@@ -162,7 +162,7 @@ export default function BlueBookCompany() {
           )}
         </div>
 
-        <div className="space-y-6 text-[13px]">
+        <div className="space-y-6 text-xs">
           <Card className="p-5">
             <dl className="space-y-3">
               {facts.map(([label, value]) => (
@@ -202,7 +202,7 @@ export default function BlueBookCompany() {
             </Section>
           )}
           <p className="text-xs leading-relaxed text-muted">
-            Summarised from the {c.edition} Blue Book. Please don't share it outside the institute.
+            Summarised from the {c.edition} Blue Book.
           </p>
         </div>
       </div>

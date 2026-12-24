@@ -13,7 +13,6 @@ import {
   personResult,
 } from '@shared/contracts/friends'
 import type { Module } from '../../app'
-import { AppError } from '../../errors'
 import * as service from './service'
 
 const byId = z.object({ id: uuid })
@@ -27,15 +26,6 @@ export const friends: Module = (app, db) => {
     '/people',
     {
       schema: { querystring: peopleQuery, response: { 200: z.array(personResult) } },
-      config: {
-        // Slows down copying the whole batch out. Each Lambda copy counts for itself, so it isn't a hard cap.
-        rateLimit: {
-          max: 100,
-          timeWindow: '1 hour',
-          errorResponseBuilder: (_request, { after }) =>
-            new AppError(429, 'too_many_requests', `Too many searches. Try again in ${after}.`),
-        },
-      },
     },
     (request) => service.searchPeople(db, request.user.id, request.query.q),
   )

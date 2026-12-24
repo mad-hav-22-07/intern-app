@@ -2,7 +2,7 @@ import { SPEC, type Lang } from './drivers'
 import { MARK } from './drivers/shared'
 
 export type { Lang } from './drivers'
-export { LANGS, LANG_SPECS, SPEC, isLocal, CPP_STANDARDS, DEFAULT_CPP_STANDARD, compilerOptionsFor } from './drivers'
+export { LANGS, SPEC, isLocal, CPP_STANDARDS, DEFAULT_CPP_STANDARD, compilerOptionsFor } from './drivers'
 export type { CppStandard, LangSpec } from './drivers'
 
 // The student writes a method, not a program. `buildProgram` wraps it in a driver that reads every case
@@ -41,11 +41,6 @@ export function fmtValue(v: unknown): string {
 /** How an argument is written in the statement and the testcase editor. */
 export function fmtArg(v: unknown): string {
   return typeof v === 'string' ? JSON.stringify(v) : fmtValue(v)
-}
-
-/** `nums = [2,7,11,15], target = 9` */
-export function fmtArgs(sig: Signature, args: unknown[]): string {
-  return sig.params.map((p, i) => `${p.name} = ${fmtArg(args[i])}`).join(', ')
 }
 
 function encodeValue(type: CType, v: unknown, out: string[]) {

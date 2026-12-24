@@ -13,8 +13,6 @@ import { rustDriver, rustJudge0, rustStarter } from './rust'
 export type LangSpec = {
   id: string
   label: string
-  /** File extension, for the download name and the editor's highlighter. */
-  ext: string
   /** Judge0's ids for it, newest first, as servers number them differently. Left out if it runs in the tab. */
   judge0?: number[]
   /** Passed to Judge0 as `compiler_options`. This is how C++ picks a standard. */
@@ -74,7 +72,6 @@ export const LANG_SPECS = [
   {
     id: 'python',
     label: 'Python 3',
-    ext: 'py',
     judge0: [109, 100, 92, 71],
     highlightAs: 'python',
     build: pythonDriver,
@@ -86,7 +83,6 @@ export const LANG_SPECS = [
   {
     id: 'cpp',
     label: 'C++',
-    ext: 'cpp',
     judge0: [105, 54, 53, 52, 76],
     compilerOptions: '-std=c++17 -O2',
     highlightAs: 'c-like',
@@ -99,7 +95,6 @@ export const LANG_SPECS = [
   {
     id: 'java',
     label: 'Java',
-    ext: 'java',
     judge0: [91, 62],
     highlightAs: 'c-like',
     build: javaDriver,
@@ -111,7 +106,6 @@ export const LANG_SPECS = [
   {
     id: 'javascript',
     label: 'JavaScript',
-    ext: 'js',
     highlightAs: 'javascript',
     build: javascriptDriver,
     starter: (sig) =>
@@ -120,7 +114,6 @@ export const LANG_SPECS = [
   {
     id: 'go',
     label: 'Go',
-    ext: 'go',
     judge0: goJudge0,
     highlightAs: 'c-like',
     keywords: 'chan defer func go interface map package range select struct type var nil make append len cap copy panic recover string int64 float64 bool error',
@@ -130,7 +123,6 @@ export const LANG_SPECS = [
   {
     id: 'typescript',
     label: 'TypeScript',
-    ext: 'ts',
     judge0: typescriptJudge0,
     highlightAs: 'javascript',
     build: typescriptDriver,
@@ -139,7 +131,6 @@ export const LANG_SPECS = [
   {
     id: 'rust',
     label: 'Rust',
-    ext: 'rs',
     judge0: rustJudge0,
     highlightAs: 'c-like',
     keywords: 'fn let mut impl trait struct enum match pub use crate mod self Self where dyn ref move as unsafe Vec String Option Some None Result Ok Err i32 i64 u32 u64 f64 usize bool str println vec iter collect unwrap',
@@ -149,7 +140,6 @@ export const LANG_SPECS = [
   {
     id: 'csharp',
     label: 'C#',
-    ext: 'cs',
     judge0: csharpJudge0,
     highlightAs: 'c-like',
     keywords: 'using namespace public private protected internal static readonly sealed override virtual abstract partial var new class struct interface enum delegate event foreach in out ref params base this null true false string int long double bool decimal object List Dictionary HashSet Array Math Console WriteLine',
@@ -164,10 +154,9 @@ export const SPEC: Record<Lang, LangSpec> = Object.fromEntries(
   LANG_SPECS.map((s) => [s.id, s]),
 ) as Record<Lang, LangSpec>
 
-export const LANGS: { id: Lang; label: string; ext: string }[] = LANG_SPECS.map((s) => ({
+export const LANGS: { id: Lang; label: string }[] = LANG_SPECS.map((s) => ({
   id: s.id,
   label: s.label,
-  ext: s.ext,
 }))
 
 /** Runs in the tab, without the judge. */

@@ -42,7 +42,7 @@ export function AccountFailed({
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{message}</p>
         <div className="mt-5 flex justify-center gap-2">
           <Button variant="ghost" onClick={onSignOut}>
-            Sign out
+            Log out
           </Button>
           <Button variant="primary" onClick={onRetry}>
             Try again

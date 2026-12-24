@@ -3,17 +3,18 @@ import { useMemo } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, Select } from '@/components/ui/Field'
+import { Difficulty } from '@/components/ui/Difficulty'
 import { EmptyState, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { BANK_SOURCES, QUESTION_BANK } from '@/data/questionBank'
 import { ROLES } from '@/data/roles'
 import { useFilterParams } from '@/hooks/useFilterParams'
 import { cn } from '@/lib/cn'
-
-const LEVEL_COLOUR = { Easy: 'text-accent', Medium: 'text-warn', Hard: 'text-danger' }
+import { useTicks } from '@/lib/useTicks'
 
 export default function QuestionBank() {
-  const { profile, done, toggleDone } = useApp()
+  const { profile } = useApp()
+  const { ticked, toggle } = useTicks()
   const { params, set, show } = useFilterParams()
 
   const role = params.get('role') ?? (profile.targetRoles.length ? 'mine' : 'all')
@@ -30,7 +31,6 @@ export default function QuestionBank() {
   }, [role, profile.targetRoles])
   const topics = useMemo(() => [...new Set(inRole.flatMap((q) => q.topics))].sort(), [inRole])
 
-  const ticked = useMemo(() => new Set(done), [done])
   const words = search.toLowerCase().split(/\s+/)
   const matching = inRole.filter(
     (q) =>
@@ -82,8 +82,8 @@ export default function QuestionBank() {
         </div>
         <div className="w-32">
           <Select aria-label="Difficulty" value={difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
-            <option value="">Any level</option>
-            {Object.keys(LEVEL_COLOUR).map((d) => (
+            <option value="">Any difficulty</option>
+            {['Easy', 'Medium', 'Hard'].map((d) => (
               <option key={d}>{d}</option>
             ))}
           </Select>
@@ -113,7 +113,7 @@ export default function QuestionBank() {
 
       {rows.length ? (
         <Card>
-          <table className="w-full table-fixed text-left text-[13px]">
+          <table className="w-full table-fixed text-left text-xs">
             <thead>
               <tr className="text-xs text-muted">
                 <th className="sticky top-0 z-10 w-12 rounded-tl-2xl bg-surface-2 py-2 pl-4 font-medium">
@@ -121,7 +121,7 @@ export default function QuestionBank() {
                 </th>
                 <th className="sticky top-0 z-10 bg-surface-2 py-2 pr-4 font-medium">Question</th>
                 <th className="sticky top-0 z-10 w-52 bg-surface-2 py-2 pr-4 font-medium">Topic</th>
-                <th className="sticky top-0 z-10 w-24 bg-surface-2 py-2 pr-4 font-medium">Level</th>
+                <th className="sticky top-0 z-10 w-24 bg-surface-2 py-2 pr-4 font-medium">Difficulty</th>
                 <th className="sticky top-0 z-10 w-60 rounded-tr-2xl bg-surface-2 py-2 pr-4 font-medium">Source</th>
               </tr>
             </thead>
@@ -134,7 +134,7 @@ export default function QuestionBank() {
                       <input
                         type="checkbox"
                         checked={isDone}
-                        onChange={() => toggleDone(q.id)}
+                        onChange={() => toggle(q.id)}
                         aria-label={`Done: ${q.title}`}
                         className="block size-4 cursor-pointer accent-[var(--accent)]"
                       />
@@ -153,7 +153,7 @@ export default function QuestionBank() {
                       </a>
                     </td>
                     <td className="truncate py-2 pr-4 text-muted">{q.topics.join(', ')}</td>
-                    <td className={cn('py-2 pr-4', LEVEL_COLOUR[q.difficulty])}>{q.difficulty}</td>
+                    <td className="py-2 pr-4"><Difficulty level={q.difficulty} /></td>
                     <td className="truncate py-2 pr-4 text-muted">
                       {q.source}
                       {q.note && <span className="ml-2 text-xs">{q.note}</span>}
@@ -167,7 +167,7 @@ export default function QuestionBank() {
       ) : (
         <EmptyState
           title={matching.length ? 'You’ve done all of these' : 'No question matches'}
-          sub={matching.length ? 'Pick another topic or level, or show the ones you’ve done.' : 'Try fewer words or clear a filter.'}
+          sub={matching.length ? 'Pick another topic or difficulty, or show the ones you’ve done.' : 'Try fewer words or clear a filter.'}
           action={<Button onClick={() => show(new URLSearchParams({ role: 'all' }))}>Show all {QUESTION_BANK.length}</Button>}
         />
       )}

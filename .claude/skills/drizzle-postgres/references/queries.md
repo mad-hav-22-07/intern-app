@@ -47,7 +47,8 @@ const totals = await db
   .groupBy(users.id)
 ```
 
-`count()` and `db.$count(table, where)` already return numbers.
+`count()` and `db.$count(table, where)` already return numbers. Use `db.$count` only inside a select. On
+its own, `await db.$count(...)` throws on the live driver.
 
 ## Filter on a `jsonb` list
 

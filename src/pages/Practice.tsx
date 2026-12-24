@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Check, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -11,6 +11,7 @@ import { useApp } from '@/context/AppContext'
 import { CODING_PROBLEMS } from '@/data/coding'
 import type { BankDifficulty } from '@/data/questionBank'
 import { SQL_PROBLEMS } from '@/data/sql'
+import { useFilterParams } from '@/hooks/useFilterParams'
 import { LANGS } from '@/lib/harness'
 
 type Listed = {
@@ -44,20 +45,13 @@ export default function Practice() {
   const { done } = useApp()
   const navigate = useNavigate()
   // In the URL, so going back from a problem returns to the same list.
-  const [params, setParams] = useSearchParams()
+  const { params, set, show } = useFilterParams()
   const type = params.get('type') === 'sql' ? 'sql' : 'code'
   const difficulty = params.get('difficulty') ?? ''
   const topic = params.get('topic') ?? ''
   const status = params.get('status') ?? ''
   const query = params.get('q') ?? ''
 
-  const show = (next: URLSearchParams) => setParams(next, { replace: true })
-  const setFilter = (key: string, value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    show(next)
-  }
   const showAll = (of: 'code' | 'sql') => show(new URLSearchParams(of === 'sql' ? { type: 'sql' } : {}))
 
   const solved = useMemo(() => new Set(done), [done])
@@ -118,19 +112,19 @@ export default function Practice() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input
             value={query}
-            onChange={(e) => setFilter('q', e.target.value)}
+            onChange={(e) => set({ q: e.target.value })}
             placeholder="Search problems"
             aria-label="Search problems"
             className="pl-9"
           />
         </div>
-        <Filter label="Difficulty" value={difficulty} onChange={(v) => setFilter('difficulty', v)} all="Any difficulty">
+        <Filter label="Difficulty" value={difficulty} onChange={(difficulty) => set({ difficulty })} all="Any difficulty">
           {DIFFICULTIES.map((d) => <option key={d}>{d}</option>)}
         </Filter>
-        <Filter label="Topic" value={topic} onChange={(v) => setFilter('topic', v)} all="Any topic">
+        <Filter label="Topic" value={topic} onChange={(topic) => set({ topic })} all="Any topic">
           {topics.map((t) => <option key={t}>{t}</option>)}
         </Filter>
-        <Filter label="Status" value={status} onChange={(v) => setFilter('status', v)} all="Any status">
+        <Filter label="Status" value={status} onChange={(status) => set({ status })} all="Any status">
           <option value="unsolved">Not solved</option>
           <option value="solved">Solved</option>
         </Filter>

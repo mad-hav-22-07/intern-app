@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, gte, ilike, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, gte, ilike, inArray, lt, ne, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Person } from '@shared/contracts/common'
 import type {
@@ -15,8 +15,8 @@ import { PROBLEM_IDS } from '@shared/problemIds'
 import { currentStreak, shiftDay } from '@shared/streak'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
-import { activityDays, challengeResults, challenges, friendships, progressItems, users } from '../../db/schema'
-import { badRequest, conflict, forbidden, notFound } from '../../errors'
+import { activityDays, challengeResults, challenges, friendships, peopleSearches, progressItems, users } from '../../db/schema'
+import { AppError, badRequest, conflict, forbidden, notFound } from '../../errors'
 import { DAY_MS, HOUR_MS, limitRows } from '../../limits'
 import { PAPERS } from '../exams/papers'
 
@@ -24,6 +24,8 @@ const MAX_DAYS_AHEAD = 14
 /** What one day can add to the week's total, because the browser can tick anything. */
 const MAX_A_DAY = 50
 const MAX_WAITING = 50
+/** Low enough that copying the whole batch out takes hours. */
+const SEARCHES_AN_HOUR = 100
 /** From one student to the same friend. The list shows 100, so more would hide everyone else's. */
 const MAX_OPEN = 5
 
@@ -124,6 +126,19 @@ export async function getOverview(db: Db, me: string): Promise<FriendsOverview> 
 }
 
 export async function searchPeople(db: Db, me: string, q: string): Promise<PersonResult[]> {
+  const hour = new Date(Math.floor(Date.now() / HOUR_MS) * HOUR_MS)
+  const sameHour = eq(peopleSearches.hour, hour)
+  const [counted] = await db
+    .insert(peopleSearches)
+    .values({ userId: me, hour, count: 1 })
+    .onConflictDoUpdate({
+      target: peopleSearches.userId,
+      set: { hour, count: sql`case when ${sameHour} then ${peopleSearches.count} + 1 else 1 end` },
+      setWhere: or(ne(peopleSearches.hour, hour), lt(peopleSearches.count, SEARCHES_AN_HOUR)),
+    })
+    .returning({ count: peopleSearches.count })
+  if (!counted) throw new AppError(429, 'too_many_requests', 'Too many searches. Try again in an hour.')
+
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`
   const rows = await db
     .select({ person, status: friendships.status, requesterId: friendships.requesterId })

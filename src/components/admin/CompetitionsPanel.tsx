@@ -237,7 +237,7 @@ export default function CompetitionsPanel() {
   } else {
     body = (
       <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-left text-[13px]">
+        <table className="w-full table-fixed text-left text-xs">
           <thead className="bg-surface-2 text-xs text-muted">
             <tr>
               <th className="py-2 pl-4 pr-4 font-medium">Competition</th>

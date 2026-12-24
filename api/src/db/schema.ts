@@ -279,3 +279,10 @@ export const aiUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 )
+
+/** Counts one hour of people searches per student, so the limit holds across Lambda copies. */
+export const peopleSearches = pgTable('people_searches', {
+  userId: userId().primaryKey(),
+  hour: time('hour').notNull(),
+  count: integer('count').notNull(),
+})

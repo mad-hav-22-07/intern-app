@@ -18,11 +18,11 @@ export function PostRow({ post, onVote }: { post: ForumPost; onVote: (value: 1 |
 
       <div className="min-w-0 flex-1">
         <Link to={`/forum/${post.id}`} className="group block">
-          <h2 className="text-[15px] font-medium leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-accent">
+          <h2 className="text-base font-medium leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-accent">
             {post.pinned && <Badge tone="accent" className="mr-2 align-[2px]">Pinned</Badge>}
             {post.title}
           </h2>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
             {post.body}
           </p>
         </Link>

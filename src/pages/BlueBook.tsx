@@ -41,7 +41,7 @@ export default function BlueBook() {
     <div className="space-y-5">
       <PageHeader
         title="Blue Book"
-        sub="How companies hired interns from IIT Madras over three seasons, summarised from the placement cell's Blue Books. Please don't share it outside the institute."
+        sub="How companies hired interns from IIT Madras over three seasons, summarised from the placement cell's Blue Books."
       />
 
       <AskBox profile={profile ?? undefined} edition={season ?? undefined} />
@@ -68,8 +68,8 @@ export default function BlueBook() {
                 <option key={s}>{s}</option>
               ))}
             </Select>
-            <Select aria-label="Profile" value={profile ?? ''} onChange={(e) => set({ profile: e.target.value })}>
-              <option value="">All profiles</option>
+            <Select aria-label="Role" value={profile ?? ''} onChange={(e) => set({ profile: e.target.value })}>
+              <option value="">All roles</option>
               {ROLES.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}</option>
               ))}

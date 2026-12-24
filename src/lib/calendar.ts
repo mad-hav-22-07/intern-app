@@ -44,10 +44,10 @@ export function toIcs(comps: Competition[]): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Internship Preparation Drive//EN',
+    'PRODID:-//Internship Prep//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Internship Preparation Drive',
+    'X-WR-CALNAME:Internship Prep',
     ...events,
     'END:VCALENDAR',
     '',

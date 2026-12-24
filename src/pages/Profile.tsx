@@ -14,10 +14,11 @@ import { useTrackProgress } from '@/lib/useTrackProgress'
 
 function TrackProgress() {
   const { profile, done } = useApp()
-  const tracks = useTrackProgress()?.itemsByTrack
+  const progress = useTrackProgress()
 
   const rows = useMemo(() => {
-    const ticked = new Set(done)
+    const tracks = progress?.itemsByTrack
+    const ticked = new Set(progress ? done.flatMap(progress.copiesOf) : done)
     // A resource with its own tracker is finished when everything in the tracker is.
     const isDone = (r: Resource) => {
       const items = r.track ? (tracks?.[r.track] ?? []) : []
@@ -34,7 +35,7 @@ function TrackProgress() {
       ),
       row('For every role', COMMON_SECTION.resources),
     ]
-  }, [profile.targetRoles, done, tracks])
+  }, [profile.targetRoles, done, progress])
 
   return (
     <Card>

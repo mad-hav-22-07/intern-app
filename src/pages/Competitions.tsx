@@ -22,7 +22,7 @@ function Row({ c, added, onToggle }: { c: Competition; added: boolean; onToggle:
   return (
     <tr className="border-t border-line align-top">
       <td className="py-2.5 pl-4 pr-3">
-        <p className="text-[13px] font-medium tabular-nums">
+        <p className="text-xs font-medium tabular-nums">
           {istDate(c.startsAt)}, {istTime(c.startsAt)}
         </p>
         <p className={cn('mt-0.5 text-xs', daysUntil(c.startsAt) <= 2 ? 'text-warn' : 'text-muted')}>
@@ -30,7 +30,7 @@ function Row({ c, added, onToggle }: { c: Competition; added: boolean; onToggle:
         </p>
       </td>
       <td className="py-2.5 pr-3">
-        <p className="break-words text-[13px] font-medium">
+        <p className="break-words text-xs font-medium">
           <a href={c.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-accent hover:underline">
             {c.title}
           </a>
@@ -40,7 +40,7 @@ function Row({ c, added, onToggle }: { c: Competition; added: boolean; onToggle:
           {c.org === c.source ? c.org : `${c.org}, on ${c.source}`} · {c.roles.map((r) => ROLE_MAP[r].label).join(', ')}
         </p>
       </td>
-      <td className="py-2.5 pr-3 text-[13px]">
+      <td className="py-2.5 pr-3 text-xs">
         {c.prize && <p className="mb-0.5">{c.prize}</p>}
         <p className="text-xs leading-5 text-muted">
           {[c.team, c.durationMins && duration(c.durationMins)].filter(Boolean).join(', ')}
@@ -99,7 +99,7 @@ function Month({
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">
         {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
-          <span key={d} className="pb-1 text-[11px] text-muted">
+          <span key={d} className="pb-1 text-2xs text-muted">
             {d}
           </span>
         ))}
@@ -147,7 +147,7 @@ function MyCalendar({ mine, empty, onRemove }: { mine: Competition[]; empty: str
             {mine.map((c) => (
               <li key={c.id} className="flex items-start gap-1 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px]" title={c.title}>
+                  <p className="truncate text-xs" title={c.title}>
                     {c.title}
                   </p>
                   <p className="text-xs text-muted">

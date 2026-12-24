@@ -90,10 +90,10 @@ export function Numbers({ companies }: { companies: Company[] }) {
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-[13px]">
+        <table className="w-full table-fixed text-xs">
           <thead className="border-b border-line bg-surface-2">
             <tr>
-              <th scope="col" className={cn(head, 'w-[13%]')}>Profile</th>
+              <th scope="col" className={cn(head, 'w-[13%]')}>Role</th>
               <th scope="col" className={head}>
                 Median CGPA cutoff
                 <AxisEnds axis={CGPA_AXIS} show={String} />
@@ -150,7 +150,7 @@ export function Numbers({ companies }: { companies: Company[] }) {
           <p className="mt-0.5 text-xs text-muted">
             Entries that mention each one, out of the {withPreparation} that say how to prepare
           </p>
-          <table className="mt-3 w-full max-w-3xl text-[13px]">
+          <table className="mt-3 w-full max-w-3xl text-xs">
             <tbody>
               {resources.map((r) => (
                 <tr key={r.name}>

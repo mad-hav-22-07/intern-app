@@ -105,7 +105,7 @@ export default function Forum() {
           onClick={() => setParam('topic', id, 'all')}
           aria-current={active}
           className={cn(
-            'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors',
+            'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors',
             active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink',
           )}
         >

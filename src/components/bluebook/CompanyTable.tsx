@@ -48,11 +48,11 @@ export function CompanyTable({
   return (
     <>
       <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-[13px]">
+        <table className="w-full table-fixed text-xs">
           <thead className="border-b border-line bg-surface-2">
             <tr>
               <th scope="col" className={head}>Company</th>
-              <th scope="col" className={cn(head, 'w-[11%]')}>Profile</th>
+              <th scope="col" className={cn(head, 'w-[11%]')}>Role</th>
               <th scope="col" className={cn(head, 'w-[10%]')}>Season</th>
               {sortable('cgpa', 'CGPA', 'w-[13%]')}
               {sortable('stipend', 'Stipend', 'w-[17%]')}

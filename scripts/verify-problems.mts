@@ -1,5 +1,5 @@
 /**
- * Proves every solvable problem actually works, in all four languages.
+ * Proves every solvable problem actually works in Python, C++, Java and JavaScript.
  *
  *   npm run verify:problems                          # everything
  *   npm run verify:problems -- arrays                # only ids/titles matching "arrays"

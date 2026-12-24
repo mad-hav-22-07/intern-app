@@ -65,8 +65,8 @@ A sleeping database is slow and the site gives up after 40 seconds, so students 
 
 - `api/src/app.ts` allows 240 requests a minute per student, counted in memory. Each Lambda copy
   counts separately, so this slows a script down but is not a cap.
-- For writes that reach other people, add a tighter one to the route, as the people search has:
-  `config: { rateLimit: { max: 10, timeWindow: '1 minute' } }`.
+- For rows a student adds, call `limitRows` from `api/src/limits.ts` in the same transaction. It counts in
+  the database, so it holds across Lambda copies.
 - Anything that costs money is counted in Postgres before the spend, in one statement, so parallel
   requests can't slip past. The Blue Book's `claimQuestion` does this:
 

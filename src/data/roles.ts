@@ -26,7 +26,6 @@ export type Resource = {
 export type Section = {
   id: string
   title: string
-  hint?: string
   resources: Resource[]
 }
 
@@ -50,7 +49,6 @@ export const ROLES: Role[] = [
       {
         id: 'sde-dsa',
         title: 'Data structures and algorithms',
-        hint: 'Start here. Pick one NeetCode list and finish it.',
         resources: [
           {
             id: 'r-blind75',
@@ -100,7 +98,6 @@ export const ROLES: Role[] = [
       {
         id: 'sde-core',
         title: 'CS fundamentals',
-        hint: 'The technical rounds after the coding test.',
         resources: [
           {
             id: 'r-os',
@@ -142,7 +139,6 @@ export const ROLES: Role[] = [
       {
         id: 'sde-sysdes',
         title: 'System design',
-        hint: 'Leave this until the coding problems are going well.',
         resources: [
           {
             id: 'r-lld',
@@ -175,7 +171,6 @@ export const ROLES: Role[] = [
       {
         id: 'quant-prob',
         title: 'Probability and statistics',
-        hint: 'Theory first, then the two problem books.',
         resources: [
           {
             id: 'q-mit-prob',
@@ -245,7 +240,6 @@ export const ROLES: Role[] = [
       {
         id: 'quant-puzzles',
         title: 'Puzzles',
-        hint: 'Finish Brainstellar before paying for anything.',
         resources: [
           {
             id: 'q-brainstellar',
@@ -288,7 +282,6 @@ export const ROLES: Role[] = [
       {
         id: 'quant-mental',
         title: 'Mental maths',
-        hint: 'Ten minutes a day, starting now rather than the week before the test.',
         resources: [
           {
             id: 'q-80in8',
@@ -386,7 +379,6 @@ export const ROLES: Role[] = [
       {
         id: 'con-guess',
         title: 'Guesstimates',
-        hint: 'Say your steps out loud. The structure matters more than the number.',
         resources: [
           {
             id: 'c-market',
@@ -704,7 +696,6 @@ export const ROLES: Role[] = [
       {
         id: 'fm-gd',
         title: 'Group discussion',
-        hint: 'Practise in a group of six, with someone keeping time.',
         resources: [
           {
             id: 'm-gdg',
@@ -813,7 +804,6 @@ export const ROLES: Role[] = [
 export const COMMON_SECTION: Section = {
   id: 'common',
   title: 'For every role',
-  hint: 'Useful whichever role you want.',
   resources: [
     {
       id: 'x-guide',

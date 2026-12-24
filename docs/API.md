@@ -83,14 +83,6 @@ questions, and `submit` also saves the score to the challenge.
 Results count until 24 hours after the start. A multiple-choice paper's score can't be sent to `/result`:
 the server works it out in `POST /exams/:id/submit`.
 
-## `/exams` (contract: `exams.ts`)
-
-| Route | Does | In → out |
-| --- | --- | --- |
-| `GET /exams` | Multiple-choice papers | → `examPaper[]` |
-| `POST /exams/:id/start` | Start a paper, alone or for a challenge | `examStart` → `startedExam` |
-| `POST /exams/:id/submit` | Mark my answers | `examSubmission` → `examResult` |
-
 ## `/competitions` (contract: `competitions.ts`)
 
 | Route | Does | In → out |

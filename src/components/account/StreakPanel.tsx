@@ -35,7 +35,7 @@ function ActivityWall() {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-muted">
+      <div className="mt-2 flex justify-between text-2xs text-muted">
         <span>{shortDate(weeks[0][0].date)}</span>
         <span>Today</span>
       </div>

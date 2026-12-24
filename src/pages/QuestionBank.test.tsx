@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { QUESTION_BANK } from '@/data/questionBank'
 import QuestionBank from './QuestionBank'
 
-const app = { profile: { targetRoles: ['quant'] as string[] }, done: [] as string[], toggleDone: vi.fn() }
+const app = { profile: { targetRoles: ['quant'] as string[] }, done: [] as string[], toggleDone: vi.fn(), setManyDone: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 function Address() {
@@ -24,10 +24,10 @@ afterEach(() => {
   cleanup()
   app.profile.targetRoles = ['quant']
   app.done = []
-  app.toggleDone.mockClear()
+  app.setManyDone.mockClear()
 })
 
-test('starts on the student’s own roles and narrows to a level', async () => {
+test('starts on the student’s own roles and narrows to a difficulty', async () => {
   open()
   const quant = QUESTION_BANK.filter((q) => q.roles.includes('quant'))
   expect(rowCount()).toBe(quant.length)
@@ -47,11 +47,11 @@ test('opens with the filters in the link', () => {
   expect(rowCount()).toBe(QUESTION_BANK.filter((q) => q.topics.includes('Guesstimates')).length)
 })
 
-test('ticks a question, and hides it under “Not done yet”', async () => {
+test('unticks a question, and hides finished ones under “Not done yet”', async () => {
   app.done = ['bs-101']
   open('?q=passenger')
   await userEvent.click(screen.getByLabelText('Done: Drunk Passenger'))
-  expect(app.toggleDone).toHaveBeenCalledWith('bs-101')
+  expect(app.setManyDone).toHaveBeenCalledWith(['bs-101'], false)
   await userEvent.click(screen.getByLabelText('Not done yet'))
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getByText('You’ve done all of these')).toBeTruthy()

@@ -29,7 +29,9 @@ Paste this into Claude to start a task:
 - [ ] **Lock `main` and `beta`.** On GitHub, require a pull request, the `check` job and one approval.
       Done when: a direct push to `beta` is refused.
 - [ ] **Infrastructure.** Describe the site, API, database and sign-in with AWS CDK in `infra/`. What the
-      code expects is listed under "Settings" below.
+      code expects is listed under "Settings" below. The API waits up to 35 seconds for a sleeping
+      database, so give Lambda and whatever sits in front of it at least 40. API Gateway's HTTP API stops
+      at 30.
       Done when: the live `/api/health` returns `{"ok":true}`, and opening `/forum` directly shows our
       sign-in page, not an error from AWS.
 - [ ] **Sign-in with Cognito.** Only `@smail.iitm.ac.in` addresses, with email confirmation. Use the exact
@@ -37,21 +39,13 @@ Paste this into Claude to start a task:
       but the laptop sign-in.
       Done when: a student can sign up, sign in on a second laptop, and see the same streak. Also: another
       email address is refused, and resetting a password works.
-- [ ] **Fill the live database at every deploy.** The live API doesn't do this by itself. After each deploy,
-      in this order: run the migrations in `api/drizzle/`, then `loadBluebook` from
-      `api/src/modules/bluebook/seed.ts`, then `seedCompetitions` from
-      `api/src/modules/competitions/seed.ts`. All three are safe to repeat. Without `seedCompetitions`, the
-      live site has no competitions of ours.
-      Done when: a deploy runs all three, and running it twice changes nothing.
-- [ ] **Make yourself an admin on the live site.** `npm run make-admin` only changes a laptop. Sign in on the
-      live site once, so your row exists. Then open the RDS console in `ap-south-1`, choose Query editor,
-      connect to our cluster, and run this with your own roll number in capitals:
-
-      ```sql
-      update users set is_admin = true where roll_no = 'ME23B042';
-      ```
-
-      Done when: it says one row changed, and Admin is in the sidebar after a refresh.
+- [ ] **Fill the live database at every deploy.** Before each new API goes out, run `npm run db:live` with
+      the three `DB_` values from `.env.example`. It creates or updates the tables and loads our
+      competitions. The Blue Book loads itself the first time someone asks it something.
+      Done when: a deploy runs it, and running it twice changes nothing.
+- [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then run
+      `npm run make-admin -- <your roll> --live` with the same three `DB_` values.
+      Done when: it says you are an admin, and Admin is in the sidebar after a refresh.
 - [ ] **Blue Book answers.** Turn on Claude in Bedrock and set `BEDROCK_REGION`.
       Done when: ten real questions get right answers with sources, and one it can't answer says so.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
@@ -76,7 +70,7 @@ Sign-in by email and the required details can't be changed once the pool exists,
 | Password | At least 10 characters, with a number. No rule about capitals, small letters or symbols | Stricter rules would refuse passwords the form says are fine. |
 | MFA | Off | The site has no screen for it. |
 | Forgotten password | By email only | |
-| Pre sign-up trigger | A Lambda that throws an error unless the email ends in `@smail.iitm.ac.in`, and never confirms anyone by itself | The form's own check can be skipped. |
+| Pre sign-up trigger | A Lambda that throws an error unless the email matches `^[a-z]{2}\d{2}[a-z]\d{3}@smail\.iitm\.ac\.in$`, and never confirms anyone by itself | The form's own check can be skipped. |
 
 Cognito's built-in email sends 50 messages a day for the whole AWS account, other projects included. That
 is enough for ten testers. More than that needs Amazon SES.

@@ -182,6 +182,7 @@ function Thread({ postId }: { postId: string }) {
           label={post.flair === 'Question' ? 'Write an answer or a comment' : 'Write a comment'}
           submitLabel="Comment"
           anonymity={{ start: startAnonymous }}
+          draftId={post.id}
           onSubmit={(body, isAnonymous) => addComment({ parentId: null, body, isAnonymous })}
         />
         {comments.length > 0 && (

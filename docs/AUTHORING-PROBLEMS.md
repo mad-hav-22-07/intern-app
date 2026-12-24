@@ -22,6 +22,7 @@ wording, names, examples and story are new. "Two Sum" became "Pair Sum". It name
 | A new group | Also add its array to `ALL_PROBLEMS` in `src/data/problems/index.ts` |
 | Its reference solutions | `scripts/solutions/<group>.ts`, under the problem's id |
 | A new group's solutions | Also add them to `scripts/solutions/index.ts` |
+| Counted on the leaderboard | `shared/problemIds.ts`: add the id, in alphabetical order |
 
 Nothing in `src/` imports `scripts/`, so the solutions never reach the site.
 
