@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
 import { useApp } from '@/context/AppContext'
-import { COMMON_SECTION, ROLES, ROLE_MAP, type Resource } from '@/data/roles'
+import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource } from '@/data/roles'
 import { api } from '@/lib/api'
 import { useTrackProgress } from '@/lib/useTrackProgress'
 
@@ -33,7 +33,7 @@ function TrackProgress() {
       ...profile.targetRoles.map((id) =>
         row(ROLE_MAP[id].label, ROLE_MAP[id].sections.flatMap((s) => s.resources)),
       ),
-      row('For every role', COMMON_SECTION.resources),
+      row('For every role', [...RESUME_SECTION.resources, ...COMMON_SECTION.resources]),
     ]
   }, [profile.targetRoles, done, progress])
 

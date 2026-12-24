@@ -4,12 +4,12 @@ import { doneKind } from '@/lib/browserProgress'
 import { ALL_PROBLEMS } from './problems'
 import { STUDY_TRACKS, trackItemIds } from './quant'
 import { QUESTION_BANK } from './questionBank'
-import { COMMON_SECTION, ROLES } from './roles'
+import { COMMON_SECTION, RESUME_SECTION, ROLES } from './roles'
 import { copiesOf } from './sameQuestion'
 import { SQL_PROBLEMS } from './sql'
 
 /** The Set counts a row that two roles share once. */
-const resources = [...new Set([...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources))]
+const resources = [...new Set([...ROLES.flatMap((r) => r.sections), RESUME_SECTION, COMMON_SECTION].flatMap((s) => s.resources))]
 const trackItems = STUDY_TRACKS.flatMap((t) => t.groups.flatMap((g) => g.items))
 /** The Brainstellar tracker shows the bank's own entries. */
 const bankIds = new Set(QUESTION_BANK.map((q) => q.id))

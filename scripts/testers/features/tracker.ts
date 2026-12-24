@@ -9,8 +9,13 @@ export const tracker: Feature = {
     const main = page.getByRole('main')
     const third = page.getByRole('checkbox', { name: 'Problems 1 to 56, 3', exact: true })
 
-    await check('Asha opens a tracker from her dashboard', async () => {
+    await check('The resume section on the dashboard starts with the institute’s own guidelines', async () => {
       await asha.go('/')
+      const resume = page.getByRole('heading', { name: /^Resume/ }).locator('xpath=following-sibling::ul')
+      await shows(resume.getByRole('listitem').nth(0), 'Resume guidelines, 2025-26')
+      await shows(resume.getByRole('listitem').nth(1), 'Internship report, 2025-26')
+    })
+    await check('Asha opens a tracker from her dashboard', async () => {
       await page.getByRole('tab', { name: 'Quant' }).click()
       await main.getByRole('link', { name: /^Fifty Challenging Problems/ }).first().click()
       await shows(page.getByRole('heading', { level: 1 }), 'Fifty Challenging Problems in Probability')

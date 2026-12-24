@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import { STUDY_TRACKS } from '../src/data/quant'
 import { QUESTION_BANK } from '../src/data/questionBank'
-import { COMMON_SECTION, ROLES } from '../src/data/roles'
+import { COMMON_SECTION, RESUME_SECTION, ROLES } from '../src/data/roles'
 
 const AT_ONCE = 6
 const TIMEOUT_MS = 25_000
@@ -15,7 +15,7 @@ setDefaultAutoSelectFamilyAttemptTimeout(5_000)
 const competitions: { title: string; url: string }[] = JSON.parse(
   readFileSync(new URL('../api/data/competitions.json', import.meta.url), 'utf8'),
 )
-const resources = [...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources)
+const resources = [...ROLES.flatMap((r) => r.sections), RESUME_SECTION, COMMON_SECTION].flatMap((s) => s.resources)
 
 const places = new Map<string, string>()
 const add = (where: string, url?: string) => {
