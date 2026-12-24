@@ -554,5 +554,3 @@ export const QUESTION_BANK: BankItem[] = [
 ]
 
 export const BANK_SOURCES = [...new Set(QUESTION_BANK.map((q) => q.source))].sort()
-
-export const BANK_TOPICS = [...new Set(QUESTION_BANK.flatMap((q) => q.topics))].sort()
