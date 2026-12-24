@@ -135,8 +135,8 @@ export async function blueBook({ check, open }: LiveVisit) {
   await check('The Blue Book shows every entry', async () => {
     const entries = (await divya.api('GET', '/bluebook/companies')).json<Company[]>()
     if (!entries.length) throw new Mismatch('entries', 'none')
-    await divya.go('/blue-book')
-    await shows(main(page), `${entries.length} of ${entries.length} entries`)
+    await divya.go('/blue-book?profile=all')
+    await shows(main(page), `${entries.length} entries`)
     return `${entries.length} entries`
   })
   await check('Company logos load', async () => {
@@ -192,7 +192,7 @@ export async function competitions({ check, open }: LiveVisit) {
     if (!ours.length) throw new Mismatch('at least one listing', 'none')
     feeds = Promise.all([feed('codeforces.com'), feed('competeapi.vercel.app')])
     await chitra.go('/competitions')
-    await page.getByLabel('Role', { exact: true }).selectOption('')
+    await page.getByLabel('Role', { exact: true }).selectOption('all')
     await shows(main(page), ours[0].title)
     return `${ours.length} listings`
   })

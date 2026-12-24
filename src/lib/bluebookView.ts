@@ -1,6 +1,7 @@
 import type { BlueBookEdition, Company } from '@shared/contracts/bluebook'
 import type { RoleId } from '@shared/contracts/common'
-import { cutoffOf, monthlyStipendOf, roundsOf, takesBranch } from '@shared/bluebookInsights'
+import { cutoffOf, monthlyStipendOf, takesBranch } from '@shared/bluebookInsights'
+import { SEASONS } from '@/data/bluebook'
 
 const NONE = /^no cgpa (cutoff|criteria)( specified)?$/i
 const UNKNOWN = /^(n\/?a|not (known|mentioned|(explicitly )?specified))$/i
@@ -12,6 +13,21 @@ export const stated = (text?: string) => (text && !UNKNOWN.test(text) ? text : n
 export function cutoffLabel(c: Company): string | null {
   const text = stated(c.cgpaCutoff)
   return text && NONE.test(text) ? 'No cutoff' : text
+}
+
+/** An amount as the book prints it, in one way of writing rupees and months. Null when it doesn't say. */
+export const stipendLabel = (c: Company) =>
+  stated(c.stipend)?.replace(/\bINR\s?/g, '₹').replaceAll('/month', ' a month') ?? null
+
+/**
+ * The value first and what the book adds to it second, so a column of values can be read down. One with
+ * a value for each branch or degree stays whole.
+ */
+export function splitNote(text: string): [value: string, note: string] {
+  const at = text.search(/ \(| \+ |,? plus |; | — | for (?:a|the) /)
+  if (at < 0 || /\), \D?\d/.test(text)) return [text, '']
+  const note = text.slice(at).replace(/^[;,—\s]+/, '')
+  return [text.slice(0, at), /^\([^()]*\)$/.test(note) ? note.slice(1, -1) : note]
 }
 
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
@@ -38,7 +54,6 @@ export function filterCompanies(companies: Company[], { season, profile, branch,
 const SORTS = {
   cgpa: cutoffOf,
   stipend: monthlyStipendOf,
-  rounds: roundsOf,
   offers: (c: Company) => c.offers ?? null,
 }
 export type SortKey = keyof typeof SORTS
@@ -54,3 +69,9 @@ export function sortCompanies(companies: Company[], key: SortKey, descending: bo
     return descending ? y - x : x - y
   })
 }
+
+const byName = new Intl.Collator('en', { ignorePunctuation: true })
+
+/** By company, and the newest season of each one first, so everything about a company is together. */
+export const byCompany = (companies: Company[]) =>
+  [...companies].sort((a, b) => byName.compare(a.name, b.name) || SEASONS.indexOf(a.edition) - SEASONS.indexOf(b.edition))

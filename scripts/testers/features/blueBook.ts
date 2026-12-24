@@ -11,14 +11,26 @@ export const blueBook: Feature = {
     const cells = (column: number) => page.locator(`tbody td:nth-child(${column})`)
     const entries = (await asha.api('GET', '/bluebook/companies')).json<Company[]>()
 
-    await check('Asha sees every entry', async () => {
+    const role = page.getByLabel('Role', { exact: true })
+    const ofRole = (id: string) => entries.filter((c) => c.profile === id)
+
+    await check('Asha prepares for SDE, so it opens on the SDE entries only', async () => {
       await asha.go('/blue-book')
-      await shows(main, `${entries.length} of ${entries.length} entries`)
+      await shows(main, `${ofRole('sde').length} entries`)
+      same(await page.locator('tbody tr').count(), ofRole('sde').length, 'rows:')
     })
-    await check('Searching for Optiver leaves only Optiver', async () => {
-      await page.getByLabel('Filter by company, role or topic').fill('Optiver')
-      const names = entries.filter((c) => c.name.includes('Optiver'))
-      await shows(main, `${names.length} of ${entries.length} entries`)
+    await check('"All roles" shows every entry, with each role under its own heading', async () => {
+      await role.selectOption('All roles')
+      await shows(main, `${entries.length} entries`)
+      const quant = main.locator('section').filter({ has: page.getByRole('heading', { name: 'Quant', exact: true }) })
+      same(await quant.locator('tbody tr').count(), ofRole('quant').length, 'rows under Quant:')
+    })
+    await check('Searching for Optiver under SDE says that other roles have it, and shows them', async () => {
+      await role.selectOption('SDE')
+      await page.getByLabel('Search companies or topics').fill('Optiver')
+      await shows(main, 'No SDE entry matches')
+      await page.getByRole('button', { name: 'Show all roles' }).click()
+      await shows(main, `${entries.filter((c) => c.name.includes('Optiver')).length} entries`)
       await gone(cells(1).filter({ hasNotText: 'Optiver' }), 'other companies')
     })
     await check("Optiver's page shows its rounds and facts", async () => {
@@ -40,7 +52,7 @@ export const blueBook: Feature = {
     })
     await check("When those links don't load, it says so, and Try again brings them back", async () => {
       const script = /\/assets\/index-.*\.js/
-      await asha.go('/blue-book?q=Optiver')
+      await asha.go('/blue-book?profile=all&q=Optiver')
       await cells(1).first().waitFor()
       await page.route(script, (route) => route.abort())
       await page.getByRole('link', { name: 'Optiver' }).first().click()
@@ -64,43 +76,57 @@ export const blueBook: Feature = {
     await check('Filtering by season and role shows only those', async () => {
       await asha.go('/blue-book')
       await page.getByLabel('Season').selectOption('2025-26')
-      await page.getByLabel('Role', { exact: true }).selectOption('Quant')
-      const wanted = entries.filter((c) => c.edition === '2025-26' && c.profile === 'quant').length
-      await shows(main, `${wanted} of ${entries.length} entries`)
-      await gone(cells(2).filter({ hasNotText: 'Quant' }), 'other roles')
-      await gone(cells(3).filter({ hasNotText: '2025-26' }), 'other seasons')
+      await role.selectOption('Quant')
+      await shows(main, `${ofRole('quant').filter((c) => c.edition === '2025-26').length} entries`)
+      await gone(cells(6).filter({ hasNotText: '2025-26' }), 'other seasons')
     })
-    await check('Write-ups and guides opens a list of pages on other sites', async () => {
+    await check('Sorting by stipend puts the highest first', async () => {
+      await page.getByRole('button', { name: 'Stipend' }).click()
+      await shows(page.getByRole('columnheader', { name: 'Stipend' }).and(page.locator('[aria-sort=descending]')), 'Stipend')
+      const [first, second] = (await cells(3).allInnerTexts()).map((text) => Number(text.replaceAll(',', '').match(/\d+/)?.[0]))
+      if (!(first >= second)) throw new Error(`The first two stipends are ${first} and ${second}`)
+    })
+    await check('Numbers sets Quant next to the other roles', async () => {
+      await page.getByRole('tab', { name: 'Numbers' }).click()
+      await shows(main, 'Quant next to the other roles')
+      await shows(cells(1).first(), 'Quant')
+    })
+
+    const parts = page.getByRole('navigation', { name: 'Topics' })
+    const pages = main.locator('section section li')
+    await check('Write-ups and guides opens on the write-ups, on other sites', async () => {
       await asha.go('/blue-book')
       await page.getByRole('tab', { name: 'Write-ups and guides' }).click()
-      await shows(main, /([1-9]\d*) of \1 pages/)
-      await shows(main, 'None of this is from our Blue Book')
+      await shows(main, /[1-9]\d* pages/)
+      await shows(main, 'On other sites, not from our Blue Book')
+      await shows(page.getByRole('heading', { level: 2 }), 'Write-ups')
     })
-    await check('Asking for guides by the company itself leaves only those', async () => {
-      await page.getByLabel('Kind').selectOption('By the company itself')
-      await gone(cells(3).filter({ hasNotText: 'By the company' }), 'pages by anyone else')
-      await cells(3).first().waitFor()
-    })
-    await check('Adding a role and a search narrows it, and a reload keeps all three', async () => {
+    await check('A search looks through every part, and a reload keeps it and the role', async () => {
       const search = page.getByLabel('Search write-ups and guides')
-      await page.getByLabel('Role', { exact: true }).selectOption('Quant')
+      await role.selectOption('Quant')
       await search.fill('Jane Street')
-      await gone(cells(2).filter({ hasNotText: 'Jane Street' }), 'other companies')
-      const seen = await textOf(cells(1))
+      await gone(pages.filter({ hasNotText: 'Jane Street' }), 'other companies')
+      const seen = await textOf(pages)
       await page.reload()
-      await cells(1).first().waitFor()
-      same(await textOf(cells(1)), seen, 'the same pages after a reload:')
+      await pages.first().waitFor()
+      same(await textOf(pages), seen, 'the same pages after a reload:')
       same(await search.inputValue(), 'Jane Street', 'the search box:')
+    })
+    await check('"By the companies" leaves only what they published themselves', async () => {
+      await parts.getByRole('link', { name: 'By the companies' }).click()
+      await gone(page.getByRole('heading', { level: 2, name: 'Write-ups' }), 'write-ups by students')
+      await shows(page.getByRole('heading', { level: 2 }), 'By the companies')
+      await pages.first().waitFor()
     })
     await check('A search that finds nothing says so and can be cleared', async () => {
       await page.getByLabel('Search write-ups and guides').fill('zebra umbrella')
-      await shows(main, 'No page matches these filters')
+      await shows(main, 'No page matches')
       await page.getByRole('button', { name: 'Clear filters' }).click()
-      await shows(main, /([1-9]\d*) of \1 pages/)
+      await shows(main, /[1-9]\d* pages/)
     })
-    await check("A page's company leads to its entry", async () => {
-      await cells(2).getByRole('link').first().click()
-      const name = await page.getByLabel('Filter by company, role or topic').inputValue()
+    await check("A page's company leads to its entries, whatever their role", async () => {
+      await pages.getByRole('link').and(page.locator('[href*="/blue-book?"]')).first().click()
+      const name = await page.getByLabel('Search companies or topics').inputValue()
       await shows(cells(1), name)
     })
   },

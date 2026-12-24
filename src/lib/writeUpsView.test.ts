@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { WriteUp } from '@/data/writeUps'
-import { filterWriteUps, isOld, whenLabel } from './writeUpsView'
+import { filterWriteUps, isOld, partOf, whenLabel, yearLabel } from './writeUpsView'
 
 const page = (title: string, rest: Partial<WriteUp> = {}): WriteUp => ({
   title,
@@ -18,18 +18,25 @@ const pages = [
   page('Resume guide', { kind: 'guide', learn: 'How to write a project line.' }),
   page("One student's season", { roles: ['quant'], learn: 'Puzzles, then a market game.' }),
 ]
-const titles = (filters: { role?: string; kind?: string; text?: string }) =>
-  filterWriteUps(pages, { role: '', kind: '', text: '', ...filters }).map((w) => w.title)
+const titles = (filters: { role?: string; text?: string }) =>
+  filterWriteUps(pages, { role: '', text: '', ...filters }).map((w) => w.title)
 
 test('no filter keeps every page', () => {
   expect(titles({})).toHaveLength(4)
 })
 
-test('role and kind narrow it together', () => {
+test('a role narrows it', () => {
   expect(titles({ role: 'aiml' })).toEqual(['Test rules'])
-  expect(titles({ kind: 'guide' })).toEqual(['Test rules', 'Resume guide'])
-  expect(titles({ kind: 'official' })).toEqual(['Test rules', 'Mock interview'])
-  expect(titles({ kind: 'official', role: 'quant' })).toEqual(['Mock interview'])
+  expect(titles({ role: 'quant' })).toEqual(['Mock interview', "One student's season"])
+})
+
+test('what a company published is one part, whatever its kind', () => {
+  expect(pages.map(partOf)).toEqual(['official', 'official', 'guide', 'experience'])
+})
+
+test('pages are under their year, except old and undated ones', () => {
+  expect([page('', { date: '2026-05' }), page('', { date: '2025' }), page('')].map(yearLabel)).toEqual(['2026', '2025', 'Undated'])
+  expect(yearLabel(page('', { date: '2021-01' }))).toMatch(/^2023 and earlier/)
 })
 
 test('a search looks in the title, the company and what it covers, and needs every word', () => {

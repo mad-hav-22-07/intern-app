@@ -128,6 +128,9 @@ say "Expected, not announced yet". If either site is down, the rest still shows.
 `api/data/competitions.json`, and `seedCompetitions` in `api/src/modules/competitions/seed.ts` loads them.
 Loading never overwrites one an admin has edited or removed.
 
+**Pages outside Prepare.** The Blue Book and Competitions open on the current role, and one select widens them.
+`src/hooks/useShownRole.ts` reads it from `?profile=`, where `all` means every role.
+
 **Mock interviews.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
 `src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
 stay in the page and aren't saved. The advice on this page and on Mock exams is in `src/data/advice.ts`.
