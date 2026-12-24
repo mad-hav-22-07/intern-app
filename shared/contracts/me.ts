@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { dayKey, roleId, uuid } from './common'
+import { canBeSeen, dayKey, roleId, typedText, uuid } from './common'
 
 export const profile = z.object({
   id: uuid,
@@ -14,18 +14,15 @@ export const profile = z.object({
 })
 export type Profile = z.infer<typeof profile>
 
-/** One line of typed text. Postgres refuses some control characters, so none are allowed. */
 const line = (max: number) =>
-  z
-    .string()
-    .trim()
+  typedText
     .max(max, `Keep this under ${max} characters.`)
     .regex(/^\P{Cc}*$/u, 'Remove the hidden characters and try again.')
 
 /** Email, roll number and admin status come from the login and can't be edited. */
 export const profileUpdate = z
   .object({
-    name: line(80).min(2, 'Enter your full name.'),
+    name: line(80).min(2, 'Enter your full name.').refine(canBeSeen, 'Enter your full name.'),
     branch: line(80),
     year: line(20),
     cgpa: z
@@ -61,7 +58,7 @@ export type Me = z.infer<typeof me>
 
 export const settingsUpdate = z.object({ dailyGoal: z.number().int().min(1).max(20) })
 
-const itemId = z.string().min(1).max(120).regex(/^\P{Cc}+$/u)
+const itemId = z.string().min(1).max(120).regex(/^[^\p{Cc}\p{Cs}]+$/u)
 
 /**
  * Tick or clear items. `log` counts new ticks toward today; bulk "mark all" sends false, because it

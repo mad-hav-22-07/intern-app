@@ -18,9 +18,23 @@ import {
 import type { User } from '../../auth'
 import type { Db } from '../../db/client'
 import { forumComments, forumPosts, forumReports, forumVotes, users } from '../../db/schema'
-import { forbidden, notFound } from '../../errors'
+import { conflict, forbidden, notFound } from '../../errors'
+import { DAY_MS, HOUR_MS, limitRows } from '../../limits'
 
 const RANGE_HOURS = { today: 24, week: 24 * 7 }
+
+const POSTS_A_DAY = 10
+const COMMENTS_AN_HOUR = 30
+const REPORTS_A_DAY = 20
+const COMMENTS_A_POST = 200
+
+/** The Data API refuses results over 1 MB. These stay under it however long the text is. */
+const COMMENTS_A_READ = 40
+const REPORTS_A_READ = 120
+const REPORT_EXCERPT = 1000
+
+const startOf = (body: typeof forumPosts.body | typeof forumComments.body, length: number) =>
+  sql<string>`left(${body}, ${sql.raw(String(length))})`
 
 /*
  * These two are the only queries that read an author's name. The join skips anonymous and
@@ -50,13 +64,13 @@ const selectPosts = (db: Db, me: string, body = sql<string>`${forumPosts.body}`)
     .leftJoin(forumVotes, and(eq(forumVotes.postId, forumPosts.id), eq(forumVotes.userId, me)))
     .leftJoin(forumReports, and(eq(forumReports.postId, forumPosts.id), eq(forumReports.userId, me)))
 
-const selectComments = (db: Db, me: string) =>
+const selectComments = (db: Db, me: string, body = sql<string>`${forumComments.body}`) =>
   db
     .select({
       id: forumComments.id,
       postId: forumComments.postId,
       parentId: forumComments.parentId,
-      body: forumComments.body,
+      body,
       author: { name: users.name, rollNo: users.rollNo },
       isMine: sql<boolean>`${and(eq(forumComments.authorId, me), eq(forumComments.deleted, false))}`,
       score: forumComments.score,
@@ -117,9 +131,7 @@ export async function listPosts(db: Db, me: string, query: PostQuery): Promise<F
     and(...words.map((word) => ilike(forumPosts.title, word))),
   )
 
-  // The Data API refuses results over 1 MB, which 50 full posts could reach.
-  const excerpt = sql<string>`left(${forumPosts.body}, ${sql.raw(String(EXCERPT_MAX))})`
-  const rows = await selectPosts(db, me, excerpt)
+  const rows = await selectPosts(db, me, startOf(forumPosts.body, EXCERPT_MAX))
     .where(
       and(
         query.topic === 'all' ? undefined : eq(forumPosts.topic, query.topic),
@@ -153,20 +165,32 @@ export async function forumStats(db: Db, me: string): Promise<ForumStats> {
 }
 
 export async function getThread(db: Db, me: string, id: string): Promise<Thread> {
-  const [post, comments] = await Promise.all([
-    getPost(db, me, id),
+  const read = (part: number) =>
     selectComments(db, me)
       .where(eq(forumComments.postId, id))
-      .orderBy(forumComments.createdAt, forumComments.id),
-  ])
-  return { post, comments: comments.map(toResponse) }
+      .orderBy(forumComments.createdAt, forumComments.id)
+      .limit(COMMENTS_A_READ)
+      .offset(part * COMMENTS_A_READ)
+  const [post, first] = await Promise.all([getPost(db, me, id), read(0)])
+  const parts = Math.ceil(post.commentCount / COMMENTS_A_READ)
+  const rest = await Promise.all(Array.from({ length: parts - 1 }, (_, i) => read(i + 1)))
+  return { post, comments: [first, ...rest].flat().map(toResponse) }
 }
 
 export async function createPost(db: Db, me: string, input: PostInput): Promise<ForumPost> {
-  const [{ id }] = await db
-    .insert(forumPosts)
-    .values({ ...input, authorId: me })
-    .returning({ id: forumPosts.id })
+  const id = await db.transaction(async (tx) => {
+    const [post] = await tx
+      .insert(forumPosts)
+      .values({ ...input, authorId: me })
+      .returning({ id: forumPosts.id })
+    await limitRows(tx, me, {
+      table: forumPosts,
+      mine: and(eq(forumPosts.authorId, me), gte(forumPosts.createdAt, new Date(Date.now() - DAY_MS))),
+      max: POSTS_A_DAY,
+      message: `You can post ${POSTS_A_DAY} times in 24 hours. Try again tomorrow.`,
+    })
+    return post.id
+  })
   return getPost(db, me, id)
 }
 
@@ -219,8 +243,11 @@ export async function createComment(db: Db, me: string, postId: string, input: C
       .update(forumPosts)
       .set({ commentCount: sql`${forumPosts.commentCount} + 1` })
       .where(eq(forumPosts.id, postId))
-      .returning({ id: forumPosts.id })
+      .returning({ commentCount: forumPosts.commentCount })
     if (!post) throw notFound('Post')
+    if (post.commentCount > COMMENTS_A_POST) {
+      throw conflict(`This post has reached ${COMMENTS_A_POST} comments. Start a new post to carry on.`)
+    }
 
     if (input.parentId) {
       const [parent] = await tx
@@ -233,6 +260,12 @@ export async function createComment(db: Db, me: string, postId: string, input: C
       .insert(forumComments)
       .values({ ...input, postId, authorId: me })
       .returning({ id: forumComments.id })
+    await limitRows(tx, me, {
+      table: forumComments,
+      mine: and(eq(forumComments.authorId, me), gte(forumComments.createdAt, new Date(Date.now() - HOUR_MS))),
+      max: COMMENTS_AN_HOUR,
+      message: `You can comment ${COMMENTS_AN_HOUR} times an hour. Try again later.`,
+    })
     return comment.id
   })
   return getComment(db, me, id)
@@ -325,6 +358,12 @@ export async function report(db: Db, me: string, target: Target, reason: string)
       .insert(forumReports)
       .values({ userId: me, reason, [target.kind === 'post' ? 'postId' : 'commentId']: target.id })
       .onConflictDoNothing()
+    await limitRows(tx, me, {
+      table: forumReports,
+      mine: and(eq(forumReports.userId, me), gte(forumReports.createdAt, new Date(Date.now() - DAY_MS))),
+      max: REPORTS_A_DAY,
+      message: `You can report ${REPORTS_A_DAY} times in 24 hours. Try again tomorrow.`,
+    })
   })
 }
 
@@ -333,14 +372,18 @@ export async function openReports(db: Db, me: string): Promise<ReportedPost[]> {
     .select({ postId: forumReports.postId, commentId: forumReports.commentId, reason: forumReports.reason })
     .from(forumReports)
     .where(isNull(forumReports.dismissedAt))
+    .orderBy(forumReports.createdAt)
+    .limit(REPORTS_A_READ)
   const tally = (on: typeof reports) => ({ reportCount: on.length, reasons: on.map((r) => r.reason) })
 
   const commentIds = [...new Set(reports.flatMap((r) => r.commentId ?? []))]
   const comments = commentIds.length
-    ? await selectComments(db, me).where(and(inArray(forumComments.id, commentIds), eq(forumComments.deleted, false)))
+    ? await selectComments(db, me, startOf(forumComments.body, REPORT_EXCERPT)).where(and(inArray(forumComments.id, commentIds), eq(forumComments.deleted, false)))
     : []
   const postIds = [...new Set([...reports.flatMap((r) => r.postId ?? []), ...comments.map((c) => c.postId)])]
-  const posts = postIds.length ? await selectPosts(db, me).where(inArray(forumPosts.id, postIds)) : []
+  const posts = postIds.length
+    ? await selectPosts(db, me, startOf(forumPosts.body, REPORT_EXCERPT)).where(inArray(forumPosts.id, postIds))
+    : []
 
   const queue = posts.map((post) => ({
     post: toPost(post),

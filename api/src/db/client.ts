@@ -1,3 +1,5 @@
+import { setTimeout as wait } from 'node:timers/promises'
+import type { AwsDataApiPgDatabase } from 'drizzle-orm/aws-data-api/pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import type * as schema from './schema'
 
@@ -17,12 +19,40 @@ export async function openLocalDb(dataDir?: string): Promise<{ db: Db; close: ()
 
 export type AuroraConfig = { database: string; resourceArn: string; secretArn: string }
 
+/**
+ * How long a request waits for a paused Aurora, which takes 15 to 30 seconds to start. The site gives
+ * up after 40, and Lambda and whatever sits in front of it must allow at least that long.
+ */
+const WAKE_MS = 35_000
+
 /** Aurora over HTTPS, so Lambda needs no private network and holds no connections. */
 export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
-  const { RDSDataClient } = await import('@aws-sdk/client-rds-data')
+  const { DatabaseResumingException, RDSDataClient } = await import('@aws-sdk/client-rds-data')
   const { drizzle } = await import('drizzle-orm/aws-data-api/pg')
-  return drizzle(new RDSDataClient({ maxAttempts: 6 }), {
+  const client = new RDSDataClient({ maxAttempts: 6 })
+  client.middlewareStack.add(
+    (send) => async (command) => {
+      const giveUpAt = Date.now() + WAKE_MS
+      for (;;) {
+        try {
+          return await send(command)
+        } catch (error) {
+          // A refused statement never ran, so sending it again can't save anything twice.
+          if (!(error instanceof DatabaseResumingException) || Date.now() > giveUpAt) throw error
+          await wait(1000)
+        }
+      }
+    },
+    { step: 'initialize' },
+  )
+  return drizzle(client, {
     ...config,
     schema: await import('./schema'),
   })
+}
+
+/** Creates or updates the live tables. The API never does this, so every deploy runs it first. */
+export async function migrateAurora(db: Db) {
+  const { migrate } = await import('drizzle-orm/aws-data-api/pg/migrator')
+  await migrate(db as AwsDataApiPgDatabase<typeof schema>, { migrationsFolder: 'api/drizzle' })
 }

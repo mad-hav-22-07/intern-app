@@ -22,7 +22,8 @@
     "verify:sql": "tsx scripts/verify-sql.mts",
     "verify:driver": "tsx scripts/verify-driver.mts",
     "check:links": "tsx scripts/check-links.mts",
-    "make-admin": "tsx --tsconfig api/tsconfig.json scripts/make-admin.mts"
+    "db:live": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/prepare-live.mts",
+    "make-admin": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/make-admin.mts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",

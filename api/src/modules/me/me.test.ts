@@ -146,6 +146,18 @@ test('marking a whole chapter records it without counting toward today', async (
   expect((await getMe(as)).items.resource).toEqual(['r-os'])
 })
 
+test('one account can hold 6000 items, far more than the site has', async () => {
+  const as = newStudent()
+  const batch = (n: number) => tick(Array.from({ length: 1200 }, (_, i) => `${n}-${i}`), { log: false })
+  for (let n = 0; n < 5; n++) expect((await as('PUT', '/api/me/items', batch(n))).status).toBe(200)
+  expect((await as('PUT', '/api/me/items', tick(['one-more']))).status).toBe(429)
+  expect((await as('POST', '/api/me/import', { items: { problem: ['one-more'] } })).status).toBe(429)
+  expect((await getMe(as)).items).toMatchObject({ problem: [] })
+
+  await as('PUT', '/api/me/items', tick(['0-0'], { done: false }))
+  expect((await as('PUT', '/api/me/items', tick(['one-more']))).status).toBe(200)
+})
+
 test("clearing in bulk can't be used to count the same tick again", async () => {
   const as = newStudent()
   for (let i = 0; i < 3; i++) {
@@ -212,9 +224,16 @@ test('saves a trimmed profile and returns it', async () => {
   expect((await as('PATCH', '/api/me/profile', {})).status).toBe(200)
 })
 
+test("a name can't turn the text beside it backwards, and Indian scripts keep their joiners", async () => {
+  const save = async (name: string) => (await newStudent()('PATCH', '/api/me/profile', { name })).body.name
+  expect(await save('\u202eadmin')).toBe('admin')
+  expect(await save('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')).toBe('\u0d28\u0d3f\u0d7b\u200d \u0915\u094d\u200d\u0937')
+})
+
 test.each([
   ['PATCH', 'profile', { name: 'A' }, 'name: Enter your full name.'],
   ['PATCH', 'profile', { name: 'Null\u0000byte' }, 'name: '],
+  ['PATCH', 'profile', { name: '\u200b\u200b' }, 'name: Enter your full name.'],
   ['PATCH', 'profile', { cgpa: '11' }, 'cgpa: Enter a CGPA from 0 to 10, like 8.74.'],
   ['PATCH', 'profile', { cgpa: 'high' }, 'cgpa: Enter a CGPA from 0 to 10, like 8.74.'],
   ['PATCH', 'profile', { targetRoles: ['astronaut'] }, 'targetRoles'],
@@ -222,6 +241,7 @@ test.each([
   ['PATCH', 'settings', { dailyGoal: 2.5 }, 'dailyGoal'],
   ['PUT', 'items', tick([]), 'ids'],
   ['PUT', 'items', tick(['bad\u0000id']), 'ids'],
+  ['PUT', 'items', tick(['\ud800'], { done: false }), 'ids'],
   ['PUT', 'items', tick(['ok'], { kind: 'activity' }), 'kind'],
   ['POST', 'activity', { kind: 'nap' }, 'kind'],
   ['POST', 'import', { items: { activity: ['x'] } }, 'items'],

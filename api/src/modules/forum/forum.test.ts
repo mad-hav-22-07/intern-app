@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import type { ForumComment, ForumPost, ReportedPost, Thread } from '@shared/contracts/forum'
 import { createTestApp } from '../../../test/helpers'
-import { forumPosts, forumReports, forumVotes, users } from '../../db/schema'
+import { forumComments, forumPosts, forumReports, forumVotes, users } from '../../db/schema'
 
 let t: Awaited<ReturnType<typeof createTestApp>>
 let asha: ReturnType<typeof t.as>
@@ -159,6 +159,8 @@ test.each([
   ['GET', '/api/forum/posts?q=%00'],
   ['GET', '/api/forum/posts/p1'],
   ['POST', '/api/forum/posts', { ...draft, title: '    a    ' }],
+  ['POST', '/api/forum/posts', { ...draft, title: '\u200b'.repeat(5) }],
+  ['POST', '/api/forum/posts', { ...draft, body: '\u2060' }],
   ['POST', '/api/forum/posts', { ...draft, body: 'x'.repeat(8001) }],
   ['POST', '/api/forum/posts', { ...draft, body: 'a\0b' }],
   ['POST', '/api/forum/posts', { ...draft, flair: 'Official' }],
@@ -167,6 +169,45 @@ test.each([
   const res = await ravi(method as 'GET', url, payload)
   expect(res.status).toBe(400)
   expect(res.body.error.message).toBeTruthy()
+})
+
+test("one student can't bury everyone else's posts", async () => {
+  await newPost(asha)
+  const replies = await Promise.all(Array.from({ length: 12 }, () => ravi('POST', '/api/forum/posts', draft)))
+  expect(replies.map((r) => r.status).sort()).toEqual([...Array(10).fill(200), 429, 429])
+  expect(await list('sort=new')).toHaveLength(11)
+  await newPost(asha)
+})
+
+test('comments and reports have limits too', async () => {
+  const posts = await Promise.all(Array.from({ length: 7 }, () => newPost()))
+  const comments = []
+  for (let i = 0; i < 30; i++) comments.push(await newComment(ravi, posts[i % 7].id))
+  const input = { parentId: null, body: 'One more', isAnonymous: false }
+  expect((await ravi('POST', `/api/forum/posts/${posts[0].id}/comments`, input)).status).toBe(429)
+  expect((await thread(posts[0].id)).post.commentCount).toBe(5)
+
+  const report = async (id: string) => (await ravi('POST', '/api/forum/reports', { target: { kind: 'comment', id } })).status
+  for (const { id } of comments.slice(0, 20)) expect(await report(id)).toBe(204)
+  expect(await report(comments[20].id)).toBe(429)
+  expect(await report(comments[0].id)).toBe(204)
+})
+
+test('a long thread arrives complete and in order, and stops growing at 200 comments', async () => {
+  const { id: postId } = await newPost()
+  const [{ id: authorId }] = await t.db.select().from(users).where(eq(users.rollNo, 'CS23B001'))
+  const bodies = Array.from({ length: 199 }, (_, i) => `Comment ${i}`)
+  const at = Date.now() - 86_400_000
+  await t.db
+    .insert(forumComments)
+    .values(bodies.map((body, i) => ({ postId, authorId, body, createdAt: new Date(at + i * 1000) })))
+  await t.db.update(forumPosts).set({ commentCount: 199 })
+  expect((await thread(postId)).comments.map((c) => c.body)).toEqual(bodies)
+
+  await newComment(asha, postId)
+  const input = { parentId: null, body: 'One too many', isAnonymous: false }
+  expect((await asha('POST', `/api/forum/posts/${postId}/comments`, input)).status).toBe(409)
+  expect((await thread(postId)).comments).toHaveLength(200)
 })
 
 test('writing cannot set the fields the server owns', async () => {

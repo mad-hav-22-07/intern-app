@@ -77,6 +77,7 @@ test('repeated and simultaneous requests keep one row', async () => {
 test("you can't add yourself, a stranger's id or a bad id", async () => {
   const ask = (userId: string) => asha.send('POST', '/api/friends/requests', { userId })
   expect((await ask(asha.id)).status).toBe(400)
+  expect((await ask(asha.id.toUpperCase())).status).toBe(400)
   expect((await ask('00000000-0000-4000-8000-000000000000')).status).toBe(404)
   expect((await ask('nope')).status).toBe(400)
 })
@@ -155,13 +156,13 @@ test('the leaderboard ranks only me and my friends, from real activity', async (
     { userId: bala.id, day: day(0), count: 3 },
     { userId: bala.id, day: day(1), count: 0 },
     { userId: bala.id, day: day(7), count: 50 },
-    { userId: chen.id, day: day(0), count: 99 },
+    { userId: chen.id, day: day(0), count: 45 },
   ])
   await t.db.insert(progressItems).values([
-    { userId: bala.id, kind: 'problem', itemId: 'p1' },
-    { userId: bala.id, kind: 'problem', itemId: 'p2' },
+    { userId: bala.id, kind: 'problem', itemId: 'cp-pair-sum' },
+    { userId: bala.id, kind: 'problem', itemId: 'cp-room-booking' },
     { userId: bala.id, kind: 'resource', itemId: 'r1' },
-    { userId: asha.id, kind: 'problem', itemId: 'p1' },
+    { userId: asha.id, kind: 'problem', itemId: 'cp-pair-sum' },
   ])
 
   const { body: week } = await asha.send('GET', '/api/friends/leaderboard')
@@ -177,8 +178,17 @@ test('the leaderboard ranks only me and my friends, from real activity', async (
   expect(JSON.stringify([week, all])).not.toMatch(/9\.99|smail/)
 
   const { body: alone } = await chen.send('GET', '/api/friends/leaderboard')
-  expect(alone).toMatchObject([{ id: chen.id, rank: 1, weekCount: 99 }])
+  expect(alone).toMatchObject([{ id: chen.id, rank: 1, weekCount: 45 }])
   expect(alone).toHaveLength(1)
+})
+
+test("made-up problems don't count as solved, and one huge day doesn't win the week", async () => {
+  await befriend(asha, bala)
+  const ids = Array.from({ length: 1200 }, (_, i) => `made-up-${i}`)
+  await asha.send('PUT', '/api/me/items', { kind: 'problem', ids: [...ids.slice(1), 'cp-pair-sum'], done: true, log: true })
+
+  const { body } = await bala.send('GET', '/api/friends/leaderboard')
+  expect(body[0]).toMatchObject({ id: asha.id, solved: 1, weekCount: 50 })
 })
 
 test('nothing sent about another student includes their email or CGPA', async () => {
@@ -233,6 +243,40 @@ test('challenges are for friends, start in the future and within 14 days', async
   expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([
     { id: first.body.id, opponent: { id: asha.id }, sentByMe: false },
   ])
+})
+
+test('a friend can only have five challenges open with you, so yours stay in the list', async () => {
+  await befriend(asha, bala)
+  const send = (days: number) =>
+    asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr2', startsAt: inHours(24 * days) })
+  const sent = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(send))
+  expect(sent.map((r) => r.status).sort()).toEqual([200, 200, 200, 200, 200, 429, 429])
+  expect((await bala.send('GET', '/api/friends/challenges')).body).toHaveLength(5)
+
+  await t.db.update(challenges).set({ startsAt: new Date(inHours(-25)) })
+  expect((await send(3)).status).toBe(200)
+})
+
+test('at most 50 requests can wait for an answer, and saying yes to someone still works', async () => {
+  const others = await t.db
+    .insert(users)
+    .values(
+      Array.from({ length: 50 }, (_, i) => ({
+        id: `00000000-0000-4000-a000-${String(i).padStart(12, '0')}`,
+        email: `zz24b1${10 + i}@smail.iitm.ac.in`,
+        rollNo: `ZZ24B1${10 + i}`,
+        name: `Junior ${i}`,
+      })),
+    )
+    .returning()
+  const ask = async (userId: string) => (await asha.send('POST', '/api/friends/requests', { userId })).status
+  for (const { id } of others) expect(await ask(id)).toBe(200)
+  expect(await ask(bala.id)).toBe(429)
+  expect((await bala.send('GET', '/api/friends')).body.incoming).toEqual([])
+
+  await chen.send('POST', '/api/friends/requests', { userId: asha.id })
+  expect(await ask(chen.id)).toBe(200)
+  expect((await asha.send('GET', '/api/friends')).body.friends).toMatchObject([{ id: chen.id }])
 })
 
 test('only the opponent answers a challenge, once', async () => {
@@ -292,12 +336,16 @@ test('a result needs an accepted challenge that has started and not expired', as
   await startedAgo(body.id, -1)
   expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
 
-  await startedAgo(body.id, 25)
+  await startedAgo(body.id, 28)
   expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
   expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([{ status: 'expired' }])
+
+  // Late, but a round begun before the 24 hours were up can still be running.
+  await startedAgo(body.id, 25)
+  expect((await asha.send('POST', `${url}/result`, result)).body).toMatchObject({ status: 'expired', mine: result })
 })
 
-test('an unanswered challenge expires and can no longer be accepted', async () => {
+test('an unanswered challenge expires and can no longer be accepted or finished', async () => {
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
@@ -305,7 +353,16 @@ test('an unanswered challenge expires and can no longer be accepted', async () =
     startsAt: inHours(2),
   })
   await startedAgo(body.id, 25)
-  expect((await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)).status).toBe(409)
+  const url = `/api/friends/challenges/${body.id}`
+  expect((await bala.send('POST', `${url}/accept`)).status).toBe(409)
+  expect((await bala.send('POST', `${url}/result`, { score: 1, total: 5, durationSecs: 60 })).status).toBe(409)
+})
+
+test('text the database cannot store gets a clear refusal', async () => {
+  await befriend(asha, bala)
+  expect((await asha.send('GET', '/api/friends/people?q=ab%00c')).status).toBe(400)
+  const challenge = { opponentId: bala.id, examId: 'a\u0000', startsAt: inHours(2) }
+  expect((await asha.send('POST', '/api/friends/challenges', challenge)).status).toBe(400)
 })
 
 test.each([
