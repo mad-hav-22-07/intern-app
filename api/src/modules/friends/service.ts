@@ -16,6 +16,7 @@ import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
 import { activityDays, challengeResults, challenges, friendships, progressItems, users } from '../../db/schema'
 import { badRequest, conflict, forbidden, notFound } from '../../errors'
+import { PAPERS } from '../exams/papers'
 
 const DAY_MS = 86_400_000
 const MAX_DAYS_AHEAD = 14
@@ -255,7 +256,7 @@ async function loadChallenges(db: Db, me: string, id?: string): Promise<Challeng
 
 export const listChallenges = (db: Db, me: string) => loadChallenges(db, me)
 
-async function getChallenge(db: Db, me: string, id: string): Promise<Challenge> {
+export async function getChallenge(db: Db, me: string, id: string): Promise<Challenge> {
   const [found] = await loadChallenges(db, me, id)
   if (!found) throw notFound('Challenge')
   return found
@@ -330,18 +331,32 @@ const NOT_OPEN: Partial<Record<Challenge['status'], string>> = {
   expired: "This challenge closed 24 hours after its start time, so the score can't be counted.",
 }
 
+export function checkOpen(found: Challenge) {
+  const reason = NOT_OPEN[found.status]
+  if (reason) throw conflict(reason)
+  if (Date.parse(found.startsAt) > Date.now()) throw conflict("This challenge hasn't started yet.")
+}
+
+/** Coding rounds are judged in the browser. The server marks every other paper itself, in `/exams`. */
+export async function submitCodingResult(db: Db, me: string, id: string, result: ChallengeResult) {
+  const found = await getChallenge(db, me, id)
+  if (PAPERS.some((p) => p.id === found.examId)) {
+    throw badRequest('The server marks this paper. Take it on the Mock Exam page.')
+  }
+  return submitResult(db, me, found, result)
+}
+
 /** Sending the same result again is a retry and succeeds. A different one is refused. */
 export async function submitResult(
   db: Db,
   me: string,
-  id: string,
+  challenge: Challenge,
   { score, total, durationSecs }: ChallengeResult,
 ): Promise<Challenge> {
-  let found = await getChallenge(db, me, id)
+  const { id } = challenge
+  let found = challenge
   if (!found.mine) {
-    const reason = NOT_OPEN[found.status]
-    if (reason) throw conflict(reason)
-    if (Date.parse(found.startsAt) > Date.now()) throw conflict("This challenge hasn't started yet.")
+    checkOpen(found)
     await db
       .insert(challengeResults)
       .values({ challengeId: id, userId: me, score, total, durationSecs })

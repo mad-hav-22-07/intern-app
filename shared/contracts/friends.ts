@@ -48,7 +48,7 @@ export const challenge = z.object({
   id: uuid,
   opponent: person,
   sentByMe: z.boolean(),
-  /** An id from `src/data/exams.ts` or `src/data/examTemplates.ts`. */
+  /** A paper's id from `GET /exams`, or a coding round's from `src/data/`. */
   examId: z.string(),
   startsAt: isoTime,
   /** Results are refused after this. */

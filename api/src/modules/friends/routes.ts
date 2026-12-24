@@ -92,6 +92,6 @@ export const friends: Module = (app, db) => {
   app.post(
     '/challenges/:id/result',
     { schema: { params: byId, body: challengeResult, response: { 200: challenge } } },
-    (request) => service.submitResult(db, request.user.id, request.params.id, request.body),
+    (request) => service.submitCodingResult(db, request.user.id, request.params.id, request.body),
   )
 }

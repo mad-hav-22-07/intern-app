@@ -1,0 +1,25 @@
+[
+  {
+    "id": "probability-hots-1",
+    "topic": "Logic",
+    "difficulty": "medium",
+    "text": "Two identical beakers each hold volume V of liquid: one pure ethanol, the other pure water. You stir a quantity Q of the water into the ethanol beaker, then stir the same quantity Q of that mixture back into the water beaker, so both hold V again. Compared with the fraction of water now in the ethanol beaker, the fraction of ethanol now in the water beaker is:",
+    "options": [
+      "Larger, because the first transfer was pure water and the second was a diluted mixture",
+      "Exactly the same",
+      "Impossible to say without knowing Q",
+      "The same after one round trip, but different if you repeat it"
+    ],
+    "answer": 1,
+    "explain": "Both beakers end at volume V and nothing is lost, so whatever volume of ethanol is missing from the first beaker must be in the second, replaced by the same volume of water. The two fractions are equal for any Q and any number of round trips. (Modelled on Heard on the Street, Q1.1.)"
+  },
+  {
+    "id": "probability-hots-2",
+    "topic": "Series",
+    "difficulty": "easy",
+    "text": "Registration tokens are numbered from 1 to 100. What is the sum of every token number, 1 + 2 + 3 + … + 100?",
+    "options": ["5000", "5050", "5100", "10100"],
+    "answer": 1,
+    "explain": "Pair the numbers from the outside in: 1 + 100, 2 + 99, …, 50 + 51. That is 50 pairs of 101, or 5050. In general the sum is n(n + 1)/2; forgetting the halving gives 10100, and using n²/2 gives 5000. (Modelled on Heard on the Street, Q1.4.)"
+  }
+]

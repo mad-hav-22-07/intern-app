@@ -194,7 +194,7 @@ async function runningChallenge() {
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
-    examId: 'e1',
+    examId: 'cr2',
     startsAt: inHours(2),
   })
   await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)
@@ -207,7 +207,7 @@ const startedAgo = (id: string, hours: number) =>
 
 test('challenges are for friends, start in the future and within 14 days', async () => {
   const send = (opponentId: string, startsAt: string) =>
-    asha.send('POST', '/api/friends/challenges', { opponentId, examId: 'e1', startsAt })
+    asha.send('POST', '/api/friends/challenges', { opponentId, examId: 'cr2', startsAt })
   expect((await send(bala.id, inHours(2))).status).toBe(404)
 
   await asha.send('POST', '/api/friends/requests', { userId: bala.id })
@@ -223,7 +223,7 @@ test('challenges are for friends, start in the future and within 14 days', async
   expect(first.body).toMatchObject({
     opponent: { id: bala.id },
     sentByMe: true,
-    examId: 'e1',
+    examId: 'cr2',
     startsAt,
     status: 'pending',
     mine: null,
@@ -239,7 +239,7 @@ test('only the opponent answers a challenge, once', async () => {
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
-    examId: 'e1',
+    examId: 'cr2',
     startsAt: inHours(2),
   })
   const url = `/api/friends/challenges/${body.id}`
@@ -281,7 +281,7 @@ test('a result needs an accepted challenge that has started and not expired', as
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
-    examId: 'e1',
+    examId: 'cr2',
     startsAt: inHours(2),
   })
   const url = `/api/friends/challenges/${body.id}`
@@ -301,7 +301,7 @@ test('an unanswered challenge expires and can no longer be accepted', async () =
   await befriend(asha, bala)
   const { body } = await asha.send('POST', '/api/friends/challenges', {
     opponentId: bala.id,
-    examId: 'e1',
+    examId: 'cr2',
     startsAt: inHours(2),
   })
   await startedAgo(body.id, 25)
@@ -321,7 +321,7 @@ test.each([
 
 test('unfriending cancels challenges nobody has answered and keeps the rest', async () => {
   const running = await runningChallenge()
-  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'e2', startsAt: inHours(3) })
+  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
   await bala.send('DELETE', `/api/friends/${asha.id}`)
   const { body } = await bala.send('GET', '/api/friends/challenges')
   expect(body.map((c: { id: string }) => c.id)).toEqual([running.split('/').at(-1)])
