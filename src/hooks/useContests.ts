@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { COMPETITIONS, type Competition } from '@/data/competitions'
+import { endsAt, type Competition } from '@/data/competitions'
+import { api, type ApiError } from '@/lib/api'
 import { clearContestCache, fetchAllFeeds, type FeedResult } from '@/lib/contests'
 
-/**
- * The curated listings merged with whatever the live feeds return. Feed failures
- * are surfaced per source rather than thrown; the page still works on the
- * curated list alone.
- */
+/** Our listings merged with the Codeforces and LeetCode feeds. One failing doesn't hide the others. */
 export function useContests() {
+  const [listings, setListings] = useState<Competition[]>([])
   const [feeds, setFeeds] = useState<FeedResult[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
     setLoading(true)
-    try {
-      setFeeds(await fetchAllFeeds())
-    } finally {
-      setLoading(false)
-    }
+    setError(null)
+    await Promise.all([
+      api.get<Competition[]>('/competitions').then(setListings, (e: ApiError) => setError(e.message)),
+      fetchAllFeeds().then(setFeeds),
+    ])
+    setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -29,11 +29,13 @@ export function useContests() {
     return load()
   }, [load])
 
-  const all = useMemo<Competition[]>(() => {
-    const live = feeds.flatMap((f) => f.items)
-    const seen = new Set(live.map((c) => c.id))
-    return [...COMPETITIONS.filter((c) => !seen.has(c.id)), ...live]
-  }, [feeds])
+  const all = useMemo<Competition[]>(
+    () =>
+      [...listings, ...feeds.flatMap((f) => f.items)]
+        .filter((c) => endsAt(c) > Date.now())
+        .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
+    [listings, feeds],
+  )
 
-  return { all, feeds, loading, refresh }
+  return { all, feeds, error, loading, refresh }
 }
