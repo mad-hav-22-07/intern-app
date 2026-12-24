@@ -80,7 +80,7 @@ export default function QuestionBank() {
             ))}
           </Select>
         </div>
-        <div className="w-32">
+        <div className="w-38">
           <Select aria-label="Difficulty" value={difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
             <option value="">Any difficulty</option>
             {['Easy', 'Medium', 'Hard'].map((d) => (
