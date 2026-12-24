@@ -30,8 +30,10 @@ import {
 import { LANGS, PROBLEM_MAP, type CodingProblem, type CodingRound as Round } from '@/data/coding'
 import { fmtMicros } from '@/lib/harness'
 import { useProctor } from '@/lib/proctor'
+import { duration } from '@/components/friends/papers'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
+import { ResultFacts } from './ResultFacts'
 import { ChallengeOutcome } from '@/components/friends/ChallengeOutcome'
 import type { Challenge } from '@shared/contracts/friends'
 
@@ -134,36 +136,21 @@ export function CodingRound({
           <div className="space-y-5 p-5 pt-4">
             <div className="rounded-xl border border-accent/25 bg-accent-soft p-4">
               <p className="flex items-center gap-2 text-[13px] font-semibold text-accent">
-                <Maximize2 className="size-4" /> This round runs in fullscreen
+                <Maximize2 className="size-4" /> {proctor.supported ? 'This round runs in fullscreen' : 'No fullscreen in this browser'}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 {proctor.supported
-                  ? 'Starting will put the browser into fullscreen. Leaving it does not end the round, but every exit is counted and shown in your report — the same rule most campus online assessments use.'
-                  : 'Your browser will not grant fullscreen (this is normal on iPhone). The round still runs windowed; the fullscreen counter simply stays at zero.'}
+                  ? 'If you leave fullscreen the clock keeps running, and the problem is covered until you go back.'
+                  : 'This browser has no fullscreen mode, so the round runs in the window.'}
               </p>
             </div>
 
             <div>
-              <SectionTitle>What is enforced</SectionTitle>
-              <ul className="space-y-2 text-xs leading-relaxed text-muted">
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  Tab switches and window blurs are counted.
-                </li>
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  Fullscreen exits are counted.
-                </li>
-                <li className="flex gap-2.5">
-                  <ShieldAlert className="mt-px size-3.5 shrink-0 text-warn" />
-                  {round.blockPaste
-                    ? 'Paste into the editor is blocked, and each attempt is counted.'
-                    : 'Paste is allowed in this warm-up round.'}
-                </li>
-                <li className="flex gap-2.5">
-                  <Clock className="mt-px size-3.5 shrink-0 text-muted" />
-                  The clock does not stop, and submitting early does not end the round.
-                </li>
+              <SectionTitle>Counted in your report</SectionTitle>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted">
+                <li>Each time you switch to another tab.</li>
+                {proctor.supported && <li>Each time you leave fullscreen.</li>}
+                {round.blockPaste && <li>Each time you try to paste into the editor, which is blocked in this round.</li>}
               </ul>
             </div>
 
@@ -200,7 +187,7 @@ export function CodingRound({
               <Maximize2 className="size-4" /> Enter fullscreen and start
             </Button>
             <p className="text-center text-[11px] text-muted">
-              Press Esc at any time to leave fullscreen. The round keeps running.
+              Submitting a problem doesn't end the round. Only submitted problems are scored.
             </p>
           </div>
         </Card>
@@ -213,7 +200,6 @@ export function CodingRound({
     const passedTests = problems.reduce((n, p) => n + (subs[p.id]?.passed ?? 0), 0)
     const totalTests = problems.reduce((n, p) => n + p.cases.length, 0)
     const pct = Math.round((passedTests / totalTests) * 100)
-    const flags = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
 
     return (
       <div className="space-y-5">
@@ -224,50 +210,24 @@ export function CodingRound({
         <Card>
           <CardHead title="Round report" sub={round.title} icon={<Trophy className="size-4" />} />
           <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
-            <div className="flex flex-col items-center gap-2">
-              <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />
-              <Badge tone={solvedCount === problems.length ? 'accent' : pct >= 50 ? 'warn' : 'danger'}>
-                {solvedCount === problems.length
-                  ? 'All problems solved'
-                  : `${solvedCount} solved, ${problems.length - solvedCount} not`}
-              </Badge>
-            </div>
+            <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />
             <div className="space-y-3.5">
-              {[
-                { l: 'Testcases passed', v: pct },
-                { l: 'Batch average', v: round.avgScore },
-                { l: 'Your previous best', v: round.yourBest ?? 0 },
-              ].map((s) => (
-                <div key={s.l}>
-                  <div className="mb-1 flex items-baseline justify-between">
-                    <span className="text-[13px] font-medium">{s.l}</span>
-                    <span className="tabular-nums text-xs text-muted">{s.v}%</span>
-                  </div>
-                  <Progress value={s.v} />
-                </div>
-              ))}
+              <ResultFacts
+                facts={[
+                  ['Problems solved', `${solvedCount} of ${problems.length}`],
+                  ['Test cases passed', `${passedTests} of ${totalTests}`],
+                  ['Time taken', `${duration(elapsed)} of ${round.minutes}m`],
+                  ['Tab switches', `${proctor.tabSwitches}`],
+                  ['Fullscreen exits', `${proctor.fullscreenExits}`],
+                  ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
+                ]}
+              />
               {challenge && (
                 <ChallengeOutcome
                   challenge={challenge}
                   result={{ score: passedTests, total: totalTests, durationSecs: elapsed }}
                 />
               )}
-              <div
-                className={cn(
-                  'rounded-xl border p-3.5',
-                  flags ? 'border-warn/30 bg-warn/8' : 'border-accent/25 bg-accent-soft',
-                )}
-              >
-                <p className={cn('text-[13px] font-medium', flags ? 'text-warn' : 'text-accent')}>
-                  <ShieldAlert className="mr-1.5 inline size-3.5" />
-                  {flags ? `${flags} proctoring flag${flags > 1 ? 's' : ''}` : 'Clean run — no flags'}
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {proctor.tabSwitches} tab switch{proctor.tabSwitches === 1 ? '' : 'es'} ·{' '}
-                  {proctor.fullscreenExits} fullscreen exit{proctor.fullscreenExits === 1 ? '' : 's'} ·{' '}
-                  {proctor.blockedPastes} blocked paste{proctor.blockedPastes === 1 ? '' : 's'}
-                </p>
-              </div>
             </div>
           </div>
         </Card>

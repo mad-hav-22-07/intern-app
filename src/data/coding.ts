@@ -26,11 +26,8 @@ export type CodingRound = {
   role: RoleId
   minutes: number
   difficulty: BankDifficulty
-  attempts: number
-  avgScore: number
-  yourBest?: number
   problemIds: string[]
-  /** Blocks paste in the editor and counts every attempt, like a real proctor. */
+  /** Blocks paste in the editor and counts every attempt. */
   blockPaste: boolean
 }
 
@@ -41,9 +38,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 75,
     difficulty: 'Medium',
-    attempts: 496,
-    avgScore: 48,
-    yourBest: 62,
     problemIds: ['cp-pair-sum', 'cp-distinct-window', 'cp-room-booking'],
     blockPaste: true,
   },
@@ -53,8 +47,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 20,
     difficulty: 'Easy',
-    attempts: 1130,
-    avgScore: 71,
     problemIds: ['cp-pair-sum'],
     blockPaste: false,
   },
@@ -64,8 +56,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 45,
     difficulty: 'Medium',
-    attempts: 388,
-    avgScore: 57,
     problemIds: ['cp-ar-class-president', 'cp-ar-badge-chain', 'cp-ar-donation-batches'],
     blockPaste: true,
   },
@@ -75,8 +65,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 50,
     difficulty: 'Medium',
-    attempts: 271,
-    avgScore: 51,
     problemIds: ['cp-tp-mirror-message', 'cp-tp-canal-dam', 'cp-tp-rain-basin'],
     blockPaste: true,
   },
@@ -86,8 +74,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 60,
     difficulty: 'Medium',
-    attempts: 204,
-    avgScore: 46,
     problemIds: ['cp-se-first-fit-bin', 'cp-se-conveyor-load', 'cp-se-widest-shelf-span'],
     blockPaste: true,
   },
@@ -97,8 +83,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 60,
     difficulty: 'Hard',
-    attempts: 163,
-    avgScore: 39,
     problemIds: ['cp-dp-vault-row', 'cp-dp-canteen-change', 'cp-dp-roll-correction'],
     blockPaste: true,
   },
@@ -108,8 +92,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'sde',
     minutes: 60,
     difficulty: 'Hard',
-    attempts: 149,
-    avgScore: 41,
     problemIds: ['cp-gr-land-blocks', 'cp-gr-semester-plan', 'cp-gr-twin-loners'],
     blockPaste: true,
   },
@@ -119,8 +101,6 @@ export const CODING_ROUNDS: CodingRound[] = [
     role: 'quant',
     minutes: 45,
     difficulty: 'Medium',
-    attempts: 312,
-    avgScore: 54,
     problemIds: ['cp-ar-scoreboard-echo', 'cp-dp-shuttle-loop', 'cp-se-kth-topper'],
     blockPaste: true,
   },

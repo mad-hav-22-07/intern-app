@@ -21,8 +21,11 @@ export function paperTitle(id: string): string {
   return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
 }
 
+/** "12m 30s" */
+export const duration = (secs: number) => `${Math.floor(secs / 60)}m ${secs % 60}s`
+
 /** "4/5 questions in 12m 30s", or test cases passed for a coding round. */
 export function scoreLine(examId: string, { score, total, durationSecs }: ChallengeResult): string {
   const unit = findPaper(examId)?.kind === 'coding' ? 'test cases' : 'questions'
-  return `${score}/${total} ${unit} in ${Math.floor(durationSecs / 60)}m ${durationSecs % 60}s`
+  return `${score}/${total} ${unit} in ${duration(durationSecs)}`
 }

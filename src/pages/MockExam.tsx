@@ -7,8 +7,6 @@ import {
   Play,
   ArrowLeft,
   ArrowRight,
-  ShieldCheck,
-  Camera,
   Flag,
   CheckCircle2,
   XCircle,
@@ -22,15 +20,16 @@ import { Card, CardHead } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
-import { Progress, Ring } from '@/components/ui/Progress'
+import { Ring } from '@/components/ui/Progress'
 import { PageHeader, SectionTitle, EmptyState } from '@/components/ui/Page'
 import { Modal } from '@/components/ui/Modal'
 import { EXAMS, type Exam } from '@/data/exams'
 import { LANGS, PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
 import { CodingRound } from '@/components/exam/CodingRound'
+import { ResultFacts } from '@/components/exam/ResultFacts'
 import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
 import { ChallengeOutcome } from '@/components/friends/ChallengeOutcome'
-import { ROUNDS, type Paper } from '@/components/friends/papers'
+import { duration, ROUNDS, type Paper } from '@/components/friends/papers'
 import { ROLE_MAP } from '@/data/roles'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
@@ -75,6 +74,8 @@ function Live({ exam, challenge, onExit }: { exam: Exam; challenge?: Challenge; 
 
   if (submitted) {
     const pct = Math.round((score / qs.length) * 100)
+    const taken = exam.minutes * 60 - seconds
+    const answered = Object.keys(picked).length
     return (
       <div className="space-y-5">
         <Button variant="ghost" size="sm" onClick={onExit}><ArrowLeft className="size-4" /> {challenge ? 'Back to challenges' : 'Back to exams'}</Button>
@@ -82,28 +83,20 @@ function Live({ exam, challenge, onExit }: { exam: Exam; challenge?: Challenge; 
         <Card>
           <CardHead title="Results" sub={exam.title} icon={<Trophy className="size-4" />} />
           <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
-            <div className="flex flex-col items-center gap-2">
-              <Ring value={pct} label={`${score}/${qs.length}`} sub={`${pct}%`} />
-              <Badge tone={pct >= 60 ? 'accent' : 'warn'}>{pct >= 60 ? 'Above average' : 'Below average'}</Badge>
-            </div>
+            <Ring value={pct} label={`${score}/${qs.length}`} sub={`${pct}%`} />
             <div className="space-y-3.5">
-              {[
-                { l: 'Your score', v: pct },
-                { l: 'Batch average', v: exam.avgScore },
-                { l: 'Your previous best', v: exam.yourBest ?? 0 },
-              ].map((s) => (
-                <div key={s.l}>
-                  <div className="mb-1 flex items-baseline justify-between">
-                    <span className="text-[13px] font-medium">{s.l}</span>
-                    <span className="tabular-nums text-xs text-muted">{s.v}%</span>
-                  </div>
-                  <Progress value={s.v} />
-                </div>
-              ))}
+              <ResultFacts
+                facts={[
+                  ['Correct', `${score}`],
+                  ['Wrong', `${answered - score}`],
+                  ['Not attempted', `${qs.length - answered}`],
+                  ['Time taken', `${duration(taken)} of ${exam.minutes}m`],
+                ]}
+              />
               {challenge && (
                 <ChallengeOutcome
                   challenge={challenge}
-                  result={{ score, total: qs.length, durationSecs: exam.minutes * 60 - seconds }}
+                  result={{ score, total: qs.length, durationSecs: taken }}
                 />
               )}
             </div>
@@ -149,10 +142,7 @@ function Live({ exam, challenge, onExit }: { exam: Exam; challenge?: Challenge; 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Badge tone="danger" className="animate-pulse"><Camera className="size-3" /> Proctoring active</Badge>
-          <Badge tone="neutral">{challenge ? `Challenge with ${challenge.opponent.name}` : 'Individual'}</Badge>
-        </div>
+        <Badge tone="neutral">{challenge ? `Challenge with ${challenge.opponent.name}` : 'Individual'}</Badge>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5">
           <Clock className={cn('size-3.5', seconds < 60 ? 'text-danger' : 'text-accent')} />
           <span className={cn('tabular-nums text-sm', seconds < 60 && 'text-danger')}>{mm}:{ss}</span>
@@ -254,16 +244,6 @@ function Live({ exam, challenge, onExit }: { exam: Exam; challenge?: Challenge; 
               Submit exam
             </Button>
           </Card>
-
-          <Card className="border-danger/25">
-            <CardHead title="Proctoring" icon={<ShieldCheck className="size-4" />} />
-            <ul className="space-y-1.5 p-5 pt-3.5 text-[11px] leading-relaxed text-muted">
-              <li>· Tab switches are logged</li>
-              <li>· Webcam frames sampled every 30s</li>
-              <li>· Copy-paste disabled in the answer area</li>
-              <li className="pt-1.5 text-warn">Not enforced in the prototype.</li>
-            </ul>
-          </Card>
         </div>
       </div>
 
@@ -326,7 +306,7 @@ function ExamList() {
         title="Mock Exam"
         icon={<FileCheck2 className="size-5" />}
         preview
-        sub="Timed, proctored problem sets. Take them alone, or put one up against your friends and see who folds under the clock."
+        sub="Timed MCQ papers and coding rounds. Take one alone, or challenge a friend to the same paper."
       />
 
       <Card className="border-accent/25">
@@ -391,27 +371,15 @@ function ExamList() {
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
                 <span className="flex items-center gap-1"><Clock className="size-3.5" /> {r.minutes} min</span>
                 <span>{r.problemIds.length} problem{r.problemIds.length > 1 ? 's' : ''}</span>
-                <span>{r.attempts.toLocaleString()} attempts</span>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mb-4 mt-3 flex flex-wrap gap-1.5">
                 {r.problemIds.map((id) => (
                   <Badge key={id} tone="outline">{PROBLEM_MAP[id]?.title ?? id}</Badge>
                 ))}
               </div>
 
-              <div className="mt-4 flex-1">
-                <div className="mb-1 flex items-baseline justify-between text-[11px]">
-                  <span className="text-muted">Batch average</span>
-                  <span className="tabular-nums">{r.avgScore}%</span>
-                </div>
-                <Progress value={r.avgScore} />
-                {r.yourBest !== undefined && (
-                  <p className="mt-2 text-[11px] text-accent">Your best · {r.yourBest}%</p>
-                )}
-              </div>
-
-              <Button size="sm" variant="primary" className="mt-4 w-full" onClick={() => setCoding(r)}>
+              <Button size="sm" variant="primary" className="mt-auto w-full" onClick={() => setCoding(r)}>
                 <Code2 className="size-3.5" /> Start coding round
               </Button>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[10px] text-muted">
@@ -435,7 +403,7 @@ function ExamList() {
               <div>
                 <p className={cn('text-sm font-semibold', mode === 'solo' && 'text-accent')}>Individual</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
-                  Your own clock, your own pace. Results compared against the batch average.
+                  You see your score and the answers when you submit.
                 </p>
               </div>
             </div>
@@ -483,19 +451,7 @@ function ExamList() {
               <h3 className="mt-3 text-[15px] font-medium leading-snug">{e.title}</h3>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
                 <span className="flex items-center gap-1"><Clock className="size-3.5" /> {e.minutes} min</span>
-                <span>{e.questionCount} questions</span>
-                <span>{e.attempts.toLocaleString()} attempts</span>
-              </div>
-
-              <div className="mt-4 flex-1">
-                <div className="mb-1 flex items-baseline justify-between text-[11px]">
-                  <span className="text-muted">Batch average</span>
-                  <span className="tabular-nums">{e.avgScore}%</span>
-                </div>
-                <Progress value={e.avgScore} />
-                {e.yourBest !== undefined && (
-                  <p className="mt-2 text-[11px] text-accent">Your best · {e.yourBest}%</p>
-                )}
+                <span>{e.questions.length} questions</span>
               </div>
 
               <div className="mt-4 flex gap-2">
@@ -514,9 +470,6 @@ function ExamList() {
                   </Button>
                 )}
               </div>
-              <p className="mt-2 text-center text-[10px] text-muted">
-                Prototype runs a 5-question sample
-              </p>
             </Card>
           ))}
         </div>

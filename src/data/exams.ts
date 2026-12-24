@@ -14,11 +14,7 @@ export type Exam = {
   title: string
   role: RoleId
   minutes: number
-  questionCount: number
   difficulty: 'Easy' | 'Medium' | 'Hard'
-  attempts: number
-  avgScore: number
-  yourBest?: number
   questions: Question[]
 }
 
@@ -61,14 +57,14 @@ const SAMPLE: Question[] = [
 ]
 
 export const EXAMS: Exam[] = [
-  { id: 'e1', title: 'SDE Screening Simulation', role: 'sde', minutes: 60, questionCount: 25, difficulty: 'Medium', attempts: 1284, avgScore: 61, yourBest: 72, questions: SAMPLE },
-  { id: 'e2', title: 'Quant Mental Maths Sprint', role: 'quant', minutes: 8, questionCount: 80, difficulty: 'Hard', attempts: 742, avgScore: 44, yourBest: 51, questions: SAMPLE },
-  { id: 'e3', title: 'Probability Fundamentals', role: 'quant', minutes: 45, questionCount: 20, difficulty: 'Medium', attempts: 918, avgScore: 58, questions: SAMPLE },
-  { id: 'e4', title: 'Consulting Guesstimate Drill', role: 'consult', minutes: 30, questionCount: 6, difficulty: 'Medium', attempts: 511, avgScore: 66, questions: SAMPLE },
-  { id: 'e5', title: 'Finance Aptitude: Full Length', role: 'finance', minutes: 60, questionCount: 50, difficulty: 'Medium', attempts: 663, avgScore: 55, yourBest: 64, questions: SAMPLE },
-  { id: 'e6', title: 'ML Fundamentals Quiz', role: 'aiml', minutes: 40, questionCount: 30, difficulty: 'Hard', attempts: 489, avgScore: 52, questions: SAMPLE },
-  { id: 'e7', title: 'FMCG Aptitude + Verbal', role: 'fmcg', minutes: 50, questionCount: 40, difficulty: 'Easy', attempts: 372, avgScore: 71, questions: SAMPLE },
-  { id: 'e8', title: 'Core Fundamentals: Mechanical', role: 'core', minutes: 45, questionCount: 30, difficulty: 'Medium', attempts: 208, avgScore: 63, questions: SAMPLE },
+  { id: 'e1', title: 'SDE Screening Simulation', role: 'sde', minutes: 60, difficulty: 'Medium', questions: SAMPLE },
+  { id: 'e2', title: 'Quant Mental Maths Sprint', role: 'quant', minutes: 8, difficulty: 'Hard', questions: SAMPLE },
+  { id: 'e3', title: 'Probability Fundamentals', role: 'quant', minutes: 45, difficulty: 'Medium', questions: SAMPLE },
+  { id: 'e4', title: 'Consulting Guesstimate Drill', role: 'consult', minutes: 30, difficulty: 'Medium', questions: SAMPLE },
+  { id: 'e5', title: 'Finance Aptitude: Full Length', role: 'finance', minutes: 60, difficulty: 'Medium', questions: SAMPLE },
+  { id: 'e6', title: 'ML Fundamentals Quiz', role: 'aiml', minutes: 40, difficulty: 'Hard', questions: SAMPLE },
+  { id: 'e7', title: 'FMCG Aptitude + Verbal', role: 'fmcg', minutes: 50, difficulty: 'Easy', questions: SAMPLE },
+  { id: 'e8', title: 'Core Fundamentals: Mechanical', role: 'core', minutes: 45, difficulty: 'Medium', questions: SAMPLE },
   /*
    * The first paper made of questions we actually wrote rather than placeholder
    * samples. Short on purpose: two questions modelled on Heard on the Street's
@@ -80,10 +76,7 @@ export const EXAMS: Exam[] = [
     title: 'Heard on the Street: Chapter 1 Warm-up',
     role: 'quant',
     minutes: 10,
-    questionCount: HOTS_QUESTIONS.length,
     difficulty: 'Medium',
-    attempts: 0,
-    avgScore: 0,
     questions: HOTS_QUESTIONS,
   },
 ]
