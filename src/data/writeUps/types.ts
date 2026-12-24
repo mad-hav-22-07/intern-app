@@ -8,7 +8,7 @@ export type WriteUp = {
   url: string
   /** Who published it. Never a student's name. */
   source: string
-  /** Year and month, such as `2026-05`. Left out when the page gives none. */
+  /** Year and month, such as `2026-05`, or only the year. Left out when the page gives none. */
   date?: string
   kind: WriteUpKind
   /** The company published it itself. */
@@ -22,7 +22,7 @@ export type WriteUp = {
 
 export type Finding = {
   text: string
-  /** `company` when it says so itself, `students` when several of them agree or disagree about it. */
+  /** `company` when it says so itself and no link's `learn` line has it, `students` when several of them agree or disagree. */
   from: 'company' | 'students'
   /** Names exactly as the Blue Book prints them. */
   companies: string[]

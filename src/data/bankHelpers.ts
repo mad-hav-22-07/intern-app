@@ -66,3 +66,31 @@ export const indiaBix = (
   topics: [topic],
   roles,
 })
+
+const STACK_SITES = {
+  quant: { source: 'Quant Stack Exchange', host: 'quant.stackexchange.com' },
+  stats: { source: 'Cross Validated', host: 'stats.stackexchange.com' },
+  math: { source: 'Maths Stack Exchange', host: 'math.stackexchange.com' },
+  electronics: { source: 'EE Stack Exchange', host: 'electronics.stackexchange.com' },
+} as const
+
+/** An interview question someone posted, with the answers below it. */
+export const stack = (
+  id: string,
+  site: keyof typeof STACK_SITES,
+  path: string,
+  title: string,
+  difficulty: BankDifficulty,
+  topics: string[],
+  roles: RoleId[],
+  note: string,
+): BankItem => ({
+  id: `stack-${id}`,
+  title,
+  source: STACK_SITES[site].source,
+  url: `https://${STACK_SITES[site].host}/questions/${path}`,
+  difficulty,
+  topics,
+  roles,
+  note,
+})

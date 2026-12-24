@@ -28,14 +28,14 @@ const tick = (ids: string[], extra: object = {}) => ({ kind: 'resource', ids, do
 const getMe = async (as: ReturnType<typeof t.as>) => (await as('GET', '/api/me')).body as Me
 
 test('a new student starts with nothing', async () => {
-  const { status, body } = await t.as('me23b042')('GET', '/api/me')
+  const { status, body } = await t.as('me23b000')('GET', '/api/me')
   expect(status).toBe(200)
   expect(body).toEqual({
     profile: {
       id: expect.any(String),
-      email: 'me23b042@smail.iitm.ac.in',
-      rollNo: 'ME23B042',
-      name: 'ME23B042',
+      email: 'me23b000@smail.iitm.ac.in',
+      rollNo: 'ME23B000',
+      name: 'ME23B000',
       branch: '',
       year: '',
       cgpa: '',
@@ -246,7 +246,7 @@ test.each([
   ['POST', 'activity', { kind: 'nap' }, 'kind'],
   ['POST', 'import', { items: { activity: ['x'] } }, 'items'],
 ] as const)('%s /me/%s rejects %j', async (method, path, body, message) => {
-  const res = await t.as('me23b042')(method, `/api/me/${path}`, body)
+  const res = await t.as('me23b000')(method, `/api/me/${path}`, body)
   expect(res.status).toBe(400)
   expect(res.body.error.message).toContain(message)
 })

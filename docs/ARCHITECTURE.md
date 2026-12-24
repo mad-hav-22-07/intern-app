@@ -38,7 +38,7 @@ Every feature has the same shape: a page, a contract, a `routes.ts` and a `servi
 
 ## Sign-in
 
-- **On a laptop** the login is the text `dev.me23b042`. Keep the `VITE_COGNITO_` settings empty there,
+- **On a laptop** the login is the text `dev.me23b000`. Keep the `VITE_COGNITO_` settings empty there,
   because the API that `npm run dev` starts accepts nothing else. The form isn't in a live build, and the
   API refuses to start with these logins on Lambda.
 - **Live**, `src/lib/cognito.ts` calls Cognito directly. The short-lived token stays in memory. The
@@ -90,7 +90,7 @@ copy.
 **Today's challenge.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
-**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 887 links to questions
+**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 921 links to questions
 on other sites, never the questions themselves. `src/pages/QuestionBank.tsx` draws 100 rows at a time and
 keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
 `src/data/sameQuestion.ts` matches the two by their link, and ticking one ticks both. Pages in the first
@@ -116,7 +116,9 @@ say "Expected, not announced yet". If either site is down, the rest still shows.
 `api/data/competitions.json`, and `seedCompetitions` in `api/src/modules/competitions/seed.ts` loads them.
 Loading never overwrites one an admin has edited or removed.
 
-**Mock interview.** `src/data/interviews.ts` has the questions. Answers stay in the page and aren't saved.
+**Mock interview.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
+`src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
+stay in the page and aren't saved. The advice on this page and on Mock exam is in `src/data/advice.ts`.
 
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
@@ -253,7 +255,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Mock paper questions | `api/data/questions/` |
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
-| Interview questions | `src/data/interviews.ts` |
+| Interview questions | `src/data/interviews.ts`, and `projectQuestions.ts` for the project round |
+| Advice on Mock interview and Mock exam | `src/data/advice.ts`. Each line links to who says it |
 | Competitions | The Admin page, or `api/data/competitions.json` |
 | Contest feeds | `src/lib/contests.ts` |
 | Blue Book entries | `api/data/bluebook/` |

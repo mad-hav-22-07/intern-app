@@ -9,7 +9,7 @@ import { AppError, forbidden } from './errors'
 
 const INSTITUTE_DOMAIN = '@smail.iitm.ac.in'
 const ROLL = '[a-z]{2}\\d{2}[a-z]\\d{3}'
-/** Mail to `me23b042+1@` also reaches `me23b042@`, so a looser pattern lets one student open many accounts. */
+/** Mail to `me23b000+1@` also reaches `me23b000@`, so a looser pattern lets one student open many accounts. */
 const STUDENT_EMAIL = new RegExp(`^${ROLL}${INSTITUTE_DOMAIN.replaceAll('.', '\\.')}$`)
 const DEV_TOKEN = new RegExp(`^dev\\.(${ROLL})$`)
 
@@ -23,7 +23,7 @@ declare module 'fastify' {
   }
 }
 
-/** Accepts `dev.me23b042` as that student. `config.ts` refuses it on Lambda. */
+/** Accepts `dev.me23b000` as that student. `config.ts` refuses it on Lambda. */
 export const verifyDevToken: VerifyToken = async (token) => {
   const roll = DEV_TOKEN.exec(token.toLowerCase())?.[1]
   if (!roll) throw new Error('not a dev token')
@@ -95,7 +95,7 @@ export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken, 
       throw signedOut
     })
     if (!STUDENT_EMAIL.test(who.email)) {
-      throw forbidden(`Use your institute address, like me23b042${INSTITUTE_DOMAIN}.`)
+      throw forbidden(`Use your institute address, like me23b000${INSTITUTE_DOMAIN}.`)
     }
     request.user = await findUser(db, who)
   })

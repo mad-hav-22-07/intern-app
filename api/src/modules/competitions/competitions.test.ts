@@ -33,7 +33,7 @@ const input = (over: Partial<CompetitionInput> = {}): CompetitionInput => ({
 
 beforeEach(async () => {
   t = await createTestApp()
-  student = t.as('me23b042')
+  student = t.as('me23b000')
   admin = t.as('cs22b001')
   await admin('GET', '/api/competitions')
   await t.db.update(users).set({ isAdmin: true }).where(eq(users.rollNo, 'CS22B001'))

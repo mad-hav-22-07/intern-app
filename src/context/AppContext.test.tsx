@@ -9,9 +9,9 @@ const TODAY = '2026-12-24'
 const me = (changes: Partial<Me> = {}): Me => ({
   profile: {
     id: 'a3f0c9de-0000-4000-8000-000000000001',
-    email: 'me23b042@smail.iitm.ac.in',
-    rollNo: 'ME23B042',
-    name: 'ME23B042',
+    email: 'me23b000@smail.iitm.ac.in',
+    rollNo: 'ME23B000',
+    name: 'ME23B000',
     branch: '',
     year: '',
     cgpa: '',
@@ -34,7 +34,7 @@ beforeEach(() => {
   calls = []
   answer = () => me()
   localStorage.clear()
-  localStorage.setItem('ipd.login.v1', 'dev.me23b042')
+  localStorage.setItem('ipd.login.v1', 'dev.me23b000')
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const call = {
       method: init.method!,
@@ -73,6 +73,12 @@ const open = () =>
       <Page />
     </AppProvider>,
   )
+
+/** The page starts listening just after it first shows, so let that finish first. */
+async function comeBack() {
+  await act(async () => {})
+  act(() => void window.dispatchEvent(new Event('focus')))
+}
 
 const writes = () => calls.filter((c) => c.method !== 'GET')
 
@@ -270,7 +276,7 @@ test('coming back to the tab shows what another tab saved', async () => {
   open()
   await screen.findByText('today: 0')
   answer = () => me({ activity: { [TODAY]: 2 }, items: { ...me().items, problem: ['cp-pair-sum'] } })
-  act(() => void window.dispatchEvent(new Event('focus')))
+  await comeBack()
   await screen.findByText('today: 2')
   screen.getByText('done: cp-pair-sum')
 })
@@ -284,7 +290,7 @@ test('closing the tab warns about an unsent save, not about a reload', async () 
   }
   open()
   await screen.findByText('tick')
-  act(() => void window.dispatchEvent(new Event('focus')))
+  await comeBack()
   await waitFor(() => expect(calls).toHaveLength(2))
   expect(closing()).toBe(false)
   await userEvent.click(screen.getByText('tick'))

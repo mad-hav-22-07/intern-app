@@ -34,10 +34,20 @@ export const blueBook: Feature = {
       const byOthers = await shows(part('Write-ups and forum posts by others'), 'Optiver trader, summer 2026')
       if (byOthers.includes('sample projects')) throw new Error("The company's own guide is listed among the write-ups")
       const findings = part('Main points from these pages')
-      await shows(findings, 'The company says')
       await shows(findings, 'Several students say')
       await findings.getByText('3 sources').first().click()
       await findings.getByRole('link', { name: 'Optiver trader, summer 2026' }).waitFor()
+    })
+    await check("When those links don't load, it says so, and Try again brings them back", async () => {
+      const script = /\/assets\/index-.*\.js/
+      await asha.go('/blue-book?q=Optiver')
+      await cells(1).first().waitFor()
+      await page.route(script, (route) => route.abort())
+      await page.getByRole('link', { name: 'Optiver' }).first().click()
+      await shows(main, "The links to other sites didn't load")
+      await page.unroute(script)
+      await page.getByRole('button', { name: 'Try again' }).click()
+      await shows(main, 'From outside the Blue Book')
     })
     await check('A company nobody has written about has no such part', async () => {
       const none = entries.find((c) => c.name === 'Tech Mahindra')!

@@ -61,6 +61,9 @@ Paste this into Claude to start a task:
       - How the Optiver and IMC group rounds and the Amex interactive case work.
       - Which list people mean by "math mania", and which by "Ultimate DSA sheet".
       - Interview experience in civil, aerospace and metallurgy. The Blue Book has none.
+      - Naval architecture and biotechnology intern experience, which no source covers.
+      - Ask the Placement and Internship Office whether the two IIT Madras 2026-27 internship guides may be
+        linked, because they carry a notice against sharing outside the institute.
 
       Done when: each one is on the site, or crossed off here with the reason.
 

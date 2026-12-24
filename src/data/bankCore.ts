@@ -1,4 +1,4 @@
-import { gate, indiaBix, mit, mitExams, ON_COURSE_PAGE } from './bankHelpers'
+import { gate, indiaBix, mit, mitExams, ON_COURSE_PAGE, stack } from './bankHelpers'
 import type { BankDifficulty, BankItem } from './questionBank'
 
 const hdl = (page: string, title: string, difficulty: BankDifficulty): BankItem => ({
@@ -141,4 +141,10 @@ export const CORE: BankItem[] = [
   { id: 'nptel-multi-stage-refrigeration', title: 'Multi-stage refrigeration', source: 'NPTEL', url: 'https://archive.nptel.ac.in/content/storage2/courses/112105129/pdf/RAC%20Lecture%2012.pdf', difficulty: 'Medium', topics: ['Mechanical'], roles: ['core', 'fmcg'], note: 'Questions and answers are at the end of the lesson' },
   { id: 'eth-ddca-2025', title: 'Digital design and computer architecture final, 2025', source: 'ETH Zurich', url: 'https://safari.ethz.ch/ddca/spring2025/lib/exe/fetch.php?media=ddca-s25-en.pdf', difficulty: 'Hard', topics: ['Digital design'], roles: ['core'], note: 'Do logic, Verilog, state machines and pipelining first' },
   { id: 'eth-ddca-2023', title: 'Digital design and computer architecture final, 2023', source: 'ETH Zurich', url: 'https://safari.ethz.ch/ddca/spring2025/lib/exe/fetch.php?media=ddca-s23-en.pdf', difficulty: 'Hard', topics: ['Digital design'], roles: ['core'], note: 'Do logic, Verilog, state machines and pipelining first' },
+  stack('divisible-by-five', 'electronics', '345189/vhdl-interview-question-detecting-if-a-number-can-be-divided-by-5-without-rema', 'Detect a number divisible by 5, bit by bit', 'Medium', ['Digital design'], ['core'], 'Keep one state for each remainder'),
+  stack('i2c-pull-ups', 'electronics', '169553/why-does-i%c2%b2c-only-have-pull-up-resistors-interview-question', 'Why does I2C use pull-ups and not pull-downs?', 'Easy', ['Digital design', 'Electrical'], ['core'], 'Compare the two transistor types, then supply voltages'),
+  stack('inductance-dc-source', 'electronics', '717177/how-do-we-measure-inductance-with-a-dc-source', 'Measure inductance with a DC source', 'Medium', ['Electrical'], ['core'], 'Watch how fast the current climbs'),
+  stack('op-amp-darlington', 'electronics', '743480/opamp-interview-question', 'Op-amp driving a Darlington pair', 'Easy', ['Electrical'], ['core'], 'Look at what the feedback fixes, and ignore what it hides'),
+  stack('two-capacitors-step', 'electronics', '618021/question-on-rc-circuit-texas-instruments-interview', 'Two capacitors, one resistor and a step input', 'Medium', ['Electrical'], ['core'], 'Asked at Texas Instruments. Sketch the waveform before writing equations.'),
+  stack('fpga-power-first', 'electronics', '581754/interview-fpga-question-about-what-i-would-power-first', 'What do you power first in an FPGA?', 'Easy', ['Digital design', 'Electrical'], ['core'], 'Give the trade-offs. It depends on the datasheet.'),
 ]

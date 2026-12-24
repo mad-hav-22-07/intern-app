@@ -10,7 +10,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { daysUntil, istDate, istTime, relativeLabel } from '@/data/competitions'
 import { KIND_LABEL } from '@/data/daily'
-import { COMMON_SECTION, ROLES, ROLE_MAP, type Resource, type ResourceKind, type RoleId } from '@/data/roles'
+import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource, type ResourceKind, type RoleId } from '@/data/roles'
 import { useContests } from '@/hooks/useContests'
 import { cn } from '@/lib/cn'
 import { dailyFor, solveKey } from '@/lib/daily'
@@ -342,7 +342,7 @@ function Material({ role }: { role: RoleId }) {
         {ROLE_MAP[role].label} material
       </SectionTitle>
       <Card className="overflow-hidden">
-        {[...ROLE_MAP[role].sections, COMMON_SECTION].map((section) => {
+        {[...ROLE_MAP[role].sections, RESUME_SECTION, COMMON_SECTION].map((section) => {
           const rows = section.resources.map((resource) => ({ resource, state: stateOf(resource) }))
           return (
             <div key={section.id} className="border-t border-line first:border-t-0">

@@ -20,13 +20,13 @@ npm run dev
 Open http://localhost:5173. `npm run setup` installs packages, creates `.env.local` and builds once.
 `npm run dev` starts the site, and the API with its own small database. On Windows, use Git Bash.
 
-**Sign in** with any roll number, such as `ME23B042`. There is no password on a laptop. To be a second
+**Sign in** with any roll number, such as `ME23B000`. There is no password on a laptop. To be a second
 student at the same time, open a private window.
 
 **Become an admin** to see reported posts and edit competitions. Sign in once, stop `npm run dev`, then:
 
 ```bash
-npm run make-admin -- me23b042
+npm run make-admin -- me23b000
 ```
 
 **Start again with an empty database** by stopping `npm run dev` and deleting `.data/`.

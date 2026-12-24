@@ -9,7 +9,7 @@ type Call = { action: string; body: Record<string, unknown> }
 let calls: Call[]
 let answer: (call: Call) => Response | Error
 
-const EMAIL = 'me23b042@smail.iitm.ac.in'
+const EMAIL = 'me23b000@smail.iitm.ac.in'
 const PASSWORD = 'monsoon2026'
 const HOUR = 3600
 
@@ -148,7 +148,7 @@ test.each([
 
 type Auth = Awaited<ReturnType<typeof loadAuth>>['auth']
 
-async function askForCode(auth: Auth, address = 'ME23B042') {
+async function askForCode(auth: Auth, address = 'ME23B000') {
   answer = sent
   const result = await auth.startSignUp(address)
   if (!result.ok) throw new Error(result.error)
@@ -157,7 +157,7 @@ async function askForCode(auth: Auth, address = 'ME23B042') {
 
 test('sign-up emails a code before it asks for a name or password', async () => {
   const { auth } = await loadAuth()
-  const pending = await askForCode(auth, ' ME23B042 ')
+  const pending = await askForCode(auth, ' ME23B000 ')
   expect(pending.email).toBe(EMAIL)
   expect(calls).toEqual([
     {
@@ -186,10 +186,10 @@ test('each sign-up has its own username and password, so nobody can prepare one 
 
 test('sign-up refuses other domains and mistyped roll numbers without asking Cognito', async () => {
   const { auth } = await loadAuth()
-  for (const address of ['asha@gmail.com', 'me23b042@smail.iitm.ac.in.evil.com', 'me23b042@x@smail.iitm.ac.in', 'me23b042@']) {
+  for (const address of ['asha@gmail.com', 'me23b000@smail.iitm.ac.in.evil.com', 'me23b000@x@smail.iitm.ac.in', 'me23b000@']) {
     expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining('limited to @smail.iitm.ac.in') })
   }
-  for (const address of ['me23b42', 'dean', 'me23b042+1@smail.iitm.ac.in', 'a b@smail.iitm.ac.in']) {
+  for (const address of ['me23b42', 'dean', 'me23b000+1@smail.iitm.ac.in', 'a b@smail.iitm.ac.in']) {
     expect(await auth.startSignUp(address)).toMatchObject({ error: expect.stringContaining("isn't a roll number") })
   }
   expect(await auth.startSignUp(' ')).toMatchObject({ error: 'Enter your roll number.' })
@@ -309,7 +309,7 @@ test('a reset looks the same whether or not the address has an account', async (
     refused('InvalidParameterException', 'no registered/verified email'),
   ]) {
     answer = () => reply
-    results.push(await auth.requestPasswordReset('me23b042'))
+    results.push(await auth.requestPasswordReset('me23b000'))
   }
   expect(calls[0].body.Username).toBe(EMAIL)
   expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }])
@@ -324,7 +324,7 @@ test('a reset code: a wrong one, an expired one, and a good one', async () => {
   answer = () => refused('ExpiredCodeException')
   expect(await auth.resetPassword(EMAIL, '123456', PASSWORD)).toMatchObject({ error: expect.stringContaining('expired') })
   answer = () => ok()
-  expect(await auth.resetPassword('me23b042', ' 123456 ', PASSWORD)).toEqual({ ok: true })
+  expect(await auth.resetPassword('me23b000', ' 123456 ', PASSWORD)).toEqual({ ok: true })
   expect(calls.at(-1)).toEqual({
     action: 'ConfirmForgotPassword',
     body: { ClientId: 'client1', Username: EMAIL, ConfirmationCode: '123456', Password: PASSWORD },
@@ -334,15 +334,15 @@ test('a reset code: a wrong one, an expired one, and a good one', async () => {
 test('without Cognito, a roll number is enough in development and nothing works in production', async () => {
   const dev = await loadAuth({ clientId: '' })
   expect((await dev.auth.signIn('dean', '')).ok).toBe(false)
-  expect(await dev.auth.signIn('ME23B042', '')).toEqual({ ok: true })
+  expect(await dev.auth.signIn('ME23B000', '')).toEqual({ ok: true })
   expect(await dev.auth.restore()).toBe(true)
-  expect(dev.session.getToken()).toBe('dev.me23b042')
+  expect(dev.session.getToken()).toBe('dev.me23b000')
 
   const live = await loadAuth({ clientId: '', dev: false })
   expect(live.auth.isDevSignIn).toBe(false)
-  expect((await live.auth.signIn('ME23B042', '')).ok).toBe(false)
-  expect((await live.auth.startSignUp('ME23B042')).ok).toBe(false)
-  expect((await live.auth.requestPasswordReset('ME23B042')).ok).toBe(false)
+  expect((await live.auth.signIn('ME23B000', '')).ok).toBe(false)
+  expect((await live.auth.startSignUp('ME23B000')).ok).toBe(false)
+  expect((await live.auth.requestPasswordReset('ME23B000')).ok).toBe(false)
   expect(await live.auth.restore()).toBe(false)
   expect(live.session.getToken()).toBeNull()
   expect(calls).toHaveLength(0)

@@ -3,51 +3,13 @@ import type { Finding } from './types'
 /** What the pages in this folder add up to for one company. Read the sources before you change a line. */
 export const FINDINGS: Finding[] = [
   {
-    text: 'NVIDIA does not allow outside AI tools.',
-    from: 'company',
-    companies: ['NVIDIA Graphics Pvt Ltd'],
-    sources: ['https://www.nvidia.com/en-in/about-nvidia/careers/how-we-hire/'],
-  },
-  {
-    text: 'Barclays does not allow outside AI tools.',
-    from: 'company',
-    companies: ['Barclays'],
-    sources: ['https://search.jobs.barclays/internship-graduate-application'],
-  },
-  {
-    text: 'Accenture does not allow outside AI tools.',
-    from: 'company',
-    companies: [
-      'Accenture Strategy & Consulting',
-      'Accenture (Strategy & Consulting)',
-      'Accenture (Advanced Application Engineering)',
-    ],
-    sources: [
-      'https://www.accenture.com/in-en/careers/explore-careers/area-of-interest/journey-to-accenture',
-    ],
-  },
-  {
-    text: 'American Express bars AI tools in live interviews unless it has authorised them.',
-    from: 'company',
-    companies: ['American Express'],
-    sources: ['https://www.americanexpress.com/en-us/careers/ai-guidelines/'],
-  },
-  {
-    text: 'IMC looks at how you approach a problem as well as the answer.',
-    from: 'company',
-    companies: ['IMC Trading'],
-    sources: [
-      'https://www.imc.com/in/articles/a-unique-approach-to-hiring-in-conversation-with-alex-ten-brink',
-    ],
-  },
-  {
     text: 'D. E. Shaw India looks at how you approach a problem as well as the answer.',
     from: 'company',
     companies: ['D. E. Shaw India', 'D. E. Shaw'],
     sources: ['https://www.deshawindia.com/assets/articles/D_E_Shaw_Interviewing_Guide.pdf'],
   },
   {
-    text: 'Accenture looks at how you approach a problem as well as the answer.',
+    text: 'Accenture looks at how you approach a problem as well as the answer. After a failed assessment you wait 90 days before you can take the same one again.',
     from: 'company',
     companies: [
       'Accenture Strategy & Consulting',
@@ -57,144 +19,6 @@ export const FINDINGS: Finding[] = [
     sources: [
       'https://www.accenture.com/in-en/careers/explore-careers/area-of-interest/journey-to-accenture',
     ],
-  },
-  {
-    text: 'Goldman Sachs now has a 45-minute section on finding bugs in an existing app, beside a 30-minute DSA section, and a 22-minute maths section for quant.',
-    from: 'company',
-    companies: ['Goldman Sachs', 'Goldman Sachs (Quant)'],
-    sources: ['https://www.goldmansachs.com/careers/blog/guide-to-hackerrank'],
-  },
-  {
-    text: 'Amazon describes the software intern test as about 90 minutes including 70 of coding, and for hardware and data interns one round of two interviews.',
-    from: 'company',
-    companies: ['Amazon'],
-    sources: [
-      'https://www.amazon.jobs/content/en/how-we-hire/university/sde-oa',
-      'https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/university/hardware',
-      'https://atoz.amazon/en-us/jobs/hiring-process/interview-prep/university/data',
-    ],
-  },
-  {
-    text: 'Students in India come in through their college, so the placement office is the route.',
-    from: 'company',
-    companies: ['D. E. Shaw India', 'D. E. Shaw'],
-    sources: ['https://www.deshawindia.com/careers'],
-  },
-  {
-    text: 'Students in India come in through their college, so the placement office is the route. Hiring there runs in July and August.',
-    from: 'company',
-    companies: ['Optiver', 'Optiver (Quantitative Trading)', 'Optiver (SDE)'],
-    sources: ['https://www.optiver.com/join-us/jobs/8713409002/'],
-  },
-  {
-    text: 'Students in India come in through their college, so the placement office is the route. Hiring runs from July to October.',
-    from: 'company',
-    companies: ['Deutsche India Private Limited'],
-    sources: ['https://careers.db.com/students-graduates/your-application/'],
-  },
-  {
-    text: 'Students in India come in through their college, so the placement office is the route.',
-    from: 'company',
-    companies: ['Bosch Global Software Technologies'],
-    sources: [
-      'https://www.bosch-softwaretechnologies.com/en/careers/students-and-graduates/indian-institute-of-technology-recruitment/',
-    ],
-  },
-  {
-    text: 'Students in India come in through their college, so the placement office is the route.',
-    from: 'company',
-    companies: ['EY GDS'],
-    sources: [
-      'https://www.ey.com/en_in/careers/global-delivery-services/early-career-opportunities-with-ey-gds',
-    ],
-  },
-  {
-    text: 'Campus hiring in India opens on 1 July.',
-    from: 'company',
-    companies: ['Goldman Sachs', 'Goldman Sachs (Quant)'],
-    sources: [
-      'https://www.goldmansachs.com/careers/students/programs-and-internships/india/summer-analyst-program',
-    ],
-  },
-  {
-    text: 'The India hackathon comes before the season. Registration for the 2026 one ran in April and May.',
-    from: 'company',
-    companies: ['Goldman Sachs', 'Goldman Sachs (Quant)'],
-    sources: ['https://www.goldmansachs.com/careers/students/programs-and-internships/india/hackathon'],
-  },
-  {
-    text: 'The Flipkart GRiD contest runs in June and July.',
-    from: 'company',
-    companies: ['Flipkart'],
-    sources: ['https://flipkartearlycareers.hirepro.in/grid8.0.html'],
-  },
-  {
-    text: 'The International Quant Championship runs from March.',
-    from: 'company',
-    companies: ['WorldQuant'],
-    sources: ['https://www.worldquant.com/brain/iqc/'],
-  },
-  {
-    text: 'After a failed attempt you wait 8 months before you can try again.',
-    from: 'company',
-    companies: ['Optiver', 'Optiver (Quantitative Trading)', 'Optiver (SDE)'],
-    sources: [
-      'https://www.optiver.com/join-us/careers-in-focus/getting-hired/optiver-europe-recruitment-faq/',
-    ],
-  },
-  {
-    text: 'After a failed assessment you wait 12 months before you can take it again.',
-    from: 'company',
-    companies: ['Procter & Gamble'],
-    sources: ['https://www.pgcareers.com/global/en/hiring-faq'],
-  },
-  {
-    text: 'After a failed assessment you wait 90 days before you can take the same one again.',
-    from: 'company',
-    companies: [
-      'Accenture Strategy & Consulting',
-      'Accenture (Strategy & Consulting)',
-      'Accenture (Advanced Application Engineering)',
-    ],
-    sources: [
-      'https://www.accenture.com/in-en/careers/explore-careers/area-of-interest/journey-to-accenture',
-    ],
-  },
-  {
-    text: 'Use the STAR structure when you give examples.',
-    from: 'company',
-    companies: ['Procter & Gamble'],
-    sources: ['https://us.pg.com/blogs/applying-to-pg/'],
-  },
-  {
-    text: 'Use the STAR structure when you give examples.',
-    from: 'company',
-    companies: ['Oracle'],
-    sources: ['https://www.oracle.com/a/ocom/docs/preparing-for-your-interview.pdf'],
-  },
-  {
-    text: 'Nomura teaches a structure like STAR for examples, called PARLA.',
-    from: 'company',
-    companies: ['Nomura (Global Markets Analyst)', 'Nomura (Wholesale Strategy)'],
-    sources: ['https://www.nomura.com/careers/early-careers/interview-tips/'],
-  },
-  {
-    text: "Samsung's careers page describes its software test as two problems in 240 minutes. It does not mention India, where accounts differ.",
-    from: 'company',
-    companies: ['Samsung', 'Samsung Research Bangalore', 'Samsung Research Institute India Delhi'],
-    sources: ['https://www.samsungcareers.com/guide/process?lang=en'],
-  },
-  {
-    text: 'Say "I" for your own work, and give specific results.',
-    from: 'company',
-    companies: ['Amazon'],
-    sources: ['https://aboutamazon.com/news/workplace/amazon-interview-guide'],
-  },
-  {
-    text: 'Jane Street says some campus onsites now include software design and using AI tools, while most rounds are still coding without AI.',
-    from: 'company',
-    companies: ['Jane Street (Software)'],
-    sources: ['https://blog.janestreet.com/software-engineering-interviews-are-changing-a-little/'],
   },
   {
     text: 'Accounts from several IITs describe recorded video answers before the final interview. The time they give runs from 1 to 3 minutes per answer.',
@@ -246,15 +70,6 @@ export const FINDINGS: Finding[] = [
     ],
   },
   {
-    text: 'ITC at IIT Roorkee and Piramal Pharma at IIT Bombay both used a crash or survival scenario, so practise ranking choices as a group.',
-    from: 'students',
-    companies: ['ITC Limited', 'ITC', 'Piramal Pharma Limited', 'Piramal Pharma'],
-    sources: [
-      'https://watchout.iitr.ac.in/2025/07/intern-diary-ayush-p',
-      'https://dampiitbche.wordpress.com/2023/08/26/anagha-bhangare/',
-    ],
-  },
-  {
     text: 'Three accounts agree on a test with questions from several engineering branches, a group discussion on an operations topic and an interview on the CV.',
     from: 'students',
     companies: ['Nestle India Limited'],
@@ -278,35 +93,12 @@ export const FINDINGS: Finding[] = [
     ],
   },
   {
-    text: 'Accounts conflict: one McKinsey intern says buddy calls were not scored, while the Delhi book says McKinsey and BCG watch improvement and Bain makes a hotlist from them.',
+    text: 'Accounts conflict: one intern says buddy calls were not scored, while the IIT Delhi Blue Book says McKinsey watches how you improve across them.',
     from: 'students',
-    companies: ['McKinsey & Company', 'BCG', 'Boston Consulting Group (India) Pvt. Ltd.', 'Bain & Company'],
+    companies: ['McKinsey & Company'],
     sources: [
       'https://drive.google.com/file/d/10poXfWUAYVeHfllpMde73dDmUHk_DHz9/view',
       'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=35',
-      'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=36',
-      'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=37',
-    ],
-  },
-  {
-    text: 'Second-year programmes at BCG, Bain, P&G, JPMorgan and Deutsche Bank lead to offers, interviews or useful contacts before the main season.',
-    from: 'students',
-    companies: [
-      'BCG',
-      'Boston Consulting Group (India) Pvt. Ltd.',
-      'Bain & Company',
-      'Procter & Gamble',
-      'JPMorganChase',
-      'JP Morgan (CIB Research & Analytics – Markets)',
-      'JP Morgan (Quantitative Researcher)',
-      'Deutsche India Private Limited',
-    ],
-    sources: [
-      'https://mechdampiitb.github.io/bcg_bhi_vedant/',
-      'https://mechdampiitb.github.io/bain_true_north/',
-      'https://mechdampiitb.github.io/png_spotlight/',
-      'https://mechdampiitb.github.io/jpmc_quant_arya/',
-      'https://mechdampiitb.github.io/manch_deutsche/',
     ],
   },
   {
@@ -333,7 +125,7 @@ export const FINDINGS: Finding[] = [
     ],
   },
   {
-    text: 'Two recent accounts agree on a number-sequence test, 90-second probability questions, a group problem, a betting or trading game and HR; a third confirms the sequence test.',
+    text: 'For trading roles, two recent accounts agree on a number-sequence test, 90-second probability questions, a group problem, a betting or trading game and HR; a third confirms the sequence test.',
     from: 'students',
     companies: ['Optiver (Quantitative Trading)', 'Optiver'],
     sources: [
@@ -343,17 +135,16 @@ export const FINDINGS: Finding[] = [
     ],
   },
   {
-    text: 'Accounts from 2023 and 2024 describe reaction games and 80 sums in 8 minutes instead, so an older guide will prepare you for a different first round.',
+    text: 'For trading roles, accounts from 2023 and 2024 describe reaction games and 80 sums in 8 minutes instead, so an older guide will prepare you for a different first round.',
     from: 'students',
     companies: ['Optiver (Quantitative Trading)', 'Optiver'],
     sources: [
       'https://spo.iitk.ac.in/insights/2024-intern-aniruddh-pramod-optiverquant-role',
-      'https://ee-damp.github.io/2025-08-03-Kshitij_Vaidya_QUANT/',
       'https://github.com/ChinmayMittal/IITD-CSE/blob/main/3rd-year/internship-season/interview-experiences/Optiver/trading.md',
     ],
   },
   {
-    text: 'Two accounts agree that a group round analyses a trading strategy and then runs a market-making game; both describe interviews built on estimates.',
+    text: 'For trading roles, two accounts agree that the group round analyses a trading strategy and then runs a market-making game; both describe interviews built on estimates.',
     from: 'students',
     companies: ['IMC Trading'],
     sources: [
@@ -362,7 +153,7 @@ export const FINDINGS: Finding[] = [
     ],
   },
   {
-    text: 'Two accounts say the software group round and interviews are about designing and coding a C++ system such as an order book, not trading games.',
+    text: 'For software roles, two accounts say the group round and interviews are about designing and coding a C++ system such as an order book, not trading games.',
     from: 'students',
     companies: ['IMC Trading'],
     sources: [
@@ -390,25 +181,6 @@ export const FINDINGS: Finding[] = [
       'https://ee-damp.github.io/2025-08-03-N_V_Navaneeth_Rajesh_QUANT/',
       'https://ee-damp.github.io/2024-07-21-IB24_QUANT_kunj/',
       'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=14',
-    ],
-  },
-  {
-    text: 'Accounts for NK, AlphaGrep, Graviton and Quadeye systems roles say interviews go into C++ memory, pointers and caches, so competitive programming alone is not enough.',
-    from: 'students',
-    companies: [
-      'NK Securities Research',
-      'NK Securities (Quant)',
-      'NK Securities (Software)',
-      'AlphaGrep Securities Pvt Ltd',
-      'AlphaGrep Securities',
-      'Graviton Research Capital',
-      'Quadeye',
-    ],
-    sources: [
-      'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=21',
-      'https://drive.google.com/file/d/1Py9ENuvd9CKYw6XjFlkcoj7So6Fl643d/view',
-      'https://bswcareerportal.iitd.ac.in/static/Bluebook_BSW_IITD.pdf#page=10',
-      'https://spo.iitk.ac.in/insights/2024-intern-devesh-shukla-quadeye',
     ],
   },
   {
@@ -470,15 +242,6 @@ export const FINDINGS: Finding[] = [
       'https://drive.google.com/file/d/1-UrKh0OFighPls-BukwNI15hJQdK19EV/view',
       'https://spo.iitk.ac.in/insights/2024-intern-ruchit-rungta-amazon',
       'https://ee-damp.github.io/2024-07-21-IB24_Software_Swadhin/',
-    ],
-  },
-  {
-    text: 'Two student posts report generative AI questions in software hiring, one in an Amazon interview and one in a Wells Fargo online test.',
-    from: 'students',
-    companies: ['Amazon', 'Wells Fargo'],
-    sources: [
-      'https://leetcode.com/discuss/post/8379852/amazon-sde-internship-interview-experien-xu0m/',
-      'https://leetcode.com/discuss/post/6782826/',
     ],
   },
   {

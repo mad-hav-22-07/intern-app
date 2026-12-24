@@ -114,8 +114,8 @@ function addressProblem(typed: string): string | null {
   if (domain.length && domain.join('@') !== INSTITUTE_DOMAIN) {
     return `Accounts are limited to @${INSTITUTE_DOMAIN} addresses.`
   }
-  // Mail to `me23b042+1@` arrives too, so only the plain roll number counts.
-  return ROLL_NUMBER.test(local) ? null : "That isn't a roll number. They look like ME23B042."
+  // Mail to `me23b000+1@` arrives too, so only the plain roll number counts.
+  return ROLL_NUMBER.test(local) ? null : "That isn't a roll number. They look like ME23B000."
 }
 
 const COMMON_PASSWORDS = ['password', 'iitmadras', 'iitm2026', '1234567890', 'qwertyuiop', 'admin12345', 'letmein123']
@@ -180,7 +180,7 @@ const isRefusal = (error: unknown, ...codes: string[]) => error instanceof Cogni
 export async function signIn(id: string, password: string): Promise<AuthResult> {
   if (isDevSignIn && !password) {
     const roll = id.trim().toLowerCase()
-    if (!ROLL_NUMBER.test(roll)) return fail('Enter a roll number like ME23B042.')
+    if (!ROLL_NUMBER.test(roll)) return fail('Enter a roll number like ME23B000.')
     localStorage.setItem(LOGIN_KEY, `dev.${roll}`)
     return { ok: true }
   }

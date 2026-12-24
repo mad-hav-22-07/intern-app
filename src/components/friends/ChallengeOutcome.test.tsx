@@ -38,7 +38,7 @@ test('a score that fails to send is kept, and sending again finishes the challen
 
   const again = await screen.findByRole('button', { name: 'Send again' })
   expect(unsent('CS23B001', 'c1')).toEqual(mine)
-  expect(unsent('ME23B042', 'c1')).toBeNull()
+  expect(unsent('ME23B000', 'c1')).toBeNull()
 
   await userEvent.click(again)
   await screen.findByText('You won')

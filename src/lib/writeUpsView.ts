@@ -13,10 +13,11 @@ export const KINDS: Record<WriteUpKind, string> = {
 /** Tests and rounds have changed too much since 2023 to rely on a page from then. */
 export const isOld = ({ date }: WriteUp) => date !== undefined && date < '2024'
 
-export const whenLabel = ({ date }: WriteUp) =>
-  date
-    ? new Date(date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-    : 'Undated'
+export function whenLabel({ date }: WriteUp) {
+  if (!date) return 'Undated'
+  if (date.length === 4) return date
+  return new Date(date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
 
 const plain = (text: string) => text.toLowerCase().replaceAll('’', "'")
 

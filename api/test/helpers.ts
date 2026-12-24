@@ -8,7 +8,7 @@ export async function createTestApp() {
   const { db, close } = await openLocalDb()
   const app = await buildApp({ db, verify: verifyDevToken })
 
-  /** Send a request as one student: `as('me23b042')('GET', '/api/me')`. */
+  /** Send a request as one student: `as('me23b000')('GET', '/api/me')`. */
   const as =
     (roll: string) =>
     async (method: InjectOptions['method'], url: string, payload?: object) => {

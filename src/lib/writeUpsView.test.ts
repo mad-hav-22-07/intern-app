@@ -43,4 +43,6 @@ test('a page from 2023 or earlier is old, and one without a date says so', () =>
   expect([page('', { date: '2023-12' }), page('', { date: '2024-01' }), page('')].map(isOld)).toEqual([true, false, false])
   expect(whenLabel(page('', { date: '2024-07' }))).toBe('Jul 2024')
   expect(whenLabel(page(''))).toBe('Undated')
+  expect(isOld(page('', { date: '2021' }))).toBe(true)
+  expect(whenLabel(page('', { date: '2021' }))).toBe('2021')
 })

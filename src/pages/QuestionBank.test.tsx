@@ -50,7 +50,7 @@ test('opens with the filters in the link', () => {
 
 test('unticks a question, and hides finished ones under “Not done yet”', async () => {
   app.done = ['bs-101']
-  open('?q=passenger')
+  open('?q=drunk+passenger')
   await userEvent.click(screen.getByLabelText('Done: Drunk Passenger'))
   expect(app.setManyDone).toHaveBeenCalledWith(['bs-101'], false)
   await userEvent.click(screen.getByLabelText('Not done yet'))

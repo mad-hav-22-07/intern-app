@@ -1,4 +1,4 @@
-import { Mismatch, shows } from '../check'
+import { Mismatch, same, shows } from '../check'
 import { answerPaper, PAPER, QUESTIONS, submitPaper } from '../paper'
 import type { Feature } from '../visit'
 
@@ -14,8 +14,13 @@ export const mockExam: Feature = {
     const questions = async () => (await review.locator('p').first().or(review.locator('p:first-child')).allInnerTexts()).filter(Boolean)
     let first: string[] = []
 
-    await check(`Bala starts the ${PAPER} paper`, async () => {
+    await check('The page says which companies allow AI tools, and links to each', async () => {
       await bala.go('/mock-exam')
+      const line = main.getByRole('listitem').filter({ hasText: 'Rules on AI tools differ' })
+      await shows(line, 'NVIDIA')
+      same(await line.getByRole('link').count(), 5, 'links:')
+    })
+    await check(`Bala starts the ${PAPER} paper`, async () => {
       await start.click()
       await shows(main, `Question 1 of ${QUESTIONS}`)
     })

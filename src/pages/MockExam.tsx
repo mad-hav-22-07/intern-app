@@ -9,12 +9,14 @@ import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
 import { ROUNDS, type Paper } from '@/components/friends/papers'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
+import { AdviceList } from '@/components/ui/AdviceList'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
+import { TEST_ADVICE } from '@/data/advice'
 import { PROBLEM_MAP } from '@/data/coding'
 import type { BankDifficulty } from '@/data/questionBank'
 import { ROLE_MAP, type RoleId } from '@/data/roles'
@@ -210,6 +212,8 @@ function PaperList() {
             nothing('papers')
           )}
         </section>
+
+        <AdviceList title="Before an online test" items={TEST_ADVICE} />
       </div>
     </>
   )

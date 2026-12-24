@@ -3,10 +3,10 @@
 Every path starts with `/api`. Request and response shapes are the Zod schemas in `shared/contracts/`,
 named in the last column. Every route except `GET /api/health` needs `Authorization: Bearer <token>`.
 
-On your laptop, `dev.me23b042` is a valid token for that roll number, and any other works the same way:
+On your laptop, `dev.me23b000` is a valid token for that roll number, and any other works the same way:
 
 ```bash
-curl -H 'Authorization: Bearer dev.me23b042' http://127.0.0.1:8787/api/me
+curl -H 'Authorization: Bearer dev.me23b000' http://127.0.0.1:8787/api/me
 ```
 
 A request that works answers 200 with JSON, or 204 with nothing. Fields the schema doesn't name are
