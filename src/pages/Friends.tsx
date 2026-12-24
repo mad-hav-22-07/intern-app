@@ -93,7 +93,7 @@ export default function Friends() {
 
         {view === 'friends' && !friends.length && <div className="max-w-2xl space-y-5">{sidebar}</div>}
         {view === 'friends' && friends.length > 0 && (
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
             <FriendList
               friends={friends}
               onChallenge={(f) => setDraft({ opponentId: f.id })}

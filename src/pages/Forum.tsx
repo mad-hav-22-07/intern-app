@@ -129,7 +129,7 @@ export default function Forum() {
       />
 
       <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <aside className="self-start lg:sticky lg:top-24">
+        <aside className="self-start lg:sticky lg:top-8">
           <h2 className="mb-2 px-2.5 text-xs font-medium text-muted">Topics</h2>
           <ul className="space-y-0.5">
             {topicButton('all', 'All topics', total)}
@@ -141,7 +141,7 @@ export default function Forum() {
           </p>
         </aside>
 
-        <div className="min-w-0 scroll-mt-24 space-y-4" ref={listTop}>
+        <div className="min-w-0 scroll-mt-8 space-y-4" ref={listTop}>
           <div className="flex flex-wrap items-center gap-3">
             <Tabs label="Sort posts" value={sort} onChange={(v) => setParam('sort', v, 'hot')} items={SORTS} />
             <Tabs label="Time range" value={range} onChange={(v) => setParam('range', v, 'week')} items={RANGES} />
@@ -192,7 +192,7 @@ export default function Forum() {
           {posts.length > 0 && (
             <Card>
               {data && data.newPosts > 0 && (
-                <div className="sticky top-24 z-10 flex h-0 justify-center">
+                <div className="sticky top-8 z-10 flex h-0 justify-center">
                   <button
                     onClick={showNewPosts}
                     className="flex h-8 -translate-y-1/2 items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-4 text-xs font-medium text-accent shadow-raised transition-colors hover:bg-accent hover:text-accent-fg"
