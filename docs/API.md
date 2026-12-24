@@ -59,6 +59,14 @@ message is safe to show. Days are calendar days in India, decided by the server.
 | `POST /friends/challenges/:id/accept` | Accept, or `/decline` | → `challenge` |
 | `POST /friends/challenges/:id/result` | Submit my result, once | `challengeResult` → `challenge` |
 
+## `/exams` (contract: `exams.ts`)
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /exams` | Multiple-choice papers | → `examPaper[]` |
+| `POST /exams/:id/start` | Start a paper, alone or for a challenge | `examStart` → `startedExam` |
+| `POST /exams/:id/submit` | Mark my answers | `examSubmission` → `examResult` |
+
 ## `/competitions` (contract: `competitions.ts`)
 
 | Route | Does | In → out |

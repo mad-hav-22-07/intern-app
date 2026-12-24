@@ -9,7 +9,7 @@ adding more.
 **Write the statement yourself. Never copy one.**
 
 LeetCode, Codeforces and HackerRank own the text of their problems. We link to
-them (`questionBank.ts` is a catalogue of ~220 such links) but we do not
+them (`questionBank.ts` is a catalogue of such links) but we do not
 reproduce them. Every problem here is *modelled on* a well-known one — same
 underlying idea, same difficulty — and states it in `origin` so a student can go
 read the original's editorial afterwards.
@@ -79,8 +79,10 @@ const example: CodingProblem = {
 
 `int`, `double`, `boolean`, `string`, `int[]`, `string[]`, `int[][]`.
 
-Adding a type means adding a reader and a formatter to **all four** drivers in
-`src/lib/harness.ts`. Do not add one casually; reshape the problem first.
+Adding a type means adding it to `CType` and `encodeValue` in `src/lib/harness.ts`,
+then a reader and a formatter to **all eight** drivers in `src/lib/drivers/`: Python,
+C++, Java, JavaScript, Go, Rust, TypeScript and C#. Do not add one casually; reshape
+the problem first.
 
 ### Cases
 
@@ -96,8 +98,9 @@ Adding a type means adding a reader and a formatter to **all four** drivers in
 
 ### Starters
 
-Four languages, LeetCode-shaped, with a placeholder body that **compiles and runs
-but returns the wrong answer**:
+Write these for Python, C++, Java and JavaScript. The other four languages get
+theirs from the signature. LeetCode-shaped, with a placeholder body that **compiles
+and runs but returns the wrong answer**:
 
 ```python
 class Solution:
@@ -162,14 +165,17 @@ implementations agreeing is very hard to get wrong by accident.
 
 ```bash
 npm run verify:problems -- --local      # JavaScript only, no network, fast
-npm run verify:problems -- <id-or-word> # one problem, all four languages
+npm run verify:problems -- <id-or-word> # one problem, in the four languages below
 npm run verify:problems                 # everything (needs the network)
 ```
 
-It checks that every starter compiles, that no starter passes everything, that
-every reference solution passes everything, and that all four languages produce
-the identical canonical output for every case.
+It runs Python, C++, Java and JavaScript. It checks that every starter compiles, that
+no starter passes everything, that every reference solution passes everything, and
+that all four produce the identical canonical output for every case.
 
-**A problem that has not gone green in all four languages is not finished.** A
+Go, Rust, TypeScript and C# are not run here. `npm run verify:driver -- <language>`
+checks one of them against five existing problems, so run it after changing a driver.
+
+**A problem that has not gone green in those four languages is not finished.** A
 wrong expected value is the one bug a student cannot debug their way past, and
 they will assume the fault is theirs.
