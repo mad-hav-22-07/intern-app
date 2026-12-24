@@ -91,3 +91,16 @@ export const EXAM_TEMPLATES: ExamTemplate[] = [
 export function toRound({ tier, ...round }: ExamTemplate): CodingRound {
   return { ...round, difficulty: tier }
 }
+
+/**
+ * Papers another role shares, because its tests ask the same things in the Blue Book. Mock exams lists them last.
+ * The ones starting with `e` are in `api/src/modules/exams/papers.ts`.
+ */
+export const BORROWED_PAPERS: Partial<Record<RoleId, string[]>> = {
+  sde: ['e7'],
+  consult: ['e7'],
+  finance: ['e3', 'e4'],
+  aiml: ['e3', 'tpl-sde-easy', 'tpl-sde-medium'],
+  fmcg: ['e4'],
+  core: ['e7'],
+}

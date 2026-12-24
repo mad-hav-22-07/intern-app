@@ -32,17 +32,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('lists the current role, and keeps a paper no switch would show', async () => {
+test('lists the current role, and counts the other roles with a way to see them', async () => {
   show(attempt('Trees', 'sde'), attempt('Mental maths', 'quant'), attempt('Guesstimates', 'consult'))
   await screen.findByText('Trees')
   expect(screen.queryByText('Mental maths')).toBeNull()
-  const others = screen.getByRole('heading', { name: 'For roles you aren’t preparing for' }).closest('section')!
-  expect(others.textContent).toContain('Guesstimates')
+  // They aren't preparing for consulting. A friend's challenge can still leave a paper there.
+  await userEvent.click(screen.getByRole('link', { name: '1 for Consulting' }))
+  await screen.findByText('Guesstimates')
+  expect(screen.queryByText('Trees')).toBeNull()
+  screen.getByRole('link', { name: '1 for SDE' })
 })
 
-test('with nothing for this role, it leads to the role that has some', async () => {
+test('with nothing for this role, it still leads to the role that has some', async () => {
   show(attempt('Mental maths', 'quant'))
   await screen.findByText('No finished papers for SDE yet')
-  await userEvent.click(screen.getByRole('link', { name: 'See the ones for Quant' }))
+  await userEvent.click(screen.getByRole('link', { name: '1 for Quant' }))
   await screen.findByText('Mental maths')
+})
+
+test('one whose paper has no role is listed under every role', async () => {
+  show(attempt('Something old', null))
+  await screen.findByText('Something old')
+  expect(screen.queryByText(/For other roles/)).toBeNull()
 })
