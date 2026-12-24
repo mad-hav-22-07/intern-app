@@ -1,12 +1,15 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2, Context } from 'aws-lambda'
 import { createHash, createSign, generateKeyPairSync, randomUUID } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
 import http, { createServer } from 'node:http'
 import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { brotliDecompressSync, gunzipSync } from 'node:zlib'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { openTestAurora } from '../../api/test/aurora'
 import { migrateAurora } from '../../api/src/db/client'
+import { CONTENT_SECURITY_POLICY } from '../content-security-policy'
 
 /* The built file that goes to Lambda, with only the database and Cognito's public keys replaced. */
 
@@ -88,8 +91,10 @@ function login(roll: string, changes: object = {}, key = privateKey) {
   return `${text}.${createSign('RSA-SHA256').update(text).sign(key, 'base64url')}`
 }
 
-/** One request as Lambda gets it from CloudFront: `authorization` holds CloudFront's signature. */
-async function ask(method: string, path: string, { token, body }: { token?: string; body?: object } = {}) {
+type Asked = { token?: string; body?: object; headers?: Record<string, string> }
+
+/** One request as Lambda gets it from the function's address. */
+async function send(method: string, path: string, { token, body, headers }: Asked = {}) {
   const [rawPath, rawQueryString = ''] = path.split('?')
   const text = body && JSON.stringify(body)
   const event: APIGatewayProxyEventV2 = {
@@ -100,20 +105,19 @@ async function ask(method: string, path: string, { token, body }: { token?: stri
     ...(rawQueryString && { queryStringParameters: Object.fromEntries(new URLSearchParams(rawQueryString)) }),
     headers: {
       host: 'abc.lambda-url.ap-south-1.on.aws',
-      authorization: 'AWS4-HMAC-SHA256 Credential=AKIA/20261231/ap-south-1/lambda/aws4_request, SignedHeaders=host, Signature=0',
       'x-amz-content-sha256': createHash('sha256').update(text ?? '').digest('hex'),
       'x-forwarded-for': '203.0.113.7',
       'x-forwarded-proto': 'https',
-      via: '2.0 abc.cloudfront.net (CloudFront)',
       ...(token && { 'x-login': `Bearer ${token}` }),
       ...(text && { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)) }),
+      ...headers,
     },
     requestContext: {
       accountId: 'anonymous',
       apiId: 'abc',
       domainName: 'abc.lambda-url.ap-south-1.on.aws',
       domainPrefix: 'abc',
-      http: { method, path: rawPath, protocol: 'HTTP/1.1', sourceIp: '64.252.0.1', userAgent: 'Amazon CloudFront' },
+      http: { method, path: rawPath, protocol: 'HTTP/1.1', sourceIp: '203.0.113.7', userAgent: 'Mozilla/5.0' },
       requestId: randomUUID(),
       routeKey: '$default',
       stage: '$default',
@@ -124,7 +128,11 @@ async function ask(method: string, path: string, { token, body }: { token?: stri
     ...(text && { body: Buffer.from(text).toString('base64') }),
     isBase64Encoded: Boolean(text),
   }
-  const reply = await handler(event, { awsRequestId: randomUUID() } as Context)
+  return handler(event, { awsRequestId: randomUUID() } as Context)
+}
+
+async function ask(method: string, path: string, asked?: Asked) {
+  const reply = await send(method, path, asked)
   return { status: reply.statusCode, headers: reply.headers!, body: reply.body ? JSON.parse(reply.body) : null }
 }
 
@@ -214,10 +222,115 @@ test('an unknown address under /api is our 404, in JSON', async () => {
   expect(reply.headers['content-type']).toContain('application/json')
 })
 
-test('a busy student is slowed down alone, though everyone arrives from the same CloudFront address', async () => {
+test('a busy student is slowed down alone, though everyone arrives from the same address', async () => {
   const busy = login('zz24b105')
   let last: number | undefined
   for (let i = 0; i < 241; i++) last = (await ask('GET', '/api/competitions', { token: busy })).status
   expect(last).toBe(429)
   expect((await ask('GET', '/api/competitions', { token: login('zz24b106') })).status).toBe(200)
+})
+
+const PAGE = { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } }
+const built = (coding: string) => readdirSync(`dist-api/site/${coding}`)
+
+test.each(['/', '/forum', '/forum/some-post', '/assets', '/apiary', '//assets/x.js', '//api/health', '/../lambda.mjs', '/%2e%2e/lambda.mjs', '/%00', '/%zz', '/\0'])(
+  '%j opens our one page, set to our user pool',
+  async (path) => {
+    const reply = await send('GET', path)
+    expect(reply).toMatchObject(PAGE)
+    expect(reply.body).toContain('<div id="root"></div>')
+    expect(reply.body).toContain(`<meta name="cognito-client-id" content="${CLIENT}" />`)
+  },
+)
+
+test('every file the page can ask for arrives whole, with its type, and is kept for a year', async () => {
+  const [page, scripts, fonts] = [(await send('GET', '/')).body!, built('br'), built('identity')]
+  const named = [...page.matchAll(/"\/assets\/([^"]+)"/g)].map((m) => m[1])
+  expect(named.length).toBeGreaterThan(1)
+  expect(scripts).toEqual(expect.arrayContaining(named))
+  expect(built('gzip')).toEqual(scripts)
+  const types: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
+  for (const name of [...scripts, ...fonts]) {
+    const [br, gzip] = await Promise.all(['gzip, deflate, br, zstd', 'gzip'].map((accept) =>
+      send('GET', `/assets/${name}`, { headers: { 'accept-encoding': accept } })))
+    for (const reply of [br, gzip]) {
+      expect(reply).toMatchObject({ statusCode: 200, isBase64Encoded: true })
+      expect(reply.headers).toMatchObject({
+        'content-type': types[name.split('.').at(-1)!],
+        'cache-control': 'public, max-age=31536000, immutable',
+      })
+      // Lambda stops at 6 MB.
+      expect(reply.body!.length).toBeLessThan(1_000_000)
+    }
+    const [one, two] = [br, gzip].map((reply) => Buffer.from(reply.body!, 'base64'))
+    if (fonts.includes(name)) {
+      expect(br.headers).not.toHaveProperty('content-encoding')
+      expect(one.equals(readFileSync(`dist-api/site/identity/${name}`))).toBe(true)
+    } else {
+      expect([br, gzip].map((r) => [r.headers!['content-encoding'], r.headers!.vary])).toEqual([['br', 'accept-encoding'], ['gzip', 'accept-encoding']])
+      expect(brotliDecompressSync(one).equals(gunzipSync(two))).toBe(true)
+    }
+  }
+})
+
+test.each([['br', 'br'], ['BR;q=0.5, gzip', 'br'], ['gzip, br;q=0', 'gzip'], ['gzip, br; q=0.000', 'gzip'], ['brotli', 'gzip'], ['', 'gzip']])(
+  'a browser that takes "%s" gets %s',
+  async (accept, coding) => {
+    const reply = await send('GET', `/assets/${built('br')[0]}`, { headers: { 'accept-encoding': accept } })
+    expect(reply.headers!['content-encoding']).toBe(coding)
+  },
+)
+
+test.each([
+  '/assets/', '/assets/nothing-here.js', '/assets/../index.html', '/assets/../../lambda.mjs', '/assets/..%2f..%2flambda.mjs', '/assets/%2e%2e/%2e%2e/lambda.mjs',
+  '/assets//etc/passwd', '/assets/..\\..\\lambda.mjs', '/assets/%00', '/assets/\0', '/assets/br', '/assets/.', '/assets/..', '/assets/__proto__',
+])('%j is a missing file, and nothing outside the folder', async (path) => {
+  expect(await send('GET', path)).toMatchObject({ statusCode: 404, body: 'No such file.', headers: { 'cache-control': 'no-cache' } })
+})
+
+test('HEAD gives the same headers without the body, and the site takes no changes', async () => {
+  for (const path of ['/forum', `/assets/${built('br')[0]}`]) {
+    const [get, head] = [await send('GET', path), await send('HEAD', path)]
+    expect(head).toMatchObject({ statusCode: 200, headers: get.headers, body: '' })
+  }
+  expect(await send('HEAD', '/api/health')).toMatchObject({ statusCode: 200, body: '' })
+  expect(await send('POST', '/forum', { body: {} })).toMatchObject({ statusCode: 405, headers: { allow: 'GET, HEAD' } })
+})
+
+test('every answer has the security headers, each of them once', async () => {
+  const asked: [string, string][] = [
+    ['GET', '/'], ['GET', '/assets/nothing-here.js'], ['GET', `/assets/${built('br')[0]}`], ['POST', '/forum'],
+    ['GET', '/api/health'], ['GET', '/api/me'], ['GET', '/api/nothing-here'], ['GET', '/api/%zz'],
+  ]
+  for (const [method, path] of asked) {
+    const { headers } = await send(method, path)
+    expect(headers, path).toMatchObject({
+      'content-security-policy': CONTENT_SECURITY_POLICY,
+      'strict-transport-security': 'max-age=31536000',
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'strict-origin-when-cross-origin',
+      'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+    })
+    const names = Object.keys(headers!).map((name) => name.toLowerCase())
+    expect(new Set(names).size).toBe(names.length)
+  }
+})
+
+test('the site answers while the database sleeps, and writes nothing to the log', async () => {
+  // Lines from the tests above are still on their way for a moment.
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  const log = vi.spyOn(process.getBuiltinModule('node:fs'), 'write')
+  aurora.sleep(100)
+  try {
+    expect(await send('GET', '/')).toMatchObject(PAGE)
+    expect((await send('GET', `/assets/${built('br')[0]}`)).statusCode).toBe(200)
+    await send('GET', '/api/health')
+    const lines = () => log.mock.calls.map((call) => String(call[1])).join('').trim().split('\n')
+    await vi.waitFor(() => expect(lines().at(-1)).toContain('/api/health'))
+    expect(lines()).toHaveLength(1)
+  } finally {
+    aurora.sleep(0)
+    log.mockRestore()
+  }
 })

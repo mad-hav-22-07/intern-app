@@ -2,7 +2,7 @@
 
 Every path starts with `/api`. Request and response shapes are the Zod schemas in `shared/contracts/`,
 named in the last column. Every route except `GET /api/health` needs `Authorization: Bearer <token>`,
-or the same value as `x-login`, which the site uses because CloudFront replaces `Authorization` on AWS.
+or the same value as `x-login`, which the site uses because CloudFront, planned for the public launch, replaces `Authorization`.
 
 On your laptop, `dev.me23b000` is a valid token for that roll number, and any other works the same way:
 

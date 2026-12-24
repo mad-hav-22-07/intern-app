@@ -25,13 +25,13 @@ acceptable for practice, not for real exams.
 
 | Part | On your laptop | Live |
 | --- | --- | --- |
-| Site | Vite | S3 and CloudFront |
+| Site | Vite | The same Lambda function as the API |
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
 | Blue Book answers | Counts worked out by the API, and search results | The same, plus Claude Haiku 5.5 through the Claude API |
 
-Everything on AWS is in Mumbai (`ap-south-1`), behind CloudFront, which works worldwide. Blue Book questions
+Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. Blue Book questions
 and the entries that match them go to Anthropic, outside AWS, without names, emails or roll numbers.
 
 The live database sleeps when idle, and the first request then takes 15 to 30 seconds. Pages must show

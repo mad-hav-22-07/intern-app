@@ -1,12 +1,8 @@
-import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib'
-import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
-import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
+import { CfnOutput, Duration, Fn, Stack, type StackProps } from 'aws-cdk-lib'
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
-import * as s3 from 'aws-cdk-lib/aws-s3'
 import type { Construct } from 'constructs'
 import { fileURLToPath } from 'node:url'
-import { CONTENT_SECURITY_POLICY } from './content-security-policy'
 import type { DataStack } from './data-stack'
 import { roleWithLogs } from './role'
 import type { COPIES } from './settings'
@@ -15,55 +11,14 @@ type Props = StackProps & { data: DataStack; copies: typeof COPIES }
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
-/** The API and the site. Nothing here is lost if it is made again. */
+/** One function for the API and the site. No data is lost if it is made again, but its address changes. */
 export class AppStack extends Stack {
   constructor(scope: Construct, id: string, { data, copies, ...props }: Props) {
     super(scope, id, props)
     const api = this.api(data, copies)
-    const apiUrl = api.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.AWS_IAM })
-
-    const files = new s3.Bucket(this, 'Files', {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-    })
-    const site = new cloudfront.Distribution(this, 'Site', {
-      comment: 'internapp',
-      // The cheapest group of CloudFront locations that includes India.
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_200,
-      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(files),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        responseHeadersPolicy: this.headers(),
-        functionAssociations: [
-          {
-            eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
-            // An error page for the whole site would also turn the API's own 404s into index.html.
-            function: new cloudfront.Function(this, 'PageAddress', {
-              // CDK would start its name with the region, and we may only change names that start with ours.
-              functionName: 'internapp-page-address',
-              runtime: cloudfront.FunctionRuntime.JS_2_0,
-              code: cloudfront.FunctionCode.fromFile({ filePath: here('./page-address.js') }),
-            }),
-          },
-        ],
-      },
-      additionalBehaviors: {
-        '/api/*': {
-          // CloudFront signs every request, and Lambda refuses any that it didn't sign.
-          origin: origins.FunctionUrlOrigin.withOriginAccessControl(apiUrl, { readTimeout: Duration.seconds(50) }),
-          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
-          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-        },
-      },
-    })
-
-    new CfnOutput(this, 'SiteUrl', { value: `https://${site.distributionDomainName}` })
-    new CfnOutput(this, 'FilesBucket', { value: files.bucketName })
-    new CfnOutput(this, 'ApiUrl', { value: apiUrl.url })
+    // Open to everyone: it is the site's own address. CDK adds the two permissions AWS asks for.
+    const { url } = api.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE })
+    new CfnOutput(this, 'SiteUrl', { value: `https://${Fn.select(2, Fn.split('/', url))}` })
   }
 
   private api(data: DataStack, copies: Props['copies']) {
@@ -86,7 +41,7 @@ export class AppStack extends Stack {
       architecture: lambda.Architecture.ARM_64,
       // It uses about 230 MB. The rest is for speed, since AWS gives CPU in proportion to memory.
       memorySize: 1024,
-      // The API waits up to 35 seconds for the database, then CloudFront up to 50 for the API.
+      // The API waits up to 35 seconds for the database.
       timeout: Duration.seconds(45),
       reservedConcurrentExecutions: copies?.api,
       environment: {
@@ -102,26 +57,6 @@ export class AppStack extends Stack {
       },
       role,
       logGroup,
-    })
-  }
-
-  private headers() {
-    return new cloudfront.ResponseHeadersPolicy(this, 'Headers', {
-      securityHeadersBehavior: {
-        contentSecurityPolicy: { contentSecurityPolicy: CONTENT_SECURITY_POLICY, override: true },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-        referrerPolicy: {
-          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-          override: true,
-        },
-        strictTransportSecurity: { accessControlMaxAge: Duration.days(365), override: true },
-      },
-      customHeadersBehavior: {
-        customHeaders: [
-          { header: 'permissions-policy', value: 'camera=(), microphone=(), geolocation=()', override: true },
-        ],
-      },
     })
   }
 }

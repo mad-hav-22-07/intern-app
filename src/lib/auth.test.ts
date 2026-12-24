@@ -37,6 +37,7 @@ async function loadAuth({ clientId = 'client1', dev = true } = {}) {
 beforeEach(() => {
   calls = []
   localStorage.clear()
+  document.head.innerHTML = ''
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     expect(url).toBe('https://cognito-idp.ap-south-1.amazonaws.com/')
     const headers = init.headers as Record<string, string>
@@ -365,4 +366,12 @@ test('without Cognito, a roll number is enough in development and nothing works 
   expect(await live.auth.restore()).toBe(false)
   expect(live.session.getToken()).toBeNull()
   expect(calls).toHaveLength(0)
+})
+
+test('on the live site the page itself says which user pool to ask', async () => {
+  document.head.innerHTML = '<meta name="cognito-client-id" content="from-the-page" />'
+  answer = () => tokens('one')
+  const { auth } = await loadAuth({ clientId: '', dev: false })
+  expect(await auth.signIn(EMAIL, PASSWORD)).toEqual({ ok: true })
+  expect(calls[0].body.ClientId).toBe('from-the-page')
 })

@@ -108,13 +108,14 @@ our sign-ups and theirs share the 50. That is enough for 20 testers. More needs 
 
 | Where | Settings |
 | --- | --- |
-| The site, when it is built | `VITE_COGNITO_REGION` (`ap-south-1`) and `VITE_COGNITO_CLIENT_ID`. Changing them means building again. |
+| The site | Nothing. `scripts/build-site.mts` sets the region, and the function puts `COGNITO_CLIENT_ID` in the page. |
 | The API on Lambda | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DB_NAME`, `DB_CLUSTER_ARN` and `DB_SECRET_ARN`. It won't start without all five. |
 | The API, for Blue Book answers | `CLAUDE_KEY_SECRET_ARN`, which says where the Claude key is. You paste the key itself into that secret. |
 
-- `npm run build` makes the site in `dist/`. `npm run build:api` makes `dist-api/lambda.mjs`, for Node.js 24.
-- The site calls `/api` on its own address, so CloudFront must send `/api/*` to Lambda. Every other
-  address that isn't a file must return `index.html`, but an error from `/api` must stay an error.
+- `npm run build` makes the site in `dist/`. `npm run build:api` makes `dist-api/`, for Node.js 24: the API,
+  and the site in `dist-api/site`.
+- The site calls `/api` on its own address, and one Lambda function answers both. Every address outside `/api`
+  and `/assets` returns `index.html`, but an error from `/api` stays an error.
 - The database needs its Data API turned on.
 - A sleeping database takes 15 to 30 seconds to wake. The API waits 35 seconds for it and the site 40. Lambda
-  allows 45 and CloudFront 50.
+  allows 45.

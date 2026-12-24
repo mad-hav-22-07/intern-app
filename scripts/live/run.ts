@@ -23,7 +23,7 @@ import { openRecord, removeAll, TESTER } from './removal'
 
 const PICTURES = resolve('tester-pictures')
 const NAMES = Object.keys(TESTERS) as TesterName[]
-const USAGE = `Give the address of the live site: npm run test:live -- https://example.cloudfront.net
+const USAGE = `Give the address of the live site: npm run test:live -- https://example.lambda-url.ap-south-1.on.aws
 To try this on your laptop first, without AWS: npm run test:live -- rehearse`
 
 type World = { site: Site; accounts: Accounts; openDb: () => Promise<Db>; recordFile: string; isLive: boolean }

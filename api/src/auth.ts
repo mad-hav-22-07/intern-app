@@ -83,7 +83,7 @@ export function rememberAdmins(): typeof findOrCreateUser {
 export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken, findUser = findOrCreateUser) {
   app.decorateRequest('user', null as unknown as User)
   app.addHook('onRequest', async (request) => {
-    // On AWS `authorization` holds CloudFront's own signature, so the site sends the login as `x-login`.
+    // The site sends `x-login`, because CloudFront will put its own signature in `authorization`.
     const login = request.headers['x-login'] ?? request.headers.authorization
     const token = /^Bearer (.+)$/.exec(String(login))?.[1]
     const signedOut = new AppError(401, 'signed_out', 'Sign in to continue.')

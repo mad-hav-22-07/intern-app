@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
 /* The real commands, with `aws`, `npm` and `npx` replaced by a stand-in that only writes down what it was asked. */
@@ -52,7 +53,7 @@ else if (line.startsWith('aws lambda invoke')) {
   if (!world.stacks.includes(name)) { console.error('Stack with id ' + name + ' does not exist'); process.exit(254) }
   say({ Stacks: [{ StackStatus: world.status[name] ?? 'CREATE_COMPLETE', Outputs: Object.entries(world.outputs).map(([OutputKey, OutputValue]) => ({ OutputKey, OutputValue })) }] })
 } else {
-  const settings = ['AWS_PROFILE', 'AWS_ACCESS_KEY_ID', 'DB_NAME', 'VITE_COGNITO_CLIENT_ID'].filter((n) => process.env[n]).map((n) => n + '=' + process.env[n])
+  const settings = ['AWS_PROFILE', 'AWS_ACCESS_KEY_ID', 'DB_NAME'].filter((n) => process.env[n]).map((n) => n + '=' + process.env[n])
   appendFileSync(process.env.DONE, [...settings, line].join(' ') + '\\n')
   const losses = world.losses.filter((loss) => line.includes('diff ' + loss.split(':')[0] + ' '))
   if (losses.length) {
@@ -66,9 +67,10 @@ else if (line.startsWith('aws lambda invoke')) {
 
 let folder: string
 let site: ReturnType<typeof createServer>
-let direct = 403
+/** What the stand-in for the live site answers wrongly. */
+let wrong: Record<string, string | undefined>
 beforeEach(async () => {
-  direct = 403
+  wrong = {}
   folder = mkdtempSync(join(tmpdir(), 'internapp-release-'))
   for (const name of ['aws', 'npm', 'npx']) {
     writeFileSync(join(folder, name), STAND_IN)
@@ -76,10 +78,16 @@ beforeEach(async () => {
   }
   writeFileSync(join(folder, 'package.json'), '{"type":"commonjs"}')
   site = createServer((request, response) => {
-    if (request.url === '/direct/api/health') return response.writeHead(direct).end('{"Message":"Forbidden"}')
     if (request.url === '/api/health') return response.end('{"ok":true}')
     if (request.method === 'POST') return response.writeHead(401).end('{"error":{"code":"signed_out"}}')
-    response.writeHead(200, { 'content-security-policy': "default-src 'none'" }).end('<div id="root"></div>')
+    if (request.url === '/assets/index-a_B-1.js') {
+      const headers = { 'content-type': 'text/javascript', 'content-encoding': 'gzip', 'cache-control': 'public, max-age=31536000, immutable', ...wrong }
+      return response.writeHead(200, headers).end(gzipSync('1'))
+    }
+    if (request.url === '/assets/nothing-here.js') return response.writeHead(Number(wrong.missing ?? 404)).end()
+    response
+      .writeHead(200, { 'content-security-policy': "default-src 'none'", 'cache-control': 'no-cache' })
+      .end(`<meta name="cognito-client-id" content="${wrong.client ?? 'client1'}" /><script src="/assets/index-a_B-1.js"></script><div id="root"></div>`)
   })
   await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve))
 })
@@ -114,15 +122,13 @@ async function start(script: string, changes: World = {}, typed = 'yes\n', env: 
       SecretArn: 'secret',
       ClientId: 'client1',
       SiteUrl: url,
-      FilesBucket: 'files',
-      ApiUrl: `${url}/direct/`,
     },
     ...changes,
   }
   const files = { WORLD: join(folder, 'world.json'), DONE: join(folder, 'done.txt') }
   writeFileSync(files.WORLD, JSON.stringify(world))
   writeFileSync(files.DONE, '')
-  const { AWS_REGION: _r, AWS_DEFAULT_REGION: _d, VITE_COGNITO_CLIENT_ID: _c, AWS_PROFILE: _p, AWS_ACCESS_KEY_ID: _k, ...clean } = process.env
+  const { AWS_REGION: _r, AWS_DEFAULT_REGION: _d, AWS_PROFILE: _p, AWS_ACCESS_KEY_ID: _k, ...clean } = process.env
   const child = spawn(process.execPath, ['--import', 'tsx', script, ...flags], {
     cwd: join(process.cwd(), 'infra'),
     env: { ...clean, ...files, PATH: `${folder}${delimiter}${process.env.PATH}`, CHECK_WAIT_MS: '1', ...env },
@@ -144,9 +150,6 @@ const DEPLOYED = [
   'npx cdk --app=cdk.out deploy internapp-data --exclusively --require-approval=never',
   'DB_NAME=internapp npm run db:live',
   'npx cdk --app=cdk.out deploy internapp-app --exclusively --require-approval=never',
-  'VITE_COGNITO_CLIENT_ID=client1 npx vite build',
-  'aws s3 sync dist/assets s3://files/assets --cache-control public, max-age=31536000, immutable',
-  'aws s3 cp dist/index.html s3://files/index.html --cache-control no-cache',
 ]
 const SHOWN = [...BUILT, ...diffs('template', 'template')]
 const IN_ORDER = [...SHOWN, ...DEPLOYED]
@@ -281,15 +284,25 @@ test.each([
   if (step) expect(commands(said)[1]).toBe(step)
 })
 
-test("a failed site stack doesn't put the database at risk", async () => {
-  const { said, done } = await start('release.ts', {
+test('after a first site stack that AWS undid, it says how to clear exactly what is left: an empty bucket', async () => {
+  const gone = [
+    left('ApiF70053CD', 'AWS::Lambda::Function', 'internapp-app-Api-1', 'DELETE_COMPLETE'),
+    left('ApiLogs3D05D88B', 'AWS::Logs::LogGroup', 'internapp-app-ApiLogs-1', 'DELETE_COMPLETE'),
+    left('FilesPolicy1', 'AWS::S3::BucketPolicy', 'files-1', 'DELETE_COMPLETE'),
+    { ...left('Site1', 'AWS::CloudFront::Distribution', '', 'DELETE_COMPLETE'), PhysicalResourceId: undefined as never },
+  ]
+  const { code, said, done } = await start('release.ts', {
     stacks: LIVE,
     status: { 'internapp-app': 'ROLLBACK_COMPLETE' },
-    resources: [left('Files1', 'AWS::S3::Bucket', 'files-1', 'DELETE_SKIPPED')],
+    resources: [...gone, left('Files1', 'AWS::S3::Bucket', 'files-1', 'DELETE_SKIPPED')],
   })
-  expect(done).toEqual([])
-  expect(said).not.toContain('--stack-name internapp-data')
-  expect(commands(said).at(-1)).toBe('aws s3 rb s3://files-1 --force')
+  expect({ code, done }).toEqual({ code: 1, done: [] })
+  expect(said).not.toMatch(/--stack-name internapp-data|RDS/)
+  expect(commands(said).slice(1)).toEqual([
+    'aws cloudformation delete-stack --stack-name internapp-app',
+    'aws cloudformation wait stack-delete-complete --stack-name internapp-app',
+    'aws s3 rb s3://files-1 --force',
+  ])
 })
 
 const run = (flags: string[], world: World = {}) => start('release.ts', world, '', {}, flags)
@@ -358,10 +371,15 @@ test('a sign-up function that crashes is reported, not called live', async () =>
   expect(code).toBe(1)
 })
 
-test('an API that answers without CloudFront is reported, not called live', async () => {
-  direct = 200
+test.each([
+  ['/forum opens our page', { client: 'another' }],
+  ["The page's script arrives compressed", { 'cache-control': 'no-cache' }],
+  ["The page's script arrives compressed", { 'content-type': 'text/html' }],
+  ['A file that is not there is a 404', { missing: '200' }],
+])('a site that fails "%s" is reported, not called live', async (what, answers) => {
+  wrong = answers
   const { code, said } = await start('release.ts')
-  expect(said).toContain('this check failed: Nobody can go around CloudFront')
+  expect(said).toContain(`this check failed: ${what}`)
   expect(said).not.toContain('It is live')
   expect(code).toBe(1)
 })

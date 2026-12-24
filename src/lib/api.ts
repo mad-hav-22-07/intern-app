@@ -25,8 +25,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   await restore().catch(() => false)
   const token = getToken()
   const headers: Record<string, string> = {}
-  // On the live site CloudFront signs each request to Lambda. Its signature replaces `authorization`, so the
-  // login has a header of its own, and Lambda refuses a change whose body doesn't match this hash.
+  // For CloudFront, once it is in front of the live site: its signature will take the place of `authorization`,
+  // and Lambda will refuse a change whose body doesn't match this hash.
   if (token) headers['x-login'] = `Bearer ${token}`
   const payload = body === undefined ? undefined : JSON.stringify(body)
   if (payload !== undefined) headers['content-type'] = 'application/json'

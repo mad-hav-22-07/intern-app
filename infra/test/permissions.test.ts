@@ -216,6 +216,7 @@ const NEEDS: Record<string, Need> = {
       'cognito-idp:CreateUserPoolClient cognito-idp:DescribeUserPoolClient cognito-idp:ListUserPoolClientSecrets ' +
       'cognito-idp:UpdateUserPoolClient cognito-idp:DeleteUserPoolClient',
   },
+  // From here on: not in our stacks now, but the public launch will put CloudFront in front.
   'AWS::S3::Bucket': {
     on: [`arn:aws:s3:::${APP}-files-x`, 'arn:aws:s3:::shop'],
     create: 's3:CreateBucket s3:PutBucketTagging s3:TagResource s3:PutEncryptionConfiguration s3:PutBucketPublicAccessBlock',
@@ -258,7 +259,7 @@ const words = (list = '') => list.split(' ').filter(Boolean)
 
 test('every kind of thing in our stacks is in the list below, so a new kind can’t be forgotten', () => {
   const used = templates.flatMap((t) => Object.values(t.toJSON().Resources as Record<string, { Type: string }>).map((r) => r.Type))
-  expect([...new Set(used)].sort()).toEqual(Object.keys(NEEDS).sort())
+  expect(Object.keys(NEEDS)).toEqual(expect.arrayContaining([...new Set(used)]))
 })
 
 describe.each(Object.entries(NEEDS))('CloudFormation and %s', (_type, { on: [mine, anothers], create, later, read }) => {

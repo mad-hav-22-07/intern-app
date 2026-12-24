@@ -62,10 +62,13 @@ See what it has cost on the [Cost](https://platform.claude.com/spending/cost) pa
 1. `AWS_PROFILE=internapp npm run release -- --plan` shows what would change. Look for "destroy" or "replace" next to a
    database or a user pool. Either means losing data, so stop and ask.
 2. `AWS_PROFILE=internapp npm run release -- --yes` deploys the database and accounts, updates the tables, deploys the
-   API, publishes the site and checks the live address.
+   API with the site in it, and checks the live address.
 
-If a step fails, it stops there and says why. Fix that and run it again. If the very first deploy of `internapp-data`
-fails, AWS keeps a half-made stack that has to be cleared before another try, and the release says how.
+The address stays the same from release to release, unless `internapp-app` is deleted and made again. A tab that was open
+during a release may say "This page didn't load" on the next page it opens. **Reload** on that page puts it right.
+
+If a step fails, it stops there and says why. Fix that and run it again. If the very first deploy of a stack fails,
+AWS keeps a half-made one that has to be cleared before another try, and the release says how.
 
 `npm --prefix infra test` checks all of this without AWS.
 
@@ -86,8 +89,9 @@ A release may change only what has our name or the tag `project=internapp`. It c
 change another project's database, bucket, function or network, or make users and keys. This limits releases, not
 your own `internapp-admin` sign-in, which can still do everything. AWS has no way to close these gaps:
 
-- Two small CloudFront settings, origin access controls and response headers policies, have no names or tags to limit
-  by. A mistake in our files could change another project's.
+- A release may still use CloudFront, for the public launch. Two of its small settings, origin access controls and
+  response headers policies, have no names or tags to limit by, so a mistake in our files could change another
+  project's.
 - A user pool or CloudFront site of another project that has no `project` tag could be marked as ours, but only if
   someone wrote its id into our files.
 - CDK's lookup role can read most of the account and change nothing. Anyone in the account who may take on roles can
@@ -100,21 +104,28 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
 | `internapp-permissions` | The most that a release and our functions may do in the shared account | Almost never |
 | `internapp-toolkit` | The bucket and roles CDK deploys with | Almost never |
 | `internapp-data` | The database with its password and private network, the user pool, the function and small table that limit sign-ups, and the secret for the Claude key | Rarely. It can't be deleted by accident |
-| `internapp-app` | The API on Lambda, the site's files in S3, and CloudFront in front of both | Every release |
+| `internapp-app` | One Lambda function, open to the internet at its own address. It answers `/api` and sends the site's files | Every release |
 
-- **The login travels as `x-login`.** CloudFront signs every request to Lambda, and Lambda refuses any it didn't
-  sign, so nobody can go around CloudFront. The signature sits in `Authorization`, where the login used to be. Lambda
-  also needs a hash of the body of every change. `src/lib/api.ts` sends both.
-- **A flood of our API can't use up the other projects' Lambda.** `COPIES` in `settings.ts` is the most copies of our
-  functions that can run at once. This holds for Lambda only. Cognito's limits on requests per second are shared by
-  every user pool in the account and region, and the browser calls Cognito directly.
+- **No CloudFront yet,** because AWS Support has to verify the account before it may be used, which can take days.
+- **The login travels as `x-login`, and every change with a hash of its body,** because CloudFront may be put in front
+  for the public launch, and it would need both.
+- **The site is packed with the API.** `npm run build:api` builds it, compresses it once and puts it in
+  `dist-api/site`. The function adds the id of our user pool to the page, so the files don't depend on it and what you
+  say yes to is what goes out. `api/src/site.ts` sends the files and has the security headers.
+- **A flood of our site can't use up the other projects' Lambda.** `COPIES` in `settings.ts` is the most copies of our
+  functions that can run at once, and Lambda takes at most 10 requests a second for each. This holds for Lambda only.
+  Cognito's limits on requests per second are shared by every user pool in the account and region, and the browser
+  calls Cognito directly.
+- **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Otherwise
+  each waiting request keeps one of the 40 copies busy, and when all are busy, pages and files are refused too. Someone
+  who meets that has to reload.
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
   password, and Cognito sends only 50 emails a day for the whole AWS account. Sign-ups that are started and never
   finished count too.
-- **Waiting for the database.** The API waits 35 seconds for it to wake, Lambda allows 45 and CloudFront 50. After a
-  day or more of sleep, AWS says waking can take over 30 seconds, so the first try may fail and the second work.
+- **Waiting for the database.** The API waits 35 seconds for it to wake, and Lambda allows 45. After a day or more of sleep, AWS
+  says waking can take over 30 seconds, so the first try may fail and the second work.
 - **What a page may load** is in `content-security-policy.ts`. A new outside address has to be added there.
 
 ## What it costs
@@ -131,8 +142,8 @@ the whole account, so the table counts them only where it says so.
 | [Database password and Claude key](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.80 | $0.80 |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $0.35 |
 | [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.15 |
-| [CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/) | $0.109 per GB and $0.012 per 10,000 requests in India, after 1 TB and 10 million free | $0 | $0 inside the free allowance, or about $0.75 |
-| [Files in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
+| [Data sent out of Lambda](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer), at the EC2 rate | $0.1093 per GB after 100 GB a month free for the whole account. Data coming in is free | $0 | $0 inside the free allowance, or about $0.35 |
+| [Uploaded releases in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
 | **Total** | | **about $0.95** | **about $13 to $24** |
@@ -153,12 +164,20 @@ AWS never stops at an amount by itself. Only the first one below has a ceiling. 
 | What happens | Cost |
 | --- | --- |
 | Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
-| Someone sends the API 400 requests a second all month, the most our 40 copies can answer | About $3,900: $1,380 for the time, $210 for the requests, $1,240 for CloudFront and up to about $1,100 for the log. Lambda refuses anything faster, but CloudFront still charges $0.012 for every 10,000 requests |
-| Someone uploads to the API at 1 gigabit a second for a day | About $1,730, because CloudFront charges $0.16 for each GB it passes on |
+| Someone downloads our largest file as fast as our 40 copies allow, 400 times a second | About $540 a day, and about $13,000 if nobody stops it for a month. It also uses up the free 100 GB the other projects share |
+| Someone sends the API 400 requests a second all month | About $2,850: $1,380 for the time, $210 for the requests, $140 for the data and up to about $1,100 for the log. Lambda refuses anything faster, and refusing is free |
 | Someone floods sign-up all month | About $600, mostly for the table that counts sign-ups. No extra accounts are made |
-| Someone downloads our files at 1 gigabit a second for a day | About $1,070 at the price for India. It also uses up the free 1 TB the other projects share |
 
-To stop an attack, open CloudFront in the AWS console, select the distribution described as `internapp` and choose
-**Disable**. The site is then offline, and nothing is lost. **Enable** brings it back. That doesn't stop a flood of
-sign-ups, which goes straight to Cognito. For that, open the user pool in Cognito and turn off self-registration on its
-**Sign-up** page. Turn it on again by hand afterwards.
+### Switch the site off
+
+1. In the private window, open Lambda in Mumbai, then **Functions**, then the one whose name starts with
+   `internapp-app-Api`.
+2. Open the **Configuration** tab, then **Concurrency** in the list on the left, which may be
+   called **Concurrency and recursion detection**. Under **Concurrency**, click **Edit**.
+3. Choose **Reserve concurrency**, type `0` and click **Save**.
+
+Within moments every visitor gets an error, nothing runs and nothing is lost. To bring the site back, do the same with
+`40`. A release doesn't do that for you.
+
+This doesn't stop a flood of sign-ups, which goes straight to Cognito. For that, open the user pool in Cognito and turn
+off self-registration on its **Sign-up** page. Turn it on again by hand afterwards.

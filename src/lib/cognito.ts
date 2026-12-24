@@ -1,5 +1,8 @@
 const REGION = import.meta.env.VITE_COGNITO_REGION as string | undefined
-const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID as string | undefined
+/** The live site's page brings it, so that the site can be built before the user pool is there. */
+const CLIENT_ID: string | undefined =
+  import.meta.env.VITE_COGNITO_CLIENT_ID ||
+  document.querySelector<HTMLMetaElement>('meta[name="cognito-client-id"]')?.content
 
 export const isCognitoConfigured = Boolean(REGION && CLIENT_ID)
 

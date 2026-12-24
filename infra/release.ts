@@ -45,7 +45,9 @@ function clearing(stack: string) {
       command(`cognito-idp update-user-pool --user-pool-id ${id} --deletion-protection INACTIVE`),
       command(`cognito-idp delete-user-pool --user-pool-id ${id}`),
     ]),
-    command(`cloudformation update-termination-protection --stack-name ${stack} --no-enable-termination-protection`),
+    ...(stack === DATA
+      ? [command(`cloudformation update-termination-protection --stack-name ${stack} --no-enable-termination-protection`)]
+      : []),
     command(`cloudformation delete-stack --stack-name ${stack}`),
     command(`cloudformation wait stack-delete-complete --stack-name ${stack}`),
     // Deleting the stack leaves these two behind.
@@ -69,7 +71,7 @@ function checkStack(name: string): boolean {
     throw new Stop(
       `${start}\nNo student data can be lost: AWS never finished making this stack, so the site never ran on it.\n\n` +
         `See what went wrong, and put that right first:\n${why}\n\nThen clear it, one line at a time:\n${clearing(name)}\n\n` +
-        'Then run the release again. If RDS keeps a last snapshot of the empty database, you can delete that too.',
+        `Then run the release again.${name === DATA ? ' If RDS keeps a last snapshot of the empty database, you can delete that too.' : ''}`,
     )
   }
   if (status.endsWith('_IN_PROGRESS')) {
@@ -176,7 +178,7 @@ function outputsOf(stack: string) {
   return outputs
 }
 
-/** Tries for a minute, because CloudFront's locations don't all change at once. */
+/** Tries for a minute, because a new address can take a moment to work. Returns what it answered. */
 async function check(what: string, url: string, request: RequestInit, isRight: (reply: Response, text: string) => boolean) {
   let seen = ''
   for (let i = 0; i < 12; i++) {
@@ -184,7 +186,10 @@ async function check(what: string, url: string, request: RequestInit, isRight: (
     try {
       const reply = await fetch(url, { ...request, signal: AbortSignal.timeout(50_000) })
       const text = await reply.text()
-      if (isRight(reply, text)) return console.log(`  ${what} ... works`)
+      if (isRight(reply, text)) {
+        console.log(`  ${what} ... works`)
+        return text
+      }
       seen = `${reply.status} ${text.slice(0, 200)}`
     } catch (error) {
       seen = String(error)
@@ -233,7 +238,7 @@ await main(async () => {
   const copies = checkCopies(hasData, hasApp)
 
   run('Checking the types', 'npm', ['run', 'typecheck'])
-  run('Building the API', 'npm', ['run', 'build:api'])
+  run('Building the API and the site', 'npm', ['run', 'build:api'])
   run('Working out the AWS setup', 'npx', ['cdk', 'synth', '--quiet', '--output=cdk.out'], INFRA)
 
   // Everything below uses the files made above, so what you say yes to is what goes out.
@@ -260,25 +265,21 @@ await main(async () => {
     DB_CLUSTER_ARN: data.ClusterArn,
     DB_SECRET_ARN: data.SecretArn,
   })
-  cdk('Deploying the API', 'deploy', APP, '--exclusively', '--require-approval=never')
+  cdk('Deploying the API and the site', 'deploy', APP, '--exclusively', '--require-approval=never')
   const app = outputsOf(APP)
-
-  run('Building the site', 'npx', ['vite', 'build'], ROOT, {
-    VITE_COGNITO_REGION: REGION,
-    VITE_COGNITO_CLIENT_ID: data.ClientId,
-    // A laptop's own .env.local must not choose where students' code runs.
-    VITE_JUDGE0_URL: '',
-  })
-  // The page goes last, so it never names a file that isn't there. Old files stay for tabs still open.
-  const files = `s3://${app.FilesBucket}`
-  run('Publishing the files', 'aws', ['s3', 'sync', 'dist/assets', `${files}/assets`, '--cache-control', 'public, max-age=31536000, immutable'])
-  run('Publishing the page', 'aws', ['s3', 'cp', 'dist/index.html', `${files}/index.html`, '--cache-control', 'no-cache'])
 
   console.log('\n== Checking the live site')
   checkSignUp()
   await check('The API answers', `${app.SiteUrl}/api/health`, {}, (_reply, text) => text === '{"ok":true}')
-  await check('/forum opens our page', `${app.SiteUrl}/forum`, {}, (reply, text) =>
-    reply.ok && text.includes('id="root"') && reply.headers.has('content-security-policy'))
+  const page = await check('/forum opens our page, set to our user pool', `${app.SiteUrl}/forum`, {}, (reply, text) =>
+    reply.ok && text.includes('id="root"') && text.includes(`content="${data.ClientId}"`) &&
+    reply.headers.has('content-security-policy') && reply.headers.get('cache-control') === 'no-cache')
+  const script = /\/assets\/[\w.-]+\.js/.exec(page)?.[0]
+  await check("The page's script arrives compressed, to be kept for a year", `${app.SiteUrl}${script}`, {}, (reply) =>
+    reply.ok && /^text\/javascript/.test(reply.headers.get('content-type') ?? '') &&
+    /^(br|gzip)$/.test(reply.headers.get('content-encoding') ?? '') &&
+    reply.headers.get('cache-control') === 'public, max-age=31536000, immutable')
+  await check('A file that is not there is a 404', `${app.SiteUrl}/assets/nothing-here.js`, {}, (reply) => reply.status === 404)
   const body = '{}'
   await check(
     'A saved change reaches the API, and its error comes back as ours',
@@ -294,6 +295,5 @@ await main(async () => {
     },
     (reply, text) => reply.status === 401 && text.includes('signed_out'),
   )
-  await check('Nobody can go around CloudFront', `${app.ApiUrl}api/health`, {}, (reply) => reply.status === 403)
   console.log(`\nIt is live at ${app.SiteUrl}`)
 })

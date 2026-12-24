@@ -6,14 +6,14 @@ How the code fits together, and where to change things. `docs/API.md` lists ever
 
 | Part | Folder | On your laptop | Live |
 | --- | --- | --- | --- |
-| Site: React 19, Vite, Tailwind | `src/` | http://localhost:5173 | S3 and CloudFront |
+| Site: React 19, Vite, Tailwind | `src/` | http://localhost:5173 | Lambda, packed with the API |
 | API: Fastify | `api/src/` | http://127.0.0.1:8787 | Lambda |
 | Database: Postgres, through Drizzle | `api/src/db/` | PGlite, in `.data/postgres` | Aurora, over its Data API |
 | Sign-in | `src/lib/auth.ts`, `api/src/auth.ts` | Any roll number | Cognito |
 | Contracts: Zod schemas both sides import | `shared/contracts/` | | |
 
 `api/src/config.ts` picks between the two columns. `api/src/dev.ts` starts the laptop version and
-`api/src/lambda.ts` the live one. `infra/` describes the live version and `infra/README.md` explains it. It hasn't
+`api/src/lambda.ts` the live one, where `api/src/site.ts` sends the site's files. `infra/` describes the live version and `infra/README.md` explains it. It hasn't
 been put on AWS yet: the tasks for that are in `docs/team/MADHAV.md`.
 
 ## From a click to the database and back
@@ -24,7 +24,7 @@ A student ticks a question in the question bank.
 2. `src/context/AppContext.tsx` shows the tick at once and puts the save in a queue
    (`src/lib/account.ts`). Saves go one at a time, so quick clicks end where the last one left them.
 3. `src/lib/api.ts` sends `PUT /api/me/items` with the login token as `x-login`. Vite passes `/api` to port 8787,
-   and CloudFront passes it to Lambda.
+   and on the live site one Lambda function answers both the pages and `/api`.
 4. `api/src/auth.ts` checks the token and sets `request.user`. Fastify checks the body against
    `itemsUpdate` in `shared/contracts/me.ts`, and refuses it with a 400 if it doesn't fit.
 5. `api/src/modules/me/routes.ts` calls `updateItems` in `service.ts`, which writes to `progress_items`

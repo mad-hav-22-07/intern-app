@@ -151,7 +151,7 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
 export type Windows = ReturnType<typeof liveWindows>
 export type Group = ReturnType<Windows['group']>
 
-/** Asks the API without a browser. CloudFront needs the hash of what a change sends. */
+/** Asks the API without a browser. It sends what the site does, with the hash of a change. */
 export function ask(site: string, login: string, method: string, path: string, body?: object) {
   const payload = body && JSON.stringify(body)
   return fetch(`${site}/api${path}`, {

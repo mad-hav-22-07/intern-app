@@ -3,6 +3,7 @@ import { Match, Template } from 'aws-cdk-lib/assertions'
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
+import { CONTENT_SECURITY_POLICY } from '../content-security-policy'
 import { DataStack } from '../data-stack'
 import { COPIES, REGION, SIGN_UPS_PER_DAY } from '../settings'
 
@@ -43,7 +44,7 @@ describe('other projects in the account', () => {
   })
 
   test('everything that can have a tag has ours', () => {
-    const untaggable = /Policy|Permission|Url$|OriginAccessControl|UserPoolClient|Association|SecretTargetAttachment|CloudFront::Function/
+    const untaggable = /Policy|Permission|Url$|UserPoolClient|Association|SecretTargetAttachment/
     for (const template of all()) {
       for (const [name, { Type, Properties }] of resources(template)) {
         if (untaggable.test(Type)) continue
@@ -184,14 +185,10 @@ describe('the API', () => {
     }
   })
 
-  test('each part waits longer than the one behind it', () => {
+  test('waits longer than a sleeping database takes', () => {
     const [api] = Object.values(stacks.site.findResources('AWS::Lambda::Function'))
-    const [site] = Object.values(stacks.site.findResources('AWS::CloudFront::Distribution'))
-    const waits = site.Properties.DistributionConfig.Origins.map((o: any) => o.CustomOriginConfig?.OriginReadTimeout)
     const wake = Number(/WAKE_MS = ([\d_]+)/.exec(readFileSync('api/src/db/client.ts', 'utf8'))![1].replace('_', ''))
     expect(api.Properties.Timeout * 1000).toBeGreaterThan(wake)
-    expect(waits.filter(Boolean)).toEqual([50])
-    expect(50).toBeGreaterThan(api.Properties.Timeout)
   })
 
   test('runs on Node.js 24 with its log kept for a month', () => {
@@ -205,58 +202,26 @@ describe('the API', () => {
     }
   })
 
-  test('answers CloudFront and nobody else', () => {
-    stacks.site.allResourcesProperties('AWS::Lambda::Url', { AuthType: 'AWS_IAM' })
-    const doors = Object.values(stacks.site.findResources('AWS::Lambda::Permission')).map((p) => p.Properties)
-    expect(doors.map((p) => p.Action).sort()).toEqual(['lambda:InvokeFunction', 'lambda:InvokeFunctionUrl'])
-    for (const door of doors) {
-      expect(door.Principal).toBe('cloudfront.amazonaws.com')
-      expect(JSON.stringify(door.SourceArn)).toMatch(/:distribution\/.*Site/)
-    }
-    // Without this, anyone with permission to invoke could skip the address and call the function itself.
-    expect(doors.find((p) => p.Action === 'lambda:InvokeFunction')!.InvokedViaFunctionUrl).toBe(true)
+  test('answers everyone, but only through its address', () => {
+    stacks.site.allResourcesProperties('AWS::Lambda::Url', { AuthType: 'NONE', Cors: Match.absent() })
+    const doors = Object.values(stacks.site.findResources('AWS::Lambda::Permission')).map(({ Properties: { FunctionName: _, ...door } }) => door)
+    // The two that AWS asks for: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html
+    expect(doors).toHaveLength(2)
+    expect(doors).toContainEqual({ Action: 'lambda:InvokeFunctionUrl', Principal: '*', FunctionUrlAuthType: 'NONE' })
+    expect(doors).toContainEqual({ Action: 'lambda:InvokeFunction', Principal: '*', InvokedViaFunctionUrl: true })
   })
 })
 
 describe('the site', () => {
-  const config = () =>
-    Object.values(stacks.site.findResources('AWS::CloudFront::Distribution'))[0].Properties.DistributionConfig
-
-  test('sends /api to the API without caching, signed, with every header except the host', () => {
-    const [api, ...others] = config().CacheBehaviors
-    expect(others).toEqual([])
-    expect(api).toMatchObject({
-      PathPattern: '/api/*',
-      AllowedMethods: expect.arrayContaining(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
-      // AWS's own CachingDisabled and AllViewerExceptHostHeader.
-      CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad',
-      OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac',
-      ViewerProtocolPolicy: 'https-only',
-    })
-    stacks.site.hasResourceProperties('AWS::CloudFront::OriginAccessControl', {
-      OriginAccessControlConfig: { OriginAccessControlOriginType: 'lambda', SigningBehavior: 'always' },
-    })
-  })
-
-  test('has no error page, which would replace the errors from the API', () => {
-    expect(config().CustomErrorResponses).toBeUndefined()
-  })
-
-  test('keeps its files private', () => {
-    stacks.site.allResourcesProperties('AWS::S3::Bucket', {
-      PublicAccessBlockConfiguration: {
-        BlockPublicAcls: true,
-        BlockPublicPolicy: true,
-        IgnorePublicAcls: true,
-        RestrictPublicBuckets: true,
-      },
-    })
+  test('has the function’s address, without the slash at its end, and nothing in front of it', () => {
+    const [name] = Object.keys(stacks.site.findResources('AWS::Lambda::Url'))
+    const host = { 'Fn::Select': [2, { 'Fn::Split': ['/', { 'Fn::GetAtt': [name, 'FunctionUrl'] }] }] }
+    expect(stacks.site.toJSON().Outputs).toEqual({ SiteUrl: { Value: { 'Fn::Join': ['', ['https://', host]] } } })
+    expect(resources(stacks.site).filter(([, r]) => /CloudFront|S3/.test(r.Type))).toEqual([])
   })
 
   test('lets the browser reach every address the code calls', () => {
-    const [headers] = Object.values(stacks.site.findResources('AWS::CloudFront::ResponseHeadersPolicy'))
-    const policy: string = headers.Properties.ResponseHeadersPolicyConfig.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy
-    const rule = (name: string) => policy.split('; ').find((r) => r.startsWith(`${name} `))!
+    const rule = (name: string) => CONTENT_SECURITY_POLICY.split('; ').find((r) => r.startsWith(`${name} `))!
     const hosts = (file: string, pattern: RegExp) =>
       [...readFileSync(file, 'utf8').matchAll(pattern)].map((m) => new URL(m[1]).origin)
 
