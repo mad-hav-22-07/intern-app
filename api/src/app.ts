@@ -33,7 +33,7 @@ export async function buildApp(
 ) {
   const app = Fastify({
     logger: logger && {
-      redact: ['req.headers.authorization'],
+      redact: ['req.headers.authorization', 'req.headers["x-login"]'],
       stream: logger === true ? undefined : logger,
     },
     // Fastify's own request lines hold the full address, search text included, and the IP.

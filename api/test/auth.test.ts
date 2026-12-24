@@ -27,6 +27,13 @@ test.each(['', 'Bearer', 'Bearer nope', 'Bearer dev.admin'])(
   },
 )
 
+test("the site's own login header wins over the signature CloudFront puts in authorization", async () => {
+  const me = (login: string) =>
+    t.app.inject({ url: '/api/me', headers: { 'x-login': login, authorization: 'AWS4-HMAC-SHA256 Credential=x' } })
+  expect((await me('Bearer dev.zz24b105')).json().profile.rollNo).toBe('ZZ24B105')
+  expect((await me('Bearer nope')).statusCode).toBe(401)
+})
+
 test('dev logins refuse to start on Lambda', async () => {
   process.env.AWS_LAMBDA_FUNCTION_NAME = 'api'
   await expect(localServices()).rejects.toThrow('not allowed')

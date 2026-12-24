@@ -15,20 +15,29 @@ export class ApiError extends Error {
 // The database sleeps when nobody is using it and can take 15 to 30 seconds to wake.
 const TIMEOUT_MS = 40_000
 
+async function sha256(text: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   // Renews an expired login first. If that fails, the server's own answer says what is wrong.
   await restore().catch(() => false)
   const token = getToken()
   const headers: Record<string, string> = {}
-  if (token) headers.authorization = `Bearer ${token}`
-  if (body !== undefined) headers['content-type'] = 'application/json'
+  // On the live site CloudFront signs each request to Lambda. Its signature replaces `authorization`, so the
+  // login has a header of its own, and Lambda refuses a change whose body doesn't match this hash.
+  if (token) headers['x-login'] = `Bearer ${token}`
+  const payload = body === undefined ? undefined : JSON.stringify(body)
+  if (payload !== undefined) headers['content-type'] = 'application/json'
+  if (method !== 'GET') headers['x-amz-content-sha256'] = await sha256(payload ?? '')
 
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: payload,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch {

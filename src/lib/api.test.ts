@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterEach, expect, test, vi } from 'vitest'
 import { api } from './api'
 import * as auth from './auth'
@@ -18,8 +19,22 @@ test('sends the login token', async () => {
   await api.get('/health')
   expect(fetch).toHaveBeenCalledWith(
     '/api/health',
-    expect.objectContaining({ headers: { authorization: 'Bearer abc' } }),
+    expect.objectContaining({ headers: { 'x-login': 'Bearer abc' } }),
   )
+})
+
+test.each([
+  ['a body', () => api.post('/me/items', { title: 'Résumé 🙂' }), '{"title":"Résumé 🙂"}'],
+  ['no body', () => api.delete('/friends/1'), ''],
+])('a change with %s carries the hash Lambda checks it against', async (_name, send, body) => {
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }))
+  vi.stubGlobal('fetch', fetch)
+  await send()
+  const init = fetch.mock.calls[0][1]
+  expect(init.body ?? '').toBe(body)
+  expect(init.headers).toMatchObject({
+    'x-amz-content-sha256': createHash('sha256').update(body).digest('hex'),
+  })
 })
 
 test("passes on the server's own error message", async () => {
@@ -47,6 +62,6 @@ test('renews an expired login before sending, not after a refusal', async () => 
   await api.get('/me')
   expect(fetch).toHaveBeenCalledWith(
     '/api/me',
-    expect.objectContaining({ headers: { authorization: 'Bearer renewed' } }),
+    expect.objectContaining({ headers: { 'x-login': 'Bearer renewed' } }),
   )
 })

@@ -80,6 +80,8 @@ async function endRound() {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('fetch', fetch)
+  // Hashing a request takes real time, which the pretend clock doesn't cover.
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new ArrayBuffer(32))
   localStorage.clear()
   app.done = []
   judge.mockResolvedValue(report(total))
