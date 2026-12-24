@@ -1,11 +1,11 @@
 import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
 import { useState } from 'react'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
-import { TD, TH } from '@/components/friends/table'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHead } from '@/components/ui/Card'
-import { Tabs } from '@/components/ui/Tabs'
+import { Select } from '@/components/ui/Field'
+import { FilterBar, SectionTitle } from '@/components/ui/Page'
+import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
 import { cn } from '@/lib/cn'
 import { useNumbers } from './useNumbers'
@@ -109,91 +109,101 @@ export default function ServerPanel() {
   const number = 'w-32 text-right tabular-nums'
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Tabs size="sm" label="Time range" value={range} onChange={setRange} items={RANGES} />
-        <p className="ml-auto text-xs text-muted">{stats && !stale && whereFrom(stats)}</p>
-        <Button size="sm" className="w-20" disabled={loading} onClick={() => void reload()}>
+    <>
+      <FilterBar count={stats && !stale ? whereFrom(stats) : undefined}>
+        <div className="w-44">
+          <Select aria-label="Time range" value={range} onChange={(e) => setRange(e.target.value as ServerRange)}>
+            {RANGES.map((r) => (
+              <option key={r.value} value={r.value}>{r.label}</option>
+            ))}
+          </Select>
+        </div>
+        <Button className="w-24" disabled={loading} onClick={() => void reload()}>
           {loading ? 'Reading…' : 'Refresh'}
         </Button>
-      </div>
+      </FilterBar>
 
-      {error && <LoadError message={error} onRetry={reload} />}
+      {error && (
+        <div className="mb-8">
+          <LoadError message={error} onRetry={reload} />
+        </div>
+      )}
       {!stats && !error && <RowSkeletons rows={7} />}
 
       {stats && !(error && stale) && (
-        <div className={cn('space-y-6', stale && 'opacity-50')}>
+        <div className={cn('space-y-10', stale && 'opacity-50')}>
           {stats.notes.length > 0 && (
-            <ul className="space-y-1.5 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm">
+            <ul className="space-y-1.5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
               {stats.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
           )}
 
-          <Card>
-            <table className="w-full table-fixed text-sm">
-              <thead className="border-b border-line">
-                <tr>
-                  <th className={cn(TH, 'w-52')}>Measure</th>
-                  <th className={cn(TH, 'w-56')}>{RANGES.find((r) => r.value === range)?.label}</th>
-                  <th className={TH}>What’s normal, and what to do</th>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-52">Measure</Th>
+                <Th className="w-56">{RANGES.find((r) => r.value === range)?.label}</Th>
+                <Th>What’s normal, and what to do</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rowsOf(stats).map((row) => (
+                <tr key={row.name} className="align-top">
+                  <Td role="rowheader" className="font-medium">{row.name}</Td>
+                  <Td>
+                    <p className="flex items-center gap-2">
+                      {row.value === null ? (
+                        <span className="text-muted">Not read</span>
+                      ) : (
+                        <span className="font-semibold tabular-nums">{row.value}</span>
+                      )}
+                      {row.high && <Badge tone="warn">Look at this</Badge>}
+                    </p>
+                    {row.detail && <p className="mt-0.5 text-xs tabular-nums text-muted">{row.detail}</p>}
+                  </Td>
+                  <Td className="text-muted">
+                    <p className="max-w-[80ch]">{row.normal}</p>
+                  </Td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {rowsOf(stats).map((row) => (
-                  <tr key={row.name}>
-                    <th scope="row" className={cn(TD, 'text-left align-top font-medium')}>{row.name}</th>
-                    <td className={cn(TD, 'align-top')}>
-                      <p className="flex items-center gap-2">
-                        {row.value === null ? (
-                          <span className="text-muted">Not read</span>
-                        ) : (
-                          <span className="font-semibold tabular-nums">{row.value}</span>
-                        )}
-                        {row.high && <Badge tone="warn">Look at this</Badge>}
-                      </p>
-                      {row.detail && <p className="mt-0.5 text-xs tabular-nums text-muted">{row.detail}</p>}
-                    </td>
-                    <td className={cn(TD, 'align-top text-muted')}>{row.normal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+              ))}
+            </tbody>
+          </Table>
 
           {stats.routes && stats.routes.length > 0 && (
-            <Card>
-              <CardHead
-                title="Slowest addresses, and any that failed"
-                sub={`Under ${time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. If one stands far above the rest, start with its code in api/src/modules.`}
-              />
-              <table className="mt-2 w-full table-fixed text-sm">
-                <thead className="border-b border-line">
+            <section>
+              <SectionTitle>Slowest addresses, and any that failed</SectionTitle>
+              <p className="-mt-2 mb-4 max-w-[90ch] text-xs text-muted">
+                Under {time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. If
+                one stands far above the rest, start with its code in api/src/modules.
+              </p>
+              <Table>
+                <thead>
                   <tr>
-                    <th className={TH}>Address</th>
-                    <th className={cn(TH, number)}>Requests</th>
-                    <th className={cn(TH, number)}>Typical</th>
-                    <th className={cn(TH, number)}>Slowest 5%</th>
-                    <th className={cn(TH, number)}>Errors</th>
+                    <Th>Address</Th>
+                    <Th className={number}>Requests</Th>
+                    <Th className={number}>Typical</Th>
+                    <Th className={number}>Slowest 5%</Th>
+                    <Th className={number}>Errors</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody>
                   {stats.routes.map((r) => (
                     <tr key={r.route}>
-                      <td className={cn(TD, 'truncate font-mono text-xs')} title={r.route}>{r.route}</td>
-                      <td className={cn(TD, number)}>{count(r.requests)}</td>
-                      <td className={cn(TD, number)}>{time(r.median)}</td>
-                      <td className={cn(TD, number)}>{time(r.slowest)}</td>
-                      <td className={cn(TD, number, r.errors > 0 && 'font-semibold text-danger')}>{count(r.errors)}</td>
+                      <Td className="truncate font-mono text-xs" title={r.route}>{r.route}</Td>
+                      <Td className={number}>{count(r.requests)}</Td>
+                      <Td className={number}>{time(r.median)}</Td>
+                      <Td className={number}>{time(r.slowest)}</Td>
+                      <Td className={cn(number, r.errors > 0 && 'font-semibold text-danger')}>{count(r.errors)}</Td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </Card>
+              </Table>
+            </section>
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }

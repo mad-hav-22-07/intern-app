@@ -1,10 +1,9 @@
 import type { PeopleStats } from '@shared/contracts/admin'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
-import { TD, TH } from '@/components/friends/table'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHead } from '@/components/ui/Card'
+import { FilterBar, SectionTitle } from '@/components/ui/Page'
+import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
-import { cn } from '@/lib/cn'
 import { DayChart } from './DayChart'
 import { useNumbers } from './useNumbers'
 
@@ -20,7 +19,7 @@ const FEATURES = [
 
 function Stat({ label, value, detail }: { label: string; value: number; detail?: string }) {
   return (
-    <div className="px-5 py-4">
+    <div className="border-l border-line pl-5 first:border-0 first:pl-0">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-semibold">{count(value)}</dd>
       {detail && <dd className="mt-0.5 text-xs text-muted">{detail}</dd>}
@@ -37,81 +36,78 @@ export default function PeoplePanel() {
   const right = 'w-36 text-right tabular-nums'
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-6">
-        <p className="text-sm text-muted">
+    <>
+      <FilterBar count={`Read at ${istTime(stats.readAt)}`}>
+        <Button className="w-24" disabled={loading} onClick={() => void reload()}>
+          {loading ? 'Reading…' : 'Refresh'}
+        </Button>
+        <p className="pl-1 text-sm text-muted">
           Active means something counted toward the daily goal that day. Only looking around doesn’t count.
         </p>
-        <div className="flex shrink-0 items-center gap-3">
-          <p className="text-xs text-muted">Read at {istTime(stats.readAt)}</p>
-          <Button size="sm" className="w-20" disabled={loading} onClick={() => void reload()}>
-            {loading ? 'Reading…' : 'Refresh'}
-          </Button>
-        </div>
-      </div>
-      {failed}
+      </FilterBar>
+      {failed && <div className="mb-8">{failed}</div>}
 
-      <Card>
-        <dl className="grid grid-cols-5 divide-x divide-line">
+      <div className="space-y-10">
+        <dl className="grid grid-cols-5 gap-x-5">
           <Stat label="Students" value={joined.total} detail={`${count(active.total)} have been active`} />
           <Stat label="Joined today" value={joined.today} />
           <Stat label="Joined in the last 7 days" value={joined.week} />
           <Stat label="Active today" value={active.today} />
           <Stat label="Active in the last 7 days" value={active.week} />
         </dl>
-      </Card>
 
-      <Card className="p-5">
-        <div className="grid grid-cols-2 gap-10">
-          <DayChart title="Joined each day" days={days.map((d) => ({ day: d.day, value: d.joined }))} />
-          <DayChart title="Active each day" days={days.map((d) => ({ day: d.day, value: d.active }))} />
-        </div>
-        <details className="mt-4 text-sm">
-          <summary className="w-fit text-xs font-medium text-muted hover:text-ink">Show these 30 days as a table</summary>
-          <table className="mt-3 w-full max-w-lg">
-            <thead className="border-b border-line">
+        <section>
+          <div className="grid grid-cols-2 gap-14">
+            <DayChart title="Joined each day" days={days.map((d) => ({ day: d.day, value: d.joined }))} />
+            <DayChart title="Active each day" days={days.map((d) => ({ day: d.day, value: d.active }))} />
+          </div>
+          <details className="mt-5 text-sm">
+            <summary className="w-fit text-xs font-medium text-muted hover:text-ink">Show these 30 days as a table</summary>
+            <Table className="mt-4 max-w-lg">
+              <thead>
+                <tr>
+                  <Th>Day</Th>
+                  <Th className="w-28 text-right">Joined</Th>
+                  <Th className="w-28 text-right">Active</Th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {[...days].reverse().map((d) => (
+                  <tr key={d.day}>
+                    <Td>{istDate(d.day)}</Td>
+                    <Td className="text-right">{d.joined}</Td>
+                    <Td className="text-right">{d.active}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </details>
+        </section>
+
+        <section>
+          <SectionTitle>What they used</SectionTitle>
+          <Table>
+            <thead>
               <tr>
-                <th className="py-1.5 text-left text-xs font-medium text-muted">Day</th>
-                <th className="w-28 py-1.5 text-right text-xs font-medium text-muted">Joined</th>
-                <th className="w-28 py-1.5 text-right text-xs font-medium text-muted">Active</th>
+                <Th>Feature</Th>
+                <Th className={right}>Today</Th>
+                <Th className={right}>Last 7 days</Th>
+                <Th className={right}>All time</Th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line-soft tabular-nums">
-              {[...days].reverse().map((d) => (
-                <tr key={d.day}>
-                  <td className="py-1.5">{istDate(d.day)}</td>
-                  <td className="py-1.5 text-right">{d.joined}</td>
-                  <td className="py-1.5 text-right">{d.active}</td>
+            <tbody>
+              {FEATURES.map(([label, key]) => (
+                <tr key={key}>
+                  <Td>{label}</Td>
+                  <Td className={right}>{count(stats[key].today)}</Td>
+                  <Td className={right}>{count(stats[key].week)}</Td>
+                  <Td className={right}>{count(stats[key].total)}</Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </details>
-      </Card>
-
-      <Card>
-        <CardHead title="What they used" />
-        <table className="mt-2 w-full table-fixed text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className={TH}>Feature</th>
-              <th className={cn(TH, right)}>Today</th>
-              <th className={cn(TH, right)}>Last 7 days</th>
-              <th className={cn(TH, right)}>All time</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {FEATURES.map(([label, key]) => (
-              <tr key={key}>
-                <td className={TD}>{label}</td>
-                <td className={cn(TD, right)}>{count(stats[key].today)}</td>
-                <td className={cn(TD, right)}>{count(stats[key].week)}</td>
-                <td className={cn(TD, right)}>{count(stats[key].total)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-    </div>
+          </Table>
+        </section>
+      </div>
+    </>
   )
 }
