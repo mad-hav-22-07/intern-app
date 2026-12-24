@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
@@ -45,7 +46,7 @@ test('a score that fails to send is kept, and sending again finishes the challen
     .mockRejectedValueOnce(new TypeError('offline'))
     .mockResolvedValueOnce(reply(200, { challenge: { ...challenge, status: 'finished', mine, theirs } }))
   vi.stubGlobal('fetch', fetch)
-  render(<RoundOutcome challenge={challenge} round={round} />)
+  render(<RoundOutcome challenge={challenge} round={round} />, { wrapper: MemoryRouter })
 
   const again = await screen.findByRole('button', { name: 'Send again' })
   expect(unsent('CS23B001', 'c1')).toEqual(round)
@@ -53,6 +54,7 @@ test('a score that fails to send is kept, and sending again finishes the challen
 
   await userEvent.click(again)
   await screen.findByText('You won')
+  expect(screen.getByRole('link', { name: 'My attempts' }).getAttribute('href')).toBe('/attempts?role=sde')
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual(round)
   expect(unsent('CS23B001', 'c1')).toBeNull()
 })
@@ -62,7 +64,7 @@ test('a closed challenge says so and offers no retry', async () => {
     'fetch',
     vi.fn(async () => reply(409, { error: { code: 'conflict', message: 'This challenge closed.' } })),
   )
-  render(<RoundOutcome challenge={challenge} round={round} />)
+  render(<RoundOutcome challenge={challenge} round={round} />, { wrapper: MemoryRouter })
   await screen.findByText('This challenge closed.')
   expect(screen.queryByRole('button')).toBeNull()
   expect(unsent('CS23B001', 'c1')).toBeNull()

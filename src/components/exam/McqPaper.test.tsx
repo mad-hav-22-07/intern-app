@@ -48,11 +48,13 @@ afterEach(() => {
 
 function open() {
   const router = createMemoryRouter([
-    { path: '/', element: <McqPaper paper={paper} onExit={() => {}} /> },
+    { path: '/', element: <McqPaper paper={paper} /> },
     { path: '/practice', element: <p>Practice page</p> },
   ])
   return { ...render(<RouterProvider router={router} />), router }
 }
+
+const begin = () => userEvent.click(screen.getByRole('button', { name: 'Start' }))
 
 async function answerAndSubmit() {
   await userEvent.click(await screen.findByRole('button', { name: /8$/ }))
@@ -63,6 +65,7 @@ async function answerAndSubmit() {
 test('answers survive a lost connection and a reload, then get marked', async () => {
   fetch.mockResolvedValueOnce(reply(200, started)).mockRejectedValue(new TypeError('offline'))
   const first = open()
+  await begin()
   await answerAndSubmit()
   await screen.findByRole('button', { name: 'Send again' })
   expect(app.logActivity).not.toHaveBeenCalled()
@@ -86,6 +89,7 @@ test('a paper that can no longer be marked says why and is not kept', async () =
     .mockResolvedValueOnce(reply(200, started))
     .mockResolvedValueOnce(reply(409, { error: { code: 'conflict', message } }))
   open()
+  await begin()
   await answerAndSubmit()
   await screen.findByText(message)
   expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
@@ -95,6 +99,7 @@ test('a paper that can no longer be marked says why and is not kept', async () =
 test('a paper that fails to load can be tried again', async () => {
   fetch.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce(reply(200, started))
   open()
+  await begin()
   await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
   await screen.findByText('print(2 ** 3)')
 })
@@ -102,6 +107,7 @@ test('a paper that fails to load can be tried again', async () => {
 test('leaving part-way asks first, and leaving after submitting does not', async () => {
   fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
   const { router } = open()
+  await begin()
   await userEvent.click(await screen.findByRole('button', { name: /8$/ }))
   await act(() => router.navigate('/practice'))
   await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
@@ -111,4 +117,30 @@ test('leaving part-way asks first, and leaving after submitting does not', async
   await screen.findByText('Two cubed is eight.')
   await act(() => router.navigate('/practice'))
   await screen.findByText('Practice page')
+})
+
+test('nothing is drawn and no clock runs until Start is pressed', async () => {
+  open()
+  screen.getByText('2 questions in 30 minutes. You get new ones each time.')
+  expect(screen.queryByRole('timer')).toBeNull()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+test('the result says where to find the review again, for the role the paper belongs to', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  open()
+  await begin()
+  await answerAndSubmit()
+  const link = await screen.findByRole('link', { name: 'My attempts' })
+  expect(link.getAttribute('href')).toBe('/attempts?role=sde')
+})
+
+test('the review can be narrowed to what was missed', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  open()
+  await begin()
+  await answerAndSubmit()
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Only the 1 I missed' }))
+  expect(screen.queryByText('Two cubed is eight.')).toBeNull()
+  screen.getByText('Last in, first out.')
 })

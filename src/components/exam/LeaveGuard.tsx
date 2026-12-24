@@ -3,27 +3,10 @@ import { useBlocker } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 
-type Props = { title: string; sub: string }
-
-export function LeaveDialog({ open, onStay, onLeave, ...text }: Props & { open: boolean; onStay: () => void; onLeave: () => void }) {
-  return (
-    <Modal
-      open={open}
-      onClose={onStay}
-      {...text}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onStay}>Stay</Button>
-          <Button variant="danger" onClick={onLeave}>Leave</Button>
-        </>
-      }
-    />
-  )
-}
-
 /** While this is on the page, following a link, going back or closing the tab asks first. */
-export function LeaveGuard(text: Props) {
+export function LeaveGuard(text: { title: string; sub: string }) {
   const blocker = useBlocker(true)
+  const stay = () => blocker.reset?.()
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -32,11 +15,16 @@ export function LeaveGuard(text: Props) {
   }, [])
 
   return (
-    <LeaveDialog
+    <Modal
       open={blocker.state === 'blocked'}
-      onStay={() => blocker.reset?.()}
-      onLeave={() => blocker.proceed?.()}
+      onClose={stay}
       {...text}
+      footer={
+        <>
+          <Button variant="ghost" onClick={stay}>Stay</Button>
+          <Button variant="danger" onClick={() => blocker.proceed?.()}>Leave</Button>
+        </>
+      }
     />
   )
 }

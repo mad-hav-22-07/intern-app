@@ -130,7 +130,7 @@ Loading never overwrites one an admin has edited or removed.
 
 **Mock interviews.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
 `src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
-stay in the page and aren't saved. The advice on this page and on Mock exams is in `src/data/advice.ts`.
+stay in the page and aren't saved. `?round=` in the address opens a round. The advice on this page and on Mock exams is in `src/data/advice.ts`.
 
 **Practice.** `FOR_ROLE` in `src/lib/practiceTopics.ts` says which coding topics, SQL and cases each role is asked
 for, in order. The page shows those, and everything else sits under "For other roles" in the topic list. The
@@ -204,6 +204,8 @@ The multiple-choice papers live on the server, in `api/src/modules/exams/`.
 - Submitting sends the seed back. The server draws the same paper again, marks it, and returns the answers
   with explanations.
 - In a challenge, the seed is the challenge's id, so both students get the same paper.
+- Mock exams lists the current role's papers, then the ones it borrows (`BORROWED_PAPERS` in
+  `src/data/examTemplates.ts`). `?paper=` opens one and `?challenge=` opens a challenge, whatever the role is.
 - If the question files change while someone is taking a paper, it can't be marked and they have to start
   again. Don't deploy new questions while people are testing.
 
@@ -302,6 +304,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Practice cases | `src/data/cases/`; `docs/AUTHORING-PROBLEMS.md` says how |
 | Mock paper questions | `api/data/questions/` |
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
+| Which papers a role borrows | `BORROWED_PAPERS` in `src/data/examTemplates.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
 | Interview questions | `src/data/interviews.ts`, and `projectQuestions.ts` for the project round |
 | Advice on Mock interviews and Mock exams | `src/data/advice.ts`. Each line links to who says it |

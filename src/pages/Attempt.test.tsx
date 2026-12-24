@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Attempt } from '@shared/contracts/attempts'
@@ -39,16 +39,19 @@ afterEach(() => {
 test('a saved paper shows the pick, the right answer and what was left blank', async () => {
   show(paper)
   const [wrong, blank] = await screen.findAllByRole('listitem')
-  expect(wrong.textContent).toContain('Correct: Two · you chose Three')
-  expect(blank.textContent).toContain('not attempted')
+  expect(within(wrong).getByText('Two').parentElement!.textContent).toContain('Right answer')
+  expect(within(wrong).getByText('Three').parentElement!.textContent).toContain('You picked this')
+  within(wrong).getByText('Wrong')
+  within(blank).getByText('Not attempted')
+  expect(blank.textContent).not.toContain('You picked this')
 })
 
 test('questions drawn again never claim to know what was picked', async () => {
   show({ ...paper, saved: false, questions: [question, question] })
   await screen.findByText(/not what you picked/)
   for (const item of screen.getAllByRole('listitem')) {
-    expect(item.textContent).toContain('Correct: Two')
-    expect(item.textContent).not.toMatch(/you chose|not attempted/)
+    expect(within(item).getByText('Two').parentElement!.textContent).toContain('Right answer')
+    expect(item.textContent).not.toMatch(/You picked this|Not attempted|Wrong/)
   }
   expect(screen.queryByText('Not attempted')).toBeNull()
 })
@@ -68,6 +71,6 @@ test('a round shows the submitted code', async () => {
   show({ ...paper, kind: 'coding', score: 3, total: 13, questions: [], problems })
   expect((await screen.findByLabelText('Your code for Pair Sum')).textContent).toBe(code)
   screen.getByText('3 of 9 test cases passed · Python 3')
-  screen.getByText('You never submitted this one')
+  screen.getByText(/^You never submitted this one/)
   expect(screen.getAllByRole('link', { name: /^Practise/ })).toHaveLength(1)
 })

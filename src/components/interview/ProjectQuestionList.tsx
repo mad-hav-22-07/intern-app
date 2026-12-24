@@ -1,44 +1,55 @@
-import { useState } from 'react'
-import { Card } from '@/components/ui/Card'
-import { SectionTitle } from '@/components/ui/Page'
-import { Tabs } from '@/components/ui/Tabs'
+import { Table, Td, Th } from '@/components/ui/Table'
+import { TopicNav } from '@/components/ui/TopicNav'
 import { GROUP_LABEL, PROJECT_QUESTIONS, type ProjectGroup } from '@/data/projectQuestions'
+import type { Role } from '@/data/roles'
+import { slotsFor } from '@/lib/projectRound'
 
-const GROUPS = Object.keys(PROJECT_QUESTIONS) as ProjectGroup[]
+const ALL = Object.keys(PROJECT_QUESTIONS) as ProjectGroup[]
 
-export function ProjectQuestionList() {
-  const [group, setGroup] = useState<ProjectGroup>('any')
+/** Every project question by kind, with the kinds this role is asked first. */
+export function ProjectQuestionList({ role, kind }: { role: Role; kind: string | null }) {
+  const asked = new Set(slotsFor(role.id).flat())
+  const current = ALL.find((g) => g === kind) ?? 'any'
+  const topics = (groups: ProjectGroup[]) =>
+    groups.map((g) => ({
+      id: g,
+      title: GROUP_LABEL[g],
+      to: `?tab=questions&kind=${g}`,
+      done: 0,
+      total: PROJECT_QUESTIONS[g].length,
+    }))
 
   return (
-    <section>
-      <SectionTitle>All project questions</SectionTitle>
-      <Tabs
-        label="Kind of project"
-        value={group}
-        onChange={setGroup}
-        items={GROUPS.map((g) => ({ value: g, label: GROUP_LABEL[g], count: PROJECT_QUESTIONS[g].length }))}
-        className="mb-3"
+    <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+      <TopicNav
+        current={current}
+        groups={[
+          { title: `In the ${role.label} round`, topics: topics(ALL.filter((g) => asked.has(g))) },
+          { title: 'Other projects', topics: topics(ALL.filter((g) => !asked.has(g))) },
+        ]}
       />
-      <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className="bg-surface-2 text-xs text-muted">
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">{GROUP_LABEL[current]}</h2>
+        <Table>
+          <thead>
             <tr>
-              <th scope="col" className="py-2 pl-5 pr-6 font-medium">Question</th>
-              <th scope="col" className="py-2 pr-6 font-medium">Harder follow-up</th>
-              <th scope="col" className="py-2 pr-5 font-medium">What a good answer contains</th>
+              <Th>Question, then a harder follow-up</Th>
+              <Th className="w-[42%]">What a good answer contains</Th>
             </tr>
           </thead>
           <tbody>
-            {PROJECT_QUESTIONS[group].map(({ q, followUp, listeningFor }) => (
-              <tr key={q} className="border-t border-line align-top">
-                <td className="py-3 pl-5 pr-6 font-medium">{q}</td>
-                <td className="py-3 pr-6">{followUp}</td>
-                <td className="py-3 pr-5 text-muted">{listeningFor}</td>
+            {PROJECT_QUESTIONS[current].map(({ q, followUp, listeningFor }) => (
+              <tr key={q} className="align-top">
+                <Td>
+                  <p className="font-medium">{q}</p>
+                  <p className="mt-1.5">{followUp}</p>
+                </Td>
+                <Td className="text-muted">{listeningFor}</Td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </Card>
-    </section>
+        </Table>
+      </section>
+    </div>
   )
 }

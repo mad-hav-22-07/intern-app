@@ -1,26 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, CheckCircle2, ChevronRight, Clock, ExternalLink, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Clock, ShieldAlert } from 'lucide-react'
 import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
 import { RoundOutcome } from '@/components/friends/ChallengeOutcome'
 import { duration } from '@/components/friends/papers'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHead } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { Modal } from '@/components/ui/Modal'
-import { SectionTitle } from '@/components/ui/Page'
-import { Progress, Ring } from '@/components/ui/Progress'
+import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { LANGS, PROBLEM_MAP, type CodingProblem, type CodingRound as Round } from '@/data/coding'
 import { cn } from '@/lib/cn'
 import { fmtMicros } from '@/lib/harness'
 import { runCases, type RunReport } from '@/lib/judge'
 import { useProctor } from '@/lib/proctor'
+import { clock } from '@/lib/time'
+import { BackToList } from './BackToList'
+import { Gate } from './Gate'
 import { LeaveGuard } from './LeaveGuard'
 import { ProblemStatement, SolverPane, Val, score, useSolver, type Attempt } from './ProblemPanel'
-import { ResultFacts } from './ResultFacts'
+import { ReviewFrame, Score } from './ReviewFrame'
 import { Inline } from './Statement'
 import { unsent } from './unsent'
 import { useTimeLeft } from './useTimeLeft'
@@ -34,23 +35,21 @@ type Submission = {
   us: number
 }
 
-function ResultBadge({ sub, unjudged }: { sub?: Submission; unjudged: boolean }) {
-  if (sub?.solved) return <Badge tone="correct">Accepted</Badge>
-  if (sub?.passed) return <Badge tone="warn">Partial</Badge>
-  if (unjudged) return <Badge tone="warn">Not judged</Badge>
-  return sub ? <Badge tone="danger">Failed</Badge> : <Badge>Not attempted</Badge>
+function Result({ sub, unjudged }: { sub?: Submission; unjudged: boolean }) {
+  const [word, tone] = sub?.solved
+    ? ['Accepted', 'text-correct']
+    : sub?.passed
+      ? ['Partial', 'text-warn']
+      : unjudged
+        ? ['Not judged', 'text-warn']
+        : sub
+          ? ['Failed', 'text-danger']
+          : ['Not attempted', 'text-muted']
+  return <p className={cn('shrink-0 text-xs font-medium', tone)}>{word}</p>
 }
 
 /** The clock, fullscreen gate, violation counter and report. Solving itself is in `ProblemPanel.tsx`. */
-export function CodingRound({
-  round,
-  challenge,
-  onExit,
-}: {
-  round: Round
-  challenge?: Challenge
-  onExit: () => void
-}) {
+export function CodingRound({ round, challenge }: { round: Round; challenge?: Challenge }) {
   const { profile, done, toggleDone, logActivity } = useApp()
   const problems = useMemo(
     () => round.problemIds.map((id) => PROBLEM_MAP[id]).filter(Boolean) as CodingProblem[],
@@ -131,89 +130,65 @@ export function CodingRound({
     }
   }, [phase])
 
-  const back = (
-    <Button variant="ghost" size="sm" onClick={onExit}>
-      <ArrowLeft className="size-4" /> {challenge ? 'Back to challenges' : 'Back to all papers'}
-    </Button>
-  )
-
   if (phase === 'gate') {
+    const begin = async () => {
+      setFullscreenHeld(await proctor.enter())
+      proctor.reset()
+      startedAt.current = Date.now()
+      setPhase('live')
+    }
+    const counted = [
+      'switch to another tab',
+      proctor.supported && 'leave fullscreen',
+      round.blockPaste && 'try to paste into the editor, which is blocked in this round',
+    ].filter((what) => what !== false)
     return (
-      <div className="space-y-5">
-        {back}
-
+      <Gate
+        inChallenge={challenge !== undefined}
+        title={round.title}
+        sub={`${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} in ${round.minutes} minutes, the same each time.`}
+        rules={[
+          proctor.supported
+            ? 'The round runs in fullscreen. If you leave fullscreen the clock keeps running, and the problem is covered until you go back.'
+            : 'This browser has no fullscreen mode, so the round runs in the window.',
+          `Your report counts each time you ${counted.length > 1 ? `${counted.slice(0, -1).join(', ')} or ${counted.at(-1)}` : counted[0]}.`,
+          'Submitting a problem doesn’t end the round. Only submitted problems are scored.',
+          'Your report and the code you submit stay in My attempts.',
+        ]}
+        start={proctor.supported ? 'Enter fullscreen and start' : 'Start'}
+        onStart={begin}
+      >
         {earlier && (
-          <Card className="mx-auto max-w-2xl p-5">
-            <h2 className="mb-1 text-sm font-semibold">Your last try at this round</h2>
+          <section>
+            <SectionTitle>Your last try at this round</SectionTitle>
             <RoundOutcome round={earlier} />
-          </Card>
+          </section>
         )}
-
-        <Card className="mx-auto max-w-2xl">
-          <CardHead
-            title={round.title}
-            sub={`${problems.length} ${problems.length === 1 ? 'problem' : 'problems'} · ${round.minutes} minutes · ${round.difficulty}`}
-          />
-          <div className="space-y-5 p-5 pt-4">
-            <p className="text-sm text-muted">
-              {proctor.supported
-                ? 'This round runs in fullscreen. If you leave fullscreen the clock keeps running, and the problem is covered until you go back.'
-                : 'This browser has no fullscreen mode, so the round runs in the window.'}
-            </p>
-
-            <div>
-              <SectionTitle>Counted in your report</SectionTitle>
-              <ul className="list-disc space-y-1 pl-4 text-sm text-muted">
-                <li>Each time you switch to another tab.</li>
-                {proctor.supported && <li>Each time you leave fullscreen.</li>}
-                {round.blockPaste && <li>Each time you try to paste into the editor, which is blocked in this round.</li>}
-              </ul>
-            </div>
-
-            <div>
-              <SectionTitle>Problems</SectionTitle>
-              <ol className="divide-y divide-line border-y border-line">
-                {problems.map((p, i) => (
-                  <li key={p.id} className="flex items-center gap-3 py-2.5 text-sm">
-                    <span className="tabular-nums text-muted">{i + 1}.</span>
-                    <span className="min-w-0 flex-1">{p.title}</span>
-                    <Difficulty level={p.difficulty} />
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full"
-              onClick={async () => {
-                setFullscreenHeld(await proctor.enter())
-                proctor.reset()
-                startedAt.current = Date.now()
-                setPhase('live')
-              }}
-            >
-              {proctor.supported ? 'Enter fullscreen and start' : 'Start'}
-            </Button>
-            <p className="text-center text-2xs text-muted">
-              Submitting a problem doesn't end the round. Only submitted problems are scored.
-            </p>
-          </div>
-        </Card>
-      </div>
+        <section>
+          <SectionTitle>Problems</SectionTitle>
+          <ol className="divide-y divide-line-soft border-t border-line">
+            {problems.map((p, i) => (
+              <li key={p.id} className="flex min-h-11 items-center gap-4 py-2.5 text-sm">
+                <span className="w-4 tabular-nums text-muted">{i + 1}</span>
+                <span className="min-w-0 flex-1 font-medium">{p.title}</span>
+                <Difficulty level={p.difficulty} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      </Gate>
     )
   }
 
   if (phase === 'marking') {
     return (
-      <Card className="mx-auto max-w-xl p-6">
+      <>
         <LeaveGuard title="Leave before the report?" sub="Your last submission is still being judged." />
-        <h1 className="text-base font-semibold">{round.title}</h1>
-        <p role="status" className="mt-2 text-sm text-muted">
-          The round is over. Waiting for the judge to finish your last submission, which can take up to 30 seconds.
+        <PageHeader title={round.title} sub="The round is over." />
+        <p role="status" className="text-sm">
+          Waiting for the judge to finish your last submission, which can take up to 30 seconds.
         </p>
-      </Card>
+      </>
     )
   }
 
@@ -221,7 +196,6 @@ export function CodingRound({
     const solvedCount = problems.filter((p) => subs[p.id]?.solved).length
     const passedTests = problems.reduce((n, p) => n + (subs[p.id]?.passed ?? 0), 0)
     const totalTests = problems.reduce((n, p) => n + p.cases.length, 0)
-    const pct = Math.round((passedTests / totalTests) * 100)
     const allJudged = Object.keys(unjudged).length === 0
     const submission = (): RoundSubmission => ({
       id,
@@ -245,111 +219,106 @@ export function CodingRound({
     const when = ({ sentAt }: Attempt) => duration(Math.round((sentAt - startedAt.current) / 1000))
 
     return (
-      <div className="space-y-5">
+      <>
         {!allJudged && (
           <LeaveGuard
             title="Leave before everything is judged?"
             sub={`The code you submitted isn't saved.${challenge ? ` ${challenge.opponent.name} hasn't been sent your score.` : ''}`}
           />
         )}
-        {back}
-
-        <Card>
-          <CardHead title="Round report" sub={round.title} />
-          <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
-            <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />
-            <div className="space-y-3.5">
-              <ResultFacts
-                facts={[
-                  ['Problems solved', `${solvedCount} of ${problems.length}`],
-                  ['Test cases passed', `${passedTests} of ${totalTests}`],
-                  ['Time taken', `${duration(elapsed)} of ${round.minutes}m`],
-                  ['Tab switches', `${proctor.tabSwitches}`],
-                  ['Fullscreen exits', `${proctor.fullscreenExits}`],
-                  ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
-                ]}
-              />
-              {allJudged ? (
-                <RoundOutcome challenge={challenge} round={submission()} />
-              ) : (
-                <p role="status" className="text-sm text-muted">
-                  {challenge ? `Your score goes to ${challenge.opponent.name}` : 'This round is saved'} once every
-                  submission below has been judged.
-                </p>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        {problems.map((p) => {
-          const sub = subs[p.id]
-          const waiting = unjudged[p.id]
-          const attempt = sub?.attempt ?? waiting
-          return (
-            <Card key={p.id}>
-              <CardHead
-                title={p.title}
-                sub={
-                  attempt
-                    ? [
-                        sub && `${sub.passed}/${sub.total} test cases`,
-                        sub && fmtMicros(sub.us),
-                        `submitted at ${when(attempt)}`,
-                        LANGS.find((l) => l.id === attempt.lang)?.label,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : 'Never submitted'
-                }
-                action={<ResultBadge sub={sub} unjudged={!!waiting} />}
-              />
-              <div className="space-y-3 p-5 pt-3.5">
-                {sub && <Progress value={Math.round((sub.passed / sub.total) * 100)} />}
-                {waiting && (
-                  <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-2 px-3.5 py-3">
-                    <p className="text-sm">The judge didn't answer for what you submitted at {when(waiting)}.</p>
-                    <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">
-                      {judging === p.id ? 'Judging…' : 'Judge it again'}
-                    </Button>
+        <BackToList inChallenge={challenge !== undefined} />
+        <PageHeader title={round.title} sub="Your report, problem by problem." />
+        <div className="mb-8">
+          {allJudged ? (
+            <RoundOutcome challenge={challenge} round={submission()} />
+          ) : (
+            <p role="status" className="text-sm">
+              {challenge ? `Your score goes to ${challenge.opponent.name}` : 'This round is saved'} once every submission
+              below has been judged.
+            </p>
+          )}
+        </div>
+        <ReviewFrame
+          aside={
+            <Score
+              score={passedTests}
+              total={totalTests}
+              unit="test cases passed"
+              facts={[
+                ['Problems solved', `${solvedCount} of ${problems.length}`],
+                ['Time taken', `${duration(elapsed)} of ${round.minutes}m`],
+                ['Tab switches', `${proctor.tabSwitches}`],
+                ['Fullscreen exits', `${proctor.fullscreenExits}`],
+                ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
+              ]}
+            />
+          }
+        >
+          <SectionTitle>Problems</SectionTitle>
+          <ol className="divide-y divide-line-soft border-t border-line">
+            {problems.map((p) => {
+              const sub = subs[p.id]
+              const waiting = unjudged[p.id]
+              const attempt = sub?.attempt ?? waiting
+              return (
+                <li key={p.id} className="space-y-3 py-6">
+                  <div className="flex items-start justify-between gap-6">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold">{p.title}</h3>
+                      <p className="mt-0.5 text-xs tabular-nums text-muted">
+                        {attempt
+                          ? [
+                              sub && `${sub.passed} of ${sub.total} test cases`,
+                              sub && fmtMicros(sub.us),
+                              `submitted at ${when(attempt)}`,
+                              LANGS.find((l) => l.id === attempt.lang)?.label,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : 'Never submitted'}
+                      </p>
+                    </div>
+                    <Result sub={sub} unjudged={!!waiting} />
                   </div>
-                )}
-                <div className="rounded-lg bg-surface-2 p-3.5">
-                  <p className="text-xs font-medium">Where to go next</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {sub?.solved ? (
-                      'Read the discussion on the original for other ways to solve it.'
-                    ) : (
-                      <Inline text={p.hints[p.hints.length - 1]} />
+                  {waiting && (
+                    <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
+                      <p className="text-sm">The judge didn't answer for what you submitted at {when(waiting)}.</p>
+                      <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">
+                        {judging === p.id ? 'Judging…' : 'Judge it again'}
+                      </Button>
+                    </div>
+                  )}
+                  <p className="max-w-[70ch] text-sm">
+                    {!sub?.solved && (
+                      <>
+                        <span className="font-medium">Next time: </span>
+                        <Inline text={p.hints[p.hints.length - 1]} />{' '}
+                      </>
                     )}
+                    <a href={p.origin.url} target="_blank" rel="noreferrer" className="link">
+                      {sub?.solved ? 'See other ways to solve it' : 'Read about the original'} on {p.origin.source}
+                    </a>
                   </p>
-                  <a
-                    href={p.origin.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2.5 inline-flex items-center gap-1.5 text-xs link"
-                  >
-                    {p.origin.source} · {p.origin.title} <ExternalLink className="size-3" />
-                  </a>
-                </div>
-                {attempt && (
-                  <details className="group">
-                    <summary className="cursor-pointer list-none text-xs text-muted hover:text-ink">
-                      <ChevronRight className="mr-1 inline size-3.5 transition-transform group-open:rotate-90" />
-                      Your submission
-                    </summary>
-                    <Val>{attempt.code}</Val>
-                  </details>
-                )}
-              </div>
-            </Card>
-          )
-        })}
-      </div>
+                  {attempt && (
+                    <details className="group">
+                      <summary className="w-fit cursor-pointer list-none text-xs text-muted hover:text-ink">
+                        <ChevronRight className="mr-1 inline size-3.5 transition-transform group-open:rotate-90" />
+                        Your submission
+                      </summary>
+                      <div className="mt-2">
+                        <Val>{attempt.code}</Val>
+                      </div>
+                    </details>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        </ReviewFrame>
+      </>
     )
   }
 
-  const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
-  const ss = String(seconds % 60).padStart(2, '0')
   const low = seconds < 300
   const flagCount = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
   const submitted = problems.filter((p) => subs[p.id] || unjudged[p.id]).length
@@ -373,13 +342,13 @@ export function CodingRound({
               aria-label={`Problem ${i + 1}, ${p.title}, ${stateOf(p)}`}
               className={cn(
                 'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-2xs transition-colors',
-                i === idx ? 'bg-nav-2 text-nav-ink' : 'text-nav-muted hover:text-nav-ink',
+                i === idx ? 'bg-nav-on text-nav-ink' : 'text-nav-muted hover:text-nav-ink',
               )}
             >
               {subs[p.id]?.solved ? (
                 <CheckCircle2 className="size-3.5 text-nav-correct" />
               ) : (
-                <span className={cn('size-1.5 rounded-full', subs[p.id] || unjudged[p.id] ? 'bg-warn' : 'bg-nav-line')} />
+                <span className={cn('size-2 rounded-full border border-nav-muted', (subs[p.id] || unjudged[p.id]) && 'bg-nav-muted')} />
               )}
               {i + 1}. {p.title}
             </button>
@@ -388,29 +357,29 @@ export function CodingRound({
 
         {flagCount > 0 && (
           <span
-            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-warn/40 px-2 py-1 text-2xs text-warn"
+            className="flex shrink-0 items-center gap-1.5 text-2xs text-nav-ink"
             title="Tab switches, fullscreen exits and blocked pastes"
           >
-            <ShieldAlert className="size-3.5" />
-            {flagCount}
+            <ShieldAlert className="size-3.5 text-nav-accent" />
+            {flagCount} in your report
           </span>
         )}
 
         <span
           className={cn(
-            'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs tabular-nums',
-            low ? 'border-danger/50 text-danger' : 'border-nav-line text-nav-ink',
+            'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold tabular-nums',
+            low ? 'bg-surface text-danger' : 'bg-nav-2',
           )}
         >
           <Clock className="size-3.5" />
-          <span>{mm}:{ss}</span>
+          <span>{clock(seconds)}</span>
         </span>
 
         <button
           onClick={() => setConfirmEnd(true)}
-          className="shrink-0 rounded-lg border border-nav-line px-2.5 py-1.5 text-2xs text-nav-muted transition-colors hover:text-nav-ink"
+          className="shrink-0 rounded-lg border border-nav-muted px-3 py-1.5 text-xs font-medium transition-colors hover:bg-nav-2"
         >
-          End
+          End round
         </button>
       </header>
 
@@ -456,7 +425,7 @@ export function CodingRound({
         open={confirmEnd}
         onClose={() => setConfirmEnd(false)}
         title="End the round?"
-        sub={`${submitted} of ${problems.length} problems submitted · ${mm}:${ss} left on the clock`}
+        sub={`${submitted} of ${problems.length} problems submitted · ${clock(seconds)} left on the clock`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmEnd(false)}>Keep working</Button>

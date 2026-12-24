@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import type { RoundSubmission, SavedRound } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
+import { SavedNote } from '@/components/exam/SavedNote'
 import { useSend } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { statusLine } from './challengeState'
@@ -19,14 +19,9 @@ export function RoundOutcome({ round, challenge }: { round: RoundSubmission; cha
 
   if (!challenge) {
     return (
-      <div role="status" className="text-sm text-muted">
+      <div role="status" className="text-sm">
         {reply ? (
-          <p>
-            Saved.{' '}
-            <Link to={`/attempts/${round.id}`} className="link">
-              Open it in My attempts
-            </Link>
-          </p>
+          <SavedNote role={round.role} />
         ) : (
           <p>{error ?? 'Saving this round'}</p>
         )}
@@ -34,7 +29,14 @@ export function RoundOutcome({ round, challenge }: { round: RoundSubmission; cha
       </div>
     )
   }
-  if (reply?.challenge) return <ChallengeStanding challenge={reply.challenge} />
+  if (reply?.challenge) {
+    return (
+      <div className="space-y-3">
+        <ChallengeStanding challenge={reply.challenge} />
+        <SavedNote role={round.role} />
+      </div>
+    )
+  }
   const sum = (key: 'passed' | 'total') => round.problems.reduce((n, p) => n + p[key], 0)
   const mine = { score: sum('passed'), total: sum('total'), durationSecs: round.durationSecs }
   return (

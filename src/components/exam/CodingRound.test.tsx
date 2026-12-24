@@ -67,7 +67,7 @@ const click = async (name: string) => {
 
 async function start(withChallenge?: Challenge) {
   const router = createMemoryRouter([
-    { path: '/', element: <CodingRound round={round} challenge={withChallenge} onExit={() => {}} /> },
+    { path: '/', element: <CodingRound round={round} challenge={withChallenge} /> },
     { path: '/practice', element: <p>Practice page</p> },
   ])
   render(<RouterProvider router={router} />)
@@ -75,7 +75,7 @@ async function start(withChallenge?: Challenge) {
   return router
 }
 async function endRound() {
-  await click('End')
+  await click('End round')
   await click('End and see the report')
 }
 
@@ -117,7 +117,7 @@ test('the clock keeps running while the laptop sleeps', async () => {
   await start()
   vi.setSystemTime(Date.now() + 20 * 60_000)
   await wait(1000)
-  expect(screen.getByText('09:59')).toBeTruthy()
+  expect(screen.getByText('9:59')).toBeTruthy()
 })
 
 test('a submission sent before time runs out counts, even if the judge answers after', async () => {

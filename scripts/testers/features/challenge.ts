@@ -56,7 +56,8 @@ export const challenge: Feature = {
       same(/"(answer|explain)"/.test(hers.text), false, 'answers sent with the questions:')
       await Promise.all([openPaper(asha), openPaper(bala)])
     })
-    await check('Asha gets 8 out of 8 and is told to wait for Bala', async () => {
+    await check('Asha gets 8 out of 8 on a consulting paper while preparing for SDE, and is told to wait for Bala', async () => {
+      await shows(asha.page.getByRole('button', { name: /^Preparing for/ }), 'SDE')
       await answerPaper(asha.page, 8)
       await shows(main(asha), '8/8')
       await shows(main(asha), 'Waiting for Bala Tester to finish')

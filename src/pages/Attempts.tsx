@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { MAX_ATTEMPTS, type AttemptSummary } from '@shared/contracts/attempts'
 import { dayAndTime } from '@/components/friends/challengeState'
@@ -6,11 +7,10 @@ import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { NoRole } from '@/components/study/NoRole'
 import { buttonClass } from '@/components/ui/Button'
-import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { EmptyState, PageHeader } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
-import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
-import { ROLE_MAP, type Role, type RoleId } from '@/data/roles'
+import { ROLES, type Role, type RoleId } from '@/data/roles'
 
 type Row = AttemptSummary & { title: string; role: RoleId | null }
 
@@ -42,46 +42,45 @@ export default function Attempts() {
 }
 
 function Lists({ role, rows }: { role: Role; rows: Row[] }) {
-  const { targetRoles } = useApp().profile
-  const mine = rows.filter((r) => r.role === role.id)
-  // A friend can challenge you to a paper for a role you don't have, and no switch would bring it up.
-  const others = rows.filter((r) => r.role !== role.id && !(r.role && targetRoles.includes(r.role)))
-  const elsewhere = targetRoles.find((id) => id !== role.id && rows.some((r) => r.role === id))
+  // One whose paper we can't name has no role, and is listed whichever is chosen.
+  const here = rows.filter((r) => !r.role || r.role === role.id)
+  const elsewhere = ROLES.map(({ id, label }) => ({ id, label, count: rows.filter((r) => r.role === id).length })).filter(
+    (r) => r.count && r.id !== role.id,
+  )
 
   return (
-    <div className="space-y-10">
-      {mine.length ? (
-        <AttemptTable rows={mine} />
+    <>
+      {elsewhere.length > 0 && (
+        <p className="mb-8 text-sm">
+          For other roles you have finished{' '}
+          {elsewhere.map(({ id, label, count }, i) => (
+            <Fragment key={id}>
+              {i > 0 && (i === elsewhere.length - 1 ? ' and ' : ', ')}
+              <Link to={`/attempts?role=${id}`} className="link">
+                {count} for {label}
+              </Link>
+            </Fragment>
+          ))}
+          .
+        </p>
+      )}
+      {here.length ? (
+        <AttemptTable rows={here} />
       ) : (
         <EmptyState
           title={`No finished papers for ${role.label} yet`}
           sub="Once you finish a mock exam, you can come back here to see the questions, what you answered and why."
-          action={
-            <div className="flex justify-center gap-2">
-              <Link to="/mock-exam" className={buttonClass('primary')}>Go to Mock exams</Link>
-              {elsewhere && (
-                <Link to={`/attempts?role=${elsewhere}`} className={buttonClass()}>
-                  See the ones for {ROLE_MAP[elsewhere].label}
-                </Link>
-              )}
-            </div>
-          }
+          action={<Link to="/mock-exam" className={buttonClass('primary')}>Go to Mock exams</Link>}
         />
       )}
-      {others.length > 0 && (
-        <section>
-          <SectionTitle>For roles you aren’t preparing for</SectionTitle>
-          <AttemptTable rows={others} showRole />
-        </section>
-      )}
       {rows.length >= MAX_ATTEMPTS && (
-        <p className="text-xs text-muted">Only your latest {MAX_ATTEMPTS} are kept, for all your roles together.</p>
+        <p className="mt-6 text-xs text-muted">Only your latest {MAX_ATTEMPTS} are kept, for all your roles together.</p>
       )}
-    </div>
+    </>
   )
 }
 
-function AttemptTable({ rows, showRole }: { rows: Row[]; showRole?: boolean }) {
+function AttemptTable({ rows }: { rows: Row[] }) {
   return (
     <Table>
       <thead>
@@ -96,12 +95,11 @@ function AttemptTable({ rows, showRole }: { rows: Row[]; showRole?: boolean }) {
       <tbody>
         {rows.map((a) => {
           const finished = dayAndTime(a.finishedAt, Date.now())
-          const detail = [showRole && a.role && ROLE_MAP[a.role].label, a.opponent && `Challenge with ${a.opponent}`]
           return (
             <tr key={a.id}>
               <Td>
                 <p className="truncate font-medium" title={a.title}>{a.title}</p>
-                <p className="truncate text-xs text-muted">{detail.filter(Boolean).join(' · ')}</p>
+                {a.opponent && <p className="truncate text-xs text-muted">Challenge with {a.opponent}</p>}
               </Td>
               <Td className="tabular-nums text-muted first-letter:uppercase">{finished}</Td>
               <Td className="tabular-nums">
