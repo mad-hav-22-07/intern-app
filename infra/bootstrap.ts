@@ -1,6 +1,6 @@
 // Once per account: makes the storage and roles CDK deploys with, and limits them to what is ours. Another project's
 // setup stays as it is. Safe to run again, and worth it when another project gets a new network in our region.
-import { checkCaller, INFRA, main, read, ROOT, run } from './aws'
+import { AS_YOU, checkCaller, INFRA, main, read, ROOT, run } from './aws'
 import { DEPLOY_POLICIES, NEVER, PERMISSIONS } from './permissions-stack'
 import { REGION } from './settings'
 
@@ -42,5 +42,5 @@ await main(() => {
       `--stack-name=${stack}`,
     ], ROOT, { AWS_PAGER: '' })
   }
-  console.log('\nThe setup is ready. Next: npm run release -- --plan')
+  console.log(`\nThe setup is ready. Next: ${AS_YOU}npm run release -- --plan`)
 })

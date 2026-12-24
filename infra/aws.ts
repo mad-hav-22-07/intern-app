@@ -15,6 +15,9 @@ if (process.env.AWS_PROFILE) {
   for (const name of ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'AWS_DEFAULT_PROFILE']) delete process.env[name]
 }
 
+/** Goes in front of a command we tell someone to run, so that it uses the same sign-in as this one. */
+export const AS_YOU = process.env.AWS_PROFILE ? `AWS_PROFILE=${process.env.AWS_PROFILE} ` : ''
+
 const IN_OUR_REGION = { AWS_REGION: REGION, AWS_DEFAULT_REGION: REGION }
 
 /** Runs a program and shows what it prints. */

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { setTimeout as wait } from 'node:timers/promises'
-import { checkCaller, findStack, INFRA, main, read, ROOT, run, runAndRead, stackOutputs, Stop } from './aws'
+import { AS_YOU, checkCaller, findStack, INFRA, main, read, ROOT, run, runAndRead, stackOutputs, Stop } from './aws'
 import { COPIES, REGION, ZONES } from './settings'
 
 const DATA = 'internapp-data'
@@ -225,7 +225,7 @@ await main(async () => {
   }
   checkCaller()
   const isSetUp = READY.test(findStack('internapp-toolkit')?.StackStatus ?? '')
-  const setUpFirst = 'This account has no CDK setup of ours yet. Run this once first: npm --prefix infra run bootstrap'
+  const setUpFirst = `This account has no CDK setup of ours yet. Run this once first: ${AS_YOU}npm --prefix infra run bootstrap`
   if (!isSetUp && mode !== '--plan') throw new Stop(setUpFirst)
   const hasData = checkStack(DATA)
   const hasApp = checkStack(APP)
@@ -246,7 +246,7 @@ await main(async () => {
   if (precious.length) console.log(`\nTHIS CAN LOSE STUDENT DATA, ACCOUNTS OR A KEY:\n${precious.join('\n')}`)
   if (copies) console.log(`\n${copies}`)
   if (mode === '--plan') {
-    console.log(`\nNothing was changed. ${isSetUp ? 'To put this live: npm run release' : setUpFirst}`)
+    console.log(`\nNothing was changed. ${isSetUp ? `To put this live: ${AS_YOU}npm run release` : setUpFirst}`)
     return
   }
   if (mode === '--yes') {

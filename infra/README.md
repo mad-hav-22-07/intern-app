@@ -23,7 +23,8 @@ Run every command in a terminal, from the main folder of the project, one at a t
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
 8. **Turn on Blue Book answers** with a Claude key, as described below. The rest of the site works without it.
 9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
-   accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed.
+   accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed. Don't run it while
+   students are using the site: it puts two posts on the forum and deletes them, with any answer someone wrote to them.
 10. **Sign up on the live site** with your own `@smail.iitm.ac.in` address, and sign in. The test can't read email, so
     this is the only check of the emailed code.
 11. **Make yourself an admin.** In the private window, open CloudFormation in Mumbai, then `internapp-data`, then
@@ -147,13 +148,17 @@ day for 30 days, that is 12,000 questions and about $6. If each of them were as 
 
 ### If something goes wrong
 
-AWS never stops at an amount by itself. The first two below have a ceiling. The third doesn't, so it is an example.
+AWS never stops at an amount by itself. Only the first one below has a ceiling. The others are examples.
 
 | What happens | Cost |
 | --- | --- |
 | Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
-| Someone keeps all 40 copies of the API busy all month | Up to about $3,200: $1,380 for the time, $210 for the requests, $1,240 for CloudFront passing them on, and about $400 for the log |
+| Someone sends the API 400 requests a second all month, the most our 40 copies can answer | About $3,900: $1,380 for the time, $210 for the requests, $1,240 for CloudFront and up to about $1,100 for the log. Lambda refuses anything faster, but CloudFront still charges $0.012 for every 10,000 requests |
+| Someone uploads to the API at 1 gigabit a second for a day | About $1,730, because CloudFront charges $0.16 for each GB it passes on |
+| Someone floods sign-up all month | About $600, mostly for the table that counts sign-ups. No extra accounts are made |
 | Someone downloads our files at 1 gigabit a second for a day | About $1,070 at the price for India. It also uses up the free 1 TB the other projects share |
 
 To stop an attack, open CloudFront in the AWS console, select the distribution described as `internapp` and choose
-**Disable**. The site is then offline, and nothing is lost. **Enable** brings it back.
+**Disable**. The site is then offline, and nothing is lost. **Enable** brings it back. That doesn't stop a flood of
+sign-ups, which goes straight to Cognito. For that, open the user pool in Cognito and turn off self-registration on its
+**Sign-up** page. Turn it on again by hand afterwards.
