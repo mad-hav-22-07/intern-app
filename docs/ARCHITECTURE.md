@@ -129,6 +129,13 @@ protects nothing by itself: `requireAdmin` on each route does.
 **Company pages.** What each company does is in `src/data/companyMeta/`, under the exact name the Blue Book
 prints. A company we couldn't identify is left out.
 
+**Write-ups and guides.** `src/data/writeUps/` lists pages on other sites: what companies say about their own
+hiring, and what students wrote elsewhere. A company's page and the third view of the Blue Book page both show
+them, and load them only then. To add a link, put it in the file for its company, or in `general.ts` if it is
+about none of ours. Copy the company's name from the Blue Book, set `official` only if the company published
+the page, never name the student who wrote it, and run `npm run check:links write-up`. `findings.ts` holds what
+several of those pages add up to for a company, with their addresses.
+
 ## Coding and SQL problems
 
 A student writes a method. The judge calls it with real values and compares what it returns.
@@ -239,6 +246,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Add an API feature | A folder in `api/src/modules/`, and a line in its `index.ts` |
 | Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
 | Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |
+| Write-ups and guides | `src/data/writeUps/`, then `npm run check:links write-up` |
 | Daily challenges | `src/data/daily.ts` |
 | Coding and SQL problems | `docs/AUTHORING-PROBLEMS.md` |
 | Practice cases | `src/data/cases/`; `docs/AUTHORING-PROBLEMS.md` says how |
