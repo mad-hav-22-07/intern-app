@@ -1,4 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises'
+import type { AwsDataApiPgDatabase } from 'drizzle-orm/aws-data-api/pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import type * as schema from './schema'
 
@@ -48,4 +49,10 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
     ...config,
     schema: await import('./schema'),
   })
+}
+
+/** Creates or updates the live tables. The API never does this, so every deploy runs it first. */
+export async function migrateAurora(db: Db) {
+  const { migrate } = await import('drizzle-orm/aws-data-api/pg/migrator')
+  await migrate(db as AwsDataApiPgDatabase<typeof schema>, { migrationsFolder: 'api/drizzle' })
 }

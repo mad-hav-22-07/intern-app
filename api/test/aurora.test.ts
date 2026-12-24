@@ -1,18 +1,33 @@
-import { migrate } from 'drizzle-orm/pglite/migrator'
-import { drizzle } from 'drizzle-orm/pglite'
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import { buildApp } from '../src/app'
 import { verifyDevToken } from '../src/auth'
+import { migrateAurora } from '../src/db/client'
+import { seedCompetitions } from '../src/modules/competitions/seed'
 import { openTestAurora } from './aurora'
 
-const headers = { authorization: 'Bearer dev.zz24b101' }
+let aurora: Awaited<ReturnType<typeof openTestAurora>>
+beforeEach(async () => {
+  aurora = await openTestAurora()
+})
+afterEach(() => aurora.close())
+
+async function get(url: string) {
+  const app = await buildApp({ db: aurora.db, verify: verifyDevToken })
+  const res = await app.inject({ url, headers: { authorization: 'Bearer dev.zz24b101' } })
+  return { status: res.statusCode, body: res.json() }
+}
+
+test('a deploy creates the tables and loads the competitions, and can run again', async () => {
+  for (let run = 0; run < 2; run++) {
+    await migrateAurora(aurora.db)
+    await seedCompetitions(aurora.db)
+  }
+  expect((await get('/api/me')).status).toBe(200)
+  expect((await get('/api/competitions')).body.length).toBeGreaterThan(0)
+})
 
 test('the first student after a quiet spell waits for the database instead of seeing an error', async () => {
-  const { db, pg, close } = await openTestAurora({ asleep: 2 })
-  await migrate(drizzle(pg), { migrationsFolder: 'api/drizzle' })
-  const app = await buildApp({ db, verify: verifyDevToken })
-
-  const res = await app.inject({ url: '/api/me', headers })
-  expect(res.statusCode).toBe(200)
-  await close()
-}, 10_000)
+  await migrateAurora(aurora.db)
+  aurora.sleep(2)
+  expect((await get('/api/me')).status).toBe(200)
+})

@@ -29,11 +29,11 @@ function toField(value: unknown): Field {
 
 /**
  * An empty database behind the real AWS client and a stand-in for the RDS Data API. It is as strict
- * about types and response size as Aurora. The first `asleep` calls are refused, as they are while it wakes.
+ * about types and response size as Aurora.
  */
-export async function openTestAurora({ asleep = 0 } = {}) {
+export async function openTestAurora() {
   const pg = await PGlite.create()
-  let refusals = asleep
+  let refusals = 0
   let lastTurn = Promise.resolve()
   let endTransaction = () => {}
 
@@ -51,13 +51,15 @@ export async function openTestAurora({ asleep = 0 } = {}) {
     const { rows, fields } = await pg.query<unknown[]>(
       sql.replace(/(?<!:):(\d+)/g, '$$$1'),
       params.map(([, value]) => value),
-      { rowMode: 'array', paramTypes: params.map(([type]) => type) },
+      { rowMode: 'array', paramTypes: params.map(([type]) => type), parsers: { [types.DATE]: String } },
     )
     const reply = {
       records: rows.map((row) => row.map(toField)),
       columnMetadata: fields.map(({ name }) => ({ name })),
     }
-    if (JSON.stringify(reply.records).length > 1024 * 1024) throw new Error('Database returned more than the allowed response size limit')
+    if (Buffer.byteLength(JSON.stringify(reply.records)) > 1024 * 1024) {
+      throw new Error('Database returned more than the allowed response size limit')
+    }
     return reply
   }
 
@@ -102,7 +104,10 @@ export async function openTestAurora({ asleep = 0 } = {}) {
   const db = await openAuroraDb({ database: 'd', resourceArn: 'r', secretArn: 's' })
   return {
     db,
-    pg,
+    /** Refuses the next few calls, as Aurora does while it wakes up. */
+    sleep: (calls: number) => {
+      refusals = calls
+    },
     close: async () => {
       server.closeAllConnections()
       await pg.close()
