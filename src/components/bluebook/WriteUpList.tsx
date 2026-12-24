@@ -1,75 +1,39 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
+import { RowGroup } from '@/components/ui/RowGroup'
 import type { WriteUp } from '@/data/writeUps'
-import { KINDS } from '@/lib/writeUpsView'
-import { cn } from '@/lib/cn'
-import { PageDate } from './PageDate'
+import { yearLabel } from '@/lib/writeUpsView'
 
-const PAGE = 100
-const head = 'px-3 py-2.5 text-left text-xs font-medium text-muted'
-
+/** One part of the list, by year. */
 export function WriteUpList({ writeUps }: { writeUps: WriteUp[] }) {
-  const [count, setCount] = useState(PAGE)
+  const years = [...new Set(writeUps.map(yearLabel))]
 
-  return (
-    <Card className="overflow-hidden">
-      <table className="w-full table-fixed text-xs">
-        <thead className="border-b border-line bg-surface-2">
-          <tr>
-            <th scope="col" className={head}>Page</th>
-            <th scope="col" className={cn(head, 'w-[16%]')}>Company</th>
-            <th scope="col" className={cn(head, 'w-[13%]')}>Kind</th>
-            <th scope="col" className={cn(head, 'w-[18%]')}>From</th>
-            <th scope="col" className={cn(head, 'w-[14%]')}>Date</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line-soft">
-          {writeUps.slice(0, count).map((w) => (
-            <tr key={w.url} className="align-top hover:bg-surface-2">
-              <td className="px-3 py-2.5">
-                <a
-                  href={w.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium underline-offset-2 hover:underline"
+  return years.map((year) => {
+    const pages = writeUps.filter((w) => yearLabel(w) === year)
+    return (
+      <RowGroup key={year} title={year} count={pages.length}>
+        {pages.map((w) => (
+          <li key={w.url} className="flex items-start gap-6 py-3">
+            <div className="min-w-0 flex-1 wrap-anywhere">
+              <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:underline">
+                {w.title}
+              </a>
+              <p className="mt-0.5 max-w-[70ch] text-xs text-muted">{w.learn}</p>
+            </div>
+            <div className="w-44 shrink-0 text-xs">
+              {w.companies.length > 0 && (
+                <Link
+                  to={`/blue-book?${new URLSearchParams({ q: w.companies[0], profile: 'all' })}`}
+                  title={`${w.companies[0]} in the Blue Book`}
+                  className="line-clamp-2 link"
                 >
-                  {w.title}
-                </a>
-                <p className="text-muted">{w.learn}</p>
-              </td>
-              <td className="px-3 py-2.5">
-                {w.companies.length > 0 && (
-                  <Link
-                    to={`/blue-book?${new URLSearchParams({ q: w.companies[0] })}`}
-                    title={`${w.companies[0]} in the Blue Book`}
-                    className="line-clamp-2 link"
-                  >
-                    {w.companies[0]}
-                  </Link>
-                )}
-              </td>
-              <td className="px-3 py-2.5">
-                {KINDS[w.kind]}
-                {w.official && <p className="text-muted">By the company</p>}
-              </td>
-              <td className="px-3 py-2.5 text-muted">{w.source}</td>
-              <td className="px-3 py-2.5 text-muted"><PageDate writeUp={w} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {writeUps.length > count && (
-        <div className="flex items-center gap-3 border-t border-line px-3 py-3">
-          <Button size="sm" onClick={() => setCount(count + PAGE)}>
-            Show {Math.min(PAGE, writeUps.length - count)} more
-          </Button>
-          <p className="text-xs text-muted tabular-nums">
-            {count} of {writeUps.length} shown
-          </p>
-        </div>
-      )}
-    </Card>
-  )
+                  {w.companies[0]}
+                </Link>
+              )}
+              <p className="mt-0.5 line-clamp-2 text-muted" title={w.source}>{w.source}</p>
+            </div>
+          </li>
+        ))}
+      </RowGroup>
+    )
+  })
 }

@@ -29,5 +29,20 @@ export function relativeLabel(iso: string): string {
   return days === 1 ? 'Tomorrow' : `in ${days} days`
 }
 
+const monthOf = (at: number, year?: 'numeric') =>
+  new Date(at).toLocaleDateString('en-GB', { month: 'long', year, timeZone: 'UTC' })
+
+/** The heading a date goes under in a long list: "This week", "Next week", "Later in January", "February 2027". */
+export function weekLabel(iso: string, now = new Date()): string {
+  const [day, today] = [Date.parse(dayKey(iso)), Date.parse(dayKey(now))]
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * 86_400_000
+  const weeks = Math.floor((day - monday) / (7 * 86_400_000))
+  if (weeks <= 0) return 'This week'
+  if (weeks === 1) return 'Next week'
+  // The start of that month may already be under one of the two headings above.
+  const lastSunday = monday + 13 * 86_400_000
+  return monthOf(day, 'numeric') === monthOf(lastSunday, 'numeric') ? `Later in ${monthOf(day)}` : monthOf(day, 'numeric')
+}
+
 /** The deadline, or the end of a contest that has a length. */
 export const endsAt = (c: Competition) => Date.parse(c.startsAt) + (c.durationMins ?? 0) * 60_000

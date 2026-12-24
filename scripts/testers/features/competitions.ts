@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { indiaDay } from '../../../api/src/day'
 import { DAY_MS } from '../../../api/src/limits'
-import { lacks, Mismatch, shows } from '../check'
+import { gone, lacks, Mismatch, shows } from '../check'
 import { OUTSIDE_CONTEST, type Feature } from '../visit'
 
 const TITLE = 'Tester case competition'
@@ -14,7 +14,7 @@ export const competitions: Feature = {
     const { page } = asha
     const main = page.getByRole('main')
     const day = indiaDay(new Date(Date.now() + 5 * DAY_MS))
-    const calendar = page.getByRole('tab', { name: 'My calendar' })
+    const calendar = page.getByRole('region', { name: 'My calendar' })
 
     await check('Divya, an admin, adds a competition', async () => {
       await divya.go('/admin')
@@ -37,10 +37,24 @@ export const competitions: Feature = {
     await check('She adds it to her calendar, and it is still there after a reload', async () => {
       await asha.save('/me/items', () => page.getByRole('button', { name: `Add ${TITLE} to my calendar` }).click())
       await page.reload()
-      await shows(calendar, /My calendar ?1$/)
-      await calendar.click()
-      await shows(page.getByRole('table'), TITLE)
-      await lacks(page.getByRole('table'), OUTSIDE_CONTEST)
+      await shows(calendar, '1 saved')
+      await shows(calendar, TITLE)
+      await lacks(calendar, OUTSIDE_CONTEST)
+    })
+    await check('Picking its day in the month leaves only that day in the list', async () => {
+      const inMonth = calendar.getByRole('button', { name: new RegExp(`^${Number(day.slice(8))}, .* 1 on your calendar`) })
+      if (!(await inMonth.isVisible())) await calendar.getByRole('button', { name: 'Next month' }).click()
+      await inMonth.click()
+      await gone(main.getByRole('link', { name: OUTSIDE_CONTEST }), 'contests on other days')
+      await main.getByRole('link', { name: TITLE, exact: true }).waitFor()
+      await page.getByRole('button', { name: / only$/ }).click()
+      await main.getByRole('link', { name: OUTSIDE_CONTEST }).waitFor()
+    })
+    await check('Another role shows its own competitions, and "All roles" shows both', async () => {
+      await page.getByLabel('Role', { exact: true }).selectOption('Consulting')
+      await gone(main.getByRole('link', { name: TITLE, exact: true }), 'SDE competitions')
+      await page.getByLabel('Role', { exact: true }).selectOption('All roles')
+      await main.getByRole('link', { name: TITLE, exact: true }).waitFor()
     })
     await check('The calendar file has the right name and time', async () => {
       const [file] = await Promise.all([
@@ -58,15 +72,14 @@ export const competitions: Feature = {
       await divya.page.getByRole('button', { name: 'Save changes' }).click()
       await shows(divya.page.getByRole('main'), EDITED)
       await page.reload()
-      await calendar.click()
-      await shows(page.getByRole('table'), EDITED)
+      await shows(calendar, EDITED)
     })
     await check('Divya removes it, and Asha no longer sees it', async () => {
       await divya.page.getByRole('button', { name: `Remove ${EDITED}` }).click()
       await divya.save('/competitions', () =>
         divya.page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click(),
       )
-      await page.reload()
+      await asha.go('/competitions')
       await shows(main, OUTSIDE_CONTEST)
       await lacks(main, TITLE)
     })

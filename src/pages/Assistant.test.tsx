@@ -66,6 +66,9 @@ test('shows what it is doing, then the reply as it is written, then what is left
   await say({ type: 'text', text: 'Mental ' })
   await screen.findByText('Mental')
   expect(screen.queryByText(/Reading the/)).toBeNull()
+  // It can look something up again after it has begun to write.
+  await say({ type: 'doing', text: 'Searching the Blue Book' })
+  await screen.findByText('Searching the Blue Book…')
   await say({ type: 'text', text: 'maths.' }, { type: 'done', questionsLeftToday: 11 })
   await act(async () => reply.close())
   await screen.findByText('Mental maths.')
@@ -110,7 +113,15 @@ test('Stop ends the reply and keeps what was written, and New chat empties the p
   screen.getByText('Half')
   await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
   expect(screen.queryByText('Half')).toBeNull()
-  screen.getByRole('button', { name: 'Which competitions close this week?' })
+  screen.getByRole('button', { name: 'What does Google ask in its interviews?' })
+})
+
+test('an empty chat has example questions for the current role, and one click asks one', async () => {
+  localStorage.setItem('ipd.role.v1:u1', 'quant')
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'What are the rounds at Optiver?' }))
+  await waitFor(() => expect(sent[0]).toEqual({ question: 'What are the rounds at Optiver?', history: [], role: 'quant' }))
+  expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull()
 })
 
 test('a new chat during a reply does not get the rest of it', async () => {
@@ -151,7 +162,7 @@ test('when nothing loads it says why, and Try again loads it', async () => {
   await screen.findByRole('textbox')
 })
 
-test('with no questions left the box is closed, and a refusal is shown in its own words', async () => {
+test('with no questions left a notice takes the place of the box, and a refusal is shown in its own words', async () => {
   refusal = Response.json({ error: { code: 'daily_limit', message: "You've asked all 12 questions for today." } }, { status: 429 })
   open()
   await ask('one')
@@ -160,6 +171,6 @@ test('with no questions left the box is closed, and a refusal is shown in its ow
   rollNo++
   status = () => Response.json({ on: true, questionsLeftToday: 0 })
   open()
-  expect((await screen.findByRole<HTMLTextAreaElement>('textbox')).disabled).toBe(true)
-  screen.getByText('You get more after midnight.')
+  await screen.findByText('You’ve asked all of today’s questions')
+  expect(screen.queryByRole('textbox')).toBeNull()
 })

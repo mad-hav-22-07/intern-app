@@ -66,7 +66,7 @@ export const assistant: Feature = {
       await ask('What are the rounds at Optiver?')
       await shows(chat, 'against the clock')
       await page.reload()
-      await shows(main, 'Start with one of these')
+      await page.getByRole('list', { name: 'Questions to start with' }).waitFor()
       same(await chat.getByRole('listitem').count(), 0, 'messages after a reload:')
     })
   },

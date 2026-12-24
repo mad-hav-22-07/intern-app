@@ -1,6 +1,6 @@
 import type { Company } from '@shared/contracts/bluebook'
 import { expect, test } from 'vitest'
-import { cutoffLabel, filterCompanies, sortCompanies } from './bluebookView'
+import { byCompany, cutoffLabel, filterCompanies, sortCompanies, splitNote, stipendLabel } from './bluebookView'
 
 const entry = (id: string, fields: Partial<Company> = {}): Company => ({
   id,
@@ -53,4 +53,28 @@ test('the text filter reads names, roles and topics', () => {
     entry('d'),
   ]
   expect(ids(filterCompanies(list, { ...none, text: ' OPTIVER ' }))).toEqual(['Optiver', 'b', 'c'])
+})
+
+test.each([
+  ['INR 3,99,000 (total duration)', '₹3,99,000', 'total duration'],
+  ['₹1,50,000/month + one-time ₹50,000 relocation', '₹1,50,000 a month', '+ one-time ₹50,000 relocation'],
+  ['₹5,00,000 (program total); flights provided separately', '₹5,00,000', '(program total); flights provided separately'],
+  ['₹98,000/month (Bachelors), ₹1,21,300/month (Masters)', '₹98,000 a month (Bachelors), ₹1,21,300 a month (Masters)', ''],
+  ['₹40,000/month', '₹40,000 a month', ''],
+])('stipend %j is split into %j and %j', (stipend, value, note) => {
+  expect(splitNote(stipendLabel(entry('a', { stipend }))!)).toEqual([value, note])
+})
+
+test('a stipend the book leaves out stays out', () => {
+  expect(stipendLabel(entry('a', { stipend: 'Not specified' }))).toBeNull()
+})
+
+test('entries of one company stand together, newest season first', () => {
+  const list = [
+    entry('old', { name: 'Uber', edition: '2024-25' }),
+    entry('wd', { name: '(Western Digital) WD' }),
+    entry('new', { name: 'Uber', edition: 'IDDD 2026-27' }),
+    entry('adobe', { name: 'Adobe' }),
+  ]
+  expect(ids(byCompany(list))).toEqual(['adobe', 'new', 'old', 'wd'])
 })

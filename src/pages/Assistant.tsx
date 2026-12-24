@@ -1,39 +1,44 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MAX_QUESTION } from '@shared/contracts/assistant'
+import { examplesAbout, examplesFor } from '@/components/assistant/examples'
 import { ReplyText } from '@/components/assistant/ReplyText'
+import { LoadError } from '@/components/friends/Status'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useRole } from '@/context/useRole'
 import { useCompanies } from '@/data/bluebook'
-import { useAssistant, type Exchange } from '@/hooks/useAssistant'
+import { STOPPED, useAssistant, type Exchange } from '@/hooks/useAssistant'
 
-const EXAMPLES = [
-  'Which quant firms take mechanical students?',
-  'What does Optiver ask in its interviews?',
-  'I have three weeks before online tests. Where do I start?',
-  'Which competitions close this week?',
-]
+/** Questions stand in the margin and replies beside them, like an interview in print. The box lines up with the replies. */
+const COLUMNS = 'grid grid-cols-[13rem_minmax(0,44rem)] gap-x-10'
 /** How close to the end of the page still counts as reading along, in pixels. */
 const NEAR_END = 160
 
 function Turn({ exchange: { question, reply, doing, problem }, onRetry }: { exchange: Exchange; onRetry?: () => void }) {
   return (
-    <li className="space-y-3">
-      <div className="ml-auto w-fit max-w-[85%] rounded-xl bg-surface-2 px-4 py-2.5">
+    <li className={`${COLUMNS} border-t border-line py-7`}>
+      <div className="sticky top-7 self-start">
         <h2 className="sr-only">You asked</h2>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{question}</p>
+        <p className="whitespace-pre-wrap text-sm font-semibold wrap-anywhere">{question}</p>
       </div>
-      <h2 className="sr-only">The assistant replied</h2>
-      {reply && <ReplyText text={reply} />}
-      {doing && !reply && <p className="text-sm text-muted">{doing}…</p>}
-      {problem && (
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-danger">{problem}</p>
-          {onRetry && <Button size="sm" onClick={onRetry}>Send again</Button>}
-        </div>
-      )}
+      <div className="max-w-[65ch] space-y-4">
+        <h2 className="sr-only">The assistant replied</h2>
+        {reply && <ReplyText text={reply} />}
+        {doing && (
+          <p className="flex items-center gap-2.5 text-sm text-muted">
+            <LoaderCircle className="size-4 shrink-0 animate-spin" /> {doing}…
+          </p>
+        )}
+        {problem && (
+          <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
+            <p className={problem === STOPPED ? 'text-sm text-muted' : 'text-sm text-danger'}>{problem}</p>
+            {onRetry && <Button size="sm" onClick={onRetry}>Send again</Button>}
+          </div>
+        )}
+      </div>
     </li>
   )
 }
@@ -48,6 +53,8 @@ export default function Assistant() {
   const readingAlong = useRef(true)
 
   const company = companies?.find((c) => c.id === params.get('company'))
+  const isEmpty = exchanges.length === 0
+  const isOver = left === 0 && !replying
 
   useEffect(() => {
     const follow = () => {
@@ -68,6 +75,11 @@ export default function Assistant() {
     setQuestion('')
     box.current?.focus()
   }
+  /** For buttons that go away once pressed, which would leave the keyboard nowhere. */
+  function pressed(action: () => void) {
+    action()
+    box.current?.focus()
+  }
   const submit = (e: FormEvent) => {
     e.preventDefault()
     send(question)
@@ -76,15 +88,14 @@ export default function Assistant() {
   const header = (
     <PageHeader
       title="Assistant"
-      sub="Answers about companies, competitions and what to study next, from this site's own data."
-      actions={exchanges.length > 0 && <Button onClick={clear}>New chat</Button>}
+      sub="Ask in your own words. It answers from our Blue Book, competitions, study material and question bank."
     />
   )
   if (error) {
     return (
       <>
         {header}
-        <EmptyState title="The assistant didn't load" sub={error} action={<Button onClick={retry}>Try again</Button>} />
+        <LoadError message={error} onRetry={retry} />
       </>
     )
   }
@@ -92,9 +103,13 @@ export default function Assistant() {
     return (
       <>
         {header}
-        <div className="space-y-3" aria-busy aria-label="Loading the assistant">
-          <Skeleton className="h-5 w-2/5" />
-          <Skeleton className="h-24 w-full" />
+        <div aria-busy aria-label="Loading the assistant">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`${COLUMNS} border-t border-line py-4`}>
+              <Skeleton className="h-5.5 w-28" />
+              <Skeleton className="h-5.5 w-80" />
+            </div>
+          ))}
         </div>
       </>
     )
@@ -113,25 +128,29 @@ export default function Assistant() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-5rem)] max-w-3xl flex-col">
+    // As tall as the window less the page's top gap, so the box stands at the bottom from the first question on.
+    <div className="-mb-10 flex min-h-[calc(100dvh-2.5rem)] flex-col">
       {header}
-      {exchanges.length === 0 && (
-        <section aria-label="Questions to start with" className="space-y-2">
-          <p className="text-sm text-muted">{company ? `Ask anything about ${company.name}, or start with one of these.` : 'Start with one of these, or type your own.'}</p>
-          <ul className="space-y-1">
-            {(company ? ['What are the rounds, and what do they ask?', 'What cutoff and stipend did they give?', 'How should I prepare for them?'] : EXAMPLES).map((example) => (
-              <li key={example}>
-                <button type="button" onClick={() => send(example)} disabled={left === 0} className="link text-left text-sm disabled:text-muted disabled:no-underline">
-                  {example}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {isEmpty && (
+        <ul aria-label="Questions to start with">
+          {(company ? examplesAbout(company.name) : examplesFor(role?.id)).map(({ about, question: example }) => (
+            <li key={example} className={`${COLUMNS} border-t border-line-soft py-3.5 first:border-line`}>
+              <p className="text-sm text-muted">{about}</p>
+              <button
+                type="button"
+                onClick={() => send(example)}
+                disabled={isOver}
+                className="link w-fit text-left text-sm disabled:text-muted disabled:no-underline"
+              >
+                {example}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div role="log" aria-label="Conversation" aria-busy={replying}>
-        <ol className="space-y-8 pb-8">
+        <ol>
           {exchanges.map((exchange, i) => (
             <Turn
               key={i}
@@ -142,49 +161,67 @@ export default function Assistant() {
         </ol>
       </div>
 
-      <form onSubmit={submit} className="sticky bottom-0 mt-auto space-y-2 border-t border-line bg-bg py-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted">
-          <label htmlFor="question" className="min-w-0 truncate">
-            {company ? `About ${company.name}, ${company.role} (${company.edition})` : role ? `Preparing for ${role.label}` : 'Your question'}
-          </label>
-          {company && (
-            <button
-              type="button"
-              className="shrink-0 hover:text-ink"
-              onClick={() => setParams((now) => (now.delete('company'), now), { replace: true })}
-            >
-              Ask about something else
+      <form onSubmit={submit} className={`${COLUMNS} sticky bottom-0 mt-auto border-t border-line bg-bg pb-5 pt-4`}>
+        <div className="space-y-1 self-start text-xs text-muted">
+          {company ? (
+            <>
+              <p className="line-clamp-2 wrap-anywhere">
+                About {company.name}, {company.role} ({company.edition})
+              </p>
+              <button
+                type="button"
+                className="link"
+                onClick={() => setParams((now) => (now.delete('company'), now), { replace: true })}
+              >
+                Ask about something else
+              </button>
+            </>
+          ) : (
+            role && <p>Preparing for {role.label}</p>
+          )}
+          {!isEmpty && (
+            <button type="button" className="link block" onClick={() => pressed(clear)}>
+              New chat
             </button>
           )}
         </div>
-        <div className="flex items-end gap-2">
-          <Textarea
-            id="question"
-            ref={box}
-            rows={2}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              send(question)
-            }}
-            maxLength={MAX_QUESTION}
-            disabled={left === 0}
-            placeholder={left === 0 ? "You've asked all of today's questions" : exchanges.length ? 'Ask a follow-up' : 'Type a question'}
-            className="resize-none"
-          />
-          {replying ? (
-            <Button type="button" className="w-16" onClick={stop}>Stop</Button>
-          ) : (
-            <Button type="submit" variant="primary" className="w-16" disabled={!question.trim() || left === 0}>Send</Button>
-          )}
-        </div>
-        <p className="text-xs text-muted">
-          {left === 0
-            ? 'You get more after midnight.'
-            : `${left === 1 ? '1 question' : `${left} questions`} left today. It can be wrong, so check what matters in the Blue Book.`}
-        </p>
+        {isOver ? (
+          <div className="rounded-xl bg-surface-2 px-4 py-3">
+            <p className="text-sm font-medium">You’ve asked all of today’s questions</p>
+            <p className="mt-0.5 text-sm text-muted">
+              You get more after midnight. Until then, every entry is in the <Link to="/blue-book" className="link text-ink">Blue Book</Link>.
+            </p>
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-end gap-2">
+              <Textarea
+                aria-label="Your question"
+                ref={box}
+                rows={2}
+                autoFocus
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                  e.preventDefault()
+                  send(question)
+                }}
+                maxLength={MAX_QUESTION}
+                placeholder={isEmpty ? 'Type a question' : 'Ask a follow-up'}
+                className="max-h-48 resize-none field-sizing-content"
+              />
+              {replying ? (
+                <Button type="button" className="w-20" onClick={() => pressed(stop)}>Stop</Button>
+              ) : (
+                <Button type="submit" variant="primary" className="w-20" disabled={!question.trim()}>Send</Button>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {left === 1 ? '1 question' : `${left} questions`} left today. It can be wrong, so check what matters in the Blue Book.
+            </p>
+          </div>
+        )}
       </form>
     </div>
   )

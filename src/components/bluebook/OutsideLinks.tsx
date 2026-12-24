@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import type { Finding, WriteUp } from '@/data/writeUps'
 import { useWriteUps } from '@/hooks/useWriteUps'
@@ -79,10 +78,8 @@ function Findings({ findings, all }: { findings: Finding[]; all: WriteUp[] }) {
       <ul className="space-y-4">
         {findings.map((f) => (
           <li key={f.text}>
-            <Badge tone={f.from === 'company' ? 'accent' : 'neutral'}>
-              {f.from === 'company' ? 'The company says' : 'Several students say'}
-            </Badge>
-            <p className="mt-1">{f.text}</p>
+            <p className="text-xs text-muted">{f.from === 'company' ? 'The company says' : 'Several students say'}</p>
+            <p>{f.text}</p>
             <Sources writeUps={all.filter((w) => f.sources.includes(w.url))} />
           </li>
         ))}
@@ -97,7 +94,7 @@ export function OutsideLinks({ company }: { company: string }) {
 
   if (failed) {
     return (
-      <div className="flex items-center gap-3 border-t border-line pt-7">
+      <div className="flex items-center gap-3 border-t border-line pt-6">
         <p>The links to other sites didn't load. Check your connection.</p>
         <Button size="sm" onClick={retry}>Try again</Button>
       </div>
@@ -108,9 +105,9 @@ export function OutsideLinks({ company }: { company: string }) {
   if (!loaded || (!writeUps.length && !findings.length)) return null
 
   return (
-    <div className="space-y-7 border-t border-line pt-7">
+    <div className="space-y-8 border-t border-line pt-8">
       <div>
-        <h2 className="text-base font-semibold">From outside the Blue Book</h2>
+        <h2 className="text-xl font-semibold">From outside the Blue Book</h2>
         <p className="text-xs text-muted">
           Pages on other sites, newest first. Rounds change from year to year, so check the date.
         </p>

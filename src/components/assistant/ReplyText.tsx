@@ -30,7 +30,7 @@ export function ReplyText({ text }: { text: string }) {
   }
 
   return (
-    <div className="space-y-3 text-sm leading-relaxed wrap-anywhere">
+    <div className="space-y-3 text-base leading-relaxed wrap-anywhere">
       {blocks.map(({ kind, lines }, i) => {
         if (kind === 'p') return <p key={i}><Inline text={lines.join(' ')} /></p>
         const items = lines.map((line, j) => <li key={j}><Inline text={line} /></li>)

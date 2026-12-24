@@ -1,6 +1,7 @@
 import type { Company } from '@shared/contracts/bluebook'
-import { Card } from '@/components/ui/Card'
-import { ROLES } from '@/data/roles'
+import { SectionTitle } from '@/components/ui/Page'
+import { Table, Td, Th } from '@/components/ui/Table'
+import { ROLES, type Role } from '@/data/roles'
 import {
   cutoffOf,
   hasRound,
@@ -13,7 +14,6 @@ import {
 import { rupees } from '@/lib/bluebookView'
 import { cn } from '@/lib/cn'
 
-const head = 'px-3 py-2.5 text-left align-bottom text-xs font-medium text-muted'
 const CGPA_AXIS = { from: 6, to: 9 }
 
 type Axis = { from: number; to: number }
@@ -39,10 +39,10 @@ function RangeCell({
   axis: Axis
   show: (n: number) => string
 }) {
-  if (!s) return <td className="px-3 py-3 text-muted">None of {of} say</td>
+  if (!s) return <Td className="text-muted">None of {of} say</Td>
   const at = (n: number) => `${((n - axis.from) / (axis.to - axis.from)) * 100}%`
   return (
-    <td className="px-3 py-3">
+    <Td>
       <p>
         <span className="font-medium">{show(s.median)}</span>
         <span className="ml-2 text-xs text-muted">
@@ -57,119 +57,112 @@ function RangeCell({
           style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }}
         />
         <span
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark ring-2 ring-surface"
+          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark"
           style={{ left: at(s.median) }}
         />
       </div>
-    </td>
+    </Td>
   )
 }
 
 function Share({ entries, test }: { entries: Company[]; test: (c: Company) => boolean }) {
   return (
-    <td className="px-3 py-3 tabular-nums">
+    <Td className="tabular-nums">
       {entries.filter(test).length}
       <span className="text-muted"> of {entries.length}</span>
-    </td>
+    </Td>
   )
 }
 
-export function Numbers({ companies }: { companies: Company[] }) {
-  const rows = ROLES.map((role) => ({
-    role,
-    entries: companies.filter((c) => c.profile === role.id),
-  })).filter((row) => row.entries.length > 0)
+/** The role's numbers beside every other role's, then what its students practised with. */
+export function Numbers({ shown, list, inEveryRole }: { shown?: Role; list: Company[]; inEveryRole: Company[] }) {
+  const rows = [...ROLES]
+    .sort((a, b) => Number(b === shown) - Number(a === shown))
+    .map((role) => ({ role, entries: inEveryRole.filter((c) => c.profile === role.id) }))
+    .filter((row) => row.entries.length > 0)
 
-  const highestStipend = Math.max(...companies.map((c) => monthlyStipendOf(c) ?? 0))
+  const highestStipend = Math.max(...inEveryRole.map((c) => monthlyStipendOf(c) ?? 0))
   const stipendAxis = { from: 0, to: Math.max(100_000, Math.ceil(highestStipend / 100_000) * 100_000) }
 
-  const withPreparation = companies.filter((c) => c.prepareTopics?.length).length
-  const resources = resourcesNamed(companies)
+  const withPreparation = list.filter((c) => c.prepareTopics?.length).length
+  const resources = resourcesNamed(list)
   const most = resources[0]?.count
 
   return (
-    <div className="space-y-4">
-      <Card className="overflow-hidden">
-        <table className="w-full table-fixed text-xs">
-          <thead className="border-b border-line bg-surface-2">
+    <div className="space-y-10">
+      <section>
+        <SectionTitle>{shown ? `${shown.label} next to the other roles` : 'Role by role'}</SectionTitle>
+        <Table>
+          <thead className="align-bottom">
             <tr>
-              <th scope="col" className={cn(head, 'w-[13%]')}>Role</th>
-              <th scope="col" className={head}>
+              <Th className="w-32">Role</Th>
+              <Th>
                 Median CGPA cutoff
                 <AxisEnds axis={CGPA_AXIS} show={String} />
-              </th>
-              <th scope="col" className={cn(head, 'w-[31%]')}>
+              </Th>
+              <Th className="w-[30%]">
                 Median monthly stipend
                 <AxisEnds axis={stipendAxis} show={rupees} />
-              </th>
-              <th scope="col" className={cn(head, 'w-[8%]')}>Median rounds</th>
-              <th scope="col" className={cn(head, 'w-[9%]')}>With a test</th>
-              <th scope="col" className={cn(head, 'w-[9%]')}>With a group discussion</th>
-              <th scope="col" className={cn(head, 'w-[9%]')}>Open to all branches</th>
+              </Th>
+              <Th className="w-20">Median rounds</Th>
+              <Th className="w-24">With a test</Th>
+              <Th className="w-28">With a group discussion</Th>
+              <Th className="w-24">Open to all branches</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line-soft">
+          <tbody>
             {rows.map(({ role, entries }) => (
-              <tr key={role.id} className="align-top">
-                <th scope="row" className="px-3 py-3 text-left font-medium">
-                  {role.label}
-                  <span className="block text-xs font-normal text-muted">
+              <tr key={role.id} className="relative isolate align-top">
+                <Td
+                  className={cn(
+                    role === shown &&
+                      'before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-accent-soft',
+                  )}
+                >
+                  <span className={role === shown ? 'font-semibold' : 'font-medium'}>{role.label}</span>
+                  <span className="block text-xs text-muted">
                     {entries.length === 1 ? '1 entry' : `${entries.length} entries`}
                   </span>
-                </th>
-                <RangeCell
-                  spread={spread(entries, cutoffOf)}
-                  of={entries.length}
-                  axis={CGPA_AXIS}
-                  show={String}
-                />
-                <RangeCell
-                  spread={spread(entries, monthlyStipendOf)}
-                  of={entries.length}
-                  axis={stipendAxis}
-                  show={rupees}
-                />
-                <td className="px-3 py-3 tabular-nums">{spread(entries, roundsOf)?.median}</td>
+                </Td>
+                <RangeCell spread={spread(entries, cutoffOf)} of={entries.length} axis={CGPA_AXIS} show={String} />
+                <RangeCell spread={spread(entries, monthlyStipendOf)} of={entries.length} axis={stipendAxis} show={rupees} />
+                <Td className="tabular-nums">{spread(entries, roundsOf)?.median}</Td>
                 <Share entries={entries} test={(c) => hasRound(c, 'test')} />
                 <Share entries={entries} test={(c) => hasRound(c, 'discussion')} />
                 <Share entries={entries} test={(c) => !!c.allBranches} />
               </tr>
             ))}
           </tbody>
-        </table>
-      </Card>
-      <p className="max-w-3xl text-xs leading-relaxed text-muted">
-        The line runs from the lowest to the highest value and the dot is the median. "20 of 52" means
-        20 of the 52 entries give the number. Cutoffs the book calls preferred, expected or informal
-        aren't counted, and neither are stipends given as a total or in another currency.
-      </p>
+        </Table>
+        <p className="mt-4 max-w-3xl text-xs text-muted">
+          The line runs from the lowest to the highest value and the dot is the median. “20 of 52” means 20 of
+          the 52 entries give the number. Cutoffs the book calls preferred, expected or informal aren’t counted,
+          and neither are stipends given as a total or in another currency.
+        </p>
+      </section>
 
       {most && (
-        <Card className="p-5">
-          <h2 className="text-sm font-semibold">Practice material students name</h2>
-          <p className="mt-0.5 text-xs text-muted">
+        <section>
+          <SectionTitle>{shown ? `What ${shown.label} students say to practise with` : 'What students say to practise with'}</SectionTitle>
+          <p className="-mt-2 mb-4 text-xs text-muted">
             Entries that mention each one, out of the {withPreparation} that say how to prepare
           </p>
-          <table className="mt-3 w-full max-w-3xl text-xs">
+          <table className="w-full max-w-3xl text-sm">
             <tbody>
               {resources.map((r) => (
                 <tr key={r.name}>
-                  <th scope="row" className="w-72 py-1 pr-4 text-left font-normal">{r.name}</th>
-                  <td className="py-1">
+                  <th scope="row" className="w-72 py-1.5 pr-4 text-left font-normal">{r.name}</th>
+                  <td className="py-1.5">
                     <div className="flex items-center gap-2">
-                      <span
-                        className="h-3 rounded-r bg-mark"
-                        style={{ width: `${(r.count / most) * 90}%` }}
-                        aria-hidden
-                      />
-                      <span className="tabular-nums">{r.count}</span>
+                      <span className="h-3 rounded-r bg-mark" style={{ width: `${(r.count / most) * 90}%` }} aria-hidden />
+                      <span className="text-xs tabular-nums">{r.count}</span>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </Card>
+        </section>
       )}
     </div>
   )
