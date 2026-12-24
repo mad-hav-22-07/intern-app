@@ -23,6 +23,12 @@ const keys = createServer((request, response) => {
 
 type Handler = (event: APIGatewayProxyEventV2, context: Context) => Promise<APIGatewayProxyStructuredResultV2>
 let handler: Handler
+const keySecret = 'arn:aws:secretsmanager:ap-south-1:000000000000:secret:internappClaudeKey'
+const secrets = createServer(async (request, response) => {
+  const { SecretId } = JSON.parse(Buffer.concat(await request.toArray()).toString())
+  response.end(JSON.stringify(SecretId === keySecret ? { SecretString: 'sk-ant-live' } : {}))
+})
+
 let aurora: Awaited<ReturnType<typeof openTestAurora>>
 const realRequest = https.request
 
@@ -30,6 +36,7 @@ beforeAll(async () => {
   aurora = await openTestAurora()
   await migrateAurora(aurora.db)
   await new Promise<void>((resolve) => keys.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => secrets.listen(0, '127.0.0.1', resolve))
   const { port } = keys.address() as AddressInfo
   https.request = ((url: URL | string, options: http.RequestOptions, answer: (r: http.IncomingMessage) => void) => {
     const { hostname, pathname } = new URL(url)
@@ -42,6 +49,9 @@ beforeAll(async () => {
     DB_NAME: 'internapp',
     DB_CLUSTER_ARN: 'arn:aws:rds:ap-south-1:000000000000:cluster:test',
     DB_SECRET_ARN: 'arn:aws:secretsmanager:ap-south-1:000000000000:secret:test',
+    CLAUDE_KEY_SECRET_ARN: keySecret,
+    AWS_ENDPOINT_URL_SECRETS_MANAGER: `http://127.0.0.1:${(secrets.address() as AddressInfo).port}`,
+    ANTHROPIC_API_KEY: '',
     AWS_LAMBDA_FUNCTION_NAME: 'internapp-app-Api',
     AWS_LAMBDA_LOG_GROUP_NAME: 'internapp-app-ApiLogs',
   })
@@ -53,6 +63,8 @@ afterAll(async () => {
   syncBuiltinESMExports()
   keys.closeAllConnections()
   keys.close()
+  secrets.closeAllConnections()
+  secrets.close()
   await aurora.close()
 })
 
@@ -167,6 +179,33 @@ test('changing the email of an account to another roll number changes nothing', 
   const { sub } = JSON.parse(Buffer.from(login('zz24b103').split('.')[1], 'base64url').toString())
   const { body: after } = await ask('GET', '/api/me', { token: login('zz24b104', { sub }) })
   expect(after.profile).toEqual(before.profile)
+})
+
+test('a Blue Book question goes to Claude with the key from the secret, and still finds entries without credits', async () => {
+  const realFetch = globalThis.fetch
+  const usedKeys: (string | null)[] = []
+  let credits = true
+  globalThis.fetch = async (url, init) => {
+    expect(String(url)).toBe('https://api.anthropic.com/v1/messages')
+    usedKeys.push(new Headers(init?.headers).get('authorization'))
+    if (!credits) {
+      const error = { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' }
+      return Response.json({ type: 'error', error }, { status: 400 })
+    }
+    const text = JSON.stringify({ answered: true, answer: 'Mental maths.', sourceIds: ['bb-2526-optiver-swe'] })
+    return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } })
+  }
+  try {
+    const question = { token: login('zz24b107'), body: { question: 'what does optiver ask in the interview' } }
+    expect((await ask('POST', '/api/bluebook/ask', question)).body).toMatchObject({ mode: 'ai', answer: 'Mental maths.' })
+    credits = false
+    const without = await ask('POST', '/api/bluebook/ask', question)
+    expect(without).toMatchObject({ status: 200, body: { mode: 'search', answer: null } })
+    expect(without.body.sources[0].name).toMatch(/^Optiver/)
+    expect(usedKeys).toEqual(['Bearer sk-ant-live', 'Bearer sk-ant-live'])
+  } finally {
+    globalThis.fetch = realFetch
+  }
 })
 
 test('an unknown address under /api is our 404, in JSON', async () => {

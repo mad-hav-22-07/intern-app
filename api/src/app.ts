@@ -64,7 +64,7 @@ export async function buildApp(
     if (status < 500) {
       return reply.code(status).send({ error: { code: 'bad_request', message: (error as Error).message } })
     }
-    request.log.error(error)
+    request.log.error({ err: error }, 'A request failed')
     return reply.code(500).send({ error: { code: 'server_error', message: 'Something broke on our side. Try again.' } })
   })
   app.setNotFoundHandler((_request, reply) =>

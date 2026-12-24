@@ -43,7 +43,7 @@ for (const question of QUESTIONS) {
     return answer
   }
   const log = { info: () => undefined, error: (_details: object, reason: string) => console.log(`  ${reason}`) }
-  const result = await answerQuestion(db, id, { question }, asked, log)
+  const result = await answerQuestion(db, id, { question }, asked, Infinity, log)
   if (!tokens) {
     failed++
     continue
