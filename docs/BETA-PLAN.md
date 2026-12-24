@@ -63,6 +63,14 @@ analysis). Never cut sign-in, saved progress or the security check.
 Owning an area means you answer for it, not that nobody else may touch it. Madhav can pick up any task;
 say so in the group first, so two people don't build the same thing.
 
+## Testers
+
+Every feature is tried by four made-up accounts: three students with past activity and one admin.
+`npm run test:features` has them use the whole site in Chrome and prints what worked. Run it after any
+change. `npm run testers` puts them in your own local database, to look around as them. Whoever adds a
+feature adds its checks. SQL, languages other than JavaScript, real emails, AWS and AI answers aren't
+covered, so try those by hand.
+
 ## Pull requests
 
 GitHub type-checks, tests and builds every pull request, and looks for known security holes in our
