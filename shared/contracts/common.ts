@@ -4,8 +4,11 @@ export const ROLE_IDS = ['sde', 'quant', 'consult', 'finance', 'aiml', 'fmcg', '
 export const roleId = z.enum(ROLE_IDS)
 export type RoleId = z.infer<typeof roleId>
 
-/** Lowercased, because Postgres reads both cases as one id while our code compares them as text. */
-export const uuid = z.uuid().toLowerCase()
+/**
+ * `guid`, because Cognito's ids don't follow the version rules that `z.uuid()` checks. Lowercased, because
+ * Postgres reads both cases as one id while our code compares them as text.
+ */
+export const uuid = z.guid().toLowerCase()
 export const isoTime = z.iso.datetime({ offset: true })
 
 /** A calendar day in India, `YYYY-MM-DD`. */
