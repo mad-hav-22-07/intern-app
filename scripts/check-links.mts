@@ -1,9 +1,13 @@
-/* Opens every link in the question bank, trackers, resources and competitions. Run: npx tsx scripts/check-links.mts */
+/*
+ * Opens every link in the question bank, trackers, resources, competitions, and write-ups and guides.
+ * Run: npm run check:links, or for one of those: npm run check:links write-up
+ */
 import { readFileSync } from 'node:fs'
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import { STUDY_TRACKS } from '../src/data/quant'
 import { QUESTION_BANK } from '../src/data/questionBank'
 import { COMMON_SECTION, ROLES } from '../src/data/roles'
+import { WRITE_UPS } from '../src/data/writeUps'
 
 const AT_ONCE = 6
 const TIMEOUT_MS = 25_000
@@ -17,9 +21,13 @@ const competitions: { title: string; url: string }[] = JSON.parse(
 )
 const resources = [...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources)
 
+const [only = ''] = process.argv.slice(2)
 const places = new Map<string, string>()
-const add = (where: string, url?: string) => {
-  if (url?.startsWith('http')) places.set(url, places.has(url) ? `${places.get(url)}; ${where}` : where)
+const add = (where: string, link?: string) => {
+  if (!link?.startsWith('http') || !where.startsWith(only)) return
+  // Two parts of one page, such as page 4 and page 7 of a PDF, are one download.
+  const [url] = link.split('#')
+  places.set(url, places.has(url) ? `${places.get(url)}; ${where}` : where)
 }
 for (const q of QUESTION_BANK) add(`question ${q.id}`, q.url)
 for (const t of STUDY_TRACKS) {
@@ -28,6 +36,8 @@ for (const t of STUDY_TRACKS) {
 }
 for (const r of resources) add(`resource ${r.id}`, r.url)
 for (const c of competitions) add(`competition "${c.title}"`, c.url)
+for (const w of WRITE_UPS) add(`write-up "${w.title}"`, w.url)
+if (!places.size) throw new Error(`No link is listed under "${only}". Try question, tracker, resource, competition or write-up.`)
 
 type Result = { url: string; status: 'ok' | 'broken' | 'unknown'; detail: string }
 
