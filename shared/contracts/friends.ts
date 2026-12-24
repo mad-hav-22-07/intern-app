@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isoTime, person, uuid } from './common'
+import { activity } from './me'
 
 export const friend = person.extend({
   streak: z.number().int(),
@@ -66,3 +67,15 @@ export const challengeInput = z.object({
   startsAt: isoTime,
 })
 export type ChallengeInput = z.infer<typeof challengeInput>
+
+/** How far back a friend can see your daily counts. */
+export const FRIEND_WEEKS = 12
+
+export const friendProfile = friend.extend({
+  bestStreak: z.number().int(),
+  /** The last `FRIEND_WEEKS` weeks, today included. Days with nothing logged are left out. */
+  activity,
+  /** Challenges you have both finished, latest first. */
+  challenges: z.array(challenge),
+})
+export type FriendProfile = z.infer<typeof friendProfile>

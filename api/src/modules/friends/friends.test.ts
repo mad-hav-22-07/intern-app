@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm'
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import { shiftDay } from '@shared/streak'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import type { Friend, FriendProfile, LeaderboardRow } from '@shared/contracts/friends'
+import type { Me } from '@shared/contracts/me'
+import { bestStreak, currentStreak, shiftDay } from '@shared/streak'
 import { createTestApp } from '../../../test/helpers'
 import { indiaDay } from '../../day'
 import { activityDays, challenges, friendships, progressItems, users } from '../../db/schema'
@@ -42,6 +44,7 @@ beforeEach(async () => {
   await t.db.delete(activityDays)
   await t.db.delete(progressItems)
 })
+afterEach(() => vi.useRealTimers())
 
 test('a request goes from sent to accepted to removed', async () => {
   const sent = await asha.send('POST', '/api/friends/requests', { userId: bala.id })
@@ -325,4 +328,142 @@ test('unfriending cancels challenges nobody has answered and keeps the rest', as
   await bala.send('DELETE', `/api/friends/${asha.id}`)
   const { body } = await bala.send('GET', '/api/friends/challenges')
   expect(body.map((c: { id: string }) => c.id)).toEqual([running.split('/').at(-1)])
+})
+
+test('a profile opens only for an accepted friend, and every refusal looks the same', async () => {
+  const open = (who: Student, id: string) => who.send('GET', `/api/friends/${id}`)
+  const refused = { status: 404, body: { error: { code: 'not_found', message: 'Friend not found.' } } }
+
+  expect(await open(asha, '00000000-0000-4000-8000-000000000000')).toEqual(refused)
+  expect(await open(asha, bala.id)).toEqual(refused)
+  await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  expect(await open(asha, bala.id)).toEqual(refused)
+  expect(await open(bala, asha.id)).toEqual(refused)
+
+  await bala.send('POST', '/api/friends/requests', { userId: asha.id })
+  expect((await open(asha, bala.id)).body).toMatchObject({ id: bala.id, name: 'Bala Iyer' })
+  expect((await open(bala, asha.id)).body).toMatchObject({ id: asha.id })
+  expect(await open(chen, bala.id)).toEqual(refused)
+
+  await bala.send('DELETE', `/api/friends/${asha.id}`)
+  expect(await open(asha, bala.id)).toEqual(refused)
+})
+
+test('a profile holds counts and nothing private', async () => {
+  await befriend(asha, bala)
+  await bala.send('PATCH', '/api/me/profile', { year: '3rd year', targetRoles: ['quant'] })
+  await bala.send('PUT', '/api/me/items', { kind: 'problem', ids: ['secret-item'], done: true, log: true })
+  await bala.send('POST', '/api/forum/posts', {
+    title: 'A post without a name',
+    body: 'Hidden author',
+    topic: 'general',
+    flair: 'Question',
+    isAnonymous: true,
+  })
+
+  const { body } = await asha.send('GET', `/api/friends/${bala.id}`)
+  expect(body).toEqual({
+    id: bala.id,
+    name: 'Bala Iyer',
+    rollNo: 'EE23B002',
+    branch: 'Physics',
+    targetRoles: ['quant'],
+    streak: 1,
+    bestStreak: 1,
+    weekCount: 1,
+    solved: 1,
+    activity: { [indiaDay()]: 1 },
+    challenges: [],
+  })
+})
+
+test('a profile lists 12 weeks of days, and the best streak counts older ones', async () => {
+  const today = indiaDay()
+  const day = (back: number) => shiftDay(today, -back)
+  await befriend(asha, bala)
+  await t.db.insert(activityDays).values([
+    { userId: bala.id, day: day(5), count: 0 },
+    { userId: bala.id, day: day(83), count: 4 },
+    ...[84, 85, 86].map((back) => ({ userId: bala.id, day: day(back), count: 2 })),
+    { userId: chen.id, day: day(0), count: 99 },
+  ])
+  const { body } = await asha.send('GET', `/api/friends/${bala.id}`)
+  expect(body).toMatchObject({ activity: { [day(83)]: 4 }, streak: 0, bestStreak: 4, weekCount: 0 })
+  expect(Object.keys(body.activity)).toEqual([day(83)])
+})
+
+test('the list, the leaderboard, the profile and the friend see the same numbers, midnight and missed days included', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  await befriend(asha, bala)
+
+  const seen = async (at: string) => {
+    vi.setSystemTime(new Date(at))
+    const { friends }: { friends: Friend[] } = (await asha.send('GET', '/api/friends')).body
+    const board: LeaderboardRow[] = (await asha.send('GET', '/api/friends/leaderboard')).body
+    const profile: FriendProfile = (await asha.send('GET', `/api/friends/${bala.id}`)).body
+    const own: FriendProfile = (await bala.send('GET', `/api/friends/${bala.id}`)).body
+    const me: Me = (await bala.send('GET', '/api/me')).body
+
+    const numbers = ({ streak, weekCount, solved }: Friend) => ({ streak, weekCount, solved })
+    expect(numbers(profile)).toEqual(numbers(friends[0]))
+    expect(numbers(profile)).toEqual(numbers(board.find((r) => r.id === bala.id)!))
+    expect(own).toEqual(profile)
+
+    const active = Object.keys(me.activity).filter((day) => me.activity[day] > 0)
+    expect(profile.streak).toBe(currentStreak(active, me.today))
+    expect(profile.bestStreak).toBe(bestStreak(active))
+    expect(profile.solved).toBe(me.items.problem.length)
+    expect(profile.activity).toEqual(Object.fromEntries(active.map((day) => [day, me.activity[day]])))
+    return { ...numbers(profile), best: profile.bestStreak }
+  }
+  const solve = async (at: string, ...ids: string[]) => {
+    vi.setSystemTime(new Date(at))
+    await bala.send('PUT', '/api/me/items', { kind: 'problem', ids, done: true, log: true })
+  }
+
+  // 18:30 UTC is midnight in India, so these are the 14th, 15th, 16th and 18th there.
+  await solve('2026-12-14T10:00:00Z', 'a', 'b')
+  await solve('2026-12-14T18:30:00Z', 'c')
+  await solve('2026-12-16T18:29:59Z', 'd')
+  expect(await seen('2026-12-16T18:29:59Z')).toEqual({ streak: 3, weekCount: 4, solved: 4, best: 3 })
+  expect(await seen('2026-12-16T18:30:00Z')).toEqual({ streak: 3, weekCount: 4, solved: 4, best: 3 })
+  expect(await seen('2026-12-17T18:30:00Z')).toEqual({ streak: 0, weekCount: 4, solved: 4, best: 3 })
+
+  await solve('2026-12-18T10:00:00Z', 'e')
+  expect(await seen('2026-12-18T10:00:00Z')).toEqual({ streak: 1, weekCount: 5, solved: 5, best: 3 })
+
+  // The 14th is one of the last 7 days until midnight on the 20th.
+  expect(await seen('2026-12-20T18:29:59Z')).toMatchObject({ weekCount: 5 })
+  expect(await seen('2026-12-20T18:30:00Z')).toMatchObject({ weekCount: 3 })
+
+  // Taking back a day's only item leaves a row with a count of zero.
+  await solve('2026-12-21T10:00:00Z', 'f')
+  await bala.send('PUT', '/api/me/items', { kind: 'problem', ids: ['f'], done: false, log: true })
+  expect(await seen('2026-12-21T10:00:00Z')).toEqual({ streak: 0, weekCount: 3, solved: 5, best: 3 })
+})
+
+test('a profile lists only the challenges both of us finished', async () => {
+  const mine = { score: 3, total: 5, durationSecs: 600 }
+  const theirs = { score: 4, total: 5, durationSecs: 700 }
+  await befriend(bala, chen)
+
+  const url = await runningChallenge()
+  await asha.send('POST', `${url}/result`, mine)
+  const halfway = await asha.send('GET', `/api/friends/${bala.id}`)
+  expect(halfway.body.challenges).toEqual([])
+  await bala.send('POST', `${url}/result`, theirs)
+  // Still waiting for an answer, so it stays off the page.
+  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
+
+  const { body: forAsha } = await asha.send('GET', `/api/friends/${bala.id}`)
+  expect(forAsha.challenges).toMatchObject([
+    { examId: 'cr2', status: 'finished', opponent: { id: bala.id }, mine, theirs },
+  ])
+  expect(forAsha.challenges).toHaveLength(1)
+  const { body: forBala } = await bala.send('GET', `/api/friends/${asha.id}`)
+  expect(forBala.challenges).toMatchObject([{ opponent: { id: asha.id }, mine: theirs, theirs: mine }])
+
+  // Chen is Bala's friend too, but that challenge has nothing to do with Chen.
+  expect((await chen.send('GET', `/api/friends/${bala.id}`)).body.challenges).toEqual([])
+  expect((await bala.send('GET', `/api/friends/${bala.id}`)).body.challenges).toEqual([])
 })

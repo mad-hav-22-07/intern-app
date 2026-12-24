@@ -52,6 +52,7 @@ message is safe to show. Days are calendar days in India, decided by the server.
 | `POST /friends/requests` | Send a request | `{ userId }` → `friendRequest` |
 | `POST /friends/requests/:id/accept` | Accept a request sent to me | → 204 |
 | `DELETE /friends/requests/:id` | Ignore or cancel a request | → 204 |
+| `GET /friends/:userId` | What a friend can see, or what my friends see of me | → `friendProfile` |
 | `DELETE /friends/:userId` | Unfriend | → 204 |
 | `GET /friends/leaderboard` | Me and my friends, ranked | `leaderboardQuery` → `leaderboardRow[]` |
 | `GET /friends/challenges` | My challenges | → `challenge[]` |
