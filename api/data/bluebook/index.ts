@@ -4,7 +4,7 @@ import { BLUEBOOK_2024 } from './y2024'
 import { BLUEBOOK_2025 } from './y2025'
 
 /**
- * Every entry, newest edition first. The books are IIT Madras property and stay inside the
- * institute, so only the API may import this. Nothing in `src/` should.
+ * Every entry, newest edition first. Only the API may import this, so that the site shows it to
+ * signed-in students only. This repo is public, so on GitHub anyone can read it.
  */
 export const COMPANIES: Company[] = [...BLUEBOOK_IDDD, ...BLUEBOOK_2025, ...BLUEBOOK_2024]

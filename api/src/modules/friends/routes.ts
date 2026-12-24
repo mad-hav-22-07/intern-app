@@ -28,7 +28,7 @@ export const friends: Module = (app, db) => {
     {
       schema: { querystring: peopleQuery, response: { 200: z.array(personResult) } },
       config: {
-        // Low enough that copying the whole batch out takes hours.
+        // Slows down copying the whole batch out. Each Lambda copy counts for itself, so it isn't a hard cap.
         rateLimit: {
           max: 100,
           timeWindow: '1 hour',
