@@ -203,7 +203,7 @@ describe('the API', () => {
   })
 
   test('answers everyone, but only through its address', () => {
-    stacks.site.allResourcesProperties('AWS::Lambda::Url', { AuthType: 'NONE', Cors: Match.absent() })
+    stacks.site.allResourcesProperties('AWS::Lambda::Url', { AuthType: 'NONE', Cors: Match.absent(), InvokeMode: 'RESPONSE_STREAM' })
     const doors = Object.values(stacks.site.findResources('AWS::Lambda::Permission')).map(({ Properties: { FunctionName: _, ...door } }) => door)
     // The two that AWS asks for: https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html
     expect(doors).toHaveLength(2)

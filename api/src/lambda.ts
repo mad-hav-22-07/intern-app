@@ -1,15 +1,42 @@
+import { Readable, type Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import awsLambdaFastify from '@fastify/aws-lambda'
 import { buildApp } from './app'
 import { awsServices } from './config'
 import { openSite, SECURITY_HEADERS, type UrlEvent } from './site'
 
+type Head = { statusCode: number; headers: Record<string, string>; cookies?: string[] }
+
+/** Lambda's own, there before this file is read. */
+declare const awslambda: {
+  streamifyResponse: (handler: (event: UrlEvent, out: Writable, context: Parameters<typeof api>[1]) => Promise<void>) => unknown
+  HttpResponseStream: { from: (out: Writable, head: Head) => Writable }
+}
+
 const app = await buildApp(await awsServices(), true)
-// By default it turns a search with a comma in it into a list, which the contracts refuse.
-const api = awsLambdaFastify(app, { parseCommaSeparatedQueryParams: false })
+const api = awsLambdaFastify(app, {
+  // By default it turns a search with a comma in it into a list, which the contracts refuse.
+  parseCommaSeparatedQueryParams: false,
+  payloadAsStream: true,
+})
 const site = openSite(new URL('./site/', import.meta.url), process.env.COGNITO_CLIENT_ID!)
 await app.ready()
 
-export async function handler(event: UrlEvent, context: Parameters<typeof api>[1]) {
-  const reply = /^\/api(\/|$)/.test(event.rawPath) ? await api(event, context) : site(event)
-  return { ...reply, headers: { ...reply.headers, ...SECURITY_HEADERS } }
+/** About Fastify's own connection, which ends here. Lambda sends the reply on in pieces, whatever its length. */
+const NOT_OURS = ['connection', 'content-length', 'keep-alive', 'transfer-encoding']
+
+async function answer(event: UrlEvent, context: Parameters<typeof api>[1]): Promise<Head & { body: Readable }> {
+  if (!/^\/api(\/|$)/.test(event.rawPath)) {
+    const { body, ...head } = site(event)
+    return { ...head, body: Readable.from(body) }
+  }
+  const { meta, stream } = await api(event, context)
+  const headers = Object.fromEntries(Object.entries(meta.headers).filter(([name]) => !NOT_OURS.includes(name)))
+  return { statusCode: meta.statusCode, headers: headers as Record<string, string>, cookies: meta.cookies, body: stream }
 }
+
+export const handler = awslambda.streamifyResponse(async (event, out, context) => {
+  const { body, headers, ...head } = await answer(event, context)
+  // Lambda sends the status and headers with the first write, so an empty body has to be written too.
+  await pipeline(body, awslambda.HttpResponseStream.from(out, { ...head, headers: { ...headers, ...SECURITY_HEADERS } }))
+})

@@ -1,13 +1,15 @@
-import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2, Context } from 'aws-lambda'
+import type { APIGatewayProxyEventV2, Context } from 'aws-lambda'
 import { createHash, createSign, generateKeyPairSync, randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import http, { createServer } from 'node:http'
 import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import type { AddressInfo } from 'node:net'
+import { Writable } from 'node:stream'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { openTestAurora } from '../../api/test/aurora'
+import { eventsOf, streamOf } from '../../api/test/claude'
 import { migrateAurora } from '../../api/src/db/client'
 import { CONTENT_SECURITY_POLICY } from '../content-security-policy'
 
@@ -24,8 +26,58 @@ const keys = createServer((request, response) => {
   response.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' }] }))
 })
 
-type Handler = (event: APIGatewayProxyEventV2, context: Context) => Promise<APIGatewayProxyStructuredResultV2>
+type Handler = (event: APIGatewayProxyEventV2, out: Writable, context: Context) => Promise<void>
 let handler: Handler
+
+/* What Lambda gives a function that streams, from its own source: https://github.com/aws/aws-lambda-nodejs-runtime-interface-client */
+const STREAMS = Symbol('streams')
+const HTTP = 'application/vnd.awslambda.http-integration-response'
+
+/** The other end of the function's address. It gets the status and headers as JSON, eight zero bytes, then the body. */
+class Wire extends Writable {
+  type = ''
+  parts: { at: number; bytes: Buffer }[] = []
+  beforeFirstWrite?: () => void
+  override _write(chunk: Buffer, _encoding: string, done: () => void) {
+    this.parts.push({ at: performance.now(), bytes: chunk })
+    done()
+  }
+  // Only a write sends the head, never `end`, so an empty reply that isn't written has no status.
+  override write(...given: unknown[]): boolean {
+    const first = this.beforeFirstWrite
+    this.beforeFirstWrite = undefined
+    first?.()
+    return super.write(...(given as [Buffer]))
+  }
+}
+const awslambda = {
+  streamifyResponse: (streams: object) => Object.assign(streams, { [STREAMS]: true }),
+  HttpResponseStream: {
+    from(out: Wire, head: object) {
+      out.type = HTTP
+      out.beforeFirstWrite = () => {
+        out.write(JSON.stringify(head))
+        out.write(new Uint8Array(8))
+      }
+      return out
+    },
+  },
+}
+
+type Reply = { statusCode: number; headers: Record<string, string>; body: string; bytes: Buffer }
+function readReply(out: Wire): Reply {
+  expect(out).toMatchObject({ type: HTTP, writableFinished: true })
+  const all = Buffer.concat(out.parts.map((part) => part.bytes))
+  const end = all.indexOf(Buffer.alloc(8))
+  const { statusCode, headers, ...rest } = JSON.parse(all.subarray(0, end).toString())
+  expect(rest).toEqual({})
+  for (const value of Object.values(headers)) expect(value).toBeTypeOf('string')
+  // Lambda sends the body in pieces of its own, so a length or a connection from us would be wrong.
+  expect(Object.keys(headers).filter((name) => /^(content-length|transfer-encoding|connection|keep-alive)$/i.test(name))).toEqual([])
+  const bytes = all.subarray(end + 8)
+  return { statusCode, headers, body: bytes.toString(), bytes }
+}
+
 const keySecret = 'arn:aws:secretsmanager:ap-south-1:000000000000:secret:internappClaudeKey'
 const secrets = createServer(async (request, response) => {
   const { SecretId } = JSON.parse(Buffer.concat(await request.toArray()).toString())
@@ -58,6 +110,7 @@ beforeAll(async () => {
     AWS_LAMBDA_FUNCTION_NAME: 'internapp-app-Api',
     AWS_LAMBDA_LOG_GROUP_NAME: 'internapp-app-ApiLogs',
   })
+  Object.assign(globalThis, { awslambda })
   const built = '../../dist-api/lambda.mjs'
   ;({ handler } = await import(built))
 })
@@ -94,7 +147,7 @@ function login(roll: string, changes: object = {}, key = privateKey) {
 type Asked = { token?: string; body?: object; headers?: Record<string, string> }
 
 /** One request as Lambda gets it from the function's address. */
-async function send(method: string, path: string, { token, body, headers }: Asked = {}) {
+async function send(method: string, path: string, { token, body, headers }: Asked = {}, out = new Wire()) {
   const [rawPath, rawQueryString = ''] = path.split('?')
   const text = body && JSON.stringify(body)
   const event: APIGatewayProxyEventV2 = {
@@ -128,16 +181,17 @@ async function send(method: string, path: string, { token, body, headers }: Aske
     ...(text && { body: Buffer.from(text).toString('base64') }),
     isBase64Encoded: Boolean(text),
   }
-  return handler(event, { awsRequestId: randomUUID() } as Context)
+  await handler(event, out, { awsRequestId: randomUUID() } as Context)
+  return readReply(out)
 }
 
 async function ask(method: string, path: string, asked?: Asked) {
   const reply = await send(method, path, asked)
-  return { status: reply.statusCode, headers: reply.headers!, body: reply.body ? JSON.parse(reply.body) : null }
+  return { status: reply.statusCode, headers: reply.headers, body: reply.body ? JSON.parse(reply.body) : null }
 }
 
-test('the handler takes no callback, which Node.js 24 on Lambda refuses', () => {
-  expect(handler.length).toBeLessThan(3)
+test('the handler is marked as one that streams, or Lambda would call it the other way', () => {
+  expect(Object.getOwnPropertyDescriptor(handler, STREAMS)?.value).toBe(true)
 })
 
 test('health answers without a login or the database', async () => {
@@ -189,28 +243,47 @@ test('changing the email of an account to another roll number changes nothing', 
   expect(after.profile).toEqual(before.profile)
 })
 
-test('a Blue Book question goes to Claude with the key from the secret, and still finds entries without credits', async () => {
+test('the assistant looks something up and answers with the key from the secret, and each piece leaves as it comes', async () => {
   const realFetch = globalThis.fetch
   const usedKeys: (string | null)[] = []
-  let credits = true
+  const PAUSE = 150
+  async function* slowly() {
+    for (const event of eventsOf({ text: ['Mental maths', ' and a group task.'] })) {
+      if (event.includes('group task')) await new Promise((resolve) => setTimeout(resolve, PAUSE))
+      yield event
+    }
+  }
+  const replies = [
+    () => streamOf(eventsOf({ look: [['search_blue_book', { query: 'optiver' }]] })),
+    () => streamOf(slowly()),
+    () => Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, { status: 400 }),
+  ]
   globalThis.fetch = async (url, init) => {
     expect(String(url)).toBe('https://api.anthropic.com/v1/messages')
     usedKeys.push(new Headers(init?.headers).get('authorization'))
-    if (!credits) {
-      const error = { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' }
-      return Response.json({ type: 'error', error }, { status: 400 })
-    }
-    const text = JSON.stringify({ answered: true, answer: 'Mental maths.', sourceIds: ['bb-2526-optiver-swe'] })
-    return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } })
+    return replies.shift()!()
   }
+  const question = { token: login('zz24b107'), body: { question: 'what does optiver ask in the interview', history: [] } }
+  const eventsIn = ({ body }: Reply) => body.trimEnd().split('\n').map((line) => JSON.parse(line))
   try {
-    const question = { token: login('zz24b107'), body: { question: 'what does optiver ask in the interview' } }
-    expect((await ask('POST', '/api/bluebook/ask', question)).body).toMatchObject({ mode: 'ai', answer: 'Mental maths.' })
-    credits = false
-    const without = await ask('POST', '/api/bluebook/ask', question)
-    expect(without).toMatchObject({ status: 200, body: { mode: 'search', answer: null } })
-    expect(without.body.sources[0].name).toMatch(/^Optiver/)
-    expect(usedKeys).toEqual(['Bearer sk-ant-live', 'Bearer sk-ant-live'])
+    expect((await ask('GET', '/api/assistant', question)).body.on).toBe(true)
+    const out = new Wire()
+    const reply = await send('POST', '/api/assistant', question, out)
+    expect(reply).toMatchObject({ statusCode: 200, headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } })
+    expect(eventsIn(reply)).toEqual([
+      { type: 'doing', text: 'Thinking' },
+      { type: 'doing', text: 'Reading the Optiver entries' },
+      { type: 'text', text: 'Mental maths' },
+      { type: 'text', text: ' and a group task.' },
+      { type: 'done', questionsLeftToday: expect.any(Number) },
+    ])
+    const at = (words: string) => out.parts.find((part) => part.bytes.includes(words))!.at
+    expect(at('group task') - at('Mental maths')).toBeGreaterThan(PAUSE / 2)
+
+    const without = await send('POST', '/api/assistant', question)
+    expect(without.statusCode).toBe(200)
+    expect(eventsIn(without).at(-1)).toMatchObject({ type: 'failed', message: expect.stringContaining('used up its credits') })
+    expect(usedKeys).toEqual(Array(3).fill('Bearer sk-ant-live'))
   } finally {
     globalThis.fetch = realFetch
   }
@@ -244,7 +317,7 @@ test.each(['/', '/forum', '/forum/some-post', '/assets', '/apiary', '//assets/x.
 )
 
 test('every file the page can ask for arrives whole, with its type, and is kept for a year', async () => {
-  const [page, scripts, fonts] = [(await send('GET', '/')).body!, built('br'), built('identity')]
+  const [page, scripts, fonts] = [(await send('GET', '/')).body, built('br'), built('identity')]
   const named = [...page.matchAll(/"\/assets\/([^"]+)"/g)].map((m) => m[1])
   expect(named.length).toBeGreaterThan(1)
   expect(scripts).toEqual(expect.arrayContaining(named))
@@ -254,20 +327,20 @@ test('every file the page can ask for arrives whole, with its type, and is kept 
     const [br, gzip] = await Promise.all(['gzip, deflate, br, zstd', 'gzip'].map((accept) =>
       send('GET', `/assets/${name}`, { headers: { 'accept-encoding': accept } })))
     for (const reply of [br, gzip]) {
-      expect(reply).toMatchObject({ statusCode: 200, isBase64Encoded: true })
+      expect(reply.statusCode).toBe(200)
       expect(reply.headers).toMatchObject({
         'content-type': types[name.split('.').at(-1)!],
         'cache-control': 'public, max-age=31536000, immutable',
       })
-      // Lambda stops at 6 MB.
-      expect(reply.body!.length).toBeLessThan(1_000_000)
+      // Lambda sends the first 6 MB at full speed.
+      expect(reply.bytes.length).toBeLessThan(1_000_000)
     }
-    const [one, two] = [br, gzip].map((reply) => Buffer.from(reply.body!, 'base64'))
+    const [one, two] = [br.bytes, gzip.bytes]
     if (fonts.includes(name)) {
       expect(br.headers).not.toHaveProperty('content-encoding')
       expect(one.equals(readFileSync(`dist-api/site/identity/${name}`))).toBe(true)
     } else {
-      expect([br, gzip].map((r) => [r.headers!['content-encoding'], r.headers!.vary])).toEqual([['br', 'accept-encoding'], ['gzip', 'accept-encoding']])
+      expect([br, gzip].map((r) => [r.headers['content-encoding'], r.headers.vary])).toEqual([['br', 'accept-encoding'], ['gzip', 'accept-encoding']])
       expect(brotliDecompressSync(one).equals(gunzipSync(two))).toBe(true)
     }
   }
@@ -277,7 +350,7 @@ test.each([['br', 'br'], ['BR;q=0.5, gzip', 'br'], ['gzip, br;q=0', 'gzip'], ['g
   'a browser that takes "%s" gets %s',
   async (accept, coding) => {
     const reply = await send('GET', `/assets/${built('br')[0]}`, { headers: { 'accept-encoding': accept } })
-    expect(reply.headers!['content-encoding']).toBe(coding)
+    expect(reply.headers['content-encoding']).toBe(coding)
   },
 )
 
@@ -312,7 +385,7 @@ test('every answer has the security headers, each of them once', async () => {
       'referrer-policy': 'strict-origin-when-cross-origin',
       'permissions-policy': 'camera=(), microphone=(), geolocation=()',
     })
-    const names = Object.keys(headers!).map((name) => name.toLowerCase())
+    const names = Object.keys(headers).map((name) => name.toLowerCase())
     expect(new Set(names).size).toBe(names.length)
   }
 })
