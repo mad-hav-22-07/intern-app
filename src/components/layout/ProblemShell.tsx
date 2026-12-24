@@ -53,7 +53,7 @@ export function ProblemShell({
           <ArrowLeft className="size-4" /> All problems
         </Link>
         {solved && (
-          <span className="flex shrink-0 items-center gap-1 text-xs text-nav-accent">
+          <span className="flex shrink-0 items-center gap-1 text-xs text-nav-correct">
             <Check className="size-4" /> Solved
           </span>
         )}
@@ -89,7 +89,7 @@ export function ProblemShell({
           className="anim-in fixed bottom-6 left-6 flex items-center gap-4 rounded-2xl border border-line bg-surface py-3 pl-5 pr-3 shadow-float"
         >
           <p className="text-sm">
-            <span className="font-semibold text-accent">Accepted.</span> Counted toward today.
+            <span className="font-semibold text-correct">Accepted.</span> Counted toward today.
           </p>
           {nextHref && (
             <Link to={nextHref} className={buttonClass('primary', 'sm')}>

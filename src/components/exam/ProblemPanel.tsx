@@ -38,7 +38,7 @@ function VerdictIcon({ v }: { v: Verdict }) {
   if (v === 'pending' || v === 'skipped') return <span className="size-3.5 shrink-0 rounded-full border border-muted/60" />
   if (v === 'ran') return <span className="size-3.5 shrink-0 rounded-full bg-muted/30" />
   if (v === 'running') return <Loader2 className="size-3.5 shrink-0 animate-spin text-muted" />
-  if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-accent" />
+  if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-correct" />
   if (v === 'judge-down') return <AlertTriangle className="size-3.5 shrink-0 text-warn" />
   return <XCircle className="size-3.5 shrink-0 text-danger" />
 }
@@ -49,7 +49,7 @@ export function Val({ children, tone }: { children: string; tone?: 'good' | 'bad
     <pre
       className={cn(
         'scroll-thin max-h-32 overflow-auto whitespace-pre rounded-lg border bg-surface-2 px-3 py-2 font-mono text-2xs leading-5',
-        tone === 'good' ? 'border-accent/30' : tone === 'bad' ? 'border-danger/30' : 'border-line',
+        tone === 'good' ? 'border-correct/30' : tone === 'bad' ? 'border-danger/30' : 'border-line',
       )}
     >
       {children || ' '}
@@ -123,7 +123,7 @@ function ResultPanel({
   return (
     <div className="space-y-3">
       <div className="flex items-baseline gap-3">
-        <p className={cn('text-base font-semibold', allGood ? 'text-accent' : 'text-danger')}>{headline}</p>
+        <p className={cn('text-base font-semibold', allGood ? 'text-correct' : 'text-danger')}>{headline}</p>
         <p className="text-xs tabular-nums text-muted">
           {total > 0 ? `${passed} of ${total} cases passed` : `${report.cases.length} of your own cases`}
           {' · '}

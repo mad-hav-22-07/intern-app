@@ -93,7 +93,7 @@ function CasePage({ item, next }: { item: Case; next?: Case }) {
         sub={`${kind} · ${difficulty} · ${minutes} minutes`}
         actions={
           isDone && (
-            <Badge tone="accent">
+            <Badge tone="correct">
               <Check className="size-3" /> Done
             </Badge>
           )

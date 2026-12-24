@@ -76,9 +76,9 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
           wide ? 'max-w-2xl' : 'max-w-md',
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-base font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
             {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
@@ -92,9 +92,9 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
             <X className="size-4" />
           </button>
         </div>
-        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-5">{children}</div>}
+        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6">{children}</div>}
         {footer && (
-          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-5 pb-5', !children && 'pt-5')}>
+          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6', !children && 'pt-6')}>
             {footer}
           </div>
         )}

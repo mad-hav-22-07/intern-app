@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { useRole } from '@/context/useRole'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
 import { ROLE_MAP, type RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
@@ -46,7 +47,7 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
               className={cn(
                 'flex gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150',
                 !answered && 'border-line hover:bg-surface-2',
-                answered && isRight && 'border-accent bg-accent-soft font-medium text-accent',
+                answered && isRight && 'border-correct bg-correct-soft font-medium text-correct',
                 answered && !isRight && picked === i && 'border-danger bg-danger/8 text-danger',
                 answered && !isRight && picked !== i && 'border-line text-muted',
               )}
@@ -59,7 +60,7 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
       </div>
       {answered && (
         <p role="status" className="anim-in mt-3 text-sm text-muted">
-          <span className={cn('font-medium', picked === mcq.answer ? 'text-accent' : 'text-danger')}>
+          <span className={cn('font-medium', picked === mcq.answer ? 'text-correct' : 'text-danger')}>
             {picked === mcq.answer ? 'Correct. ' : 'Not quite. '}
           </span>
           {mcq.why}
@@ -130,7 +131,7 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
                 )}
               </>
             ) : solved ? (
-              <p className="flex h-9 items-center gap-1.5 text-sm font-medium text-accent">
+              <p className="flex h-9 items-center gap-1.5 text-sm font-medium text-correct">
                 <Check className="size-4" /> Done. Counted toward today.
               </p>
             ) : (
@@ -198,7 +199,7 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
 
 export default function Daily() {
   const { profile, solvedDaily } = useApp()
-  const [params, setParams] = useSearchParams()
+  const { role: chosen, choose } = useRole()
   const resetsIn = useCountdown()
 
   const items = profile.targetRoles.flatMap((role) => {
@@ -209,7 +210,7 @@ export default function Daily() {
   if (!items.length) {
     return (
       <>
-        <PageHeader title="Today's challenge" />
+        <PageHeader title="Today's question" />
         <EmptyState
           title="Choose your roles first"
           sub="You get one question a day for each role you are preparing for."
@@ -223,12 +224,12 @@ export default function Daily() {
     )
   }
 
-  const current = items.find((x) => x.role === params.get('role')) ?? items[0]
+  const current = items.find((x) => x.role === chosen?.id) ?? items[0]
 
   return (
     <>
       <PageHeader
-        title="Today's challenge"
+        title="Today's question"
         sub={`Everyone preparing for a role gets the same question. New ones in ${resetsIn}.`}
         actions={
           <Link to="/forum" className={buttonClass('secondary')}>
@@ -244,7 +245,7 @@ export default function Daily() {
                 key={role}
                 type="button"
                 aria-current={role === current.role}
-                onClick={() => setParams({ role }, { replace: true })}
+                onClick={() => choose(role)}
                 className={cn(
                   'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150',
                   role === current.role ? 'bg-surface-2' : 'hover:bg-surface-2',
@@ -254,7 +255,7 @@ export default function Daily() {
                   <span className="block text-sm font-medium">{ROLE_MAP[role].label}</span>
                   <span className="block truncate text-xs text-muted">{item.title}</span>
                 </span>
-                {solved && <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-label="Done" />}
+                {solved && <Check className="mt-0.5 size-4 shrink-0 text-correct" aria-label="Done" />}
               </button>
             ))}
           </nav>

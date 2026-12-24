@@ -33,7 +33,7 @@ export function WriteUpList({ writeUps }: { writeUps: WriteUp[] }) {
                   href={w.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium underline-offset-2 hover:text-accent hover:underline"
+                  className="font-medium underline-offset-2 hover:underline"
                 >
                   {w.title}
                 </a>
@@ -44,7 +44,7 @@ export function WriteUpList({ writeUps }: { writeUps: WriteUp[] }) {
                   <Link
                     to={`/blue-book?${new URLSearchParams({ q: w.companies[0] })}`}
                     title={`${w.companies[0]} in the Blue Book`}
-                    className="line-clamp-2 text-accent hover:underline"
+                    className="line-clamp-2 link"
                   >
                     {w.companies[0]}
                   </Link>

@@ -19,7 +19,7 @@ export default function Admin() {
         title="Only admins can open this page"
         action={
           <Link to="/">
-            <Button variant="secondary">Back to dashboard</Button>
+            <Button variant="secondary">Back to Home</Button>
           </Link>
         }
       />

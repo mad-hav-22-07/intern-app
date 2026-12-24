@@ -5,8 +5,14 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { QUESTION_BANK } from '@/data/questionBank'
 import QuestionBank from './QuestionBank'
 
-const app = { profile: { targetRoles: ['quant'] as string[] }, done: [] as string[], toggleDone: vi.fn(), setManyDone: vi.fn() }
+const app = {
+  profile: { id: 'u1', targetRoles: ['quant'] as string[] },
+  done: [] as string[],
+  toggleDone: vi.fn(),
+  setManyDone: vi.fn(),
+}
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.stubGlobal('scrollTo', vi.fn())
 
 function Address() {
   return <output>{useLocation().search}</output>
@@ -18,34 +24,55 @@ const open = (search = '') =>
       <Address />
     </MemoryRouter>,
   )
-const rowCount = () => within(screen.getByRole('table')).getAllByRole('row').length - 1
+const rows = () => screen.queryAllByRole('checkbox', { name: /^Done: / })
 const total = () => Number(/^\d+/.exec(screen.getByText(/questions?, \d+ done/).textContent!)![0])
+const topic = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Topics' })).getByRole('link', { name })
+const quant = QUESTION_BANK.filter((q) => q.roles.includes('quant'))
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   app.profile.targetRoles = ['quant']
   app.done = []
+  app.toggleDone.mockClear()
   app.setManyDone.mockClear()
 })
 
-test('starts on the student’s own roles and narrows to a difficulty', async () => {
+test('opens the first topic of the current role, and moves to another', async () => {
   open()
-  const quant = QUESTION_BANK.filter((q) => q.roles.includes('quant'))
   expect(total()).toBe(quant.length)
-  await userEvent.selectOptions(screen.getByLabelText('Difficulty'), 'Medium')
-  expect(total()).toBe(quant.filter((q) => q.difficulty === 'Medium').length)
-  expect(screen.getByRole('status').textContent).toBe('?difficulty=Medium')
+  expect(rows()).toHaveLength(quant.filter((q) => q.roles[0] === 'quant' && q.topics[0] === 'Probability').length)
+
+  await userEvent.click(topic(/^Markets/))
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Markets')
+  expect(rows()).toHaveLength(quant.filter((q) => q.roles[0] === 'quant' && q.topics[0] === 'Markets').length)
 })
 
-test('shows everything to a student with no roles yet', () => {
+test('what is mainly for another role is listed under that role, not in quant’s topics', async () => {
+  open()
+  await userEvent.click(topic(/^SDE/))
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Borrowed from SDE')
+  expect(rows()).toHaveLength(quant.filter((q) => q.roles[0] === 'sde').length)
+})
+
+test('asks a student with no roles to choose one', () => {
   app.profile.targetRoles = []
   open()
-  expect(total()).toBe(QUESTION_BANK.length)
+  expect(screen.getByRole('link', { name: 'Choose roles' })).toBeTruthy()
 })
 
-test('opens with the filters in the link', () => {
-  open('?role=consult&topic=Guesstimates')
-  expect(rowCount()).toBe(QUESTION_BANK.filter((q) => q.roles.includes('consult') && q.topics.includes('Guesstimates')).length)
+test('opens the role, topic and difficulty in the link', () => {
+  open('?role=consult&topic=Guesstimates&difficulty=Easy')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Consulting question bank')
+  expect(rows()).toHaveLength(
+    QUESTION_BANK.filter((q) => q.roles[0] === 'consult' && q.topics[0] === 'Guesstimates' && q.difficulty === 'Easy').length,
+  )
+})
+
+test('ticks a question once', async () => {
+  open('?q=drunk+passenger')
+  await userEvent.click(screen.getByLabelText('Done: Drunk Passenger'))
+  expect(app.toggleDone.mock.calls).toEqual([['bs-101']])
 })
 
 test('unticks a question, and hides finished ones under “Not done yet”', async () => {
@@ -54,20 +81,19 @@ test('unticks a question, and hides finished ones under “Not done yet”', asy
   await userEvent.click(screen.getByLabelText('Done: Drunk Passenger'))
   expect(app.setManyDone).toHaveBeenCalledWith(['bs-101'], false)
   await userEvent.click(screen.getByLabelText('Not done yet'))
-  expect(screen.queryByRole('table')).toBeNull()
+  expect(rows()).toHaveLength(0)
   expect(screen.getByText('You’ve done all of these')).toBeTruthy()
 })
 
-test('shows 100 rows at a time, and starts again when a filter changes', async () => {
-  open('?role=all')
-  expect(rowCount()).toBe(100)
-  await userEvent.click(screen.getByRole('button', { name: 'Show 100 more' }))
-  expect(rowCount()).toBe(200)
-  await userEvent.selectOptions(screen.getByLabelText('Difficulty'), 'Medium')
-  expect(rowCount()).toBe(100)
+test('a search looks through every topic', async () => {
+  open('?topic=Markets')
+  await userEvent.type(screen.getByLabelText('Search questions'), 'dice')
+  expect(rows()).toHaveLength(total())
+  expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(1)
+  expect(screen.getByRole('status').textContent).toBe('?q=dice')
 })
 
 test('finds a title with a curly apostrophe when a straight one is typed', () => {
-  open("?role=all&q=beautyco's")
-  expect(rowCount()).toBe(1)
+  open("?role=consult&q=beautyco's")
+  expect(rows()).toHaveLength(1)
 })

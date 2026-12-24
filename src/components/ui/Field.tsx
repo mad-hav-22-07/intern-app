@@ -4,13 +4,13 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 const base =
-  'w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted ' +
-  'transition-colors duration-150 hover:border-muted/50 focus:border-accent focus:outline-2 ' +
-  'focus:outline-offset-0 focus:outline-accent/25 disabled:bg-surface-2 disabled:text-muted'
+  'w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-muted ' +
+  'transition-colors duration-150 hover:border-control focus:border-mark focus:outline-2 ' +
+  'focus:outline-offset-0 focus:outline-mark/20 disabled:bg-surface-2 disabled:text-muted'
 
 export function Label({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
@@ -22,7 +22,33 @@ export function Label({ children, hint }: { children: ReactNode; hint?: ReactNod
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(base, 'h-9', className)} {...rest} />
+  return <input className={cn(base, 'h-10', className)} {...rest} />
+}
+
+export function SearchField({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  return (
+    <div className={cn('relative', className)}>
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <Input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        className="pl-10"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -32,7 +58,7 @@ export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLText
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className="relative">
-      <select className={cn(base, 'h-9 appearance-none pr-9', className)} {...rest}>
+      <select className={cn(base, 'h-10 appearance-none pr-9', className)} {...rest}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -61,7 +87,7 @@ export function Checkbox({
       onClick={() => onChange(!checked)}
       className={cn(
         'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors duration-150',
-        checked ? 'border-accent/40 bg-accent-soft' : 'border-line bg-surface hover:bg-surface-2',
+        checked ? 'border-mark/40 bg-mark-soft' : 'border-line bg-surface hover:bg-surface-2',
       )}
     >
       <CheckMark checked={checked} />
@@ -76,6 +102,11 @@ export function Checkbox({
   )
 }
 
+/** A plain checkbox, for table rows and filters. */
+export function Tick(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>) {
+  return <input type="checkbox" className="tick" {...props} />
+}
+
 /** The box itself, for rows that build their own checkbox button. */
 export function CheckMark({ checked }: { checked: boolean }) {
   return (
@@ -83,7 +114,7 @@ export function CheckMark({ checked }: { checked: boolean }) {
       aria-hidden
       className={cn(
         'grid size-4.5 shrink-0 place-items-center rounded-md border transition-colors duration-150',
-        checked ? 'border-accent bg-accent text-accent-fg' : 'border-muted/60 bg-surface',
+        checked ? 'border-mark bg-mark text-mark-fg' : 'border-control bg-surface',
       )}
     >
       {checked && (

@@ -24,7 +24,7 @@ const VERDICT_LABEL: Record<SqlVerdict, string> = {
 }
 
 function VerdictIcon({ v }: { v: SqlVerdict }) {
-  if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-accent" />
+  if (v === 'accepted') return <CheckCircle2 className="size-3.5 shrink-0 text-correct" />
   if (v === 'judge-down') return <AlertTriangle className="size-3.5 shrink-0 text-warn" />
   return <XCircle className="size-3.5 shrink-0 text-danger" />
 }
@@ -185,7 +185,7 @@ export function SqlSolverPane({
         ) : (
           <>
             {mode === 'submit' && (
-              <p className={cn('text-base font-semibold', check.solved ? 'text-accent' : 'text-danger')}>
+              <p className={cn('text-base font-semibold', check.solved ? 'text-correct' : 'text-danger')}>
                 {check.solved ? 'Accepted' : 'Not accepted'}
               </p>
             )}

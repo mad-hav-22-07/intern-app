@@ -37,7 +37,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('inline-flex items-center gap-0.5 rounded-xl bg-surface-2 p-0.5', className)}
+      className={cn('inline-flex items-center gap-0.5 rounded-xl bg-line-soft p-1', className)}
     >
       {items.map((it, i) => {
         const active = value === it.value
@@ -51,7 +51,7 @@ export function Tabs<T extends string>({
             onClick={() => onChange(it.value)}
             className={cn(
               'whitespace-nowrap rounded-lg text-xs font-medium transition-colors duration-150',
-              size === 'sm' ? 'px-2.5 py-1' : 'px-3 py-1.5',
+              size === 'sm' ? 'px-2.5 py-1' : 'px-3.5 py-1.5',
               active ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink',
             )}
           >

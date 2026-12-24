@@ -10,7 +10,7 @@ export default function NotFound() {
       sub="The link may be old, or mistyped."
       action={
         <Link to="/" className={buttonClass('primary')}>
-          Go to the dashboard
+          Go to Home
         </Link>
       }
     />

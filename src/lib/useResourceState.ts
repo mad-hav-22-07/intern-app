@@ -1,0 +1,47 @@
+import { useMemo } from 'react'
+import { useApp } from '@/context/AppContext'
+import type { Resource, ResourceKind } from '@/data/roles'
+import { useTrackProgress } from '@/lib/useTrackProgress'
+
+export const KIND: Record<ResourceKind, string> = {
+  sheet: 'Problem set',
+  book: 'Book',
+  course: 'Course',
+  video: 'Video',
+  platform: 'Website',
+  doc: 'Reading',
+  alert: 'Alerts',
+  project: 'Project',
+}
+
+export type ResourceState = {
+  isDone: boolean
+  /** Items ticked in the tracker. Null when there is no tracker, or it is still loading. */
+  items: { done: number; total: number; lastTick: number } | null
+  effort?: string
+}
+
+/** A resource with a tracker is done when every item in it is. The rest have one checkbox. */
+export function useResourceState() {
+  const { done } = useApp()
+  const progress = useTrackProgress()
+
+  return useMemo(() => {
+    const position = new Map(done.map((id, i) => [id, i]))
+    const ticked = new Set(progress ? done.flatMap(progress.copiesOf) : done)
+    const stateOf = (r: Resource): ResourceState => {
+      if (!r.track) return { isDone: ticked.has(r.id), items: null, effort: r.effort }
+      if (!progress) return { isDone: false, items: null }
+      const ids = progress.itemsByTrack[r.track]
+      const count = ids.filter((id) => ticked.has(id)).length
+      // Ticks made in this tracker, not ones it shares with another list.
+      const lastTick = Math.max(-1, ...ids.flatMap((id) => position.get(id) ?? []))
+      return {
+        isDone: count === ids.length,
+        items: { done: count, total: ids.length, lastTick },
+        effort: progress.effortByTrack[r.track],
+      }
+    }
+    return { stateOf, loading: progress === null }
+  }, [done, progress])
+}

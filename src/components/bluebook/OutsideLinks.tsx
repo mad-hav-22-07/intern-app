@@ -10,7 +10,7 @@ const FIRST_ROWS = 4
 
 function PageLink({ writeUp, children }: { writeUp: WriteUp; children?: ReactNode }) {
   return (
-    <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+    <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link">
       {children ?? writeUp.title}
       <ExternalLink className="ml-1 inline size-3" aria-label="(opens in a new tab)" />
     </a>

@@ -31,7 +31,7 @@ function Row({ c, added, onToggle }: { c: Competition; added: boolean; onToggle:
       </td>
       <td className="py-2.5 pr-3">
         <p className="break-words text-xs font-medium">
-          <a href={c.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-accent hover:underline">
+          <a href={c.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
             {c.title}
           </a>
           {c.projected && <span className="ml-2 text-xs font-normal text-muted">Expected, not announced yet</span>}
@@ -51,7 +51,7 @@ function Row({ c, added, onToggle }: { c: Competition; added: boolean; onToggle:
           size="sm"
           aria-pressed={added}
           aria-label={added ? `Remove ${c.title} from my calendar` : `Add ${c.title} to my calendar`}
-          className={cn('w-20', added && 'border-accent/40! bg-accent-soft! text-accent!')}
+          className={cn('w-20', added && 'border-mark/40! bg-mark-soft! text-mark!')}
           onClick={onToggle}
         >
           {added ? 'Added' : 'Add'}
@@ -119,9 +119,9 @@ function Month({
               onClick={() => onSelect(selected === day ? null : day)}
               className={cn(
                 'relative h-9 rounded-lg tabular-nums',
-                added ? 'bg-accent-soft font-semibold text-accent' : count ? 'hover:bg-surface-2' : 'text-muted/60',
+                added ? 'bg-accent-soft font-semibold' : count ? 'hover:bg-surface-2' : 'text-muted/60',
                 day === today && 'underline underline-offset-4',
-                selected === day && 'ring-2 ring-accent',
+                selected === day && 'ring-2 ring-mark',
               )}
             >
               {i + 1}
@@ -132,7 +132,7 @@ function Month({
           )
         })}
       </div>
-      <p className="mt-3 text-xs text-muted">Green days are on your calendar. A dot means something is open that day.</p>
+      <p className="mt-3 text-xs text-muted">Yellow days are on your calendar. A dot means something is open that day.</p>
     </div>
   )
 }

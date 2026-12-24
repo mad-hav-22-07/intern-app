@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
+import { cn } from '@/lib/cn'
 
 /** Edit and delete for your own content. Admins get it without `onEdit` on everyone else's. */
 export function ActionsMenu({
@@ -13,66 +15,25 @@ export function ActionsMenu({
   onDelete: () => void
   subject: 'post' | 'comment'
 }) {
-  const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', esc)
-    }
-  }, [open])
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={`Actions for this ${subject}`}
-        aria-expanded={open}
-        className="grid size-7 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+    <>
+      <Menu
+        label={`Actions for this ${subject}`}
+        trigger={<MoreHorizontal className="size-4" />}
+        triggerClass="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+        panelClass="right-0 mt-1 w-48 origin-top-right"
       >
-        <MoreHorizontal className="size-4" />
-      </button>
-
-      {open && (
-        <div className="anim-pop absolute right-0 z-30 mt-1 w-48 origin-top-right overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-float">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                onEdit()
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-surface-2"
-            >
-              <Pencil className="size-3.5" /> Edit
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              // The dialog hands focus back to where it was, and this item is about to go.
-              trigger.current?.focus()
-              setOpen(false)
-              setConfirming(true)
-            }}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-danger transition-colors hover:bg-danger/8"
-          >
-            <Trash2 className="size-3.5" /> Delete
+        {onEdit && (
+          <button type="button" onClick={onEdit} className={menuItem}>
+            <Pencil className="size-4" /> Edit
           </button>
-        </div>
-      )}
+        )}
+        <button type="button" onClick={() => setConfirming(true)} className={cn(menuItem, 'text-danger')}>
+          <Trash2 className="size-4" /> Delete
+        </button>
+      </Menu>
 
       <Modal
         open={confirming}
@@ -96,6 +57,6 @@ export function ActionsMenu({
           </>
         }
       />
-    </div>
+    </>
   )
 }

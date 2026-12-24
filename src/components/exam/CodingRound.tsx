@@ -33,7 +33,7 @@ type Submission = {
 }
 
 function ResultBadge({ sub, unjudged }: { sub?: Submission; unjudged: boolean }) {
-  if (sub?.solved) return <Badge tone="accent">Accepted</Badge>
+  if (sub?.solved) return <Badge tone="correct">Accepted</Badge>
   if (sub?.passed) return <Badge tone="warn">Partial</Badge>
   if (unjudged) return <Badge tone="warn">Not judged</Badge>
   return sub ? <Badge tone="danger">Failed</Badge> : <Badge>Not attempted</Badge>
@@ -298,7 +298,7 @@ export function CodingRound({
                     href={p.origin.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-accent hover:underline"
+                    className="mt-2.5 inline-flex items-center gap-1.5 text-xs link"
                   >
                     {p.origin.source} · {p.origin.title} <ExternalLink className="size-3" />
                   </a>
@@ -349,7 +349,7 @@ export function CodingRound({
               )}
             >
               {subs[p.id]?.solved ? (
-                <CheckCircle2 className="size-3.5 text-nav-accent" />
+                <CheckCircle2 className="size-3.5 text-nav-correct" />
               ) : (
                 <span className={cn('size-1.5 rounded-full', subs[p.id] || unjudged[p.id] ? 'bg-warn' : 'bg-nav-line')} />
               )}

@@ -52,7 +52,7 @@ export function DayChart({ title, days }: { title: string; days: { day: string; 
             >
               {d.value > 0 && (
                 <div
-                  className={cn('w-full max-w-6 rounded-t-md', i === picked ? 'bg-accent-dim' : 'bg-accent')}
+                  className={cn('w-full max-w-6 rounded-t-md', i === picked ? 'bg-mark' : 'bg-mark/55')}
                   style={{ height: `${(d.value / highest) * 100}%` }}
                 />
               )}

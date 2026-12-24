@@ -147,7 +147,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
 
   return (
     <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-5')}>
-      <div className={cn('py-3', accepted && '-mx-3 rounded-lg bg-accent-soft px-3')}>
+      <div className={cn('py-3', accepted && '-mx-3 rounded-lg bg-correct-soft px-3')}>
         <div className="flex min-h-7 items-center gap-2 text-xs text-muted">
           {comment.deleted ? (
             <span className="italic">This comment was removed.</span>
@@ -160,7 +160,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
                 {timeAgo(comment.createdAt)}
                 {comment.editedAt && ', edited'}
               </span>
-              {accepted && <span className="shrink-0 font-medium text-accent">Accepted answer</span>}
+              {accepted && <span className="shrink-0 font-medium text-correct">Accepted answer</span>}
               <span className="flex-1" />
               {(comment.isMine || actions.canDeleteAny) && !editing && (
                 <ActionsMenu

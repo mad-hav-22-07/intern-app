@@ -11,12 +11,26 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="mb-6 flex items-start justify-between gap-6">
+    <div className="mb-8 flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <h1 className="wrap-anywhere text-xl font-semibold">{title}</h1>
-        {sub && <p className="mt-1 max-w-2xl text-sm text-muted">{sub}</p>}
+        <h1 className="wrap-anywhere text-2xl font-semibold">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-2xl text-sm text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+/** The row under the title: search and filters on the left, a count on the right. */
+export function FilterBar({ children, count }: { children: ReactNode; count?: string }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-center gap-3">
+      {children}
+      {count && (
+        <p aria-live="polite" className="ml-auto text-xs tabular-nums text-muted">
+          {count}
+        </p>
+      )}
     </div>
   )
 }
@@ -33,10 +47,10 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('rounded-2xl border border-line px-6 py-12 text-center', className)}>
-      <p className="text-sm font-semibold">{title}</p>
+    <div className={cn('rounded-2xl bg-surface-2 px-6 py-14 text-center', className)}>
+      <p className="text-base font-semibold">{title}</p>
       {sub && <p className="mx-auto mt-1 max-w-md wrap-anywhere text-sm text-muted">{sub}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   )
 }
@@ -44,7 +58,7 @@ export function EmptyState({
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold">{children}</h2>
+      <h2 className="text-base font-semibold">{children}</h2>
       {right}
     </div>
   )

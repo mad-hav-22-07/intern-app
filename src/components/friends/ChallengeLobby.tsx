@@ -85,7 +85,7 @@ function Lobby({ title, children }: { title: string; children: ReactNode }) {
     <Card className="mx-auto max-w-xl p-6">
       <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
       <div className="mt-2 space-y-3 text-sm text-muted">{children}</div>
-      <Link to="/friends?tab=challenges" className="mt-5 inline-block text-sm text-accent hover:underline">
+      <Link to="/friends?tab=challenges" className="mt-5 inline-block text-sm link">
         Back to challenges
       </Link>
     </Card>

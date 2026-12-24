@@ -14,7 +14,7 @@ export function PersonName({ person, note, linked }: { person: Person; note?: st
             to={`/friends/${person.id}`}
             state={{ list: search }}
             title={person.name}
-            className="truncate underline-offset-2 hover:text-accent hover:underline"
+            className="truncate underline-offset-2 hover:underline"
           >
             {person.name}
           </Link>

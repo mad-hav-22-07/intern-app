@@ -50,7 +50,7 @@ function Thread({ postId }: { postId: string }) {
   const { error: postError, run } = useAction()
 
   const back = (
-    <Link to="/forum" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-accent">
+    <Link to="/forum" className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink">
       <ArrowLeft className="size-4" /> Back to forum
     </Link>
   )

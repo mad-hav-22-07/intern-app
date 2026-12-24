@@ -218,7 +218,7 @@ export default function Login() {
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="hidden flex-col justify-center bg-nav px-12 py-10 text-nav-ink lg:flex xl:px-20">
         <div className="max-w-md">
-          <p className="text-sm text-nav-accent">IIT Madras</p>
+          <p className="text-sm text-nav-muted">IIT Madras</p>
           <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight">
             Internship Prep
           </h1>
@@ -254,7 +254,7 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
 function Note({ children }: { children: string }) {
   if (!children) return null
   return (
-    <p role="status" className="text-xs text-accent">
+    <p role="status" className="text-xs text-correct">
       {children}
     </p>
   )

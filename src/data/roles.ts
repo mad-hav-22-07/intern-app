@@ -19,7 +19,7 @@ export type Resource = {
   url?: string
   /** Roughly how long it takes. A resource with a `track` takes the tracker's own. */
   effort?: string
-  /** A `StudyTrack` id from `data/quant.ts`. The dashboard then shows progress through its items. */
+  /** A `StudyTrack` id from `data/quant.ts`. Study material then shows progress through its items. */
   track?: string
 }
 

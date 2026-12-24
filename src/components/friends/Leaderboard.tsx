@@ -52,7 +52,7 @@ export function Leaderboard() {
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
-                <tr key={r.id} className={cn(r.isMe && 'bg-accent-soft')}>
+                <tr key={r.id} className={cn(r.isMe && 'bg-mark-soft')}>
                   <td className={`${TD} text-sm tabular-nums text-muted`}>{r.rank}</td>
                   <td className={TD}><PersonName person={r} linked note={r.isMe ? '(you)' : undefined} /></td>
                   <td className={ranked(range === 'week')}>{r.weekCount}</td>

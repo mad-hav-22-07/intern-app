@@ -32,8 +32,8 @@ export function VoteControl({
         aria-label="Upvote"
         aria-pressed={myVote === 1}
         className={cn(
-          'rounded-md p-0.5 transition-colors hover:bg-accent-soft',
-          myVote === 1 ? 'text-accent' : 'text-muted hover:text-accent',
+          'rounded-md p-0.5 transition-colors hover:bg-mark-soft',
+          myVote === 1 ? 'text-mark' : 'text-muted hover:text-mark',
         )}
       >
         <ArrowBigUp className="size-4.5" fill={myVote === 1 ? 'currentColor' : 'none'} />
@@ -41,7 +41,7 @@ export function VoteControl({
       <span
         className={cn(
           'min-w-6 text-center text-xs font-medium tabular-nums',
-          myVote === 1 && 'text-accent',
+          myVote === 1 && 'text-mark',
           myVote === -1 && 'text-danger',
         )}
       >

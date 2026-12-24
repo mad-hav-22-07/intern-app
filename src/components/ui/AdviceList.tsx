@@ -15,7 +15,7 @@ export function AdviceList({ title, items }: { title: string; items: Advice[] })
                 {sources.map(({ name, url }, i) => (
                   <span key={url}>
                     {i > 0 && ', '}
-                    <a href={url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                    <a href={url} target="_blank" rel="noreferrer" className="link">
                       {name}
                     </a>
                   </span>

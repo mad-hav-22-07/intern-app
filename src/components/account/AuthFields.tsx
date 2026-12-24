@@ -76,7 +76,7 @@ export function PasswordField({
       {isNew && (
         <ul className="mt-2 space-y-1">
           {passwordChecks(value).map(({ label: rule, met }) => (
-            <li key={rule} className={cn('flex items-center gap-1.5 text-xs', met && value ? 'text-accent' : 'text-muted')}>
+            <li key={rule} className={cn('flex items-center gap-1.5 text-xs', met && value ? 'text-correct' : 'text-muted')}>
               <Check className={cn('size-3.5', !(met && value) && 'opacity-25')} strokeWidth={2.5} />
               {rule}
             </li>
@@ -130,7 +130,7 @@ export function TextButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="font-medium text-accent tabular-nums hover:underline disabled:text-muted disabled:no-underline"
+      className="link tabular-nums disabled:text-muted disabled:no-underline"
     >
       {children}
     </button>

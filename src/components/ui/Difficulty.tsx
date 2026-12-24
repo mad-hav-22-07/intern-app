@@ -1,13 +1,14 @@
 import type { ItemDifficulty } from '@/data/quant'
 import { cn } from '@/lib/cn'
 
-const COLOR: Record<ItemDifficulty, string> = {
-  Easy: 'text-accent',
-  Medium: 'text-warn',
-  Hard: 'text-danger',
-  Deadly: 'text-danger',
+/** Darker means harder. Every row has one, so it stays a plain word. */
+const TONE: Record<ItemDifficulty, string> = {
+  Easy: 'text-muted',
+  Medium: 'text-ink',
+  Hard: 'font-semibold text-ink',
+  Deadly: 'font-semibold text-ink',
 }
 
 export function Difficulty({ level }: { level: ItemDifficulty }) {
-  return <span className={cn('text-xs font-medium', COLOR[level])}>{level}</span>
+  return <span className={cn('text-xs', TONE[level])}>{level}</span>
 }

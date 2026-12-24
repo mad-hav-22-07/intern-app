@@ -106,7 +106,7 @@ export default function Forum() {
           aria-current={active}
           className={cn(
             'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition-colors',
-            active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink',
+            active ? 'bg-accent-soft font-medium' : 'text-muted hover:bg-surface-2 hover:text-ink',
           )}
         >
           {label}
@@ -195,7 +195,7 @@ export default function Forum() {
                 <div className="sticky top-8 z-10 flex h-0 justify-center">
                   <button
                     onClick={showNewPosts}
-                    className="flex h-8 -translate-y-1/2 items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-4 text-xs font-medium text-accent shadow-raised transition-colors hover:bg-accent hover:text-accent-fg"
+                    className="flex h-8 -translate-y-1/2 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-medium shadow-raised transition-colors hover:bg-surface-2"
                   >
                     <ArrowUp className="size-3.5" />
                     {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}

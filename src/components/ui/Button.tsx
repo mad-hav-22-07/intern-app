@@ -6,15 +6,15 @@ type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
   primary: 'border-transparent bg-accent text-accent-fg hover:bg-accent-dim',
-  secondary: 'border-line bg-surface text-ink hover:bg-surface-2',
+  secondary: 'border-line bg-surface text-ink hover:border-control hover:bg-surface-2',
   ghost: 'border-transparent text-muted hover:bg-surface-2 hover:text-ink',
   danger: 'border-danger/25 bg-danger/8 text-danger hover:bg-danger/14',
 }
 
 const sizes: Record<Size, string> = {
   sm: 'h-8 gap-1.5 rounded-lg px-3 text-xs',
-  md: 'h-9 gap-2 rounded-lg px-3.5 text-sm',
-  lg: 'h-11 gap-2 rounded-xl px-5 text-sm',
+  md: 'h-10 gap-2 rounded-xl px-4 text-sm',
+  lg: 'h-12 gap-2 rounded-xl px-6 text-base',
 }
 
 export function buttonClass(variant: Variant = 'secondary', size: Size = 'md', className?: string) {

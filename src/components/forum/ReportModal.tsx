@@ -59,7 +59,7 @@ export function ReportModal({
               name="reason"
               checked={reason === r}
               onChange={() => setReason(r)}
-              className="size-4 accent-accent"
+              className="size-4 accent-mark"
             />
             {r}
           </label>

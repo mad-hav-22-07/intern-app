@@ -1,4 +1,4 @@
-import { shows } from '../check'
+import { same, shows } from '../check'
 import type { Feature, Person } from '../visit'
 
 export const profile: Feature = {
@@ -44,11 +44,13 @@ export const profile: Feature = {
       await asha.page.getByRole('button', { name: 'Save changes' }).click()
       await shows(asha.page.getByRole('alert'), 'Enter a CGPA from 0 to 10')
     })
-    await check('She adds Consulting as a role and drops Quant, and her dashboard follows', async () => {
+    await check('She adds Consulting as a role and drops Quant, and the sidebar follows', async () => {
       await asha.save('/me/profile', () => role('Consulting').click())
       await asha.save('/me/profile', () => role('Quant').click())
       await asha.go('/')
-      await shows(asha.page.getByRole('tablist', { name: 'Role' }), /^SDE Consulting$/)
+      await asha.page.getByRole('button', { name: 'Preparing for SDE. Change role' }).click()
+      await asha.page.getByRole('button', { name: 'Consulting', exact: true }).waitFor()
+      same(await asha.page.getByRole('button', { name: 'Quant', exact: true }).count(), 0, 'Quant in the list:')
     })
     await check('She raises her daily goal from 3 to 4', async () => {
       await asha.go('/profile')

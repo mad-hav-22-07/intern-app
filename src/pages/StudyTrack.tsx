@@ -100,7 +100,7 @@ function Group({
           <button
             type="button"
             onClick={() => setMany(shown.map((i) => i.id), !allShownDone)}
-            className="font-medium text-accent hover:underline"
+            className="link"
           >
             {allShownDone ? 'Clear all' : 'Mark all done'}
           </button>
@@ -121,7 +121,7 @@ function Group({
                 onClick={() => toggle(item.id)}
                 className={cn(
                   'grid size-9 place-items-center rounded-lg border text-xs tabular-nums transition-colors duration-150',
-                  isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line hover:bg-surface-2',
+                  isDone ? 'border-mark bg-mark text-mark-fg' : 'border-line hover:bg-surface-2',
                 )}
               >
                 {item.label}
@@ -215,8 +215,8 @@ export default function StudyTrackPage() {
 
   return (
     <>
-      <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> Dashboard
+      <Link to="/material" className="mb-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink">
+        <ArrowLeft className="size-3.5" /> Study material
       </Link>
       <PageHeader title={track.title} sub={track.blurb} />
 
@@ -286,7 +286,7 @@ export default function StudyTrackPage() {
                     href={l.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                    className="inline-flex items-center gap-1 link"
                   >
                     {l.label}
                     <ArrowUpRight className="size-3.5 shrink-0" aria-label="Opens in a new tab" />

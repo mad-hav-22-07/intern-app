@@ -77,12 +77,15 @@ A day counts for the streak if its number is above zero. The daily goal never br
 does an empty today, since the day isn't over (`shared/streak.ts`). The server decides which day it is, in
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
-The browser keeps only the login, a forum post not yet sent, answers to practice problems and cases, and
+The browser keeps only the login, the current role, a forum post not yet sent, answers to practice problems and cases, and
 finished papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
-**Dashboard and study material.** `src/data/roles.ts` lists the material for each role. If a resource
+**One role at a time.** `useRole()` in `src/context/useRole.ts` gives the role the sidebar shows. `?role=` in
+the address wins, then the student's last choice in this browser, then their first role.
+
+**Home and study material.** `src/data/roles.ts` lists the material for each role. If a resource
 names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 23
 tracks are listed in `src/data/quant.ts`, and most of their items are in `probstat.ts`, `neetcode.ts` and the
 `*Tracks.ts` files beside it. They load after the page does, because they are large. Books we can't copy from are numbered grids, so a student ticks numbers against their own
@@ -92,10 +95,11 @@ copy.
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
 **Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 921 links to questions
-on other sites, never the questions themselves. `src/pages/QuestionBank.tsx` draws 100 rows at a time and
-keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
+on other sites, never the questions themselves. `src/lib/bankTopics.ts` groups a role's
+questions by topic, and puts the ones that are mainly for another role last. `src/pages/QuestionBank.tsx`
+shows one topic at a time and keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
 `src/data/sameQuestion.ts` matches the two by their link, and ticking one ticks both. Pages in the first
-download, such as the dashboard, must not import the bank or the tracks.
+download, such as Home, must not import the bank or the tracks.
 
 **Forum.** `src/lib/forumApi.ts` has one function per route, and `src/hooks/useForum.ts` loads and
 refreshes. An open page refreshes every 30 seconds, and stops after 5 minutes with nobody at the mouse or
@@ -234,13 +238,15 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 
 - Every colour is a variable in the first `:root` block of `src/index.css`. Use the Tailwind names made
   from them, such as `text-muted` and `bg-accent`. The `nav` ones are for the sidebar and other dark areas.
+- `accent` (marigold) is for the main button and the current place. It is too light for text or thin lines on
+  white, so links use the `link` class, and ticks, progress and focus use `mark`. `correct` (green) only means
+  correct or solved.
 - Only code has other colours, in the `--code-` variables.
 - The last frame of an animation must not set `transform`, not even to `none`. It would trap every
   `position: fixed` box inside that element, including dialogs.
 - Dialogs are drawn straight into `<body>` for the same reason. Use `Modal`, which also handles focus and
   Escape.
-- Put `tabular-nums` on numbers that change or line up, never on the whole page. In Inter it also widens
-  the hyphen, so "10-12 weeks" looks wrong.
+- Put `tabular-nums` on numbers that change or line up, never on the whole page.
 - A grid or flex child that holds long text needs `min-w-0`, or it pushes the page sideways.
 - Below 1024 px wide, `LaptopOnly` hides the site but keeps it running, so nobody loses work by resizing.
 
@@ -250,7 +256,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | --- | --- |
 | What the API accepts or returns | `shared/contracts/` first, then both sides |
 | A table | `api/src/db/schema.ts`, then `npm run db:generate` |
-| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and `NAV` or `TITLES` in `src/components/layout/Shell.tsx` |
+| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and its group or `TITLES` in `src/components/layout/Shell.tsx` |
 | Add an API feature | A folder in `api/src/modules/`, and a line in its `index.ts` |
 | Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
 | Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |

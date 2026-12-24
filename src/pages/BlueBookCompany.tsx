@@ -21,7 +21,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-const link = 'text-accent hover:underline'
 
 export default function BlueBookCompany() {
   const { companyId } = useParams()
@@ -180,7 +179,7 @@ export default function BlueBookCompany() {
               <ul className="space-y-1.5">
                 {others.map((o) => (
                   <li key={o.id}>
-                    <Link to={`/blue-book/${o.id}`} state={state} className={link}>
+                    <Link to={`/blue-book/${o.id}`} state={state} className="link">
                       {o.role}
                     </Link>
                     <span className="ml-1.5 text-xs text-muted">{o.edition}</span>
@@ -194,7 +193,7 @@ export default function BlueBookCompany() {
               <ul className="space-y-1.5">
                 {meta.links.map((l) => (
                   <li key={l.url}>
-                    <a href={l.url} target="_blank" rel="noreferrer" className={link}>
+                    <a href={l.url} target="_blank" rel="noreferrer" className="link">
                       {l.label}
                       <ExternalLink className="ml-1 inline size-3" aria-label="(opens in a new tab)" />
                     </a>

@@ -16,7 +16,10 @@ async function codeOn(page: Page) {
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 const typeInto = (page: Page, label: string, text: string) => page.getByLabel(label, { exact: true }).fill(text)
 
+const openAccount = (page: Page) => page.getByRole('button', { name: /^Account: / }).click()
+
 async function logOut(page: Page) {
+  await openAccount(page)
   await press(page, 'Log out')
   await page.getByRole('dialog').getByRole('button', { name: 'Log out' }).click()
   await shows(page.getByRole('heading'), 'Sign in')
@@ -68,6 +71,7 @@ export const signIn: Feature = {
       await shows(heading, 'Forum')
     })
     await check('Her profile has her name and roll number', async () => {
+      await openAccount(page)
       await page.getByRole('link', { name: 'Profile and settings' }).click()
       await shows(heading, 'Esha Tester')
       await shows(page.getByRole('main'), `${ROLL.toUpperCase()} · ${ROLL}@smail.iitm.ac.in`)

@@ -53,11 +53,11 @@ function RangeCell({
       <div className="relative mx-1.5 mt-2 h-3" aria-hidden>
         <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
         <span
-          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent/35"
+          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-mark/30"
           style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }}
         />
         <span
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
+          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark ring-2 ring-surface"
           style={{ left: at(s.median) }}
         />
       </div>
@@ -158,7 +158,7 @@ export function Numbers({ companies }: { companies: Company[] }) {
                   <td className="py-1">
                     <div className="flex items-center gap-2">
                       <span
-                        className="h-3 rounded-r bg-accent"
+                        className="h-3 rounded-r bg-mark"
                         style={{ width: `${(r.count / most) * 90}%` }}
                         aria-hidden
                       />

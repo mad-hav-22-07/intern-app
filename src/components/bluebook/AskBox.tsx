@@ -64,7 +64,7 @@ function Answer({
                 <Link
                   to={`/blue-book/${s.companyId}`}
                   state={{ list: search }}
-                  className="font-medium text-accent hover:underline"
+                  className="link"
                 >
                   {s.name}, {s.role}
                 </Link>
@@ -152,7 +152,7 @@ export function AskBox({ profile, edition }: Pick<AskInput, 'profile' | 'edition
                 key={example}
                 type="button"
                 onClick={() => void ask(example)}
-                className="text-accent hover:underline"
+                className="link"
               >
                 {example}
               </button>

@@ -8,7 +8,7 @@ import {
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Input, Select } from '@/components/ui/Field'
+import { Input, Select, Tick } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState, Skeleton } from '@/components/ui/Page'
 import { istDate, istTime } from '@/data/competitions'
@@ -169,11 +169,9 @@ function CompetitionForm({
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {ROLES.map((r) => (
               <label key={r.id} className="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Tick
                   checked={roles.includes(r.id)}
                   onChange={(e) => setRoles(e.target.checked ? [...roles, r.id] : roles.filter((x) => x !== r.id))}
-                  className="size-4 accent-[var(--accent)]"
                 />
                 {r.label}
               </label>
@@ -257,7 +255,7 @@ export default function CompetitionsPanel() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={c.title}
-                    className="block truncate font-medium underline-offset-2 hover:text-accent hover:underline"
+                    className="block truncate font-medium underline-offset-2 hover:underline"
                   >
                     {c.title}
                   </a>

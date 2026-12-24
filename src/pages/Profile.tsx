@@ -61,7 +61,7 @@ function TargetRoles() {
     <Card>
       <CardHead
         title="Target roles"
-        sub="These decide what your dashboard, daily challenge and competitions show. Changes save as you click."
+        sub="These decide what Prepare, your daily question and competitions show. Changes save as you click."
       />
       <div className="grid gap-2 p-5 sm:grid-cols-2">
         {ROLES.map((r) => (
@@ -90,7 +90,7 @@ function Forum({ stats, failed, onRetry }: { stats: ForumStats | null; failed: b
       {failed ? (
         <p role="alert" className="px-5 pb-5 pt-3 text-xs text-muted">
           Your forum numbers didn't load.{' '}
-          <button type="button" onClick={onRetry} className="font-medium text-accent hover:underline">
+          <button type="button" onClick={onRetry} className="link">
             Try again
           </button>
         </p>
@@ -126,7 +126,7 @@ function Milestones({ forumPosts }: { forumPosts: number }) {
           <li key={label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
             <span className={now >= goal ? undefined : 'text-muted'}>{label}</span>
             {now >= goal ? (
-              <Check className="size-4 text-accent" aria-label="Reached" />
+              <Check className="size-4 text-correct" aria-label="Reached" />
             ) : (
               <span className="text-xs tabular-nums text-muted">
                 {now} of {goal}

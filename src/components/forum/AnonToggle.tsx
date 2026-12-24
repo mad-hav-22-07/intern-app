@@ -21,7 +21,7 @@ export function AnonToggle({
         className={cn(
           'flex min-w-0 max-w-72 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',
           value
-            ? 'border-accent/50 bg-accent-soft text-accent'
+            ? 'border-mark bg-mark-soft text-mark'
             : 'border-line bg-surface-2 text-muted hover:text-ink',
         )}
       >

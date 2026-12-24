@@ -51,7 +51,7 @@ export type StudyTrack = {
   kind: TrackKind
   /** One or two sentences on what it is and when to use it. */
   blurb: string
-  /** Roughly how long it takes. The dashboard shows it too. */
+  /** Roughly how long it takes. Study material shows it too. */
   effort?: string
   links: SourceLink[]
   groups: TrackGroup[]

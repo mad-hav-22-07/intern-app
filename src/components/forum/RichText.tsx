@@ -15,7 +15,7 @@ export function RichText({ children, className }: { children: string; className?
             href={part}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
+            className="link"
           >
             {part.replace(/^https?:\/\//, '')}
           </a>

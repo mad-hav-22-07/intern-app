@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/Field'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
+import { useRole } from '@/context/useRole'
 import { INTERVIEW_ADVICE } from '@/data/advice'
 import { ROUNDS, type Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
@@ -195,7 +196,7 @@ function Session({ round, onExit, onSwap }: SessionProps) {
 export default function MockInterview() {
   const { profile } = useApp()
   const roles = profile.targetRoles
-  const [picked, setPicked] = useState<RoleId>()
+  const { role: chosen, choose } = useRole()
   const [active, setActive] = useState<Round | null>(null)
   const [project, setProject] = useState<ProjectRound | null>(null)
   /** Every project question shown since the page opened, so the next round asks others. */
@@ -220,7 +221,7 @@ export default function MockInterview() {
 
   if (active) return <Session round={active} onExit={() => setActive(null)} />
 
-  const role = picked && roles.includes(picked) ? picked : roles[0]
+  const role = roles.find((r) => r === chosen?.id) ?? roles[0]
 
   function open(next: ProjectRound) {
     setProject(next)
@@ -251,7 +252,7 @@ export default function MockInterview() {
             <Tabs
               label="Role"
               value={role}
-              onChange={setPicked}
+              onChange={choose}
               items={roles.map((r) => ({ value: r, label: ROLE_MAP[r].label }))}
             />
           )

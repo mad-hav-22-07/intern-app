@@ -1,5 +1,5 @@
-/* `opsz` tightens the spacing of large text. Apple devices use San Francisco instead. */
-@import "@fontsource-variable/inter/opsz.css";
+/* Anek Latin, by Ek Type in Mumbai. Narrow enough for long titles, and its numbers line up. */
+@import "@fontsource-variable/anek-latin/wght.css";
 @import "tailwindcss";
 
 @theme inline {
@@ -14,8 +14,14 @@
   --color-accent-dim: var(--accent-dim);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
+  --color-mark: var(--mark);
+  --color-mark-soft: var(--mark-soft);
+  --color-mark-fg: var(--mark-fg);
+  --color-correct: var(--correct);
+  --color-correct-soft: var(--correct-soft);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
+  --color-control: var(--control);
   --color-scrim: var(--scrim);
 
   --color-nav: var(--nav);
@@ -24,59 +30,77 @@
   --color-nav-ink: var(--nav-ink);
   --color-nav-muted: var(--nav-muted);
   --color-nav-accent: var(--nav-accent);
+  --color-nav-correct: var(--nav-correct);
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", Inter,
-    system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Anek Latin Variable", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /*
- * Type: 12 badges and table heads, 13 secondary, 14 body, 16 section, 22 page title.
+ * Type: 13 table heads and counts, 14 secondary, 15 body, 17 section, 28 page title.
  * Radius: a box always has a larger radius than what sits inside it.
  */
 @theme {
-  --text-2xs: 0.75rem;
-  --text-2xs--line-height: 1rem;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1.125rem;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
 
-  --radius-md: 0.25rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.625rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
 }
 
-/* Text colours are at least 4.5:1 on white, on --surface-2 and on their own tint. */
+/*
+ * Bark for structure, marigold for the one action and the current place.
+ * Marigold is too light to be text or a thin line on white: use `mark` or the `link` class there.
+ * Green means correct or solved and nothing else.
+ */
 :root {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f6f8f7;
-  --line: #e2e8e4;
-  --line-soft: #f0f3f1;
-  --ink: #0f1613;
-  --muted: #5c6964;
-  --accent: #0c7d46;
-  --accent-dim: #0a6539;
-  --accent-soft: rgba(12, 125, 70, 0.08);
-  --accent-fg: #ffffff;
-  --warn: #a35309;
-  --danger: #b42318;
-  --scrim: rgba(10, 15, 13, 0.42);
+  --surface-2: #f7f5f6;
+  --line: #e4dee1;
+  --line-soft: #efebed;
+  --ink: #2a1c22;
+  --muted: #6b5d64;
+  --accent: #f2a81d;
+  --accent-dim: #e2980a;
+  --accent-soft: #fdf0d3;
+  --accent-fg: #2a1c22;
+  --mark: #5b3a49;
+  --mark-soft: rgba(91, 58, 73, 0.08);
+  --mark-fg: #ffffff;
+  --correct: #1f7347;
+  --correct-soft: rgba(31, 115, 71, 0.08);
+  --warn: #8c4a06;
+  --danger: #b3261e;
+  --selection: #ffd98c;
+  /* The edge of an empty checkbox, 3:1 on white. */
+  --control: #8d7d85;
+  --scrim: rgba(42, 28, 34, 0.45);
 
-  --nav: #0b0f0d;
-  --nav-2: #171e1a;
-  --nav-line: #26302b;
-  --nav-ink: #eef3f0;
-  --nav-muted: #93a19a;
-  --nav-accent: #35d67f;
+  --nav: #38242d;
+  --nav-2: #472f3a;
+  --nav-line: #5c404d;
+  --nav-ink: #fbf7f9;
+  --nav-muted: #c9b8c0;
+  --nav-accent: #f2a81d;
+  --nav-correct: #8fd6ac;
 
-  --shadow: 0 1px 2px rgba(15, 22, 19, 0.06);
-  --shadow-md: 0 2px 4px rgba(15, 22, 19, 0.05), 0 8px 20px rgba(15, 22, 19, 0.07);
-  --shadow-lg: 0 16px 44px rgba(15, 22, 19, 0.16);
+  --shadow: 0 1px 2px rgba(42, 28, 34, 0.08);
+  --shadow-md: 0 2px 4px rgba(42, 28, 34, 0.05), 0 8px 20px rgba(42, 28, 34, 0.08);
+  --shadow-lg: 0 16px 44px rgba(42, 28, 34, 0.2);
 
   color-scheme: light;
 }
@@ -95,16 +119,53 @@
     min-height: 100dvh;
   }
   ::selection {
-    background: var(--accent);
-    color: var(--accent-fg);
+    background: var(--selection);
+    color: var(--ink);
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--mark);
     outline-offset: 2px;
+  }
+  ::-webkit-search-cancel-button {
+    filter: grayscale(1);
   }
   button:not(:disabled),
   summary {
     cursor: pointer;
+  }
+}
+
+@layer components {
+  .link {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* A real checkbox, drawn like `CheckMark` in components/ui/Field.tsx. */
+  .tick {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--control);
+    border-radius: var(--radius-md);
+    background: var(--surface) center / 0.75rem no-repeat;
+    cursor: pointer;
+  }
+  .tick:hover {
+    border-color: var(--mark);
+  }
+  .tick:checked {
+    border-color: var(--mark);
+    background-color: var(--mark);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
   }
 }
 
@@ -183,10 +244,10 @@
 
 /* Code is the one place other hues appear. */
 :root {
-  --code-key: #0b7040;
-  --code-str: #9a4d0f;
-  --code-num: #1f5eb8;
-  --code-com: #616e68;
+  --code-key: #8b2c5a;
+  --code-str: #8f4a00;
+  --code-num: #20618f;
+  --code-com: #6b5d64;
 }
 
 .tk-key { color: var(--code-key); font-weight: 500; }
@@ -194,8 +255,8 @@
 .tk-num { color: var(--code-num); }
 .tk-com { color: var(--code-com); font-style: italic; }
 
-/* The textarea's text is transparent, so the solid green ::selection would hide the code behind it. */
+/* The textarea's text is transparent, so a solid ::selection would hide the code behind it. */
 .code-input::selection {
-  background: rgba(12, 125, 70, 0.22);
+  background: rgba(242, 168, 29, 0.32);
   color: transparent;
 }

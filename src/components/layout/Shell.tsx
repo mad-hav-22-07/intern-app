@@ -1,116 +1,178 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   BookMarked,
+  BookOpen,
+  Check,
+  ChevronsUpDown,
   Code2,
   FileCheck2,
   Flame,
-  LayoutDashboard,
+  History,
+  House,
   Library,
   LogOut,
+  MessageCircleQuestion,
   MessagesSquare,
   Mic,
-  Rocket,
+  Pencil,
+  Settings,
   ShieldCheck,
   Trophy,
   Users,
-  Zap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
 import { useApp } from '@/context/AppContext'
+import { useRole } from '@/context/useRole'
+import { ROLE_MAP } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { heatmap, intensity } from '@/lib/streak'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Loading } from './Loading'
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard }
+/** `also` lists the addresses of pages that are reached from this one. */
+type NavItem = { to: string; label: string; icon: typeof House; also?: string }
 
-const NAV: { label?: string; items: NavItem[] }[] = [
-  {
-    items: [
-      { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-      { to: '/daily', label: "Today's challenge", icon: Zap },
-    ],
-  },
-  {
-    label: 'Prepare',
-    items: [
-      { to: '/practice', label: 'Practice', icon: Code2 },
-      { to: '/questions', label: 'Question bank', icon: Library },
-      { to: '/mock-exam', label: 'Mock exam', icon: FileCheck2 },
-      { to: '/mock-interview', label: 'Mock interview', icon: Mic },
-    ],
-  },
-  {
-    label: 'Opportunities',
-    items: [
-      { to: '/blue-book', label: 'Blue Book', icon: BookMarked },
-      { to: '/competitions', label: 'Competitions', icon: Trophy },
-    ],
-  },
-  {
-    label: 'People',
-    items: [
-      { to: '/forum', label: 'Forum', icon: MessagesSquare },
-      { to: '/friends', label: 'Friends', icon: Users },
-    ],
-  },
+const HOME: NavItem = { to: '/', label: 'Home', icon: House, also: '/daily' }
+const PREPARE: NavItem[] = [
+  { to: '/material', label: 'Study material', icon: BookOpen, also: '/study' },
+  { to: '/practice', label: 'Practice', icon: Code2 },
+  { to: '/questions', label: 'Question bank', icon: Library },
+  { to: '/mock-exam', label: 'Mock exams', icon: FileCheck2 },
+  { to: '/mock-interview', label: 'Mock interviews', icon: Mic },
+  { to: '/attempts', label: 'My attempts', icon: History },
 ]
-
+const COMPANIES: NavItem[] = [
+  { to: '/blue-book', label: 'Blue Book', icon: BookMarked },
+  { to: '/competitions', label: 'Competitions', icon: Trophy },
+]
+const ASSISTANT: NavItem = { to: '/assistant', label: 'Assistant', icon: MessageCircleQuestion }
+const PEOPLE: NavItem[] = [
+  { to: '/forum', label: 'Forum', icon: MessagesSquare },
+  { to: '/friends', label: 'Friends', icon: Users },
+]
 const ADMIN: NavItem = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 const TITLES: [string, string][] = [
-  ...[...NAV.flatMap((group) => group.items), ADMIN].map(({ to, label }): [string, string] => [to, label]),
+  ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, ...PEOPLE, ADMIN].map(({ to, label }): [string, string] => [to, label]),
+  ['/daily', "Today's question"],
   ['/profile', 'Profile'],
   ['/study', 'Study tracker'],
 ]
 
-function titleFor(path: string) {
-  const match = TITLES.find(([to]) => path === to || (to !== '/' && path.startsWith(`${to}/`)))
-  return match?.[1] ?? 'Not found'
-}
+const under = (path: string, to: string) => path === to || (to !== '/' && path.startsWith(`${to}/`))
 
-function NavLinkRow({ to, label, icon: Icon }: NavItem) {
+const titleFor = (path: string) => TITLES.find(([to]) => under(path, to))?.[1] ?? 'Not found'
+
+const onNav = 'outline-offset-[-2px] outline-nav-accent transition-colors duration-150'
+
+function NavRow({ to, label, icon: Icon, also }: NavItem) {
+  const { pathname } = useLocation()
+  const isPage = pathname === to
+  const isCurrent = under(pathname, to) || (!!also && under(pathname, also))
+
   return (
-    <NavLink
+    <Link
       to={to}
-      end={to === '/'}
-      className={({ isActive }) =>
-        cn(
-          'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-offset-[-2px] outline-nav-accent transition-colors duration-150',
-          isActive
-            ? 'bg-nav-2 font-medium text-nav-ink [&>svg]:text-nav-accent'
-            : 'text-nav-muted hover:text-nav-ink',
-        )
-      }
+      aria-current={isPage ? 'page' : isCurrent ? 'true' : undefined}
+      className={cn(
+        onNav,
+        'flex h-8.5 items-center gap-3 rounded-lg px-2.5 text-sm',
+        isCurrent ? 'bg-accent font-semibold text-accent-fg' : 'text-nav-ink hover:bg-nav-line/60',
+      )}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon className={cn('size-4 shrink-0', !isCurrent && 'text-nav-muted')} />
       <span className="truncate">{label}</span>
-    </NavLink>
+    </Link>
   )
 }
 
-/** Leaves room for every link when the window is shorter than about 700 px. */
-const hideWhenShort = '[@media(max-height:43rem)]:hidden'
+function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+  return (
+    <div>
+      <p className="px-2.5 pb-1 text-2xs text-nav-muted">{label}</p>
+      {items.map((item) => (
+        <NavRow key={item.to} {...item} />
+      ))}
+    </div>
+  )
+}
+
+/** The switcher and the pages it changes, in one panel, so it is clear what a role applies to. */
+function Prepare() {
+  const { profile } = useApp()
+  const { role, choose } = useRole()
+  const switcher = cn(
+    onNav,
+    'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-nav-line/60',
+  )
+
+  return (
+    <div className="-mx-1.5 rounded-xl bg-nav-2 p-1.5">
+      {role ? (
+        <Menu
+          label={`Preparing for ${role.label}. Change role`}
+          className="mb-1"
+          triggerClass={switcher}
+          panelClass="inset-x-0 mt-1 origin-top"
+          trigger={
+            <>
+              <span className="min-w-0">
+                <span className="block text-2xs text-nav-muted">Preparing for</span>
+                <span className="block truncate text-base font-semibold text-nav-ink">{role.label}</span>
+              </span>
+              <ChevronsUpDown className="size-4 shrink-0 text-nav-muted" />
+            </>
+          }
+        >
+          {profile.targetRoles.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === role.id}
+              onClick={() => choose(id)}
+              className={cn(menuItem, id === role.id && 'font-semibold')}
+            >
+              <span className="flex-1">{ROLE_MAP[id].label}</span>
+              {id === role.id && <Check className="size-4 shrink-0" />}
+            </button>
+          ))}
+          <Link to="/profile" className={cn(menuItem, 'mt-1.5 text-muted')}>
+            <Pencil className="size-4" /> Edit roles
+          </Link>
+        </Menu>
+      ) : (
+        <Link to="/" className={cn(switcher, 'mb-1 text-sm font-semibold text-nav-ink')}>
+          Choose your roles
+        </Link>
+      )}
+      {PREPARE.map((item) => (
+        <NavRow key={item.to} {...item} />
+      ))}
+    </div>
+  )
+}
+
+/** Leaves room for every link on a short window. */
+const hideWhenShort = '[@media(max-height:49rem)]:hidden'
 
 function StreakPanel() {
   const { streak, dailyGoal, activity } = useApp()
   const cells = heatmap(activity, 14)
 
   return (
-    <section aria-label="Streak" className="rounded-xl border border-nav-line p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-nav-ink">
-          {streak.current > 0 && <Flame className="size-3.5 text-nav-accent" />}
-          {streak.current > 0 ? `${streak.current}-day streak` : 'No streak yet'}
-        </p>
+    <section aria-label="Streak" className="px-2.5">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-nav-ink">
+        {streak.current > 0 && <Flame className="size-4 text-nav-accent" />}
+        {streak.current > 0 ? `${streak.current}-day streak` : 'No streak yet'}
         {streak.best > streak.current && (
-          <p className="text-2xs tabular-nums text-nav-muted">Best {streak.best}</p>
+          <span className="ml-auto text-2xs font-normal text-nav-muted">Best {streak.best}</span>
         )}
-      </div>
+      </p>
 
-      <div className={cn('mt-2.5 flex gap-1', hideWhenShort)} aria-hidden>
+      <div className={cn('mt-2 flex gap-1', hideWhenShort)} aria-hidden>
         {cells.map((c, i) => {
           const level = intensity(c.count, dailyGoal)
           return (
@@ -120,8 +182,8 @@ function StreakPanel() {
               className={cn(
                 'h-3 flex-1 rounded-xs',
                 level === 0 && 'bg-nav-line',
-                level === 1 && 'bg-nav-accent/35',
-                level === 2 && 'bg-nav-accent/65',
+                level === 1 && 'bg-nav-accent/40',
+                level === 2 && 'bg-nav-accent/70',
                 level === 3 && 'bg-nav-accent',
                 i === cells.length - 1 && level === 0 && 'outline outline-nav-accent',
               )}
@@ -130,7 +192,7 @@ function StreakPanel() {
         })}
       </div>
 
-      <p className={cn('mt-2.5 text-2xs text-nav-muted', hideWhenShort)}>
+      <p className={cn('mt-1.5 text-2xs text-nav-muted', hideWhenShort)}>
         {streak.todayCount > 0
           ? `${streak.todayCount} done today, goal ${dailyGoal}`
           : streak.current > 0
@@ -143,40 +205,34 @@ function StreakPanel() {
 
 function Account({ onSignOut }: { onSignOut: () => void }) {
   const { profile } = useApp()
-  const initials = profile.name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 
   return (
-    <div className="flex items-center gap-1">
-      <Link
-        to="/profile"
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 outline-offset-[-2px] outline-nav-accent transition-colors duration-150 hover:bg-nav-2"
-      >
-        <span
-          aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-nav-line text-2xs font-semibold text-nav-ink"
-        >
-          {initials}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-xs font-medium text-nav-ink">{profile.name}</span>
-          <span className="block truncate text-2xs text-nav-muted">Profile and settings</span>
-        </span>
+    <Menu
+      label={`Account: ${profile.name}`}
+      triggerClass={cn(
+        onNav,
+        'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-nav-2',
+      )}
+      panelClass="inset-x-0 bottom-full mb-1 origin-bottom"
+      trigger={
+        <>
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-medium text-nav-ink">{profile.name}</span>
+            {profile.name !== profile.rollNo && (
+              <span className="block truncate text-2xs text-nav-muted">{profile.rollNo}</span>
+            )}
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 text-nav-muted" />
+        </>
+      }
+    >
+      <Link to="/profile" className={menuItem}>
+        <Settings className="size-4 text-muted" /> Profile and settings
       </Link>
-      <button
-        type="button"
-        onClick={onSignOut}
-        aria-label="Log out"
-        title="Log out"
-        className="grid size-8 shrink-0 place-items-center rounded-lg text-nav-muted outline-offset-[-2px] outline-nav-accent transition-colors duration-150 hover:bg-nav-2 hover:text-nav-ink"
-      >
-        <LogOut className="size-4" />
+      <button type="button" onClick={onSignOut} className={menuItem}>
+        <LogOut className="size-4 text-muted" /> Log out
       </button>
-    </div>
+    </Menu>
   )
 }
 
@@ -194,40 +250,32 @@ export default function Shell() {
     <div className="min-h-dvh">
       <a
         href="#content"
-        className="fixed left-60 top-3 z-50 -translate-y-20 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg focus:translate-y-0"
+        className="fixed left-64 top-3 z-50 -translate-y-20 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg focus:translate-y-0"
       >
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 flex w-56 flex-col gap-3 bg-nav p-3">
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg p-1.5 outline-nav-accent">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-nav-accent text-nav">
-            <Rocket className="size-4" strokeWidth={2.4} />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold text-nav-ink">Internship Prep</span>
-            <span className="block text-2xs text-nav-muted">IIT Madras</span>
-          </span>
+      <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col gap-2.5 bg-nav p-3">
+        <Link to="/" className={cn(onNav, 'rounded-lg px-2.5 py-1.5')}>
+          <span className="block text-base font-bold text-nav-ink">Internship Prep</span>
+          <span className="block text-2xs text-nav-muted">IIT Madras</span>
         </Link>
 
-        <nav aria-label="Main" className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto">
-          {NAV.map((group) => (
-            <div key={group.label ?? 'today'}>
-              {group.label && <p className="px-2.5 pb-1 text-2xs text-nav-muted">{group.label}</p>}
-              {group.items.map((item) => (
-                <NavLinkRow key={item.to} {...item} />
-              ))}
-            </div>
-          ))}
-          {isAdmin && <NavLinkRow {...ADMIN} />}
+        <nav aria-label="Main" className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-2.5 overflow-y-auto px-1.5">
+          <NavRow {...HOME} />
+          <Prepare />
+          <NavGroup label="Companies" items={COMPANIES} />
+          <NavRow {...ASSISTANT} />
+          <NavGroup label="People" items={PEOPLE} />
+          {isAdmin && <NavRow {...ADMIN} />}
         </nav>
 
         <StreakPanel />
         <Account onSignOut={() => setConfirmOut(true)} />
       </aside>
 
-      <main id="content" tabIndex={-1} className="pl-56 outline-none">
-        <div className="mx-auto max-w-7xl px-8 py-8">
+      <main id="content" tabIndex={-1} className="pl-60 outline-none">
+        <div className="mx-auto max-w-[90rem] px-12 py-10">
           <ErrorBoundary key={pathname}>
             <Suspense fallback={<Loading />}>
               <Outlet />

@@ -4,7 +4,7 @@ import { LaptopOnly } from '@/components/layout/LaptopOnly'
 import { Loading } from '@/components/layout/Loading'
 import Shell from '@/components/layout/Shell'
 import { useApp } from '@/context/AppContext'
-import Dashboard from '@/pages/Dashboard'
+import Home from '@/pages/Home'
 
 const Login = lazy(() => import('@/pages/Login'))
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
@@ -17,6 +17,7 @@ const MockInterview = lazy(() => import('@/pages/MockInterview'))
 const MockExam = lazy(() => import('@/pages/MockExam'))
 const BlueBook = lazy(() => import('@/pages/BlueBook'))
 const BlueBookCompany = lazy(() => import('@/pages/BlueBookCompany'))
+const Material = lazy(() => import('@/pages/Material'))
 const StudyTrack = lazy(() => import('@/pages/StudyTrack'))
 const Practice = lazy(() => import('@/pages/Practice'))
 const PracticeCase = lazy(() => import('@/pages/PracticeCase'))
@@ -26,6 +27,7 @@ const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
 const Forum = lazy(() => import('@/pages/Forum'))
 const ForumThread = lazy(() => import('@/pages/ForumThread'))
 const Admin = lazy(() => import('@/pages/Admin'))
+const NotReady = lazy(() => import('@/pages/NotReady'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
@@ -52,13 +54,16 @@ export default function App() {
             <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
             <Route path="/practice/:problemId" element={<PracticeProblem />} />
             <Route element={<Shell />}>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={<Home />} />
               <Route path="/daily" element={<Daily />} />
               <Route path="/practice" element={<Practice />} />
               <Route path="/practice/case/:caseId" element={<PracticeCase />} />
               <Route path="/questions" element={<QuestionBank />} />
               <Route path="/mock-exam" element={<MockExam />} />
               <Route path="/mock-interview" element={<MockInterview />} />
+              <Route path="/attempts" element={<NotReady title="My attempts" sub="Papers you finish will be listed here, with your answers." />} />
+              <Route path="/assistant" element={<NotReady title="Assistant" sub="You will be able to ask questions here and get an answer in full sentences." />} />
+              <Route path="/material" element={<Material />} />
               <Route path="/study/:trackId" element={<StudyTrack />} />
               <Route path="/blue-book" element={<BlueBook />} />
               <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />

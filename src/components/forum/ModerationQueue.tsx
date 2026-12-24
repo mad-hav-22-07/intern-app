@@ -66,7 +66,7 @@ function QueueRow({
           <p className="text-xs text-muted">{TOPIC_LABEL[post.topic]}</p>
           <Link
             to={`/forum/${post.id}`}
-            className="mt-0.5 block text-base font-medium leading-snug [overflow-wrap:anywhere] hover:text-accent"
+            className="mt-0.5 block text-base font-medium leading-snug [overflow-wrap:anywhere] hover:underline"
           >
             {post.title}
           </Link>

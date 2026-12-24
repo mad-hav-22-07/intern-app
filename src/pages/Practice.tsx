@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, Search } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
-import { Input, Select } from '@/components/ui/Field'
+import { SearchField, Select } from '@/components/ui/Field'
 import { EmptyState, PageHeader } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
@@ -122,16 +122,7 @@ export default function Practice() {
       </div>
 
       <div className="mb-3 grid grid-cols-[1fr_10rem_12rem_10rem] gap-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input
-            value={query}
-            onChange={(e) => set({ q: e.target.value })}
-            placeholder={`Search ${words.items}`}
-            aria-label={`Search ${words.items}`}
-            className="pl-9"
-          />
-        </div>
+        <SearchField label={`Search ${words.items}`} value={query} onChange={(q) => set({ q })} />
         <Filter label="Difficulty" value={difficulty} onChange={(difficulty) => set({ difficulty })} all="Any difficulty">
           {DIFFICULTIES.map((d) => <option key={d}>{d}</option>)}
         </Filter>
@@ -162,11 +153,11 @@ export default function Practice() {
               {list.map((p) => (
                 <tr key={p.id} className="relative border-t border-line transition-colors duration-150 hover:bg-surface-2">
                   <td className="pl-4">
-                    {solved.has(p.id) && <Check className="size-4 text-accent" aria-label={words.done} />}
+                    {solved.has(p.id) && <Check className="size-4 text-correct" aria-label={words.done} />}
                   </td>
                   <td className="h-11 truncate pr-4 font-medium">
                     {/* The link covers the whole row. */}
-                    <Link to={p.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
+                    <Link to={p.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-mark">
                       {p.title}
                     </Link>
                   </td>

@@ -11,7 +11,7 @@ export function Card({
     <div
       className={cn(
         'rounded-2xl border border-line bg-surface',
-        hover && 'transition-colors duration-150 hover:border-muted/50',
+        hover && 'transition-colors duration-150 hover:border-control',
         className,
       )}
       {...rest}
@@ -35,7 +35,7 @@ export function CardHead({
   return (
     <div className={cn('flex items-start justify-between gap-3 px-5 pt-5', className)}>
       <div className="min-w-0">
-        <h3 className="truncate text-sm font-semibold">{title}</h3>
+        <h3 className="truncate text-base font-semibold">{title}</h3>
         {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}

@@ -114,7 +114,7 @@ export default function FriendProfilePage() {
         {isMe && (
           <p className="text-xs text-muted">
             This is what your friends see.{' '}
-            <Link to="/profile" className="font-medium text-accent hover:underline">Edit your profile</Link>
+            <Link to="/profile" className="link">Edit your profile</Link>
           </p>
         )}
       </div>

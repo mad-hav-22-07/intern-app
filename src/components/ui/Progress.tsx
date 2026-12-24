@@ -14,7 +14,7 @@ export function Progress({
     <div className={cn('flex items-center gap-3', className)}>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
         <div
-          className="h-full rounded-full bg-accent transition-[width] duration-300"
+          className="h-full rounded-full bg-mark transition-[width] duration-300"
           style={{ width: `${v}%` }}
         />
       </div>
@@ -48,7 +48,7 @@ export function Ring({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke="var(--accent)"
+            stroke="var(--mark)"
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={c}

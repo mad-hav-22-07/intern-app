@@ -119,7 +119,7 @@ function Live({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Badge tone="neutral">{label}</Badge>
         <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5">
-          <Clock className={cn('size-3.5', seconds < 60 ? 'text-danger' : 'text-accent')} />
+          <Clock className={cn('size-3.5', seconds < 60 ? 'text-danger' : 'text-muted')} />
           <span className={cn('tabular-nums text-sm', seconds < 60 && 'text-danger')}>{mm}:{ss}</span>
         </div>
       </div>
@@ -149,10 +149,10 @@ function Live({
                 aria-pressed={picked[idx] === i}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors',
-                  picked[idx] === i ? 'border-accent/55 bg-accent-soft text-accent' : 'border-line bg-surface-2 hover:border-accent/30',
+                  picked[idx] === i ? 'border-mark bg-mark-soft' : 'border-line hover:border-control',
                 )}
               >
-                <span className={cn('grid size-6 shrink-0 place-items-center rounded-lg border tabular-nums text-2xs', picked[idx] === i ? 'border-accent bg-accent text-accent-fg' : 'border-line')}>
+                <span className={cn('grid size-6 shrink-0 place-items-center rounded-lg border tabular-nums text-2xs', picked[idx] === i ? 'border-mark bg-mark text-mark-fg' : 'border-line')}>
                   {String.fromCharCode(65 + i)}
                 </span>
                 <span className="min-w-0 break-words">{o}</span>
@@ -194,7 +194,7 @@ function Live({
             ))}
           </div>
           <div className="mt-3.5 space-y-1.5 border-t border-line pt-3 text-2xs text-muted">
-            <p><span className="mr-1.5 inline-block size-2 rounded-sm bg-accent" />Answered · {answered}</p>
+            <p><span className="mr-1.5 inline-block size-2 rounded-sm bg-mark" />Answered · {answered}</p>
             <p><span className="mr-1.5 inline-block size-2 rounded-sm bg-warn" />Flagged · {flagged.length}</p>
             <p>
               <span className="mr-1.5 inline-block size-2 rounded-sm bg-danger" />
@@ -226,7 +226,7 @@ function Live({
 
 const PALETTE = {
   flagged: 'border-warn/50 bg-warn/10 text-warn',
-  answered: 'border-accent/40 bg-accent-soft text-accent',
+  answered: 'border-mark/40 bg-mark-soft text-mark',
   skipped: 'border-danger/40 bg-danger/10 text-danger',
   unvisited: 'border-line bg-surface-2 text-muted',
 }
