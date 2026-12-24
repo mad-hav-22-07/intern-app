@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { SqlProblem } from '@/data/sql'
 import { cn } from '@/lib/cn'
 import { runSql, submitSql, type SqlCheck, type SqlOutcome, type SqlVerdict } from '@/lib/sqlJudge'
 import { Statement } from './Statement'
+import { ResetButton, useDrafts } from './useDrafts'
 
 function Sql({ children }: { children: string }) {
   return (
@@ -60,17 +61,16 @@ function RowsTable({ cols, rows }: { cols: string[]; rows: string[][] }) {
 
 function OutcomeBlock({
   outcome,
-  cols,
   label,
-  revealRows,
+  wanted,
 }: {
   outcome: SqlOutcome
-  cols: string[]
   label: string
-  /** False for the hidden check, which shows only its verdict. */
-  revealRows: boolean
+  /** The columns of the right answer. Left out for the hidden check, which shows only its verdict. */
+  wanted?: string[]
 }) {
-  const ran = outcome.verdict === 'accepted' || outcome.verdict === 'wrong'
+  const { verdict, columns, rows } = outcome
+  const ran = verdict === 'accepted' || verdict === 'wrong'
   return (
     <div className="space-y-2.5">
       <p className="flex items-center gap-2 text-xs">
@@ -84,8 +84,16 @@ function OutcomeBlock({
       {outcome.verdict === 'error' && <Sql>{outcome.message || 'The query failed to run.'}</Sql>}
       {outcome.verdict === 'timeout' && <p className="text-xs text-muted">Your query did not finish in time.</p>}
       {ran &&
-        (revealRows ? (
-          <RowsTable cols={cols} rows={outcome.rows} />
+        (wanted ? (
+          <>
+            {rows.length > 0 && columns.length !== wanted.length && (
+              <p className="text-xs text-danger">
+                Your query returns {columns.length} {columns.length === 1 ? 'column' : 'columns'}. The answer has{' '}
+                {wanted.length}: {wanted.join(', ')}.
+              </p>
+            )}
+            <RowsTable cols={columns} rows={rows} />
+          </>
         ) : (
           <p className="text-xs text-muted">Hidden rows show only the verdict.</p>
         ))}
@@ -93,52 +101,37 @@ function OutcomeBlock({
   )
 }
 
-type SqlSolver = {
-  queryFor: (p: SqlProblem) => string
-  setQuery: (p: SqlProblem, next: string) => void
-  checks: Record<string, SqlCheck | null>
-  busy: boolean
-  lastMode: Record<string, 'run' | 'submit'>
-  run: (p: SqlProblem) => void
-  submit: (p: SqlProblem) => void
-}
-
-export function useSqlSolver(onSubmitted?: (problem: SqlProblem, check: SqlCheck) => void): SqlSolver {
-  const [queryMap, setQueryMap] = useState<Record<string, string>>({})
+/** The queries stay in this browser under the owner, so leaving the page loses nothing. */
+export function useSqlSolver(onSolved: (problem: SqlProblem) => void, owner: string) {
+  const drafts = useDrafts(owner)
   const [checks, setChecks] = useState<Record<string, SqlCheck | null>>({})
   const [lastMode, setLastMode] = useState<Record<string, 'run' | 'submit'>>({})
   const [busy, setBusy] = useState(false)
   const token = useRef(0)
 
-  const queryFor = useCallback((p: SqlProblem) => queryMap[p.id] ?? p.starter, [queryMap])
-  const setQuery = useCallback(
-    (p: SqlProblem, next: string) => setQueryMap((m) => ({ ...m, [p.id]: next })),
-    [],
-  )
+  const queryFor = (p: SqlProblem) => drafts.read(p.id) ?? p.starter
 
-  const go = useCallback(
-    async (p: SqlProblem, mode: 'run' | 'submit') => {
-      const mine = ++token.current
-      setBusy(true)
-      setLastMode((m) => ({ ...m, [p.id]: mode }))
-      setChecks((c) => ({ ...c, [p.id]: null }))
-      const check = mode === 'run' ? await runSql(p, queryFor(p)) : await submitSql(p, queryFor(p))
-      if (token.current !== mine) return
-      setChecks((c) => ({ ...c, [p.id]: check }))
-      setBusy(false)
-      if (mode === 'submit' && check.solved) onSubmitted?.(p, check)
-    },
-    [queryFor, onSubmitted],
-  )
+  const go = async (p: SqlProblem, mode: 'run' | 'submit') => {
+    const mine = ++token.current
+    setBusy(true)
+    setLastMode((m) => ({ ...m, [p.id]: mode }))
+    setChecks((c) => ({ ...c, [p.id]: null }))
+    const check = mode === 'run' ? await runSql(p, queryFor(p)) : await submitSql(p, queryFor(p))
+    if (token.current !== mine) return
+    setChecks((c) => ({ ...c, [p.id]: check }))
+    setBusy(false)
+    if (mode === 'submit' && check.solved) onSolved(p)
+  }
 
   return {
     queryFor,
-    setQuery,
+    setQuery: (p: SqlProblem, next: string) => drafts.write(p.id, next),
+    resetQuery: (p: SqlProblem) => drafts.clear(p.id),
     checks,
     busy,
     lastMode,
-    run: (p) => go(p, 'run'),
-    submit: (p) => go(p, 'submit'),
+    run: (p: SqlProblem) => go(p, 'run'),
+    submit: (p: SqlProblem) => go(p, 'submit'),
   }
 }
 
@@ -148,10 +141,10 @@ export function SqlSolverPane({
   className,
 }: {
   problem: SqlProblem
-  solver: SqlSolver
+  solver: ReturnType<typeof useSqlSolver>
   className?: string
 }) {
-  const { queryFor, setQuery, checks, busy, lastMode, run, submit } = solver
+  const { queryFor, setQuery, resetQuery, checks, busy, lastMode, run, submit } = solver
   const check = checks[problem.id]
   const mode = lastMode[problem.id]
 
@@ -159,6 +152,7 @@ export function SqlSolverPane({
     <section className={cn('min-h-0 flex-col', className)}>
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
         <span className="pl-1 text-xs text-muted">SQLite</span>
+        {queryFor(problem) !== problem.starter && <ResetButton what="query" onReset={() => resetQuery(problem)} />}
         <span className="flex-1" />
         <Button size="sm" disabled={busy} onClick={() => run(problem)} className="w-20">
           {busy && mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
@@ -195,15 +189,8 @@ export function SqlSolverPane({
                 {check.solved ? 'Accepted' : 'Not accepted'}
               </p>
             )}
-            <OutcomeBlock outcome={check.visible} cols={problem.expected.columns} label="Visible rows" revealRows />
-            {check.hidden && (
-              <OutcomeBlock
-                outcome={check.hidden}
-                cols={problem.hiddenExpected?.columns ?? problem.expected.columns}
-                label="Hidden rows"
-                revealRows={false}
-              />
-            )}
+            <OutcomeBlock outcome={check.visible} label="Visible rows" wanted={problem.expected.columns} />
+            {check.hidden && <OutcomeBlock outcome={check.hidden} label="Hidden rows" />}
           </>
         )}
       </div>

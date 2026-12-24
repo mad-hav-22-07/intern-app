@@ -1,22 +1,12 @@
 import type { CType, Signature } from '../harness'
 
-/**
- * The bits every driver needs.
- *
- * A driver is the code we wrap around the student's method so it can be called
- * once per test case: it reads the arguments back out of stdin, times the call,
- * and prints one protocol line per case. Each language has its own file; this is
- * what they share.
- */
+// A driver is the program around the student's method. It reads the arguments, times each call and prints
+// one line per case.
 
 /** Marks a driver line. Anything else on stdout belongs to the student. */
 export const MARK = '~#~'
 
-/**
- * Reader call per type. The names are deliberately identical in every language,
- * so a driver is a translation of the same shape rather than a new design.
- * A new language must define all seven or it cannot express every problem.
- */
+/** What reads each type from stdin. Every driver defines all seven under these names. */
 export const READ: Record<CType, string> = {
   int: '_rint()',
   double: '_rdbl()',

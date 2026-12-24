@@ -1,35 +1,8 @@
 import type { Signature } from '../harness'
 import { MARK, callArgs, readArgs } from './shared'
 
-/**
- * C# driver, targeting Judge0's `C# (Mono 6.6.0.161)`, id 51 on the public CE —
- * the only C# this instance has. Mono 6.6 ships an `mcs` that accepts pattern
- * matching (`is T x`), so C# 7-ish; it was probed directly against
- * `https://ce.judge0.com` before writing this (pattern matching, `Stopwatch`,
- * `CultureInfo.InvariantCulture`, `StringSplitOptions.RemoveEmptyEntries` all
- * compiled and ran). Nothing here uses C# 9+ (no top-level statements, no
- * records, no `init`, no target-typed `new`), so it should be fine even if a
- * slightly older/newer Mono ends up behind the same id.
- *
- * Student shape matches LeetCode's C# track: `public class Solution { public
- * <Ret> <PascalName>(<params>) { ... } }`. LeetCode's C# track uses PascalCase
- * method names (`TwoSum`, not `twoSum`), so the signature's camelCase name is
- * PascalCased both in the generated starter and at this driver's call site —
- * they must agree or the student's method never gets called.
- *
- * Type mapping:
- *  - `int` -> C# `long`. Signature `int` is a 32-bit-safe *value* per problem
- *    (nums/target/goal all sit within +/-1e9), but at least one problem in this
- *    bank (`cp-ar-donation-batches`, "Donation Batches") returns a *count* of
- *    subarrays that can exceed 2^31-1 for n=200000 inputs. Since a single
- *    driver serves every problem, `int` is widened to `long` uniformly rather
- *    than trying to special-case which problems need it.
- *  - `int[]` / `int[][]` -> C# `int[]` / `int[][]`. Every array-typed
- *    constraint in `src/data/problems/` keeps element values within +/-1e9,
- *    comfortably inside `int.MaxValue`, and `int[]` is what LeetCode's own C#
- *    track uses — so student code here reads the same as it would there.
- *  - `double` -> `double`, `boolean` -> `bool`, `string` -> `string`.
- */
+// The judge runs Mono 6.6, so nothing newer than C# 7. `int` is a `long` here because some answers don't
+// fit in 32 bits. Methods are PascalCase, as on LeetCode.
 
 const CS_METHOD: Record<Signature['returns'], string> = {
   int: 'long',
@@ -41,7 +14,6 @@ const CS_METHOD: Record<Signature['returns'], string> = {
   'int[][]': 'int[][]',
 }
 
-/** `twoSum` -> `TwoSum`. Every signature name in this bank is already camelCase. */
 const pascal = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 export function csharpDriver(sig: Signature, user: string) {
@@ -52,7 +24,6 @@ using System.Diagnostics;
 
 ${user}
 
-// ------------------------------------------------------------------ harness
 class Judge {
     static System.IO.TextReader _in = Console.In;
 
@@ -151,5 +122,5 @@ export function csharpStarter(sig: Signature) {
 `
 }
 
-/** `C# (Mono 6.6.0.161)` on the public CE. It is the only C# this instance has. */
-export const csharpJudge0: number[] = [51]
+/** Judge0's ids, newest first. `scripts/verify-driver.mts` reads them too. */
+export const csharpJudge0 = [51]

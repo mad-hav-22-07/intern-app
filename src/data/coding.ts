@@ -3,13 +3,6 @@ import type { CodingProblem } from './problemTypes'
 import type { RoleId } from './roles'
 import type { BankDifficulty } from './questionBank'
 
-/**
- * The solvable set, plus the rounds built out of it.
- *
- * Types and the language list live in `problemTypes.ts`; the problems themselves
- * live one topic-group per file under `problems/`. This file re-exports both so
- * that everything importing `@/data/coding` keeps working.
- */
 export * from './problemTypes'
 
 export const CODING_PROBLEMS: CodingProblem[] = ALL_PROBLEMS
@@ -18,23 +11,22 @@ export const PROBLEM_MAP: Record<string, CodingProblem> = Object.fromEntries(
   CODING_PROBLEMS.map((p) => [p.id, p]),
 )
 
-/* --------------------------------------------------------------------- round */
-
 export type CodingRound = {
+  /** Challenges and saved work refer to it, so it never changes. */
   id: string
   title: string
   role: RoleId
   minutes: number
   difficulty: BankDifficulty
   problemIds: string[]
-  /** Blocks paste in the editor and counts every attempt. */
+  /** Blocks paste in the editor and counts every try in the report. */
   blockPaste: boolean
 }
 
 export const CODING_ROUNDS: CodingRound[] = [
   {
     id: 'cr1',
-    title: 'SDE Online Assessment',
+    title: 'Hash maps, windows and intervals',
     role: 'sde',
     minutes: 75,
     difficulty: 'Medium',
@@ -43,7 +35,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr2',
-    title: 'Warm-up: One Problem, 20 Minutes',
+    title: 'One array problem',
     role: 'sde',
     minutes: 20,
     difficulty: 'Easy',
@@ -52,7 +44,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr3',
-    title: 'Arrays & Hashing Sprint',
+    title: 'Arrays and hashing',
     role: 'sde',
     minutes: 45,
     difficulty: 'Medium',
@@ -61,7 +53,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr4',
-    title: 'Two Pointers & Windows',
+    title: 'Two pointers',
     role: 'sde',
     minutes: 50,
     difficulty: 'Medium',
@@ -70,7 +62,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr5',
-    title: 'Search, Stacks & Selection',
+    title: 'Binary search and stacks',
     role: 'sde',
     minutes: 60,
     difficulty: 'Medium',
@@ -79,7 +71,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr6',
-    title: 'DP Under Pressure',
+    title: 'Dynamic programming',
     role: 'sde',
     minutes: 60,
     difficulty: 'Hard',
@@ -88,7 +80,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr7',
-    title: 'Graphs, Grids & Bits',
+    title: 'Graphs, grids and bits',
     role: 'sde',
     minutes: 60,
     difficulty: 'Hard',
@@ -97,7 +89,7 @@ export const CODING_ROUNDS: CodingRound[] = [
   },
   {
     id: 'cr8',
-    title: 'Quant Coding Round',
+    title: 'Arrays, greedy and heaps',
     role: 'quant',
     minutes: 45,
     difficulty: 'Medium',

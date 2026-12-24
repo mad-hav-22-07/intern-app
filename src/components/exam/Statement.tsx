@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { Difficulty } from '@/components/ui/Difficulty'
+import type { BankDifficulty } from '@/data/questionBank'
 import { cn } from '@/lib/cn'
 
 /** Statements are written with `code`, *emphasis* and **strong**. Nothing else is parsed. */
@@ -19,8 +20,6 @@ export function Inline({ text }: { text: string }) {
   })
 }
 
-const DIFFICULTY_TONE = { Easy: 'accent', Medium: 'warn', Hard: 'danger' } as const
-
 /** What a coding and a SQL problem have in common: title, text and hints. `children` go between. */
 export function Statement({
   title,
@@ -32,7 +31,7 @@ export function Statement({
   children,
 }: {
   title: string
-  difficulty: keyof typeof DIFFICULTY_TONE
+  difficulty: BankDifficulty
   topics: string[]
   paragraphs: string[]
   hints: string[]
@@ -47,7 +46,7 @@ export function Statement({
         <div>
           <h1 className="text-xl font-semibold">{title}</h1>
           <p className="mt-2 flex items-center gap-2 text-xs text-muted">
-            <Badge tone={DIFFICULTY_TONE[difficulty]}>{difficulty}</Badge>
+            <Difficulty level={difficulty} />
             {topics.join(', ')}
           </p>
         </div>

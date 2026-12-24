@@ -1,10 +1,12 @@
-import { ArrowLeft, CheckCircle2, Trophy, XCircle } from 'lucide-react'
+import { useEffect } from 'react'
+import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react'
 import type { ExamPaper, ExamResult, ExamSubmission } from '@shared/contracts/exams'
 import { ChallengeStanding } from '@/components/friends/ChallengeOutcome'
 import { duration } from '@/components/friends/papers'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
 import { Ring } from '@/components/ui/Progress'
+import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
 import { QuestionText } from './QuestionText'
 import { ResultFacts } from './ResultFacts'
@@ -20,14 +22,21 @@ export function McqResult({
   submission: ExamSubmission
   onExit: () => void
 }) {
+  const { logActivity } = useApp()
   const { reply, error, canRetry, send } = useSend<ExamResult>(
     `/exams/${paper.id}/submit`,
     submission,
     submission.challengeId ?? paper.id,
   )
+  // Not at the end of the paper, when the connection may be down. A paper refused for good still counts.
+  const settled = reply !== null || (error !== undefined && !canRetry)
+  useEffect(() => {
+    if (settled) logActivity('mock-exam')
+  }, [settled, logActivity])
+
   const back = (
     <Button variant="ghost" size="sm" onClick={onExit}>
-      <ArrowLeft className="size-4" /> {submission.challengeId ? 'Back to challenges' : 'Back to exams'}
+      <ArrowLeft className="size-4" /> {submission.challengeId ? 'Back to challenges' : 'Back to all papers'}
     </Button>
   )
 
@@ -57,7 +66,7 @@ export function McqResult({
       {back}
 
       <Card>
-        <CardHead title="Results" sub={paper.title} icon={<Trophy className="size-4" />} />
+        <CardHead title="Results" sub={paper.title} />
         <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
           <Ring value={pct} label={`${score}/${total}`} sub={`${pct}%`} />
           <div className="space-y-3.5">
@@ -75,7 +84,7 @@ export function McqResult({
       </Card>
 
       <Card>
-        <CardHead title="Question review" icon={<CheckCircle2 className="size-4" />} />
+        <CardHead title="Question review" />
         <ol className="space-y-3 p-5 pt-3.5">
           {review.map((q, i) => {
             const ok = q.picked === q.answer
@@ -87,9 +96,9 @@ export function McqResult({
                   ) : (
                     <XCircle className="mt-0.5 size-4.5 shrink-0 text-danger" />
                   )}
-                  <span className="shrink-0 text-[13px] font-medium leading-relaxed tabular-nums text-muted">Q{i + 1}.</span>
+                  <span className="shrink-0 text-sm font-medium leading-relaxed tabular-nums text-muted">Q{i + 1}.</span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium"><QuestionText question={q} /></div>
+                    <div className="text-sm font-medium"><QuestionText question={q} /></div>
                     <p className="mt-2 text-xs text-muted">
                       Correct: <b className="text-accent">{q.options[q.answer]}</b>
                       {q.picked === null ? (

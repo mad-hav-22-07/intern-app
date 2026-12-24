@@ -1,10 +1,5 @@
 import type { CodingProblem } from '../problemTypes'
 
-/**
- * Binary search (including binary search on the answer), monotonic stacks,
- * and heap/selection. Five problems, `cp-se-` prefix.
- */
-
 const firstFitBin: CodingProblem = {
   id: 'cp-se-first-fit-bin',
   title: 'First Bin That Fits',
@@ -55,7 +50,7 @@ const firstFitBin: CodingProblem = {
   },
   hints: [
     'This is a lower-bound search: keep a range `[lo, hi)` of candidate indices and narrow it by checking `capacities[mid]` against `weight`.',
-    'When `capacities[mid] >= weight`, the answer could still be `mid` or something to its left, so pull `hi` down to `mid` rather than `mid - 1` — do not throw the candidate away.',
+    'When `capacities[mid] >= weight`, the answer could still be `mid` or something to its left, so pull `hi` down to `mid` rather than `mid - 1`. Otherwise you throw away a possible answer.',
   ],
   starter: {
     python: `from typing import List
@@ -100,10 +95,10 @@ const convoyCapacity: CodingProblem = {
   topics: ['Binary search on answer', 'Greedy'],
   roles: ['sde'],
   statement: [
-    'A convoy must move `parcels` from the loading dock to the depot. Parcel `i` weighs `parcels[i]` kilograms, and parcels are loaded onto trucks strictly in the given order — you may not reorder them or split one parcel across two runs.',
+    'A convoy must move `parcels` from the loading dock to the depot. Parcel `i` weighs `parcels[i]` kilograms, and parcels are loaded onto trucks strictly in the given order. You may not reorder them or split one parcel across two runs.',
     'Every run the convoy makes can carry parcels whose combined weight does not exceed the convoy\'s capacity, and the convoy can make at most `days` runs in total.',
     'Return the smallest capacity that gets every parcel moved within `days` runs.',
-    'Checking whether a capacity works is cheap: pack parcels onto the current run greedily, start a new run when the next parcel would overflow it, and count runs. Testing every capacity from 1 upward is too slow — binary search over the capacity itself, using that check to throw away half the range each time.',
+    'Checking whether a capacity works is cheap: pack parcels onto the current run greedily, start a new run when the next parcel would overflow it, and count runs. Testing every capacity from 1 upward is too slow, so binary search over the capacity itself and use that check to throw away half the range each time.',
   ],
   constraints: [
     '1 <= parcels.length <= 200000',
@@ -127,7 +122,7 @@ const convoyCapacity: CodingProblem = {
     {
       args: [[3, 1, 4, 1, 5, 9, 2, 6], 3],
       expected: 14,
-      note: 'Order matters — the parcels must load as 3,1,4,1,5,9,2,6, not sorted.',
+      note: 'Order matters. The parcels must load as 3,1,4,1,5,9,2,6, not sorted.',
     },
     {
       args: [[100], 1],
@@ -147,7 +142,7 @@ const convoyCapacity: CodingProblem = {
   },
   hints: [
     'The answer lies between `max(parcels)` (a run can never carry less than the heaviest single parcel) and `sum(parcels)` (everything in one run).',
-    'Write a `runsNeeded(capacity)` helper and binary search the smallest capacity for which it returns `<= days` — the function is monotonic, so the usual lower-bound template applies.',
+    'Write a `runsNeeded(capacity)` helper and binary search the smallest capacity for which it returns `<= days`. More capacity never needs more runs, so binary search works.',
   ],
   starter: {
     python: `from typing import List
@@ -212,7 +207,7 @@ const nextLivelierDay: CodingProblem = {
     {
       args: [[80, 80, 80]],
       expected: [0, 0, 0],
-      note: 'Equal is not louder — repeats never resolve each other.',
+      note: 'Equal is not louder, so repeats never resolve each other.',
     },
     {
       args: [[90, 80, 70, 60]],
@@ -277,7 +272,7 @@ const kthTopper: CodingProblem = {
   roles: ['sde', 'quant'],
   statement: [
     'A leaderboard holds `scores`, one entry per participant, in no particular order.',
-    'Return the `k`-th highest score, where `k = 1` means the top score, `k = 2` means the runner-up, and so on. Duplicate scores each occupy their own rank — `[9, 9, 8]` has a 1st place, a 2nd place, and a 3rd place, not a tie for 1st.',
+    'Return the `k`-th highest score, where `k = 1` means the top score, `k = 2` means the runner-up, and so on. Duplicate scores each occupy their own rank. `[9, 9, 8]` has a 1st, a 2nd and a 3rd place, not a tie for 1st.',
     'Sorting the whole board is `O(n log n)` and is an acceptable answer here, but it re-does work you do not need: you only ever want the top `k`, not a full order. A heap of size `k` (or a partial selection) gets there in `O(n log k)`, which matters once the leaderboard is large and `k` is small.',
   ],
   constraints: ['1 <= scores.length <= 200000', '-10^9 <= scores[i] <= 10^9', '1 <= k <= scores.length'],
@@ -293,7 +288,7 @@ const kthTopper: CodingProblem = {
     {
       args: [[9, 3, 7, 3, 5, 1, 8], 2],
       expected: 8,
-      note: 'Sorted descending: 9, 8, 7, 5, 3, 3, 1 — the 2nd entry is 8.',
+      note: 'Sorted descending: 9, 8, 7, 5, 3, 3, 1. The 2nd entry is 8.',
     },
     {
       args: [[4, 4, 4, 4], 3],
@@ -360,7 +355,7 @@ const widestShelfSpan: CodingProblem = {
   roles: ['sde'],
   statement: [
     'A warehouse aisle is a row of unit-width shelving columns. Column `i` is stacked `heights[i]` crates high.',
-    'A banner can be pinned across any contiguous run of columns, but it can only hang as high as the *shortest* column in that run — anything taller would poke through the banner. Its area is that shortest height times the number of columns it spans.',
+    'A banner can be pinned across any contiguous run of columns, but it can only hang as high as the *shortest* column in that run. Its area is that shortest height times the number of columns it spans.',
     'Return the largest banner area achievable over any contiguous run of columns (a run of length 1 is allowed).',
     'Trying every pair of endpoints is `O(n²)`, and for every run you still have to find its minimum. Keep a stack of column indices with non-decreasing heights: the moment a shorter column arrives, every taller column behind it now knows exactly how far right its banner could have reached, so it can be resolved immediately.',
   ],
@@ -379,7 +374,7 @@ const widestShelfSpan: CodingProblem = {
     {
       args: [[2, 4]],
       expected: 4,
-      note: 'Either single column (area 4 or 2) or both together (min 2, width 2, area 4) — 4 wins.',
+      note: 'Either single column (area 4 or 2) or both together (min 2, width 2, area 4). The best is 4.',
     },
     { args: [[1, 1, 1, 1]], expected: 4, note: 'The whole row is flat, so take it all.' },
     { args: [[5, 4, 3, 2, 1]], expected: 9, hidden: true },
@@ -395,7 +390,7 @@ const widestShelfSpan: CodingProblem = {
   },
   hints: [
     'Push a sentinel height of 0 past the end of the array so every column left on the stack gets closed out.',
-    'When you pop a column because a shorter one arrived, its left boundary is whatever is now below it on the stack (or the very start, if the stack is empty) — that gap is its width.',
+    'When you pop a column because a shorter one arrived, its left boundary is whatever is now below it on the stack (or the very start, if the stack is empty). That gap is its width.',
   ],
   starter: {
     python: `from typing import List

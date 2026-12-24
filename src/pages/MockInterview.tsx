@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { LeaveDialog, LeaveGuard } from '@/components/exam/LeaveGuard'
+import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Field'
@@ -37,16 +39,13 @@ function Session({ round, onExit }: { round: Round; onExit: () => void }) {
   const questions = questionsOf(round)
   const [answers, setAnswers] = useState<Answer[]>([])
   const [draft, setDraft] = useState('')
-  const [seconds, setSeconds] = useState(round.minutes * 60)
   const [copied, setCopied] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const question = questions[answers.length]
   const finished = question === undefined
-
-  useEffect(() => {
-    if (finished) return
-    const id = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
-    return () => clearInterval(id)
-  }, [finished])
+  const seconds = useTimeLeft(round.minutes, !finished)
+  const started = answers.length > 0 || draft.trim() !== ''
+  const warning = { title: 'Leave this interview?', sub: 'Your answers will be lost.' }
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -84,8 +83,10 @@ function Session({ round, onExit }: { round: Round; onExit: () => void }) {
 
   return (
     <div className="max-w-3xl">
+      {started && <LeaveGuard {...warning} />}
+      <LeaveDialog open={leaving} onStay={() => setLeaving(false)} onLeave={onExit} {...warning} />
       <div className="mb-6 flex items-center justify-between text-xs">
-        <button type="button" onClick={onExit} className="flex items-center gap-1.5 text-muted hover:text-ink">
+        <button type="button" onClick={() => (started ? setLeaving(true) : onExit())} className="flex items-center gap-1.5 text-muted hover:text-ink">
           <ArrowLeft className="size-3.5" /> Leave {round.label}
         </button>
         <p className="tabular-nums text-muted">

@@ -1,11 +1,5 @@
 import type { CodingProblem } from '../problemTypes'
 
-/**
- * The first three problems, written when the judge was built. Kept as their own
- * file so `problems/index.ts` is the only place that knows the whole set.
- */
-
-
 const pairSum: CodingProblem = {
   id: 'cp-pair-sum',
   title: 'Pair Sum',
@@ -101,7 +95,7 @@ const distinctWindow: CodingProblem = {
   cases: [
     { args: ['abcabcbb'], expected: 3, note: '"abc" is clean; extending it repeats a.' },
     { args: ['bbbbb'], expected: 1, note: 'Every clean run is a single letter.' },
-    { args: ['pwwkew'], expected: 3, note: '"wke". "pwke" is not a run — it is not contiguous.' },
+    { args: ['pwwkew'], expected: 3, note: '"wke". "pwke" is not a run, because its letters are not next to each other.' },
     { args: ['dvdf'], expected: 3, hidden: true },
     { args: ['tmmzuxt'], expected: 5, hidden: true },
     { args: ['abba'], expected: 2, hidden: true },
@@ -158,7 +152,7 @@ const roomBooking: CodingProblem = {
   roles: ['sde', 'quant'],
   statement: [
     'The placement cell has one interview room and a list of requests for it. Request `i` runs from `bookings[i][0]` to `bookings[i][1]`.',
-    'Two requests clash if their open intervals overlap. A booking that ends exactly when the next one starts does *not* clash — the room turns over instantly.',
+    'Two requests clash if their open intervals overlap. A booking that ends exactly when the next one starts does *not* clash. The room is free straight away.',
     'Return the largest number of requests that can be accepted.',
     'Sorting by start time, or by duration, both give wrong answers on the hidden cases. There is one ordering that is provably optimal, and the proof is a two-line exchange argument worth knowing before an interview.',
   ],

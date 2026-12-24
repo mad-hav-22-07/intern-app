@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { CodingProblem } from '@/data/coding'
@@ -8,15 +8,17 @@ import {
   LANGS,
   fmtArg,
   fmtMicros,
+  isLocal,
   starterFor,
   type Case,
   type CppStandard,
   type Lang,
 } from '@/lib/harness'
-import { isLocal, runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/judge'
+import { runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/judge'
 import { cn } from '@/lib/cn'
 import { CodeEditor } from './CodeEditor'
 import { Statement } from './Statement'
+import { ResetButton, useDrafts } from './useDrafts'
 
 // Shared by practice and the proctored round, which differ only in the frame around this.
 
@@ -59,21 +61,12 @@ type Panel = {
   mode: 'run' | 'submit'
   running: boolean
   report: RunReport | null
-  /** What was actually run — for Run these may be the student's edited cases. */
+  /** What was run. For Run, these may be cases the student edited. */
   cases: Case[]
 }
 
-export type Submission = {
-  lang: Lang
-  code: string
-  passed: number
-  total: number
-  solved: boolean
-  /** Total microseconds inside the student's function across all cases. */
-  us: number
-  /** Seconds into the round. */
-  at: number
-}
+/** What was sent to the judge, which may differ from the editor by the time it answers. */
+export type Attempt = { lang: Lang; code: string; cppStandard: CppStandard; sentAt: number }
 
 const codeKey = (problemId: string, lang: Lang) => `${problemId}:${lang}`
 
@@ -225,89 +218,92 @@ function CaseRow({
   )
 }
 
-/**
- * Everything a solver remembers. The caller holds it, so switching between problems in a round keeps
- * each one's code, edited cases and results.
- */
-export function useSolver(onSubmitted?: (problem: CodingProblem, report: RunReport) => void) {
-  const [lang, setLang] = useState<Lang>('python')
+const langKey = (owner: string) => `ipd.lang.${owner}`
+
+function savedLang(owner?: string) {
+  const saved = owner && localStorage.getItem(langKey(owner))
+  return LANGS.find((l) => l.id === saved)?.id
+}
+
+/** Held by the caller, so switching problems in a round loses nothing. With an owner, code outlives the page. */
+export function useSolver(
+  onSubmitted: (problem: CodingProblem, report: RunReport, attempt: Attempt) => void,
+  owner?: string,
+) {
+  const [lang, setLang] = useState<Lang>(() => savedLang(owner) ?? 'python')
   // A compiler flag, not a language, so changing it must keep the same code.
   const [cppStandard, setCppStandard] = useState<CppStandard>(DEFAULT_CPP_STANDARD)
-  const [codeMap, setCodeMap] = useState<Record<string, string>>({})
+  const drafts = useDrafts(owner)
   const [panels, setPanels] = useState<Record<string, Panel>>({})
   const [edits, setEdits] = useState<Record<string, string[][]>>({})
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Panel['mode'] | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
   const [bottomTab, setBottomTab] = useState<'testcase' | 'result'>('testcase')
   const token = useRef(0)
 
   useEffect(() => () => { token.current++ }, [])
 
-  const codeFor = useCallback(
-    (p: CodingProblem, l: Lang) => codeMap[codeKey(p.id, l)] ?? starterFor(p, l),
-    [codeMap],
-  )
+  const codeFor = (p: CodingProblem) => drafts.read(codeKey(p.id, lang)) ?? starterFor(p, lang)
 
-  const setCode = useCallback(
-    (p: CodingProblem, l: Lang, next: string) =>
-      setCodeMap((m) => ({ ...m, [codeKey(p.id, l)]: next })),
-    [],
-  )
+  const pickLang = (next: Lang) => {
+    setLang(next)
+    if (owner) localStorage.setItem(langKey(owner), next)
+  }
 
-  const execute = useCallback(
-    async (p: CodingProblem, mode: 'run' | 'submit') => {
-      let cases: Case[]
+  const execute = async (p: CodingProblem, mode: Panel['mode']) => {
+    let cases: Case[]
 
-      if (mode === 'submit') {
-        cases = p.cases
-      } else {
-        const original = toEditable(p)
-        const rows = edits[p.id] ?? original
-        try {
-          cases = rows.map((row, i) => {
-            const args = row.map((raw, j) => {
-              try {
-                return JSON.parse(raw)
-              } catch {
-                throw new Error(`Case ${i + 1}, ${p.signature.params[j].name}: not valid JSON`)
-              }
-            })
-            // Only an untouched case still has a known answer to compare against.
-            const untouched = row.every((raw, j) => raw === original[i]?.[j])
-            return { args, expected: untouched ? p.cases[i].expected : undefined }
+    if (mode === 'submit') {
+      cases = p.cases
+    } else {
+      const original = toEditable(p)
+      const rows = edits[p.id] ?? original
+      try {
+        cases = rows.map((row, i) => {
+          const args = row.map((raw, j) => {
+            try {
+              return JSON.parse(raw)
+            } catch {
+              throw new Error(`Case ${i + 1}, ${p.signature.params[j].name}: not valid JSON`)
+            }
           })
-        } catch (err) {
-          setEditError(err instanceof Error ? err.message : String(err))
-          setBottomTab('testcase')
-          return
-        }
-        setEditError(null)
+          // Only an untouched case still has a known answer to compare against.
+          const untouched = row.every((raw, j) => raw === original[i]?.[j])
+          return { args, expected: untouched ? p.cases[i].expected : undefined }
+        })
+      } catch (err) {
+        setEditError(err instanceof Error ? err.message : String(err))
+        setBottomTab('testcase')
+        return
       }
+      setEditError(null)
+    }
 
-      const mine = ++token.current
-      setBusy(true)
-      setBottomTab('result')
-      setPanels((s) => ({ ...s, [p.id]: { mode, running: true, report: null, cases } }))
+    const mine = ++token.current
+    const attempt: Attempt = { lang, code: codeFor(p), cppStandard, sentAt: Date.now() }
+    setBusy(mode)
+    setBottomTab('result')
+    setPanels((s) => ({ ...s, [p.id]: { mode, running: true, report: null, cases } }))
 
-      const report = await runCases(lang, codeFor(p, lang), p.signature, cases, cppStandard)
-      if (token.current !== mine) return
+    const report = await runCases(lang, attempt.code, p.signature, cases, cppStandard)
+    if (token.current !== mine) return
 
-      setPanels((s) => ({ ...s, [p.id]: { mode, running: false, report, cases } }))
-      setBusy(false)
-      if (mode === 'submit' && !report.judgeDown) onSubmitted?.(p, report)
-    },
-    [edits, lang, cppStandard, codeFor, onSubmitted],
-  )
+    setPanels((s) => ({ ...s, [p.id]: { mode, running: false, report, cases } }))
+    setBusy(null)
+    if (mode === 'submit') onSubmitted(p, report, attempt)
+  }
 
-  const cancel = useCallback(() => {
+  const cancel = () => {
     token.current++
-    setBusy(false)
-  }, [])
+    setBusy(null)
+  }
 
   return {
-    lang, setLang,
+    lang, setLang: pickLang,
     cppStandard, setCppStandard,
-    codeFor, setCode,
+    codeFor,
+    setCode: (p: CodingProblem, next: string) => drafts.write(codeKey(p.id, lang), next),
+    resetCode: (p: CodingProblem) => drafts.clear(codeKey(p.id, lang)),
     panels, edits, setEdits,
     busy, editError, setEditError,
     bottomTab, setBottomTab,
@@ -334,12 +330,13 @@ export function SolverPane({
   onBlockedPaste?: () => void
   className?: string
 }) {
-  const { lang, setLang, cppStandard, setCppStandard, codeFor, setCode, panels, edits, setEdits,
-          busy, editError, setEditError, bottomTab, setBottomTab, execute } = solver
+  const { lang, setLang, cppStandard, setCppStandard, codeFor, setCode, resetCode, panels, edits,
+          setEdits, busy, editError, setEditError, bottomTab, setBottomTab, execute } = solver
   const panel = panels[problem.id] ?? null
   const myEdits = edits[problem.id] ?? toEditable(problem)
   const [openCase, setOpenCase] = useState(0)
   const sig = problem.signature
+  const code = codeFor(problem)
 
   // The next problem may have fewer cases than the one that was open.
   useEffect(() => {
@@ -373,19 +370,21 @@ export function SolverPane({
           </select>
         )}
 
+        {code !== starterFor(problem, lang) && <ResetButton what="code" onReset={() => resetCode(problem)} />}
+
         <span className="flex-1" />
 
-        <Button size="sm" disabled={busy} onClick={() => execute(problem, 'run')} className="w-20">
+        <Button size="sm" disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-20">
           {busy && panel?.mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button size="sm" variant="primary" disabled={busy} onClick={() => execute(problem, 'submit')} className="w-20">
+        <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => execute(problem, 'submit')} className="w-20">
           {busy && panel?.mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
 
       <CodeEditor
-        value={codeFor(problem, lang)}
-        onChange={(next) => setCode(problem, lang, next)}
+        value={code}
+        onChange={(next) => setCode(problem, next)}
         lang={lang}
         blockPaste={blockPaste}
         onBlockedPaste={onBlockedPaste}

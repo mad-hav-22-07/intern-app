@@ -1,24 +1,7 @@
 import type { CType, Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/**
- * Go driver.
- *
- * Go has no classes, so the student implements a plain package-level function
- * — `func twoSum(nums []int, target int) []int { ... }` — instead of a method
- * on a `Solution`. The driver is everything else in `package main`: readers,
- * a formatter, and a `main()` that reads the case count, calls the student's
- * function once per case inside a `recover()`-guarded closure, times it, and
- * prints one protocol line, flushing as it goes (writes go straight to
- * `os.Stdout` via `fmt.Printf`, never through a buffered writer, so there is
- * nothing to flush).
- *
- * The student's code sits between our own `import` block and our harness's
- * top-level declarations. Go allows more than one `import` declaration in a
- * file as long as all of them precede every other top-level declaration, so a
- * student who needs `sort` or `strings` can add their own import line above
- * their function and it is still legal.
- */
+/** The student's code comes after our imports, so they can add imports of their own above the function. */
 export function goDriver(sig: Signature, user: string) {
   return `package main
 
@@ -33,7 +16,6 @@ import (
 
 ${user}
 
-// ------------------------------------------------------------------ harness
 var _in *bufio.Reader
 
 func _rl() string {
@@ -145,8 +127,6 @@ ${readArgs(sig, (n, c) => `\t\t${n} := ${c}`)}
 `
 }
 
-/* ------------------------------------------------------------------ starter */
-
 const GO_TYPE: Record<CType, string> = {
   int: 'int',
   double: 'float64',
@@ -167,8 +147,6 @@ const GO_ZERO: Record<CType, string> = {
   'int[][]': 'nil',
 }
 
-/** A package-level function is the natural Go shape — there are no classes to
- * hang a method off, so the student writes exactly what the driver calls. */
 export function goStarter(sig: Signature): string {
   const params = sig.params.map((p) => `${p.name} ${GO_TYPE[p.type]}`).join(', ')
   return `// ${sig.name} is called once per test case.
@@ -179,5 +157,5 @@ func ${sig.name}(${params}) ${GO_TYPE[sig.returns]} {
 `
 }
 
-/** Judge0 public CE: Go 1.23.5, newest first. */
-export const goJudge0: number[] = [107, 106, 95, 60]
+/** Judge0's ids, newest first. `scripts/verify-driver.mts` reads them too. */
+export const goJudge0 = [107, 106, 95, 60]

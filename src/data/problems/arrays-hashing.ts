@@ -1,11 +1,5 @@
 import type { CodingProblem } from '../problemTypes'
 
-/**
- * Arrays, hash maps/sets, counting and prefix sums. Five problems, five
- * different techniques — prefix/suffix products, hash-set streak detection,
- * canonical-key bucketing, prefix-sum counting, and majority voting.
- */
-
 const classPresident: CodingProblem = {
   id: 'cp-ar-class-president',
   title: 'Class President',
@@ -15,7 +9,7 @@ const classPresident: CodingProblem = {
   statement: [
     'A class election was held and `votes[i]` is the roll number the `i`-th ballot was cast for. It is guaranteed that one candidate received strictly more than half of all the votes, so a president exists and is unique.',
     'Given `votes`, return the roll number of the class president.',
-    'Counting every candidate with a hash map works, but there is a way to find the majority element using only a running total and no extra memory at all — think about what happens to a "current leader, current lead" pair as you scan past a vote for someone else.',
+    'Counting every candidate with a hash map works, but there is a way to find the majority element using only a running total and no extra memory. Think about what happens to a "current leader, current lead" pair as you scan past a vote for someone else.',
   ],
   constraints: ['1 <= votes.length <= 200000', '0 <= votes[i] <= 10^9', 'A strict majority element exists'],
   signature: {
@@ -40,7 +34,7 @@ const classPresident: CodingProblem = {
   },
   hints: [
     'Keep a candidate and a count starting at 0. On each vote: if count is 0, the candidate becomes this vote. Then add 1 if the vote matches the candidate, otherwise subtract 1.',
-    'Because a strict majority element exists, it can never be fully cancelled out by every other vote combined — so whoever survives at the end is the answer.',
+    'Because a strict majority element exists, it can never be fully cancelled out by all the other votes together, so whoever is left at the end is the answer.',
   ],
   starter: {
     python: `from typing import List
@@ -84,10 +78,10 @@ const wordFamilies: CodingProblem = {
   topics: ['Array', 'Hash map', 'Sorting'],
   roles: ['sde'],
   statement: [
-    'Two words belong to the same family if one can be rearranged into the other letter-for-letter — same multiset of letters, any order.',
+    'Two words belong to the same family if one can be rearranged into the other, using every letter exactly once.',
     'Given a list `words`, group them into families. Return the families as a list of lists, where each inner list holds the *indices* of the words in that family.',
     'Order the families by the smallest index they contain, ascending. Within a family, list indices in increasing order.',
-    'Comparing every pair of words directly is `O(n^2 * L)`. Instead, give every word a canonical label — something that is identical for two words exactly when they are in the same family — and group by that label with a hash map.',
+    'Comparing every pair of words directly is `O(n^2 * L)`. Instead, give every word a label that is the same for two words exactly when they are in the same family, and group by that label with a hash map.',
   ],
   constraints: [
     '1 <= words.length <= 2000',
@@ -137,7 +131,7 @@ const wordFamilies: CodingProblem = {
     url: 'https://leetcode.com/problems/group-anagrams/',
   },
   hints: [
-    'Sort the letters of each word — anagrams collapse to the identical sorted string, which makes a perfectly good hash map key.',
+    'Sort the letters of each word. Anagrams all give the same sorted string, which works as a hash map key.',
     'Build a map from that key to a list of indices as you scan once, then read the map out sorted by each list\'s first (smallest) index.',
   ],
   starter: {
@@ -182,9 +176,9 @@ const scoreboardEcho: CodingProblem = {
   topics: ['Array', 'Prefix sum'],
   roles: ['sde', 'quant'],
   statement: [
-    'A scoreboard shows one integer per player, `scores`. For every player, the app needs to display the product of every *other* player\'s score — their score if that player had not played at all.',
+    'A scoreboard shows one integer per player, `scores`. For every player, the app needs to display the product of every *other* player\'s score.',
     'Given `scores`, return an array `echo` where `echo[i]` is the product of all elements of `scores` except `scores[i]`.',
-    'Division is off the table: a score of `0` would break it, and the judge disallows floating point for this one. You also cannot use `long` arithmetic to sidestep overflow by computing the total product first — do it without ever dividing.',
+    'Do it without dividing. A score of `0` would break division.',
     'A double loop is `O(n^2)`. The linear approach builds the answer from two passes: everything to the left of `i` multiplied together, and everything to the right.',
   ],
   constraints: ['2 <= scores.length <= 100000', '-20 <= scores[i] <= 20', 'The answer for every index fits in a 32-bit signed integer'],
@@ -254,9 +248,9 @@ const longestBadgeChain: CodingProblem = {
   topics: ['Array', 'Hash set'],
   roles: ['sde'],
   statement: [
-    'Every member of a coding club has a badge number, given as `badges`. A *chain* is a set of members whose badge numbers are consecutive integers with no gaps, such as `7, 8, 9, 10` — order in the array does not matter, and duplicate badge numbers count once.',
+    'Every member of a coding club has a badge number, given as `badges`. A *chain* is a set of members whose badge numbers are consecutive integers with no gaps, such as `7, 8, 9, 10`. Order in the array does not matter, and duplicate badge numbers count once.',
     'Return the length of the longest chain that can be formed from `badges`.',
-    'Sorting first gives an `O(n log n)` solution; it will pass, but it is not the intended one. The intended one runs in `O(n)`: put every badge number in a hash set, then only ever start counting a chain from a number whose predecessor is *not* in the set — that guarantees each chain is walked exactly once, start to end.',
+    'Sorting first gives an `O(n log n)` solution; it will pass, but it is not the intended one. The intended one runs in `O(n)`: put every badge number in a hash set, then only ever start counting a chain from a number whose predecessor is *not* in the set. Each chain is then walked exactly once.',
   ],
   constraints: ['0 <= badges.length <= 200000', '-10^9 <= badges[i] <= 10^9'],
   signature: {
@@ -281,7 +275,7 @@ const longestBadgeChain: CodingProblem = {
   },
   hints: [
     'Put every badge number in a hash set for O(1) membership checks.',
-    'For each number `n` in the set, only start walking a chain upward from it if `n - 1` is absent — every other starting point would just re-walk a chain you already counted, which is what keeps the whole scan linear.',
+    'For each number `n` in the set, only start walking a chain upward from it if `n - 1` is absent. Any other start would walk a chain you have already counted.',
   ],
   starter: {
     python: `from typing import List
@@ -325,9 +319,9 @@ const donationBatches: CodingProblem = {
   topics: ['Array', 'Hash map', 'Prefix sum'],
   roles: ['sde', 'quant'],
   statement: [
-    'A charity drive logs one donation per entry in `donations` — entries can be negative, since a logged refund subtracts from the running total. Given a target amount `goal`, count how many contiguous stretches of the log (subarrays) sum to exactly `goal`.',
+    'A charity drive logs one donation per entry in `donations`. An entry can be negative, because a refund is logged too. Given a target amount `goal`, count how many contiguous stretches of the log (subarrays) sum to exactly `goal`.',
     'Two stretches are different if they cover different index ranges, even if every donation in them happens to be equal.',
-    'Checking every stretch directly is `O(n^2)`. The linear idea: track the running prefix sum as you scan, and for each position ask how many earlier prefix sums are exactly `goal` less than the current one — a hash map turns that question into `O(1)` per step.',
+    'Checking every stretch directly is `O(n^2)`. The linear idea: track the running prefix sum as you scan, and for each position ask how many earlier prefix sums are exactly `goal` less than the current one. A hash map answers that in `O(1)` per step.',
   ],
   constraints: ['1 <= donations.length <= 200000', '-1000 <= donations[i] <= 1000', '-10^9 <= goal <= 10^9'],
   signature: {
@@ -355,7 +349,7 @@ const donationBatches: CodingProblem = {
   },
   hints: [
     'Keep a hash map from "prefix sum seen so far" to "how many times it has occurred", seeded with `{0: 1}` for the empty prefix before index 0.',
-    'At each step, add the running sum to the map only *after* checking how many times `runningSum - goal` has already appeared — that count is exactly how many subarrays ending here sum to `goal`.',
+    'At each step, add the running sum to the map only *after* checking how many times `runningSum - goal` has already appeared. That count is how many subarrays ending here sum to `goal`.',
   ],
   starter: {
     python: `from typing import List

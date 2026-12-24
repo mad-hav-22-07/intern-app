@@ -1,9 +1,5 @@
 import type { CodingProblem } from '../problemTypes'
 
-/**
- * Two pointers, sliding windows and string scanning. Reserved id prefix: `cp-tp-`.
- */
-
 const mirrorMessage: CodingProblem = {
   id: 'cp-tp-mirror-message',
   title: 'Mirror Message',
@@ -28,7 +24,7 @@ const mirrorMessage: CodingProblem = {
       note: 'Punctuation, spaces and case are all ignored.',
     },
     { args: ['race a car'], expected: false, note: '"raceacar" is not the same reversed.' },
-    { args: [' '], expected: true, note: 'No letters or digits at all — vacuously a match.' },
+    { args: [' '], expected: true, note: 'There are no letters or digits, so nothing can fail to match.' },
     { args: ['0P'], expected: false, hidden: true },
     { args: ['ab_a'], expected: true, hidden: true },
     { args: ['.'], expected: true, hidden: true },
@@ -42,7 +38,7 @@ const mirrorMessage: CodingProblem = {
   },
   hints: [
     'Keep one index at the front and one at the back. Before comparing, advance each past any character that is not a letter or digit.',
-    "Lowercase both characters (or uppercase both) before comparing them — that's the only place case matters.",
+    "Lowercase both characters (or uppercase both) before comparing them. Case matters nowhere else.",
   ],
   starter: {
     python: `class Solution:
@@ -86,7 +82,7 @@ const canalDam: CodingProblem = {
   statement: [
     'A canal bank has a row of vertical pillars; pillar `i` stands `heights[i]` metres tall, and consecutive pillars are one metre apart.',
     'Choose two pillars and stretch a dam between them. Water spills over the shorter of the two, so the dam holds `min(heights[i], heights[j]) * |i - j|` litres. Given `heights`, return the most litres any single pair of pillars can hold.',
-    'Trying every pair is `O(n²)` and will not finish on the largest inputs. Start with the widest possible pair — the two ends — and each step move in from whichever side is shorter; that pillar could never have done better paired with anything farther away.',
+    'Trying every pair is `O(n²)` and will not finish on the largest inputs. Start with the widest pair, the two ends, and at each step move in from the shorter side. That pillar can never hold more with any pillar you have still to try.',
   ],
   constraints: ['2 <= heights.length <= 100000', '0 <= heights[i] <= 10000'],
   signature: {
@@ -164,8 +160,8 @@ const balancedTriples: CodingProblem = {
   roles: ['sde', 'quant'],
   statement: [
     'A ledger lists `nums`, a set of signed transaction amounts. A *balanced triple* is a set of three transactions (three different entries in the ledger, but identified by their amounts, not their positions) whose amounts add up to exactly zero.',
-    'Given `nums`, return the number of distinct balanced triples. Two triples are the same if they use the same three amounts in any order — three separate zero entries in the ledger still form only one balanced triple, `(0, 0, 0)`.',
-    'The nested loop plus a hash lookup you would use for a pair is `O(n²)` per candidate here, so `O(n³)` overall — too slow at the upper end. Sort first: fixing each amount as the anchor and sweeping the rest with two pointers finds every partner pair for that anchor in `O(n)`, and skipping past repeats keeps the same trio from being counted twice.',
+    'Given `nums`, return the number of distinct balanced triples. Two triples are the same if they use the same three amounts in any order. Three separate zero entries in the ledger still form only one balanced triple, `(0, 0, 0)`.',
+    'The nested loop plus a hash lookup you would use for a pair is `O(n²)` per candidate here, so `O(n³)` overall, which is too slow for the largest inputs. Sort first: fixing each amount as the anchor and sweeping the rest with two pointers finds every partner pair for that anchor in `O(n)`, and skipping past repeats keeps the same trio from being counted twice.',
   ],
   constraints: ['3 <= nums.length <= 3000', '-100000 <= nums[i] <= 100000'],
   signature: {
@@ -193,8 +189,8 @@ const balancedTriples: CodingProblem = {
   ],
   origin: { source: 'LeetCode', title: '3Sum', url: 'https://leetcode.com/problems/3sum/' },
   hints: [
-    'Sort the array first. Fix the smallest element of a triple and look for the other two by moving inward from both ends of what remains — exactly like Pair Sum on a sorted array.',
-    'After you record a match, skip over any following elements equal to the ones you just used — that is what stops (0, 0, 0) with three zeros in the ledger from being counted three times.',
+    'Sort the array first. Fix the smallest element of a triple and look for the other two by moving inward from both ends of what remains, like Pair Sum on a sorted array.',
+    'After you record a match, skip over any following elements equal to the ones you just used. Otherwise the same triple is counted more than once.',
   ],
   starter: {
     python: `from typing import List
@@ -240,7 +236,7 @@ const budgetRepaint: CodingProblem = {
   statement: [
     'A row of `s.length` tiles is painted in colours given by the string `s`, one uppercase letter per tile. You have a budget: you may repaint up to `k` tiles, each to any colour you like.',
     'Given `s` and `k`, return the length of the longest run of consecutive tiles you can make a single colour after spending at most `k` repaints.',
-    'Recomputing the best colour for every window from scratch is `O(n²)`. A window that only ever grows — and only tracks the highest single-colour count it has ever contained — is enough: it never needs to recompute that count downward when the window slides.',
+    'Recomputing the best colour for every window from scratch is `O(n²)`. It is enough to keep a window that never shrinks, and the highest single-colour count it has ever contained. That count never has to go down when the window slides.',
   ],
   constraints: ['1 <= s.length <= 100000', '0 <= k <= s.length', 's consists of uppercase English letters'],
   signature: {
@@ -276,7 +272,7 @@ const budgetRepaint: CodingProblem = {
   },
   hints: [
     'A window of length `L` needs at most `k` repaints exactly when `L - (count of its most common colour) <= k`.',
-    'Track the best single-colour count seen in any window so far, even after the window slides past it. It is fine if it goes stale — the window only ever grows, so a stale high count can only push the window forward, never shrink the answer.',
+    'Track the best single-colour count seen in any window so far, even after the window slides past it. It is fine if that count is out of date. The answer only improves when a window beats it.',
   ],
   starter: {
     python: `class Solution:
@@ -353,7 +349,7 @@ const rainBasin: CodingProblem = {
     url: 'https://leetcode.com/problems/trapping-rain-water/',
   },
   hints: [
-    'The water sitting above position `i` is `min(leftMax, rightMax) - heights[i]`, floored at zero. You do not need the exact leftMax and rightMax — only which one is smaller.',
+    'The water sitting above position `i` is `min(leftMax, rightMax) - heights[i]`, floored at zero. You do not need the exact leftMax and rightMax, only which one is smaller.',
     'Move the pointer on whichever side currently has the smaller running max. The other side can only turn out taller, never shorter, so it can never lower the water level you already committed to on this side.',
   ],
   starter: {

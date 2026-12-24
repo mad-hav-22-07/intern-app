@@ -1,30 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/**
- * Fullscreen + focus proctoring.
- *
- * Everything here is real, unlike the decorative "proctoring active" badge on the
- * MCQ paper. The browser genuinely cannot tell you *what* is on the other tab, so
- * what is enforceable is exactly three things: whether the document is in
- * fullscreen, whether it is the visible tab, and whether the window has focus.
- * Those are counted honestly and shown to the student, who then knows the count
- * is going into the report.
- *
- * The `requestFullscreen` call has to happen inside a user gesture, which is why
- * `enter` is returned for a button to call rather than fired from an effect.
- * iPhone Safari has no element fullscreen at all; `supported` is false there and
- * the round runs windowed with the exit counter simply never incrementing.
- */
+// A browser can't say what is in the other tab. It can say that this one was hidden or left fullscreen,
+// so those are what we count and show the student.
 
 export type ProctorState = {
   supported: boolean
   fullscreen: boolean
-  /** Times the tab was hidden or the window lost focus while the clock ran. */
+  /** Times the tab was hidden while the clock ran. */
   tabSwitches: number
   /** Times fullscreen was left while the clock ran. */
   fullscreenExits: number
   /** Paste attempts refused by the editor. */
   blockedPastes: number
+  /** Browsers only allow this from a click. */
   enter: () => Promise<boolean>
   leave: () => void
   countBlockedPaste: () => void
@@ -55,8 +43,6 @@ export function useProctor(active: boolean): ProctorState {
       setFullscreen(now)
       if (!now && activeRef.current) setFullscreenExits((n) => n + 1)
     }
-    // A hidden tab and a blurred window are different events, and a normal
-    // alt-tab fires both. Counting once per *hide* is the honest reading.
     const onVisibility = () => {
       if (document.visibilityState === 'hidden' && activeRef.current) setTabSwitches((n) => n + 1)
     }
@@ -93,7 +79,7 @@ export function useProctor(active: boolean): ProctorState {
 
   const countBlockedPaste = useCallback(() => setBlockedPastes((n) => n + 1), [])
 
-  // Never strand the user in a fullscreen page after the round unmounts.
+  // Leaving the round by any route also leaves fullscreen.
   useEffect(() => () => { if (isFullscreen()) document.exitFullscreen().catch(() => {}) }, [])
 
   return {

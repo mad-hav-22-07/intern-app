@@ -1,17 +1,4 @@
-/**
- * Extra context about a company, beyond what the Blue Book prints.
- *
- * The Blue Books tell you how a company hires. They say almost nothing about
- * what it actually *does*, which is the thing a student needs before writing a
- * cover letter or answering "so why us?" — so this fills that in.
- *
- * Keyed by the company `name` exactly as it appears in `data/bluebook/*`, so a
- * firm with two roles or an entry in two seasons shares one record.
- *
- * Everything here must be verified, not recalled: a domain that 404s puts a
- * broken logo on the page, and an invented "what they do" is worse than a blank
- * one because a student may repeat it in an interview.
- */
+/** Checked facts only, because a student may repeat them in an interview. Leave out what we can't confirm. */
 export type CompanyMeta = {
   /** Bare registrable domain, e.g. `adobe.com`. Drives the logo. */
   domain?: string

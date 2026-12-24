@@ -1,15 +1,13 @@
 import type { Signature } from '../harness'
 import { MARK, argName, callArgs, readArgs } from './shared'
 
-/** C++ driver. `<bits/stdc++.h>` and `using namespace std` are added above the
- * student's class, which is why their starters need no includes. */
+/** The headers are added above the student's class, so the starters have none. */
 export function cppDriver(sig: Signature, user: string) {
   return `#include <bits/stdc++.h>
 using namespace std;
 
 ${user}
 
-// ------------------------------------------------------------------ harness
 static string _rl() {
     string s;
     if (!getline(cin, s)) return string();

@@ -1,43 +1,31 @@
 import type { CompanyMetaMap } from './types'
 
-/**
- * Company context for Blue Book entries M through Z (plus digit/bracket-led
- * names). Keyed by the exact `name` string used in `data/bluebook/*`.
- *
- * Every domain and link below was checked with curl before being added. A
- * few large corporate sites (mckinsey.com, rubrik.com, oracle.com, uber.com,
- * unilever.com, meesho.com, nestle.in, mastercard.com) sit behind bot
- * protection that returns 403/406 to curl even with a browser user agent —
- * they are real, correct, working domains, just not curl-friendly. Where a
- * specific sub-page couldn't be confirmed, the entry links to the bare
- * domain or omits that link rather than guess.
- */
 export const META_M_Z: CompanyMetaMap = {
   '(Western Digital) WD Storage Technologies India Private Limited': {
     domain: 'westerndigital.com',
     about:
-      'American manufacturer of hard drives, SSDs, and flash storage — the physical disks and chips that sit inside laptops, servers, and data centers. This is its India engineering arm, doing firmware and hardware design work rather than selling to consumers directly.',
+      'American maker of hard drives. Its flash and SSD business became a separate company, Sandisk, in February 2025. This is the India engineering arm, which does firmware and hardware design.',
     sector: 'Storage hardware',
     links: [{ label: 'Careers', url: 'https://www.westerndigital.com/careers' }],
   },
   'Mastercard India Services Pvt Limited': {
     domain: 'mastercard.com',
     about:
-      'Runs the payment network that moves a transaction from your card to your bank and back in seconds. It does not issue cards or lend money itself — banks do that — Mastercard just owns and operates the rails and takes a cut per swipe.',
+      'Runs the network that carries a card payment between the shop’s bank and yours. Banks issue the cards and lend the money, and Mastercard takes a fee on each payment.',
     sector: 'Payments',
     links: [{ label: 'Careers', url: 'https://careers.mastercard.com/us/en' }],
   },
   'McKinsey & Company': {
     domain: 'mckinsey.com',
     about:
-      'Management consulting firm — teams of generalists are dropped into a client company for a few months to fix a specific problem (strategy, cost, operations) and then leave. No product, the work product is analysis and recommendations.',
+      'Management consulting firm. A small team joins a client for a few months to work on one problem, such as strategy, cost or operations, and leaves behind analysis and recommendations.',
     sector: 'Consulting',
     links: [{ label: 'Careers for students', url: 'https://www.mckinsey.com/careers/students' }],
   },
   'Media.net': {
     domain: 'media.net',
     about:
-      'Ad-tech company that runs a contextual and programmatic advertising exchange — it plugs into websites and apps and decides which ad to show a visitor and how much to charge for it, monetizing publisher traffic on the back end.',
+      'Runs an advertising exchange for websites and apps. It decides which ad a visitor sees and what the advertiser pays, and the publisher earns from it.',
     sector: 'Ad tech',
     links: [
       { label: 'About', url: 'https://www.media.net/aboutus/' },
@@ -61,49 +49,49 @@ export const META_M_Z: CompanyMetaMap = {
   'Microsoft (ML)': {
     domain: 'microsoft.com',
     about:
-      'Machine-learning-focused hiring track at Microsoft — applied ML/AI roles across Azure AI, Copilot, and product teams rather than core Windows/Office engineering.',
+      'The machine-learning track at Microsoft, with applied ML and AI roles across Azure AI, Copilot and other product teams.',
     sector: 'Big tech',
     links: [{ label: 'Careers', url: 'https://careers.microsoft.com/' }],
   },
   'Microsoft (Software)': {
     domain: 'microsoft.com',
     about:
-      'Standard software engineering track at Microsoft — building features across Windows, Office, Azure, or one of its many product teams.',
+      'The software engineering track at Microsoft, on Windows, Office, Azure or another product team.',
     sector: 'Big tech',
     links: [{ label: 'Careers', url: 'https://careers.microsoft.com/' }],
   },
   'Microsoft (Technical Program Manager)': {
     domain: 'microsoft.com',
     about:
-      'TPM track at Microsoft — not a coding role day to day, it coordinates engineering, design, and business teams to actually ship a product on schedule.',
+      'The technical program manager track at Microsoft. The work is less coding and more getting engineering, design and business teams to ship a product on time.',
     sector: 'Big tech',
     links: [{ label: 'Careers', url: 'https://careers.microsoft.com/' }],
   },
   'Millennium Consulting (India)': {
     domain: 'mlp.com',
     about:
-      'Indian entity of Millennium Management, a ~$85B+ multi-strategy hedge fund (multiple independent trading teams, each running its own book). "Consulting" is the legal-entity name in India, not the job — hires here work on technology and quant research supporting the fund\'s trading pods.',
+      'The Indian company of Millennium Management, a hedge fund made up of many independent trading teams. “Consulting” is only in the legal name. Hires here work on technology and quant research for those teams.',
     sector: 'Hedge fund',
     links: [{ label: 'Careers', url: 'https://www.mlp.com/careers/' }],
   },
   'Millennium Consulting (India) Private Limited': {
     domain: 'mlp.com',
     about:
-      'Indian entity of Millennium Management, a ~$85B+ multi-strategy hedge fund (multiple independent trading teams, each running its own book). "Consulting" is the legal-entity name in India, not the job — hires here work on technology and quant research supporting the fund\'s trading pods.',
+      'The Indian company of Millennium Management, a hedge fund made up of many independent trading teams. “Consulting” is only in the legal name. Hires here work on technology and quant research for those teams.',
     sector: 'Hedge fund',
     links: [{ label: 'Careers', url: 'https://www.mlp.com/careers/' }],
   },
   "Moody's": {
     domain: 'moodys.com',
     about:
-      'Credit rating agency — assesses how likely a government or company is to repay its debt and publishes that as a letter-grade rating, which investors use to price bonds. Also runs a large data/analytics business (Moody\'s Analytics) on top of that.',
+      'Credit rating agency. It judges how likely a government or company is to repay its debt and publishes a letter grade that investors use to price bonds. Moody’s Analytics, its data business, sits beside that.',
     sector: 'Credit ratings & financial data',
     links: [{ label: 'Careers', url: 'https://www.moodys.com/careers' }],
   },
   'Morgan Stanley': {
     domain: 'morganstanley.com',
     about:
-      'Global investment bank and wealth manager — advises companies on M&A and raising capital, trades securities for institutional clients, and runs a large wealth-management arm for individuals.',
+      'Investment bank and wealth manager. It advises companies on mergers and raising capital, trades securities for institutions, and manages money for individuals.',
     sector: 'Investment bank',
     links: [{ label: 'Campus recruiting', url: 'https://www.morganstanley.com/campus' }],
   },
@@ -138,14 +126,14 @@ export const META_M_Z: CompanyMetaMap = {
   'NatWest Group': {
     domain: 'natwestgroup.com',
     about:
-      'UK high-street and commercial bank (formerly Royal Bank of Scotland Group) — retail banking, business banking, and a markets arm. Its India offices are captive centers doing technology, risk, and analytics work for the group.',
+      'UK retail and commercial bank, formerly the Royal Bank of Scotland Group, with a markets arm. Its own India offices do technology, risk and analytics work for the group.',
     sector: 'Bank',
     links: [{ label: 'Early careers', url: 'https://jobs.natwestgroup.com/pages/early-talent' }],
   },
   'Nestle India Limited': {
     domain: 'nestle.in',
     about:
-      'Indian subsidiary of the Swiss FMCG giant — makes and sells packaged food and beverage brands (Maggi, Nescafe, KitKat) through a large India-specific supply chain and sales network.',
+      'The Indian arm of the Swiss food company Nestlé. It makes and sells packaged food and drinks such as Maggi, Nescafé and KitKat.',
     sector: 'FMCG',
   },
   'NoBroker (Product)': {
@@ -165,42 +153,42 @@ export const META_M_Z: CompanyMetaMap = {
   'Nomura (Global Markets Analyst)': {
     domain: 'nomura.com',
     about:
-      'Japanese investment bank; the Global Markets desk trades and sells fixed income, equities, and derivatives to institutional clients — an analyst here sits close to live trading and sales, not back-office research.',
+      'Japanese investment bank. The Global Markets desk trades and sells fixed income, equities and derivatives to institutions, and an analyst here works close to live trading and sales.',
     sector: 'Investment bank',
     links: [{ label: 'Careers', url: 'https://www.nomura.com/careers/' }],
   },
   'Nomura (Wholesale Strategy)': {
     domain: 'nomura.com',
     about:
-      'Japanese investment bank; the Wholesale Strategy track works on cross-business strategy and planning for Nomura\'s institutional (wholesale) banking arm rather than trading a desk directly.',
+      'Japanese investment bank. The Global Markets desk trades and sells fixed income, equities and derivatives to institutions, and an analyst here works close to live trading and sales.',
     sector: 'Investment bank',
     links: [{ label: 'Careers', url: 'https://www.nomura.com/careers/' }],
   },
   Nutanix: {
     domain: 'nutanix.com',
     about:
-      'Sells hyperconverged infrastructure software — lets companies run their own private cloud on standard servers instead of specialized storage hardware, pitched as an alternative to running everything on AWS/Azure or on legacy SAN storage.',
+      'Sells software that lets a company run its own private cloud on standard servers. The alternatives are special storage hardware, or running everything on AWS or Azure.',
     sector: 'Cloud infrastructure',
     links: [{ label: 'Careers', url: 'https://www.nutanix.com/company/careers' }],
   },
   Optiver: {
     domain: 'optiver.com',
     about:
-      'Dutch proprietary trading firm and market maker — quotes buy/sell prices on options, ETFs, and futures using its own capital, so it has no external clients. Profits from the bid-ask spread and managing that risk at speed.',
+      'Dutch trading firm and market maker. It quotes buy and sell prices on options, ETFs and futures with its own capital, earns the gap between them, and has no clients.',
     sector: 'Prop trading',
     links: [{ label: 'Careers', url: 'https://www.optiver.com/careers' }],
   },
   'Optiver (Quantitative Trading)': {
     domain: 'optiver.com',
     about:
-      'Dutch prop trading firm and market maker. The trading track sits on the desk making live pricing and risk decisions on options/futures/ETFs, working closely with the firm\'s own capital and quant models.',
+      'Dutch trading firm and market maker. SDEs build the low-latency trading systems and internal tools that its traders and quants use, and don’t make trading decisions.',
     sector: 'Prop trading',
     links: [{ label: 'Careers', url: 'https://www.optiver.com/careers' }],
   },
   'Optiver (SDE)': {
     domain: 'optiver.com',
     about:
-      'Dutch prop trading firm and market maker. The SDE track builds the low-latency trading systems and internal tools traders and quants rely on — infrastructure, not trading decisions.',
+      'Dutch trading firm and market maker. SDEs build the low-latency trading systems and internal tools that its traders and quants use, and don’t make trading decisions.',
     sector: 'Prop trading',
     links: [{ label: 'Careers', url: 'https://www.optiver.com/careers' }],
   },
@@ -214,28 +202,28 @@ export const META_M_Z: CompanyMetaMap = {
   'Piramal Capital and Housing Finance': {
     domain: 'piramalfinance.com',
     about:
-      'Non-bank lender (NBFC/HFC) under the Piramal Group — gives home loans and business/retail financing across India, distinct from the group\'s pharma business.',
+      'Non-bank lender in the Piramal Group. It gives home, business and retail loans across India, and is separate from the group’s pharma business.',
     sector: 'NBFC / Housing finance',
     links: [{ label: 'Careers', url: 'https://www.piramalfinance.com/careers' }],
   },
   'Piramal Pharma': {
     domain: 'piramalpharma.com',
     about:
-      'Pharmaceuticals arm of the Piramal Group — contract development/manufacturing (CDMO) for global drugmakers plus its own generics, hospital generics, and consumer healthcare products.',
+      'The pharma company of the Piramal Group. It develops and makes drugs under contract for other drugmakers, and sells its own hospital generics and consumer healthcare products.',
     sector: 'Pharma',
     links: [{ label: 'Careers', url: 'https://www.piramalpharma.com/careers' }],
   },
   'Piramal Pharma Limited': {
     domain: 'piramalpharma.com',
     about:
-      'Pharmaceuticals arm of the Piramal Group — contract development/manufacturing (CDMO) for global drugmakers plus its own generics, hospital generics, and consumer healthcare products.',
+      'The pharma company of the Piramal Group. It develops and makes drugs under contract for other drugmakers, and sells its own hospital generics and consumer healthcare products.',
     sector: 'Pharma',
     links: [{ label: 'Careers', url: 'https://www.piramalpharma.com/careers' }],
   },
   Plivo: {
     domain: 'plivo.com',
     about:
-      'Cloud communications platform (CPaaS) — gives other companies an API to add voice calls and SMS into their own apps, competing with Twilio. Handles over a billion API requests a month.',
+      'Gives other companies an API for adding voice calls and SMS to their own apps. It competes with Twilio.',
     sector: 'CPaaS / Cloud communications',
     links: [{ label: 'Jobs', url: 'https://www.plivo.com/jobs/' }],
   },
@@ -249,21 +237,21 @@ export const META_M_Z: CompanyMetaMap = {
   'Procter & Gamble': {
     domain: 'pg.com',
     about:
-      'FMCG conglomerate behind brands like Gillette, Pampers, Ariel, and Pantene — sells household and personal-care products at massive scale; hires are usually funneled straight into a specific brand/category team.',
+      'FMCG company behind Gillette, Pampers, Ariel and Pantene. New hires usually join one brand or category team.',
     sector: 'FMCG',
     links: [{ label: 'Careers', url: 'https://www.pgcareers.com/' }],
   },
   PwC: {
     domain: 'pwc.com',
     about:
-      'One of the "Big Four" professional services firms — audit, tax, and advisory/consulting work for large clients. Audit and assurance is its historical core; consulting is the faster-growing arm.',
+      'One of the Big Four professional services firms, doing audit, tax and consulting for large clients. Audit is its oldest business and consulting is growing faster.',
     sector: 'Professional services',
     links: [{ label: 'Careers', url: 'https://www.pwc.com/gx/en/careers.html' }],
   },
   Quadeye: {
     domain: 'quadeye.com',
     about:
-      'Gurugram-based quantitative proprietary trading firm — builds automated strategies that trade the firm\'s own capital across asset classes globally, similar in shape to NK Securities and Tower Research.',
+      'Trading firm in Gurugram that builds automated strategies and trades its own capital across asset classes worldwide.',
     sector: 'Prop trading',
     links: [
       { label: 'About', url: 'https://www.quadeye.com/about-us/' },
@@ -287,7 +275,7 @@ export const META_M_Z: CompanyMetaMap = {
   'Quantitative Brokers': {
     domain: 'quantitativebrokers.com',
     about:
-      'New York-based agency broker (not a prop shop — takes no market risk of its own) that builds execution algorithms for futures, US Treasuries, and options, used by asset managers, hedge funds, and banks to trade at lower cost. Has an engineering team in Chennai.',
+      'New York broker that builds execution algorithms for futures, US Treasuries and options. Asset managers, hedge funds and banks use them to trade at lower cost, and it takes no market risk itself. It has an engineering team in Chennai.',
     sector: 'Trading technology',
     links: [{ label: 'Careers', url: 'https://www.quantitativebrokers.com/careers' }],
   },
@@ -308,13 +296,13 @@ export const META_M_Z: CompanyMetaMap = {
   Rubrik: {
     domain: 'rubrik.com',
     about:
-      'Data security / backup company — protects enterprise data from ransomware and disaster by backing it up and letting companies restore quickly, now positioned heavily around ransomware recovery. Listed on NYSE.',
+      'Backs up companies’ data so that they can restore it quickly after ransomware or a disaster. Listed on the NYSE.',
     sector: 'Cybersecurity',
   },
   Salesforce: {
     domain: 'salesforce.com',
     about:
-      'Pioneered SaaS CRM — the software sales, marketing, and support teams use to track customers and deals, delivered entirely over the browser rather than installed. Now a broad enterprise-cloud portfolio (Slack, Tableau, MuleSoft) on top of that core.',
+      'Makes the browser-based software that sales, marketing and support teams use to track customers and deals. It also owns Slack, Tableau and MuleSoft.',
     sector: 'SaaS',
     links: [{ label: 'Careers', url: 'https://www.salesforce.com/company/careers/' }],
   },
@@ -327,7 +315,7 @@ export const META_M_Z: CompanyMetaMap = {
   'Samsung Research Bangalore': {
     domain: 'research.samsung.com',
     about:
-      'Samsung\'s largest R&D center outside South Korea — works on modem, multimedia, AI, and IoT technology for Samsung\'s global flagship devices, plus India-specific product features.',
+      'Samsung’s largest R&D centre outside South Korea. It works on modem, multimedia, AI and IoT technology for Samsung’s global phones, and on features for India.',
     sector: 'Core engineering',
     links: [{ label: 'SRI-B overview', url: 'https://research.samsung.com/sri-b' }],
   },
@@ -341,113 +329,113 @@ export const META_M_Z: CompanyMetaMap = {
   'Schneider Electric': {
     domain: 'se.com',
     about:
-      'French industrial company focused on energy management and automation — building electrical distribution equipment, industrial control systems, and data-center power/cooling products rather than consumer goods.',
+      'French company that makes electrical distribution equipment, industrial control systems, and power and cooling products for data centres.',
     sector: 'Industrial / Energy management',
   },
   'Skan.ai': {
     domain: 'skan.ai',
     about:
-      'Enterprise SaaS company selling "process intelligence" — uses computer vision to observe how employees actually work across their screens, then surfaces where a business process is slow or ripe for automation.',
+      'Sells “process intelligence” software. It uses computer vision to see how employees work across their screens, then shows where a process is slow or could be automated.',
     sector: 'Enterprise SaaS',
     links: [{ label: 'Product overview', url: 'https://www.skan.ai/process-intelligence' }],
   },
   Stripe: {
     domain: 'stripe.com',
     about:
-      'Payments infrastructure company — gives other businesses the API to accept online payments, handle billing/subscriptions, and move money, rather than being a consumer-facing brand itself.',
+      'Gives other businesses an API to accept online payments, bill subscriptions and move money.',
     sector: 'Fintech / Payments infra',
     links: [{ label: 'Jobs', url: 'https://stripe.com/jobs' }],
   },
   'Tech Mahindra': {
     domain: 'techmahindra.com',
     about:
-      'Indian IT services and consulting company (part of the Mahindra Group) — builds and maintains software for large enterprise clients, historically strong in telecom, across outsourced project and staffing engagements.',
+      'IT services and consulting company in the Mahindra Group. It builds and maintains software for large companies, with a long history in telecom.',
     sector: 'IT services',
     links: [{ label: 'Careers', url: 'https://careers.techmahindra.com/' }],
   },
   'Tower Research Capital': {
     domain: 'tower-research.com',
     about:
-      'New York-founded high-frequency trading firm — one of the older and larger quant prop shops, trading its own capital algorithmically across global markets with a large Gurugram engineering office.',
+      'High-frequency trading firm founded in New York. It trades its own capital across global markets and has a large engineering office in Gurugram.',
     sector: 'Prop trading',
     links: [{ label: 'Careers', url: 'https://tower-research.com/careers/' }],
   },
   Trexquant: {
     domain: 'trexquant.com',
     about:
-      'Systematic hedge fund running statistical-arbitrage strategies — thousands of small, market-neutral statistical signals combined to trade equities and futures, rather than a handful of big directional bets.',
+      'Hedge fund that trades equities and futures by statistical arbitrage. It combines thousands of small, market-neutral signals instead of making a few big bets.',
     sector: 'Quant hedge fund',
     links: [{ label: 'Careers', url: 'https://trexquant.com/careers' }],
   },
   'Trexquant Investment LP': {
     domain: 'trexquant.com',
     about:
-      'Systematic hedge fund running statistical-arbitrage strategies — thousands of small, market-neutral statistical signals combined to trade equities and futures, rather than a handful of big directional bets.',
+      'Hedge fund that trades equities and futures by statistical arbitrage. It combines thousands of small, market-neutral signals instead of making a few big bets.',
     sector: 'Quant hedge fund',
     links: [{ label: 'Careers', url: 'https://trexquant.com/careers' }],
   },
   Uber: {
     domain: 'uber.com',
     about:
-      'Runs the two-sided marketplace matching riders with drivers (and, via Uber Eats, diners with restaurants/couriers) in real time — its hard engineering problems are matching, pricing, and maps/routing at global scale.',
+      'Matches riders with drivers, and people ordering food with restaurants and couriers through Uber Eats, in real time. The engineering is mostly matching, pricing, maps and routing.',
     sector: 'Marketplace / Mobility',
   },
   Unilever: {
     domain: 'unilever.com',
     about:
-      'One of the largest FMCG companies in the world — owns hundreds of household and personal-care brands (Dove, Surf Excel, Lipton) sold through an enormous distribution network, especially strong in India via Hindustan Unilever.',
+      'One of the largest FMCG companies in the world, with household and personal-care brands such as Dove and Surf Excel. In India it works through Hindustan Unilever.',
     sector: 'FMCG',
   },
   'Warner Bros. Discovery': {
     domain: 'wbd.com',
     about:
-      'Media and entertainment conglomerate formed from the 2022 merger of WarnerMedia and Discovery — owns HBO/Max, CNN, Warner Bros. film/TV studios, and a large cable network portfolio.',
+      'Media company formed when WarnerMedia and Discovery merged in 2022. It owns HBO, CNN, the Warner Bros. film and TV studios, and many cable channels.',
     sector: 'Media & entertainment',
     links: [{ label: 'Careers', url: 'https://www.wbd.com/careers' }],
   },
   'Wells Fargo': {
     domain: 'wellsfargo.com',
     about:
-      'One of the largest US retail and commercial banks — consumer banking, mortgages, commercial lending, and wealth management; its India centers do technology and analytics work for the group.',
+      'One of the largest US retail and commercial banks, with consumer banking, mortgages, commercial lending and wealth management. Its India centres do technology and analytics work for the group.',
     sector: 'Bank',
     links: [{ label: 'Careers', url: 'https://www.wellsfargo.com/about/careers/' }],
   },
   'WestBridge Capital': {
     domain: 'westbridgecap.com',
     about:
-      'India-focused growth-stage investment firm (evergreen fund, no fixed exit timeline) that takes large minority stakes in promising Indian companies — its portfolio includes Meesho, Rapido, and Postman.',
+      'Investment firm that buys large minority stakes in growing Indian companies, with no fixed date to sell them. Its investments include Meesho, Rapido and Postman.',
     sector: 'Venture capital / Growth equity',
     links: [{ label: 'Portfolio', url: 'https://westbridgecap.com/portfolio' }],
   },
   'WinZO Games Private Limited': {
     domain: 'winzogames.com',
     about:
-      "India's largest vernacular social-gaming platform — hosts casual, skill-based real-money games across 100+ titles and 12 languages, aimed at tier-2/3 mobile users rather than hardcore gamers.",
+      'Publishes mobile apps with casual games such as Ludo and Call Break, short drama series and astrology. It stopped its real-money games in India in August 2025, after a new law on online gaming.',
     sector: 'Gaming',
   },
   'Wipro Enterprises': {
     domain: 'wiproenterprises.com',
     about:
-      'Unlisted FMCG and lighting company demerged from Wipro Limited in 2013 — makes personal care and home care products plus lighting and hydraulics/infrastructure equipment. Not the IT company despite the shared name.',
+      'Unlisted company split from Wipro Limited in 2013. It makes personal care and home care products, lighting, and hydraulic equipment. It is not the IT company.',
     sector: 'FMCG',
   },
   'Wipro Limited': {
     domain: 'wipro.com',
     about:
-      'Large, publicly listed Indian IT services company — builds and maintains software, cloud, and consulting engagements for enterprise clients globally, similar in shape to TCS/Infosys.',
+      'Large, listed Indian IT services company. It builds and maintains software and cloud systems, and does consulting, for big companies worldwide.',
     sector: 'IT services',
   },
   WorldQuant: {
     domain: 'worldquant.com',
     about:
-      'Quantitative asset manager that runs a huge, crowdsourced "alpha factory" model — thousands of researchers (including via its online BRAIN/challenge platform) each contribute small predictive trading signals that get combined into systematic strategies.',
+      'Quantitative asset manager. Thousands of researchers, many of them outside the company on its BRAIN platform, each contribute small trading signals that it combines into strategies.',
     sector: 'Quant hedge fund',
     links: [{ label: 'Careers', url: 'https://www.worldquant.com/careers/' }],
   },
   'YMS Financial Private Limited': {
     domain: 'ymsfinancial.com',
     about:
-      'Ahmedabad-based quantitative trading and infrastructure firm — trades its own capital using proprietary alpha research and low-latency execution systems, and also provides execution infrastructure to select portfolio managers.',
+      'Trading and infrastructure firm in Ahmedabad. It trades its own capital with its own research and low-latency systems, and also runs execution for some portfolio managers.',
     sector: 'Prop trading',
   },
   'Zanskar Research LLP': {

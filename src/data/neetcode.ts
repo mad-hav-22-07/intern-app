@@ -1,36 +1,7 @@
 import type { StudyTrack } from './quant'
 
-/**
- * NeetCode's problem lists (neetcode.io/practice): the standard software
- * engineering interview drill, alongside the quant tracks in this app.
- *
- * Same rule as the rest of this file: we link to LeetCode, we don't
- * reproduce solutions. Every item is a real LeetCode problem, and item ids
- * double as `done` keys (see `AppContext`), so they are globally unique and
- * numbered once, forever - never renumber one, or you silently wipe that
- * problem's tick for every user who has ticked it.
- *
- * Provenance, because a stale or invented list here is worse than none:
- * - Blind 75 and NeetCode 150 membership, per-problem topic and difficulty
- *   come straight from NeetCode's own public repository
- *   (github.com/neetcode-gh/leetcode, .problemSiteData.json), which tags
- *   every problem it ships with `blind75` / `neetcode150` booleans. That is
- *   about as close to "ask NeetCode" as a scrape gets.
- * - NeetCode 250 has no such flag in that file, so it is built as the
- *   NeetCode 150 above plus the 100 additional problems found in a
- *   community mirror of the neetcode.io practice page. Every one of the 150
- *   shared problems was checked against the official file first - topic and
- *   category agree in all 150 cases, which is the reason the other 100 are
- *   trusted rather than dropped.
- * - Every single slug across all three lists (250 unique problems in total,
- *   since Blind 75 is a subset of NeetCode 150, which is a subset of
- *   NeetCode 250) was looked up individually against LeetCode's own GraphQL
- *   API on 2026-08-31, which returns null for a slug that does not exist.
- *   All 250 resolved, and the title/difficulty stored below are LeetCode's
- *   own canonical values from that lookup (not NeetCode's display copy,
- *   which capitalizes some titles differently), so a chip here always
- *   agrees with the LeetCode page it links to.
- */
+// The lists are NeetCode's, and titles and difficulties are LeetCode's own. Item ids are what students'
+// ticks refer to, so they never change.
 
 const NC_LINKS = [
   { label: 'NeetCode practice', url: 'https://neetcode.io/practice', kind: 'official' as const },
@@ -43,11 +14,9 @@ const neetcode75: StudyTrack = {
   by: 'neetcode.io',
   kind: 'platform',
   blurb:
-    "The original 75-problem list a huge share of software interview prep still starts from - one problem per core pattern, and a free NeetCode video for every single one. Do this before NeetCode 150, not alongside it.",
+    '75 LeetCode problems that cover each common pattern, with a free NeetCode video for every one. Finish this before you start the 150.',
   effort: '4-6 weeks',
   links: NC_LINKS,
-  provenance:
-    "All 75 problems carry NeetCode's own `blind75` flag in github.com/neetcode-gh/leetcode's .problemSiteData.json. Titles and difficulties verified against LeetCode's GraphQL API on 2026-08-31; all 75 slugs resolved.",
   groups: [
     {
       id: 'nc75-arrays-hashing',
@@ -259,11 +228,9 @@ const neetcode150: StudyTrack = {
   by: 'neetcode.io',
   kind: 'platform',
   blurb:
-    'Blind 75 plus 75 more, filling in the patterns that list left thin - tries, advanced graphs, both flavours of DP. The list most people actually mean when they say "I did NeetCode".',
+    'The Blind 75 and 75 more, with extra backtracking, graph and two-dimensional DP problems.',
   effort: '8-10 weeks',
   links: NC_LINKS,
-  provenance:
-    "All 150 problems carry NeetCode's own `neetcode150` flag in github.com/neetcode-gh/leetcode's .problemSiteData.json. Titles and difficulties verified against LeetCode's GraphQL API on 2026-08-31; all 150 slugs resolved.",
   groups: [
     {
       id: 'nc150-arrays-hashing',
@@ -550,11 +517,9 @@ const neetcode250: StudyTrack = {
   by: 'neetcode.io',
   kind: 'platform',
   blurb:
-    "NeetCode 150 plus 100 more - as deep as the curated list goes before you're just doing LeetCode at random. Only worth starting once 150 is done; most interviews never need it.",
+    'The 150 and 100 more problems on the same patterns. Only worth starting once the 150 is done.',
   effort: '14-18 weeks',
   links: NC_LINKS,
-  provenance:
-    "NeetCode 250 carries no membership flag in NeetCode's own repository, so this list is the 150 above plus 100 more found in a community mirror of the neetcode.io practice page - every one of the 150 shared problems matched the official file's topic exactly, which is why the other 100 are included rather than dropped. Titles and difficulties for all 250 verified against LeetCode's GraphQL API on 2026-08-31; all 250 slugs resolved.",
   groups: [
     {
       id: 'nc250-arrays-hashing',

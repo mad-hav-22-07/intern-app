@@ -81,8 +81,14 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   const total = item.questions?.length ?? 0
   const allAnswered = total > 0 && answeredCount >= total
 
+  const [unsaved, setUnsaved] = useState(false)
+
   useEffect(() => {
-    if (allAnswered && !solved) markDailySolved(key)
+    if (!allAnswered || solved) return
+    markDailySolved(key)
+    // It doesn't say whether it saved, so offer another try if this is still not solved in a moment.
+    const t = setTimeout(() => setUnsaved(true), 3000)
+    return () => clearTimeout(t)
   }, [allAnswered, solved, markDailySolved, key])
 
   return (
@@ -112,9 +118,16 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
 
           <div className="mt-6 flex items-center gap-3">
             {item.questions ? (
-              <p className="text-xs text-muted">
-                {solved ? 'Done. Counted toward today.' : `${answeredCount} of ${total} answered`}
-              </p>
+              <>
+                <p className="text-xs text-muted">
+                  {solved ? 'Done. Counted toward today.' : `${answeredCount} of ${total} answered`}
+                </p>
+                {unsaved && !solved && (
+                  <Button size="sm" onClick={() => markDailySolved(key)}>
+                    Save again
+                  </Button>
+                )}
+              </>
             ) : solved ? (
               <p className="flex h-9 items-center gap-1.5 text-sm font-medium text-accent">
                 <Check className="size-4" /> Done. Counted toward today.
@@ -245,7 +258,8 @@ export default function Daily() {
             ))}
           </nav>
         )}
-        <Challenge key={current.role} role={current.role} item={current.item} />
+        {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
+        <Challenge key={solveKey(current.role)} role={current.role} item={current.item} />
       </div>
     </>
   )

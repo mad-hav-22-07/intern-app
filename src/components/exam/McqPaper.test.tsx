@@ -1,13 +1,12 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ExamPaper } from '@shared/contracts/exams'
 import { McqPaper } from './McqPaper'
 
-vi.mock('@/context/AppContext', () => {
-  const app = { profile: { rollNo: 'CS23B001' }, logActivity: () => {} }
-  return { useApp: () => app }
-})
+const app = vi.hoisted(() => ({ profile: { rollNo: 'CS23B001' }, logActivity: vi.fn() }))
+vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 const paper: ExamPaper = {
   id: 'e1',
@@ -38,6 +37,7 @@ const sent = (call: number) => [fetch.mock.calls[call][0], JSON.parse(fetch.mock
 
 beforeEach(() => {
   localStorage.clear()
+  app.logActivity.mockClear()
   fetch.mockReset()
   vi.stubGlobal('fetch', fetch)
 })
@@ -46,20 +46,29 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+function open() {
+  const router = createMemoryRouter([
+    { path: '/', element: <McqPaper paper={paper} onExit={() => {}} /> },
+    { path: '/practice', element: <p>Practice page</p> },
+  ])
+  return { ...render(<RouterProvider router={router} />), router }
+}
+
 async function answerAndSubmit() {
   await userEvent.click(await screen.findByRole('button', { name: /8$/ }))
-  await userEvent.click(screen.getAllByRole('button', { name: 'Submit exam' })[0])
+  await userEvent.click(screen.getAllByRole('button', { name: 'Submit paper' })[0])
   await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
 }
 
 test('answers survive a lost connection and a reload, then get marked', async () => {
   fetch.mockResolvedValueOnce(reply(200, started)).mockRejectedValue(new TypeError('offline'))
-  const first = render(<McqPaper paper={paper} onExit={() => {}} />)
+  const first = open()
   await answerAndSubmit()
   await screen.findByRole('button', { name: 'Send again' })
+  expect(app.logActivity).not.toHaveBeenCalled()
   first.unmount()
 
-  render(<McqPaper paper={paper} onExit={() => {}} />)
+  open()
   const again = await screen.findByRole('button', { name: 'Send again' })
   fetch.mockResolvedValue(reply(200, marked))
   await userEvent.click(again)
@@ -68,6 +77,7 @@ test('answers survive a lost connection and a reload, then get marked', async ()
   expect(sent(3)).toEqual(sent(1))
   expect(sent(3)).toMatchObject(['/api/exams/e1/submit', { seed: 's1', version: 'v1', answers: [1, null] }])
   expect(localStorage).toHaveLength(0)
+  expect(app.logActivity.mock.calls).toEqual([['mock-exam']])
 })
 
 test('a paper that can no longer be marked says why and is not kept', async () => {
@@ -75,7 +85,7 @@ test('a paper that can no longer be marked says why and is not kept', async () =
   fetch
     .mockResolvedValueOnce(reply(200, started))
     .mockResolvedValueOnce(reply(409, { error: { code: 'conflict', message } }))
-  render(<McqPaper paper={paper} onExit={() => {}} />)
+  open()
   await answerAndSubmit()
   await screen.findByText(message)
   expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
@@ -84,7 +94,21 @@ test('a paper that can no longer be marked says why and is not kept', async () =
 
 test('a paper that fails to load can be tried again', async () => {
   fetch.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce(reply(200, started))
-  render(<McqPaper paper={paper} onExit={() => {}} />)
+  open()
   await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
   await screen.findByText('print(2 ** 3)')
+})
+
+test('leaving part-way asks first, and leaving after submitting does not', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  const { router } = open()
+  await userEvent.click(await screen.findByRole('button', { name: /8$/ }))
+  await act(() => router.navigate('/practice'))
+  await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
+  expect(screen.getByRole('button', { name: /8$/ }).getAttribute('aria-pressed')).toBe('true')
+
+  await answerAndSubmit()
+  await screen.findByText('Two cubed is eight.')
+  await act(() => router.navigate('/practice'))
+  await screen.findByText('Practice page')
 })

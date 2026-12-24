@@ -31,6 +31,7 @@ type ResourceState = {
   isDone: boolean
   /** Items ticked in the tracker. Null when there is no tracker, or it is still loading. */
   items: { done: number; total: number; lastTick: number } | null
+  effort?: string
 }
 
 /** A resource with a tracker is done when every item in it is. The rest have one checkbox. */
@@ -40,14 +41,18 @@ function useResourceState() {
 
   return useMemo(() => {
     const position = new Map(done.map((id, i) => [id, i]))
+    const ticked = new Set(progress ? done.flatMap(progress.copiesOf) : done)
     const stateOf = (r: Resource): ResourceState => {
-      const ids = r.track ? progress?.itemsByTrack[r.track] : undefined
-      if (r.track && !progress) return { isDone: false, items: null }
-      if (!ids?.length) return { isDone: position.has(r.id), items: null }
-      const ticks = ids.flatMap((id) => position.get(id) ?? [])
+      if (!r.track) return { isDone: ticked.has(r.id), items: null, effort: r.effort }
+      if (!progress) return { isDone: false, items: null }
+      const ids = progress.itemsByTrack[r.track]
+      const count = ids.filter((id) => ticked.has(id)).length
+      // Ticks made in this tracker, not ones it shares with another list.
+      const lastTick = Math.max(-1, ...ids.flatMap((id) => position.get(id) ?? []))
       return {
-        isDone: ticks.length === ids.length,
-        items: { done: ticks.length, total: ids.length, lastTick: Math.max(-1, ...ticks) },
+        isDone: count === ids.length,
+        items: { done: count, total: ids.length, lastTick },
+        effort: progress.effortByTrack[r.track],
       }
     }
     return { stateOf, loading: progress === null }
@@ -146,7 +151,7 @@ function WhereYouLeftOff({ role }: { role: RoleId }) {
 
   const started = unfinished
     .flat()
-    .filter(({ state }) => state.items && state.items.done > 0)
+    .filter(({ state }) => state.items && state.items.lastTick >= 0)
     .sort((a, b) => b.state.items!.lastTick - a.state.items!.lastTick)
   const firstOfEachSection = unfinished.flatMap((section) => section.slice(0, 1))
   const rows = (started.length ? started : firstOfEachSection).slice(0, 3)
@@ -169,7 +174,7 @@ function WhereYouLeftOff({ role }: { role: RoleId }) {
                 <span className="block truncate text-xs tabular-nums text-muted">
                   {state.items?.done
                     ? `${state.items.done} of ${state.items.total} done`
-                    : [resource.by ?? KIND[resource.kind], resource.effort].filter(Boolean).join(' · ')}
+                    : [resource.by ?? KIND[resource.kind], state.effort].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="shrink-0 text-xs font-medium text-accent">
@@ -267,8 +272,8 @@ function Dial({ value }: { value: number }) {
 
 function MaterialRow({ resource, state }: { resource: Resource; state: ResourceState }) {
   const { toggleDone } = useApp()
-  const { title, by, note, kind, effort, url, track } = resource
-  const { isDone, items } = state
+  const { title, by, note, kind, url, track } = resource
+  const { isDone, items, effort } = state
 
   return (
     <li className="flex h-11 items-center gap-3 pl-3 pr-4 transition-colors duration-150 hover:bg-surface-2">
@@ -361,8 +366,21 @@ function Material({ role }: { role: RoleId }) {
 }
 
 function ChooseRoles() {
-  const { profile, setProfile } = useApp()
+  const { setProfile } = useApp()
   const [roles, setRoles] = useState<RoleId[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    setSaving(true)
+    setError(null)
+    try {
+      await setProfile({ targetRoles: roles })
+    } catch (e) {
+      setError((e as Error).message)
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="max-w-xl">
@@ -381,14 +399,12 @@ function ChooseRoles() {
           />
         ))}
       </div>
-      <Button
-        variant="primary"
-        className="mt-5"
-        disabled={!roles.length}
-        onClick={() => setProfile({ ...profile, targetRoles: roles })}
-      >
-        Save and continue
-      </Button>
+      <div className="mt-5 flex items-center gap-4">
+        <Button variant="primary" className="w-40" disabled={!roles.length || saving} onClick={save}>
+          {saving ? 'Saving…' : 'Save and continue'}
+        </Button>
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      </div>
     </div>
   )
 }
