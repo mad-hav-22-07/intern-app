@@ -13,14 +13,16 @@ How the code fits together, and where to change things. `docs/API.md` lists ever
 | Contracts: Zod schemas both sides import | `shared/contracts/` | | |
 
 `api/src/config.ts` picks between the two columns. `api/src/dev.ts` starts the laptop version and
-`api/src/lambda.ts` the live one, where `api/src/site.ts` sends the site's files. `infra/` describes the live version and `infra/README.md` explains it. It hasn't
-been put on AWS yet: the tasks for that are in `docs/team/MADHAV.md`.
+`api/src/lambda.ts` the live one, where `api/src/site.ts` sends the site's files. `infra/` describes the live
+version, and `infra/README.md` says how to put a new release on AWS. What is left to do there is in
+`docs/team/MADHAV.md`.
 
 ## From a click to the database and back
 
 A student ticks a question in the question bank.
 
-1. `src/pages/QuestionBank.tsx` calls `toggleDone(id)`, which it gets from `useApp()`.
+1. `src/pages/QuestionBank.tsx` calls `toggle(id)` from `useTicks()`, which treats the same question in a tracker
+   as one, and that calls `toggleDone(id)` from `useApp()`.
 2. `src/context/AppContext.tsx` shows the tick at once and puts the save in a queue
    (`src/lib/account.ts`). Saves go one at a time, so quick clicks end where the last one left them.
 3. `src/lib/api.ts` sends `PUT /api/me/items` with the login token as `x-login`. Vite passes `/api` to port 8787,
@@ -77,8 +79,9 @@ A day counts for the streak if its number is above zero. The daily goal never br
 does an empty today, since the day isn't over (`shared/streak.ts`). The server decides which day it is, in
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
-The browser keeps only the login, the current role, whether the student has seen the tour, a forum post not yet sent, answers to practice problems and cases, and
-finished papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
+The browser keeps only the login, the current role, whether the student has seen the tour, forum posts and
+comments not yet sent, answers to practice problems and cases, the coding language they last used, and finished
+papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
@@ -89,8 +92,9 @@ visit. A student with no role yet gets `NoRole` in place of the page.
 
 **The page frame.** `Shell` sets the left edge and the width. Inside it every page has the same rows in the same
 order: `BackLink` if it is about one thing, `PageHeader` with the words of its sidebar link, `FilterBar`, then the
-content. Lists are `RowGroup`, and `Table` where students compare columns. All are in `src/components/ui/`, and
-`src/pages/QuestionBank.tsx` is the example to copy.
+content. Lists are `RowGroup`, and `Table` where students compare columns. An address with nothing behind it, or
+something that isn't theirs, shows `Missing`. All are in `src/components/ui/`, and `src/pages/QuestionBank.tsx` is
+the example to copy.
 
 **The tour and the site guide.** `src/components/tour/steps.ts` has the words of the tour and what each step
 points at, and `src/pages/Guide.tsx` has a line for every page. When you change a page, check that both still
@@ -100,10 +104,10 @@ say something true about it. The tour opens by itself once, on the first visit t
 **Home and study material.** `src/data/roles.ts` lists the material for each role. If a resource
 names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 23
 tracks are listed in `src/data/quant.ts`, and most of their items are in `probstat.ts`, `neetcode.ts` and the
-`*Tracks.ts` files beside it. They load after the page does, because they are large. Books we can't copy from are numbered grids, so a student ticks numbers against their own
-copy.
+`*Tracks.ts` files beside it. They load after the page does, because they are large. Books we can't copy from are
+numbered grids, so a student ticks numbers against their own copy.
 
-**Today's challenge.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
+**Today's question.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
 **Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 921 links to questions
@@ -138,7 +142,8 @@ Loading never overwrites one an admin has edited or removed.
 
 **Mock interviews.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
 `src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
-stay in the page and aren't saved. `?round=` in the address opens a round. The advice on this page and on Mock exams is in `src/data/advice.ts`.
+stay in the page and aren't saved. `?round=` in the address opens a round. The advice on this page and on Mock
+exams is in `src/data/advice.ts`.
 
 **Practice.** `FOR_ROLE` in `src/lib/practiceTopics.ts` says which coding topics, SQL and cases each role is asked
 for, in order. The page shows those, and everything else sits under "For other roles" in the topic list. The
@@ -149,8 +154,9 @@ when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up question
 solution last. What a student writes stays in their browser. Their tick is a resource, so it counts for the
 day but not as a solved problem.
 
-**Admin.** `src/pages/Admin.tsx` has the reported posts and the competition listings. Hiding the page
-protects nothing by itself: `requireAdmin` on each route does.
+**Admin.** `src/pages/Admin.tsx` has four tabs: reported posts, competition listings, People (how many students
+there are and what they use, never who) and Server (requests, delay and errors). Hiding the page protects nothing
+by itself: `requireAdmin` on each route does.
 
 **Company pages.** What each company does is in `src/data/companyMeta/`, under the exact name the Blue Book
 prints. A company we couldn't identify is left out.
@@ -307,7 +313,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
 | Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |
 | Write-ups and guides | `src/data/writeUps/`, then `npm run check:links write-up` |
-| Daily challenges | `src/data/daily.ts` |
+| Today's question | `src/data/daily.ts` |
 | Coding and SQL problems | `docs/AUTHORING-PROBLEMS.md` |
 | Practice cases | `src/data/cases/`; `docs/AUTHORING-PROBLEMS.md` says how |
 | Mock paper questions | `api/data/questions/` |
@@ -324,5 +330,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | How the assistant answers | `RULES` in `api/src/modules/assistant/claude.ts` |
 | What the assistant can look up | `api/src/modules/assistant/tools.ts` |
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
+| The tour and the site guide | `src/components/tour/steps.ts` and `src/pages/Guide.tsx` |
+| What each role sees in Practice | `FOR_ROLE` in `src/lib/practiceTopics.ts` |
 | Colours, text sizes and corners | `src/index.css` |
 | Buttons, dialogs, badges, tabs | `src/components/ui/` |

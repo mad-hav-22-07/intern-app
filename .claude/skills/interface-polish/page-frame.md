@@ -23,6 +23,9 @@ From top to bottom, always in this order. Leave out a row the page doesn't need;
 - A side panel goes on the right and lines up with the top of the content, not with the title.
 - A page about one thing starts with a link back to its list, then the same title row.
 - Loading, empty and error states sit where the first row would be. The title and filters don't move.
+- An address with nothing behind it shows `Missing` under the link back: what isn't there, and one button.
+- Progress is always "3 of 21 done". The checkbox that hides what is done says "Not done yet", and the first option
+  of a select is "Any type", "Any source" and so on.
 
 ## Is it a table?
 

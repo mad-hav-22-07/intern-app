@@ -4,7 +4,7 @@ import type { Feature, Person } from '../visit'
 const main = (who: Person) => who.page.getByRole('main')
 
 export const daily: Feature = {
-  name: 'Today’s challenge',
+  name: 'Today’s question',
   async run({ check, open }) {
     const [asha, bala] = await Promise.all([open('asha'), open('bala')])
     const title = (who: Person) => who.page.getByRole('main').getByRole('heading', { level: 2 }).first()
