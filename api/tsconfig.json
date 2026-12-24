@@ -4,7 +4,7 @@
     "lib": ["ES2023"],
     "types": ["node"],
     "baseUrl": "..",
-    "paths": { "@shared/*": ["./shared/*"] }
+    "paths": { "@shared/*": ["./shared/*"], "@/*": ["./src/*"] }
   },
-  "include": ["src", "test", "../shared", "../scripts/testers", "../drizzle.config.ts"]
+  "include": ["src", "test", "../shared", "../scripts/testers", "../scripts/live", "../drizzle.config.ts"]
 }

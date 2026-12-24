@@ -42,5 +42,5 @@ await main(() => {
       `--stack-name=${stack}`,
     ], ROOT, { AWS_PAGER: '' })
   }
-  console.log('\nThe setup is ready. Next: npm run release')
+  console.log('\nThe setup is ready. Next: npm run release -- --plan')
 })

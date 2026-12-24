@@ -11,7 +11,7 @@ import type { Accounts } from './accounts'
 import { addOthers, everyRow } from './others'
 
 /** Settings that could send any part of a rehearsal to AWS or to Claude. */
-const NEVER_HERE = /^(AWS_|DB_|COGNITO_|CLAUDE_|BEDROCK_|ANTHROPIC_)/
+const NEVER_HERE = /^(AWS_|DB_|COGNITO_|CLAUDE_|ANTHROPIC_)/
 
 /** Accounts in the stand-in for Cognito that `npm run dev` also uses. */
 function standInAccounts(api: string, removed: Set<string>): Accounts {

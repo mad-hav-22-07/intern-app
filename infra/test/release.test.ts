@@ -37,7 +37,7 @@ if (line.startsWith('aws configure get region')) {
   console.log(world.region)
 } else if (line.startsWith('aws sts')) say({ Account: '000000000000', Arn: world.arn })
 else if (line.startsWith('aws lambda get-account-settings')) say({ AccountLimit: { UnreservedConcurrentExecutions: world.freeCopies } })
-else if (line.startsWith('aws ec2 describe-vpcs')) say({ Vpcs: Array(world.networks).fill({}) })
+else if (line.startsWith('aws ec2 describe-vpcs')) say({ Vpcs: Array.from({ length: world.networks }, (_, i) => ({ VpcId: 'vpc-' + i })) })
 else if (line.startsWith('aws service-quotas get-service-quota --service-code vpc --quota-code L-F678F1CE')) say({ Quota: { Value: 5 } })
 else if (line.startsWith('aws rds describe-orderable-db-instance-options --engine aurora-postgresql --engine-version 17.7 --db-instance-class db.serverless'))
   say({ OrderableDBInstanceOptions: world.zones.length ? [{ AvailabilityZones: world.zones.map((Name) => ({ Name })) }] : [] })
@@ -366,9 +366,16 @@ test('an API that answers without CloudFront is reported, not called live', asyn
   expect(code).toBe(1)
 })
 
-test('the setup is made under our own names', async () => {
-  const { done } = await start('bootstrap.ts')
+test('the setup is made under our own names, with its limits first', async () => {
+  const { code, done } = await start('bootstrap.ts', { networks: 2 })
+  const policy = 'arn:aws:iam::000000000000:policy/internapp-deploy'
   expect(done).toEqual([
-    'npx cdk bootstrap aws://000000000000/ap-south-1 --qualifier=internapp --toolkit-stack-name=internapp-toolkit --tags=project=internapp --termination-protection',
+    'npx cdk deploy internapp-permissions --require-approval=never --context=othersNetworks=vpc-0,vpc-1',
+    'npx cdk bootstrap aws://000000000000/ap-south-1 --qualifier=internapp --toolkit-stack-name=internapp-toolkit --tags=project=internapp ' +
+      `--cloudformation-execution-policies=${policy}-named,${policy}-tagged,${policy}-never --context=othersNetworks=vpc-0,vpc-1`,
+    `aws iam attach-role-policy --role-name=cdk-internapp-deploy-role-000000000000-ap-south-1 --policy-arn=${policy}-never`,
+    'aws cloudformation update-termination-protection --enable-termination-protection --stack-name=internapp-permissions',
+    'aws cloudformation update-termination-protection --enable-termination-protection --stack-name=internapp-toolkit',
   ])
+  expect(code).toBe(0)
 })

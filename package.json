@@ -20,7 +20,7 @@
     "testers": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/testers/fill.ts",
     "check": "npm run typecheck && npm test && vite build",
     "preview": "vite preview",
-    "release": "npm --prefix infra run release",
+    "release": "npm --prefix infra run release --",
     "db:generate": "drizzle-kit generate",
     "verify:problems": "tsx scripts/verify-problems.mts",
     "verify:sql": "tsx scripts/verify-sql.mts",

@@ -53,7 +53,7 @@ Tests run on PGlite, so they pass on all of these:
 - Inside it, use `tx` for every statement; a query on `db` escapes it. Helpers typed `Db` accept `tx`.
 - To roll back, throw `notFound` or `conflict` from `api/src/errors.ts`. `tx.rollback()` reaches the
   student as a 500.
-- Don't call Bedrock or any other service inside a transaction. It holds locks, and AWS rolls back after
+- Don't call Claude or any other service inside a transaction. It holds locks, and AWS rolls back after
   three idle minutes.
 - `and()` skips `undefined`, which suits optional filters. In an update or delete, a `where` that ends up
   empty changes every row.

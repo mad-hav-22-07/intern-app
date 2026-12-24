@@ -62,7 +62,7 @@ export class DataStack extends Stack {
     // Lambda reaches the database through AWS's Data API, so this network has no way in or out.
     const vpc = new ec2.Vpc(this, 'Network', {
       ipAddresses: ec2.IpAddresses.cidr('10.0.0.0/24'),
-      // Named, or CDK would look them up and save the account number in a file.
+      // Named, so a later change at AWS can't move the network to other zones.
       availabilityZones: ZONES,
       natGateways: 0,
       subnetConfiguration: [{ name: 'Database', subnetType: ec2.SubnetType.PRIVATE_ISOLATED }],

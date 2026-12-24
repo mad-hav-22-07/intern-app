@@ -57,6 +57,7 @@ there.
 | --- | --- |
 | `npm run check` | Type-checks, runs the tests and builds. Run it before every pull request. |
 | `npm run test:features` | Uses every feature in Chrome as four testers. Run it after any change. |
+| `npm run test:live -- rehearse` | Rehearses the test of the live site on this laptop. `infra/README.md` says how to run the real one. |
 | `npm run testers` | Adds the four testers to your local database. |
 | `npm run db:generate` | Writes a migration after you change `api/src/db/schema.ts`. |
 | `npm run build:api` | Bundles the API into `dist-api/lambda.mjs`, which is what runs on AWS. |

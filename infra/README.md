@@ -15,15 +15,18 @@ Run every command in a terminal, from the main folder of the project, one at a t
 3. **Check who you are:** `AWS_PROFILE=internapp aws sts get-caller-identity`. The `Arn` line must end in
    `user/internapp-admin`.
 4. **Install the packages:** `npm ci`, then `npm --prefix infra ci`.
-5. **Prepare the account:** `AWS_PROFILE=internapp npm --prefix infra run bootstrap`. This is needed only once. It
-   makes the limits, storage and roles that our releases use, all with our own name, so another project's CDK setup
-   isn't touched.
+5. **Prepare the account:** `AWS_PROFILE=internapp npm --prefix infra run bootstrap`. It makes the
+   limits, storage and roles that our releases use, all with our own name, so another project's CDK setup isn't
+   touched. Once is enough, and running it again is safe. "When to prepare the account again" below says when to.
 6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
    everything should be new.
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
 8. **Turn on Blue Book answers** with a Claude key, as described below. The rest of the site works without it.
-9. **Sign up on the live site** with your own `@smail.iitm.ac.in` address, and sign in.
-10. **Make yourself an admin.** In the private window, open CloudFormation in Mumbai, then `internapp-data`, then
+9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
+   accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed.
+10. **Sign up on the live site** with your own `@smail.iitm.ac.in` address, and sign in. The test can't read email, so
+    this is the only check of the emailed code.
+11. **Make yourself an admin.** In the private window, open CloudFormation in Mumbai, then `internapp-data`, then
     Outputs. Copy three values into `.env.local`: `DatabaseName` as `DB_NAME`, `ClusterArn` as `DB_CLUSTER_ARN` and
     `SecretArn` as `DB_SECRET_ARN`. Then run `AWS_PROFILE=internapp npm run make-admin -- <your roll> --live`.
 
@@ -44,8 +47,8 @@ out, students see the closest entries instead. Leave auto-reload off and don't a
    paste the key and save. For a later key, click **Edit** instead.
 5. Ask the Blue Book something on the live site. A new key works within five minutes, without a release.
 
-Never paste the key into a chat, not even with Claude, or into a message or a file that Git keeps. If it may have leaked, delete it on the API keys
-page, make a new one and paste that into the same secret.
+Never paste the key into a chat, not even with Claude, or into a message or a file that Git keeps. If it may have
+leaked, delete it on the API keys page, make a new one and paste that into the same secret.
 
 **What leaves AWS:** the question and the entries that match it go to Anthropic, with no name, email or roll number
 added. Anthropic normally deletes both
@@ -64,6 +67,30 @@ If a step fails, it stops there and says why. Fix that and run it again. If the 
 fails, AWS keeps a half-made stack that has to be cleared before another try, and the release says how.
 
 `npm --prefix infra test` checks all of this without AWS.
+
+## When to prepare the account again
+
+Run the command in step 5 again when `permissions-stack.ts` changes, or when another project gets a new network (VPC)
+in Mumbai. The list of networks a release may never change is made when that command runs.
+
+If the very first run fails, it can leave an empty bucket named `cdk-internapp-assets-`, the account number and
+`-ap-south-1`. Delete that bucket in the S3 console before you try again.
+
+If a release stops with "not authorized", the message names the missing permission. Add it in `permissions-stack.ts`,
+run step 5 again, and then the release.
+
+## What a release can and can't touch
+
+A release may change only what has our name or the tag `project=internapp`. It can't start, stop or delete a server,
+change another project's database, bucket, function or network, or make users and keys. This limits releases, not
+your own `internapp-admin` sign-in, which can still do everything. AWS has no way to close these gaps:
+
+- Two small CloudFront settings, origin access controls and response headers policies, have no names or tags to limit
+  by. A mistake in our files could change another project's.
+- A user pool or CloudFront site of another project that has no `project` tag could be marked as ours, but only if
+  someone wrote its id into our files.
+- CDK's lookup role can read most of the account and change nothing. Anyone in the account who may take on roles can
+  use it. That is how CDK makes it.
 
 ## What there is
 
@@ -125,7 +152,7 @@ AWS never stops at an amount by itself. The first two below have a ceiling. The 
 | What happens | Cost |
 | --- | --- |
 | Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
-| Someone keeps all 40 copies of the API busy all month | About $1,380 for the time, and up to $210 for the requests |
+| Someone keeps all 40 copies of the API busy all month | Up to about $3,200: $1,380 for the time, $210 for the requests, $1,240 for CloudFront passing them on, and about $400 for the log |
 | Someone downloads our files at 1 gigabit a second for a day | About $1,070 at the price for India. It also uses up the free 1 TB the other projects share |
 
 To stop an attack, open CloudFront in the AWS console, select the distribution described as `internapp` and choose

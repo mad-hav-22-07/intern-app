@@ -42,7 +42,7 @@ Paste this into Claude to start a task:
       someone asks it something.
       Done when: a release has run it, and running it twice changes nothing.
 - [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then follow
-      step 10 of "First time" in `infra/README.md`.
+      step 11 of "First time" in `infra/README.md`.
       Done when: it says you are an admin, and Admin is in the sidebar after a refresh.
 - [ ] **Blue Book answers.** Make a Claude key and paste it into its secret on AWS, as "The Claude key" in
       `infra/README.md` says. It is paid from your own Claude account and needs no release.
