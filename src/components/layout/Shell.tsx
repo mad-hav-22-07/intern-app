@@ -6,6 +6,7 @@ import {
   Check,
   ChevronsUpDown,
   Code2,
+  Compass,
   FileCheck2,
   Flame,
   History,
@@ -22,6 +23,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
+import { Tour } from '@/components/tour/TourSteps'
 import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
@@ -62,6 +64,7 @@ const TITLES: [string, string][] = [
   ['/daily', "Today's question"],
   ['/profile', 'Profile'],
   ['/study', 'Study tracker'],
+  ['/guide', 'Site guide'],
 ]
 
 const under = (path: string, to: string) => path === to || (to !== '/' && path.startsWith(`${to}/`))
@@ -238,6 +241,9 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
       <button type="button" onClick={() => startTour()} className={menuItem}>
         <Map className="size-4 text-muted" /> Take the tour
       </button>
+      <Link to="/guide" className={menuItem}>
+        <Compass className="size-4 text-muted" /> Site guide
+      </Link>
       <button type="button" onClick={onSignOut} className={menuItem}>
         <LogOut className="size-4 text-muted" /> Log out
       </button>
@@ -294,6 +300,9 @@ export default function Shell() {
           </ErrorBoundary>
         </div>
       </main>
+
+      {/* A new page closes it. */}
+      <Tour key={pathname} />
 
       <Modal
         open={confirmOut}

@@ -25,6 +25,7 @@ const PracticeCase = lazy(() => import('@/pages/PracticeCase'))
 const PracticeProblem = lazy(() => import('@/pages/PracticeProblem'))
 const PracticeSqlProblem = lazy(() => import('@/pages/PracticeSqlProblem'))
 const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
+const Guide = lazy(() => import('@/pages/Guide'))
 const Forum = lazy(() => import('@/pages/Forum'))
 const ForumThread = lazy(() => import('@/pages/ForumThread'))
 const Admin = lazy(() => import('@/pages/Admin'))
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="/friends" element={<Friends />} />
               <Route path="/friends/:userId" element={<FriendProfile />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/guide" element={<Guide />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Route>
