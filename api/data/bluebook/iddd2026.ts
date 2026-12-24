@@ -577,7 +577,7 @@ export const BLUEBOOK_IDDD: Company[] = [
   },
   {
     id: 'bb-iddd-millennium',
-    name: 'Millennium Consulting (India) Private Limited',
+    name: 'Millennium Consulting (India)',
     profile: 'quant',
     role: 'Quantitative Intern',
     edition: 'IDDD 2026-27',

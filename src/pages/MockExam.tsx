@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import type { AttemptSummary } from '@shared/contracts/attempts'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { BackToList } from '@/components/exam/BackToList'
 import { CodingRound } from '@/components/exam/CodingRound'
+import { keptRound, keptRounds } from '@/components/exam/endedRounds'
 import { McqPaper } from '@/components/exam/McqPaper'
 import { unsent } from '@/components/exam/unsent'
 import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
@@ -35,6 +36,9 @@ export default function MockExam() {
 
 function ChallengePaper({ id }: { id: string }) {
   const [started, setStarted] = useState<{ challenge: Challenge; paper: Paper } | null>(null)
+  const { rollNo } = useApp().profile
+  const [isEnded] = useState(() => keptRound(rollNo, id) !== null)
+  if (isEnded) return <Navigate to={`/attempts/${id}`} replace />
   if (!started) return <ChallengeLobby id={id} onStart={(challenge, paper) => setStarted({ challenge, paper })} />
   return <Sitting {...started} />
 }
@@ -86,6 +90,7 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
   const { rollNo } = useApp().profile
   const { id, title, minutes } = infoOf(paper)
   const isUnsent = paper.kind === 'mcq' && unsent(rollNo, id) !== null
+  const kept = keptRounds(rollNo).find((r) => !r.challenge && r.round.id === id)
 
   return (
     <li className="flex items-center gap-4 py-3.5 first:pt-0">
@@ -96,7 +101,11 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
       {/* Fixed widths, so these line up all the way down the page. */}
       <span className="w-16 shrink-0 text-xs tabular-nums text-muted">{minutes} min</span>
       <span className="w-28 shrink-0 text-xs tabular-nums">
-        {last && (
+        {kept ? (
+          <Link to={`/attempts/${kept.id}`} aria-label={`Open your last try at ${title}, not saved yet`} className="link">
+            Last try not saved
+          </Link>
+        ) : last && (
           <Link to={`/attempts/${last.id}`} aria-label={`Review your last try at ${title}, ${last.score} of ${last.total}`} className="link">
             Last try {last.score}/{last.total}
           </Link>

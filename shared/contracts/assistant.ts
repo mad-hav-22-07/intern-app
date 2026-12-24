@@ -35,4 +35,5 @@ export type AssistantEvent =
   | { type: 'doing'; text: string }
   | { type: 'text'; text: string }
   | { type: 'done'; questionsLeftToday: number }
-  | { type: 'failed'; message: string; questionsLeftToday: number }
+  /** `canRetry`: the same question may get an answer if it is sent again. */
+  | { type: 'failed'; message: string; canRetry: boolean; questionsLeftToday: number }

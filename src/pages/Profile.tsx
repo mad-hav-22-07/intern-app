@@ -126,7 +126,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile and settings" sub={details} />
       <Section
         title="Roles"
-        sub="They decide what you see in Study material, Practice, today’s question and Competitions. Each click is saved."
+        sub="Tick every role you’re preparing for. The site shows one at a time, and you switch in the sidebar. Each click is saved."
       >
         <TargetRoles />
       </Section>

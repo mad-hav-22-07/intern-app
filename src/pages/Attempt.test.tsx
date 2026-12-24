@@ -4,6 +4,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Attempt } from '@shared/contracts/attempts'
 import AttemptPage from './Attempt'
 
+vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: 'ZZ24B101' } }) }))
+
 const id = '6f1b0a52-53c6-4c43-9f0e-3a5f2a8f9b11'
 const question = { text: 'How many?', options: ['One', 'Two', 'Three', 'Four'], answer: 1, explain: 'Count them.' }
 const paper: Attempt = {

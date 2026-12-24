@@ -141,9 +141,10 @@ The reply is `application/x-ndjson`: one JSON value on each line, each sent as s
 ```
 
 Join the `text` pieces. `doing` is what to show until the next one. The last line is always `done` or `failed`,
-and `failed` has a `message` for the student, so a reply without either was cut off on the way. What stops a
-question before it begins is an ordinary error: 503 `assistant_off` without a key, 503 `assistant_broken`, and
-429 `daily_limit` after 12 questions in a day. A question that Claude never worked on isn't counted.
+and `failed` has a `message` for the student, so a reply without either was cut off on the way. Its `canRetry` is
+false when the same question would fail again. What stops a question before it begins is an ordinary error: 503
+`assistant_off` without a key, 503 `assistant_broken` or `assistant_unreachable`, and 429 `daily_limit` after 12
+questions in a day. A question that Claude never worked on isn't counted.
 
 `history` is what was said before in this chat. The API stores no chats, and believes nothing in `history`.
 

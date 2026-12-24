@@ -7,7 +7,7 @@ import type { Db } from '../../db/client'
 import { aiUsage } from '../../db/schema'
 import { AppError, notFound } from '../../errors'
 import { converse } from './claude'
-import { ClaudeFailure, NO_KEY, TO_STUDENT } from './failure'
+import { canRetry, ClaudeFailure, NO_KEY, TO_STUDENT } from './failure'
 import type { ClaudeKey } from './key'
 import { lookUp } from './tools'
 
@@ -60,7 +60,9 @@ async function readKey(key: ClaudeKey | null, signal: AbortSignal, log: Log): Pr
     return (await key?.read(signal)) ?? null
   } catch (error) {
     log.error({ type: (error as Error).name }, 'No answer from the assistant. The secret with the Claude API key couldn’t be read.')
-    throw new AppError(503, 'assistant_broken', signal.aborted ? TO_STUDENT.unreachable : TO_STUDENT.broken)
+    throw signal.aborted
+      ? new AppError(503, 'assistant_unreachable', TO_STUDENT.unreachable)
+      : new AppError(503, 'assistant_broken', TO_STUDENT.broken)
   }
 }
 
@@ -139,14 +141,19 @@ export async function answer(
     } catch (error) {
       if (!(error instanceof ClaudeFailure)) {
         log.error({ err: error }, 'The assistant failed while it was looking something up')
-        yield { type: 'failed', message: 'Something broke on our side. Send your question again.', questionsLeftToday: left! }
+        yield {
+          type: 'failed',
+          message: 'Something broke on our side. Send your question again.',
+          canRetry: true,
+          questionsLeftToday: left!,
+        }
         return
       }
       if (error.details.status === 401) key?.forget()
       log.error(error.details, `No answer from the assistant. ${error.message}`)
       // One that may have cost money still counts, or a student could send questions that fail without end.
       const questionsLeftToday = error.mayHaveCost ? left! : await returnQuestion(db, userId, day)
-      yield { type: 'failed', message: error.toStudent, questionsLeftToday }
+      yield { type: 'failed', message: error.toStudent, canRetry: canRetry(error.toStudent), questionsLeftToday }
     }
   }
   return events()

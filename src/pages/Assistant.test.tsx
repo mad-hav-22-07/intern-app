@@ -83,7 +83,7 @@ test('a follow-up carries what was said and the current role, and a reply that f
   await say({ type: 'text', text: 'First.' }, { type: 'done', questionsLeftToday: 11 })
   await act(async () => reply.close())
   await ask('two')
-  await say({ type: 'text', text: 'Half' }, { type: 'failed', message: 'Claude is busy. Wait a minute.', questionsLeftToday: 10 })
+  await say({ type: 'text', text: 'Half' }, { type: 'failed', message: 'Claude is busy. Wait a minute.', canRetry: true, questionsLeftToday: 10 })
   await act(async () => reply.close())
   await screen.findByText('Claude is busy. Wait a minute.')
   await userEvent.click(screen.getByRole('button', { name: 'Send again' }))
@@ -93,6 +93,20 @@ test('a follow-up carries what was said and the current role, and a reply that f
     history: [{ from: 'student', text: 'one' }, { from: 'assistant', text: 'First.' }],
     role: 'quant',
   })
+})
+
+test('a mistake on our side has no "Send again", because the same question would fail again', async () => {
+  open()
+  await ask('one')
+  await say({ type: 'failed', message: 'Trying again won’t help.', canRetry: false, questionsLeftToday: 12 })
+  await act(async () => reply.close())
+  await screen.findByText('Trying again won’t help.')
+  expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+})
+
+test('says where a question goes before the first one is asked', async () => {
+  open()
+  await screen.findByText(/^What you type is sent to Claude, an AI model made by Anthropic, without your name/)
 })
 
 test('a reply that ends without an ending says so', async () => {
@@ -108,9 +122,11 @@ test('Stop ends the reply and keeps what was written, and New chat empties the p
   open()
   await ask('one')
   await say({ type: 'text', text: 'Half' })
+  status = () => Response.json({ on: true, questionsLeftToday: 11 })
   await userEvent.click(await screen.findByRole('button', { name: 'Stop' }))
   await screen.findByText('You stopped this reply.')
   screen.getByText('Half')
+  await screen.findByText(/^11 questions left today/)
   await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
   expect(screen.queryByText('Half')).toBeNull()
   screen.getByRole('button', { name: 'What does Google ask in its interviews?' })

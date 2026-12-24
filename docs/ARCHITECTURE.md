@@ -181,7 +181,8 @@ A student writes a method. The judge calls it with real values and compares what
 | `src/lib/judge.ts` | Runs it |
 | `src/data/sql.ts`, `src/lib/sqlJudge.ts` | The six SQL problems and their judge |
 | `src/components/exam/ProblemPanel.tsx` | The statement and editor, used by practice and by timed rounds |
-| `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock, fullscreen and report |
+| `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock and fullscreen |
+| `src/components/exam/RoundReport.tsx` | A round that is over: what was judged, and judging the rest later |
 
 JavaScript runs in the student's own tab. The other seven languages and SQL go to Judge0's public server.
 **Run** checks the visible cases, and **Submit** adds the hidden ones. When that server fails, the student is told
@@ -223,9 +224,10 @@ The multiple-choice papers live on the server, in `api/src/modules/exams/`.
 - If the question files change while someone is taking a paper, it can't be marked and they have to start
   again. Don't deploy new questions while people are testing.
 
-Finished work is kept in the browser until the server has it (`src/components/exam/unsent.ts`), so a lost
-connection doesn't lose a paper. Coding rounds are scored in the browser and sent to `/attempts`, with the
-submitted code.
+Finished work is kept in the browser until the server has it, so a lost connection doesn't lose a paper: answers in
+`src/components/exam/unsent.ts`, coding rounds in `endedRounds.ts` beside it. A coding round is judged in the
+browser and sent to `/attempts` with the submitted code, but only once the judge has answered for all of it. Until
+then My attempts lists it as "Not judged yet", in that browser only, and the student has it judged from its report.
 
 A finished paper or round is one row in `attempts`, with a copy of everything the student saw and picked, so
 changing a question later doesn't change an old review. Its key is the student and the challenge's id, or the

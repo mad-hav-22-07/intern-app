@@ -29,6 +29,8 @@ export const challenge: Feature = {
       await asha.go('/friends')
       await asha.page.getByRole('button', { name: 'Challenge Bala Tester' }).click()
       const form = asha.page.getByRole('dialog')
+      const first = form.getByLabel('Paper').locator('optgroup').first()
+      same(await first.getAttribute('label'), 'SDE', 'the first group of papers:')
       await form.getByLabel('Paper').selectOption({ label: `${PAPER}, 20 min` })
       await form.getByRole('button', { name: 'Send challenge' }).click()
       await shows(main(asha), 'Waiting for Bala Tester to accept')

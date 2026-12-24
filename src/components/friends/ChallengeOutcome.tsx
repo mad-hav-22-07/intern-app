@@ -2,14 +2,28 @@ import type { ReactNode } from 'react'
 import type { RoundSubmission, SavedRound } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
 import { SavedNote } from '@/components/exam/SavedNote'
+import { forgetRound } from '@/components/exam/endedRounds'
 import { useSend } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
+import { useApp } from '@/context/AppContext'
 import { statusLine } from './challengeState'
 import { scoreLine } from './papers'
 
 /** Sends a finished coding round to be saved, with its score if it was a challenge. */
-export function RoundOutcome({ round, challenge }: { round: RoundSubmission; challenge?: Challenge }) {
-  const { reply, error, canRetry, send } = useSend<SavedRound>('/attempts', round, challenge?.id ?? round.paperId)
+export function RoundOutcome({
+  round,
+  challenge,
+  onSaveAlone,
+}: {
+  round: RoundSubmission
+  challenge?: Challenge
+  /** For a challenge that no longer takes the score, so that the code isn't lost with it. */
+  onSaveAlone?: () => void
+}) {
+  const { rollNo } = useApp().profile
+  const { reply, error, canRetry, send } = useSend<SavedRound>('/attempts', round, (refused) => {
+    if (!refused || !challenge) forgetRound(rollNo, round.id)
+  })
   const again = canRetry && (
     <div className="mt-3 flex items-center gap-3">
       <Button size="sm" onClick={send}>Send again</Button>
@@ -42,6 +56,9 @@ export function RoundOutcome({ round, challenge }: { round: RoundSubmission; cha
   return (
     <ChallengeStanding challenge={{ ...challenge, mine }} note={error ?? 'Sending your score'}>
       {again}
+      {error && !canRetry && (
+        <Button size="sm" className="mt-3" onClick={onSaveAlone}>Save it without the challenge</Button>
+      )}
     </ChallengeStanding>
   )
 }

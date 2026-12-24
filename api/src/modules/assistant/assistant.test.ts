@@ -153,6 +153,7 @@ describe('a reply', () => {
     expect((await ask()).last).toEqual({
       type: 'failed',
       message: 'Something broke on our side. Send your question again.',
+      canRetry: true,
       questionsLeftToday: DAILY_LIMIT - 2,
     })
   })

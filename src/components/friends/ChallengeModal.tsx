@@ -5,6 +5,8 @@ import type { Challenge, ChallengeInput } from '@shared/contracts/friends'
 import { Button } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
+import { useRole } from '@/context/useRole'
+import { ROLES } from '@/data/roles'
 import { api } from '@/lib/api'
 import { findPaper, ROUNDS } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
@@ -31,10 +33,18 @@ export default function ChallengeModal({
   onClose: () => void
   onSent: () => void
 }) {
+  const { role } = useRole()
   const [opponent, setOpponent] = useState(opponentId ?? friends[0].id)
   const { data: exams, error: loadError, reload } = useApi<ExamPaper[]>('/exams')
   const [choice, setChoice] = useState(examId)
-  const paper = exams && choice && findPaper(exams, choice) ? choice : (exams?.[0] ?? ROUNDS[0]).id
+  const byRole = ROLES.map(({ id, label }) => ({
+    id,
+    label,
+    exams: (exams ?? []).filter((e) => e.role === id),
+    rounds: ROUNDS.filter((r) => r.role === id),
+  })).sort((a, b) => Number(b.id === role?.id) - Number(a.id === role?.id))
+  const [first] = [...byRole[0].exams, ...byRole[0].rounds]
+  const paper = exams && choice && findPaper(exams, choice) ? choice : first?.id
   // The next quarter hour that leaves a friend at least ten minutes to accept.
   const [start, setStart] = useState(() =>
     localValue(Math.ceil((Date.now() + 10 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE),
@@ -89,16 +99,16 @@ export default function ChallengeModal({
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium">Paper</span>
             <Select value={paper} onChange={(e) => setChoice(e.target.value)}>
-              <optgroup label="Multiple-choice papers">
-                {exams.map((e) => (
-                  <option key={e.id} value={e.id}>{e.title}, {e.minutes} min</option>
-                ))}
-              </optgroup>
-              <optgroup label="Coding rounds">
-                {ROUNDS.map((r) => (
-                  <option key={r.id} value={r.id}>{r.title}, {r.minutes} min</option>
-                ))}
-              </optgroup>
+              {byRole.map((r) => (
+                <optgroup key={r.id} label={r.label}>
+                  {r.exams.map((e) => (
+                    <option key={e.id} value={e.id}>{e.title}, {e.minutes} min</option>
+                  ))}
+                  {r.rounds.map((c) => (
+                    <option key={c.id} value={c.id}>{c.title}, coding round, {c.minutes} min</option>
+                  ))}
+                </optgroup>
+              ))}
             </Select>
           </label>
           <label className="block">

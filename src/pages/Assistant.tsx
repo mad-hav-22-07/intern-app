@@ -17,7 +17,7 @@ const COLUMNS = 'grid grid-cols-[13rem_minmax(0,44rem)] gap-x-10'
 /** How close to the end of the page still counts as reading along, in pixels. */
 const NEAR_END = 160
 
-function Turn({ exchange: { question, reply, doing, problem }, onRetry }: { exchange: Exchange; onRetry?: () => void }) {
+function Turn({ exchange: { question, reply, doing, problem, canRetry }, onRetry }: { exchange: Exchange; onRetry?: () => void }) {
   return (
     <li className={`${COLUMNS} border-t border-line py-7`}>
       <div className="sticky top-7 self-start">
@@ -35,7 +35,7 @@ function Turn({ exchange: { question, reply, doing, problem }, onRetry }: { exch
         {problem && (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
             <p className={problem === STOPPED ? 'text-sm text-muted' : 'text-sm text-danger'}>{problem}</p>
-            {onRetry && <Button size="sm" onClick={onRetry}>Send again</Button>}
+            {onRetry && canRetry && <Button size="sm" onClick={onRetry}>Send again</Button>}
           </div>
         )}
       </div>
@@ -180,9 +180,12 @@ export default function Assistant() {
             role && <p>Preparing for {role.label}</p>
           )}
           {!isEmpty && (
-            <button type="button" className="link block" onClick={() => pressed(clear)}>
-              New chat
-            </button>
+            <>
+              <button type="button" className="link block" onClick={() => pressed(clear)}>
+                New chat
+              </button>
+              <p>Reloading the page also clears this one.</p>
+            </>
           )}
         </div>
         {isOver ? (
@@ -218,6 +221,7 @@ export default function Assistant() {
               )}
             </div>
             <p className="mt-2 text-xs text-muted">
+              {isEmpty && 'What you type is sent to Claude, an AI model made by Anthropic, without your name. '}
               {left === 1 ? '1 question' : `${left} questions`} left today. It can be wrong, so check what matters in the Blue Book.
             </p>
           </div>

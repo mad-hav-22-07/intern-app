@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
+import { keptRound } from '@/components/exam/endedRounds'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
+import { useApp } from '@/context/AppContext'
 import { api } from '@/lib/api'
 import { dayAndTime, stageOf, statusLine } from './challengeState'
 import { findPaper, scoreLine, titleOf } from './papers'
@@ -24,6 +26,7 @@ export default function Challenges({
 }) {
   const now = useNow()
   const navigate = useNavigate()
+  const { rollNo } = useApp().profile
   const { busy, error, run } = useAction(onChange)
   const papers = useApi<ExamPaper[]>('/exams')
 
@@ -65,6 +68,9 @@ export default function Challenges({
           Review
         </Link>
       )
+    }
+    if (keptRound(rollNo, c.id)) {
+      return <Link to={`/attempts/${c.id}`} className={buttonClass('secondary', 'sm')}>Open your round</Link>
     }
     return (stage === 'ready' || stage === 'upcoming') && findPaper(exams, c.examId) && (
       <Button size="sm" disabled={stage === 'upcoming'} onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>
@@ -113,6 +119,7 @@ export function ChallengeTable({
   /** Heads the column that says how each one stands or ended. */
   outcome?: string
 }) {
+  const { rollNo } = useApp().profile
   return (
     <section>
       <SectionTitle>{title}</SectionTitle>
@@ -136,6 +143,9 @@ export function ChallengeTable({
                 <p className="wrap-anywhere">{statusLine(c, now)}</p>
                 {c.mine && (
                   <p className="text-xs tabular-nums text-muted">You: {scoreLine(c.examId, c.mine)}</p>
+                )}
+                {!c.mine && keptRound(rollNo, c.id) && (
+                  <p className="text-xs text-muted">You: ended, score not sent yet</p>
                 )}
                 {c.theirs && (
                   <p className="text-xs tabular-nums text-muted">Them: {scoreLine(c.examId, c.theirs)}</p>

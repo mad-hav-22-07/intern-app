@@ -87,16 +87,6 @@ export const META_A_L: CompanyMetaMap = {
       { label: 'About', url: 'https://www.alpha-grep.com/' },
     ],
   },
-  'AlphaGrep Securities Pvt Ltd': {
-    domain: 'alpha-grep.com',
-    about:
-      'Mumbai-based quantitative trading and market-making firm that trades equities, derivatives and crypto with its own capital; a sister entity, AlphaGrep Investment Management, separately runs PMS/AIF products for outside investors.',
-    sector: 'Prop trading',
-    links: [
-      { label: 'Company info', url: 'https://www.alpha-grep.com/company-information/' },
-      { label: 'About', url: 'https://www.alpha-grep.com/' },
-    ],
-  },
   Amazon: {
     domain: 'amazon.com',
     about:
@@ -349,13 +339,6 @@ export const META_A_L: CompanyMetaMap = {
     sector: 'AI research',
     links: [{ label: 'About', url: 'https://goedelmachines.com/' }],
   },
-  'Goedel Machines Pvt Ltd': {
-    domain: 'goedelmachines.com',
-    about:
-      'Self-funded Hyderabad startup working on foundation models, voice systems, agents and reinforcement learning. Interns pitch and defend their own research proposal.',
-    sector: 'AI research',
-    links: [{ label: 'About', url: 'https://goedelmachines.com/' }],
-  },
   'Goldman Sachs': {
     domain: 'goldmansachs.com',
     about:
@@ -413,13 +396,6 @@ export const META_A_L: CompanyMetaMap = {
     links: [{ label: 'Careers', url: 'https://www.imc.com/us/careers' }],
   },
   ITC: {
-    domain: 'itcportal.com',
-    about:
-      'Indian diversified conglomerate spanning FMCG (foods, personal care, cigarettes), hotels, paperboards and packaging, agribusiness, and IT services (ITC Infotech).',
-    sector: 'FMCG',
-    links: [{ label: 'Careers', url: 'https://www.itcportal.com/careers/' }],
-  },
-  'ITC Limited': {
     domain: 'itcportal.com',
     about:
       'Indian diversified conglomerate spanning FMCG (foods, personal care, cigarettes), hotels, paperboards and packaging, agribusiness, and IT services (ITC Infotech).',

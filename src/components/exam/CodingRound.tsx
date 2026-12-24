@@ -1,113 +1,85 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, ChevronRight, Clock, ShieldAlert } from 'lucide-react'
-import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
+import { CheckCircle2, Clock, ShieldAlert } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Challenge } from '@shared/contracts/friends'
 import { RoundOutcome } from '@/components/friends/ChallengeOutcome'
-import { duration } from '@/components/friends/papers'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
-import { LANGS, PROBLEM_MAP, type CodingProblem, type CodingRound as Round } from '@/data/coding'
+import type { CodingProblem, CodingRound as Round } from '@/data/coding'
 import { cn } from '@/lib/cn'
-import { fmtMicros } from '@/lib/harness'
-import { runCases, type RunReport } from '@/lib/judge'
 import { useProctor } from '@/lib/proctor'
 import { clock } from '@/lib/time'
 import { BackToList } from './BackToList'
+import { isJudged, keepRound, keptRounds, problemsOf, submissionOf, type EndedRound } from './endedRounds'
 import { Gate } from './Gate'
 import { LeaveGuard } from './LeaveGuard'
-import { ProblemStatement, SolverPane, Val, score, useSolver, type Attempt } from './ProblemPanel'
-import { ReviewFrame, Score } from './ReviewFrame'
-import { Inline } from './Statement'
-import { unsent } from './unsent'
+import { awaitJudge, mark, type Marks } from './marks'
+import { ProblemStatement, SolverPane, score, useSolver } from './ProblemPanel'
+import { RoundReport } from './RoundReport'
 import { useTimeLeft } from './useTimeLeft'
 
-type Submission = {
-  attempt: Attempt
-  passed: number
-  total: number
-  solved: boolean
-  /** Total microseconds inside the student's function across all cases. */
-  us: number
-}
-
-function Result({ sub, unjudged }: { sub?: Submission; unjudged: boolean }) {
-  const [word, tone] = sub?.solved
-    ? ['Accepted', 'text-correct']
-    : sub?.passed
-      ? ['Partial', 'text-warn']
-      : unjudged
-        ? ['Not judged', 'text-warn']
-        : sub
-          ? ['Failed', 'text-danger']
-          : ['Not attempted', 'text-muted']
-  return <p className={cn('shrink-0 text-xs font-medium', tone)}>{word}</p>
-}
-
-/** The clock, fullscreen gate, violation counter and report. Solving itself is in `ProblemPanel.tsx`. */
+/** The clock, fullscreen gate and violation counter. Solving is in `ProblemPanel.tsx`, the report in `RoundReport.tsx`. */
 export function CodingRound({ round, challenge }: { round: Round; challenge?: Challenge }) {
   const { profile, done, toggleDone, logActivity } = useApp()
-  const problems = useMemo(
-    () => round.problemIds.map((id) => PROBLEM_MAP[id]).filter(Boolean) as CodingProblem[],
-    [round.problemIds],
-  )
+  const problems = useMemo(() => problemsOf(round), [round])
 
-  const [id] = useState(() => challenge?.id ?? crypto.randomUUID())
-  // The lobby sends a challenge's.
-  const [earlier] = useState(() => (challenge ? null : unsent<RoundSubmission>(profile.rollNo, round.id)))
+  const [earlier] = useState(
+    () => !challenge && keptRounds(profile.rollNo).find((r) => !r.challenge && r.round.id === round.id),
+  )
   const [phase, setPhase] = useState<'gate' | 'live' | 'marking' | 'done'>('gate')
   const seconds = useTimeLeft(round.minutes, phase === 'live')
   const [idx, setIdx] = useState(0)
   const [confirmEnd, setConfirmEnd] = useState(false)
-  const [subs, setSubs] = useState<Record<string, Submission>>({})
-  /** The latest submission of each problem that the judge failed to answer. */
-  const [unjudged, setUnjudged] = useState<Record<string, Attempt>>({})
-  const [judging, setJudging] = useState<string | null>(null)
+  const [marks, setMarks] = useState<Marks>({ subs: {}, unjudged: {} })
+  const { subs, unjudged } = marks
+  const [ended, setEnded] = useState<EndedRound | null>(null)
+  const isOver = ended !== null
   // Whether fullscreen was really granted. A browser can offer it and then refuse, and we must not
   // demand back what we never had.
   const [fullscreenHeld, setFullscreenHeld] = useState(false)
   const startedAt = useRef(0)
 
   const proctor = useProctor(phase === 'live')
-  const elapsed = round.minutes * 60 - seconds
 
-  const record = (p: CodingProblem, report: RunReport, attempt: Attempt) => {
-    if (report.judgeDown) {
-      if (!subs[p.id]?.solved) setUnjudged((all) => ({ ...all, [p.id]: attempt }))
-      return
-    }
+  const solver = useSolver((p, report, attempt) => {
+    setMarks((now) => mark(now, p.id, report, attempt))
     const { passed, total } = score(report)
-    const us = report.cases.reduce((n, c) => n + c.us, 0)
-    setUnjudged(({ [p.id]: _, ...rest }) => rest)
-    setSubs((all) => {
-      const prev = all[p.id]
-      // Keep the best submission, and the newer of two equal ones.
-      if (prev && prev.passed > passed) return all
-      return { ...all, [p.id]: { attempt, passed, total, solved: passed === total, us } }
-    })
     // toggleDone also counts toward today, so solving again must not call it.
     if (passed === total && !done.includes(p.id)) toggleDone(p.id)
-  }
-
-  const solver = useSolver(record)
+  })
   const problem = problems[idx]
 
-  const judgeAgain = async (p: CodingProblem) => {
-    const attempt = unjudged[p.id]
-    setJudging(p.id)
-    record(p, await runCases(attempt.lang, attempt.code, p.signature, p.cases, attempt.cppStandard), attempt)
-    setJudging(null)
+  const keep = (next: EndedRound) => {
+    keepRound(profile.rollNo, next)
+    setEnded(next)
   }
 
   const finish = () => {
     proctor.leave()
-    if (solver.busy === 'submit') return setPhase('marking')
-    solver.cancel()
-    setPhase('done')
+    const { tabSwitches, fullscreenExits, blockedPastes } = proctor
+    const { sent } = solver
+    const waiting = solver.busy === 'submit'
+    if (!waiting) solver.cancel()
+    // What the judge still has counts as not judged until it answers, so leaving now doesn't lose it.
+    const soFar = waiting && sent ? awaitJudge(marks, sent.problemId, sent.attempt) : marks
+    keep({
+      ...soFar,
+      id: challenge?.id ?? crypto.randomUUID(),
+      round,
+      challenge,
+      startedAt: startedAt.current,
+      endedAt: Date.now(),
+      durationSecs: round.minutes * 60 - seconds,
+      tabSwitches,
+      fullscreenExits,
+      blockedPastes,
+    })
+    setPhase(waiting ? 'marking' : 'done')
   }
 
   useEffect(() => {
@@ -115,12 +87,14 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
   }, [phase, seconds])
 
   useEffect(() => {
-    if (phase === 'marking' && !solver.busy) setPhase('done')
+    if (phase !== 'marking' || solver.busy) return
+    keep({ ...ended!, ...marks })
+    setPhase('done')
   }, [phase, solver.busy])
 
   useEffect(() => {
-    if (phase === 'done') logActivity('mock-exam')
-  }, [phase, logActivity])
+    if (isOver) logActivity('mock-exam')
+  }, [isOver, logActivity])
 
   useEffect(() => {
     if (phase !== 'live') return
@@ -161,7 +135,17 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         {earlier && (
           <section>
             <SectionTitle>Your last try at this round</SectionTitle>
-            <RoundOutcome round={earlier} />
+            {isJudged(earlier) ? (
+              <RoundOutcome round={submissionOf(earlier)} />
+            ) : (
+              <p className="text-sm">
+                The judge hasn’t answered for all of it yet.{' '}
+                <Link to={`/attempts/${earlier.id}`} className="link">
+                  Open it
+                </Link>{' '}
+                to have your code judged again.
+              </p>
+            )}
           </section>
         )}
         <section>
@@ -183,138 +167,20 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
   if (phase === 'marking') {
     return (
       <>
-        <LeaveGuard title="Leave before the report?" sub="Your last submission is still being judged." />
         <PageHeader title={round.title} sub="The round is over." />
         <p role="status" className="text-sm">
-          Waiting for the judge to finish your last submission, which can take up to 30 seconds.
+          Waiting for the judge to finish your last submission, which can take up to 30 seconds. If you leave, you can
+          open this round again in My attempts.
         </p>
       </>
     )
   }
 
-  if (phase === 'done') {
-    const solvedCount = problems.filter((p) => subs[p.id]?.solved).length
-    const passedTests = problems.reduce((n, p) => n + (subs[p.id]?.passed ?? 0), 0)
-    const totalTests = problems.reduce((n, p) => n + p.cases.length, 0)
-    const allJudged = Object.keys(unjudged).length === 0
-    const submission = (): RoundSubmission => ({
-      id,
-      inChallenge: challenge !== undefined,
-      paperId: round.id,
-      title: round.title,
-      role: round.role,
-      minutes: round.minutes,
-      durationSecs: elapsed,
-      problems: problems.map((p) => {
-        const sub = subs[p.id]
-        return {
-          problemId: p.id,
-          title: p.title,
-          submitted: sub ? { lang: sub.attempt.lang, code: sub.attempt.code.slice(0, MAX_CODE) } : null,
-          passed: sub?.passed ?? 0,
-          total: sub?.total ?? p.cases.length,
-        }
-      }),
-    })
-    const when = ({ sentAt }: Attempt) => duration(Math.round((sentAt - startedAt.current) / 1000))
-
+  if (ended) {
     return (
       <>
-        {!allJudged && (
-          <LeaveGuard
-            title="Leave before everything is judged?"
-            sub={`The code you submitted isn’t saved.${challenge ? ` ${challenge.opponent.name} hasn’t been sent your score.` : ''}`}
-          />
-        )}
         <BackToList inChallenge={challenge !== undefined} />
-        <PageHeader title={round.title} sub="Your report, problem by problem." />
-        <div className="mb-8">
-          {allJudged ? (
-            <RoundOutcome challenge={challenge} round={submission()} />
-          ) : (
-            <p role="status" className="text-sm">
-              {challenge ? `Your score goes to ${challenge.opponent.name}` : 'This round is saved'} once every submission
-              below has been judged.
-            </p>
-          )}
-        </div>
-        <ReviewFrame
-          aside={
-            <Score
-              score={passedTests}
-              total={totalTests}
-              unit="test cases passed"
-              facts={[
-                ['Problems solved', `${solvedCount} of ${problems.length}`],
-                ['Time taken', `${duration(elapsed)} of ${round.minutes}m`],
-                ['Tab switches', `${proctor.tabSwitches}`],
-                ['Fullscreen exits', `${proctor.fullscreenExits}`],
-                ...(round.blockPaste ? [['Blocked pastes', `${proctor.blockedPastes}`] as [string, string]] : []),
-              ]}
-            />
-          }
-        >
-          <SectionTitle>Problems</SectionTitle>
-          <ol className="divide-y divide-line-soft border-t border-line">
-            {problems.map((p) => {
-              const sub = subs[p.id]
-              const waiting = unjudged[p.id]
-              const attempt = sub?.attempt ?? waiting
-              return (
-                <li key={p.id} className="space-y-3 py-6">
-                  <div className="flex items-start justify-between gap-6">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold">{p.title}</h3>
-                      <p className="mt-0.5 text-xs tabular-nums text-muted">
-                        {attempt
-                          ? [
-                              sub && `${sub.passed} of ${sub.total} test cases`,
-                              sub && fmtMicros(sub.us),
-                              `submitted at ${when(attempt)}`,
-                              LANGS.find((l) => l.id === attempt.lang)?.label,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')
-                          : 'Never submitted'}
-                      </p>
-                    </div>
-                    <Result sub={sub} unjudged={!!waiting} />
-                  </div>
-                  {waiting && (
-                    <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
-                      <p className="text-sm">The judge didn’t answer for what you submitted at {when(waiting)}.</p>
-                      <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">
-                        {judging === p.id ? 'Judging…' : 'Judge it again'}
-                      </Button>
-                    </div>
-                  )}
-                  <p className="max-w-[70ch] text-sm">
-                    {!sub?.solved && (
-                      <>
-                        <span className="font-medium">Next time: </span>
-                        <Inline text={p.hints[p.hints.length - 1]} />{' '}
-                      </>
-                    )}
-                    <a href={p.origin.url} target="_blank" rel="noreferrer" className="link">
-                      {sub?.solved ? 'See other ways to solve it' : 'Read about the original'} on {p.origin.source}
-                    </a>
-                  </p>
-                  {attempt && (
-                    <details className="group">
-                      <summary className="w-fit cursor-pointer list-none text-xs text-muted hover:text-ink">
-                        <ChevronRight className="mr-1 inline size-3.5 transition-transform group-open:rotate-90" />
-                        Your submission
-                      </summary>
-                      <div className="mt-2">
-                        <Val>{attempt.code}</Val>
-                      </div>
-                    </details>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        </ReviewFrame>
+        <RoundReport ended={ended} />
       </>
     )
   }

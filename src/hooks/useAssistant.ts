@@ -8,7 +8,7 @@ import {
   type ChatTurn,
 } from '@shared/contracts/assistant'
 import { useApp } from '@/context/AppContext'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 
 export type Exchange = {
   question: string
@@ -18,6 +18,8 @@ export type Exchange = {
   doing: string | null
   /** Why the reply isn't finished, and what to do. */
   problem: string | null
+  /** False if sending the same question again can't help. */
+  canRetry: boolean
 }
 type Chat = { exchanges: Exchange[]; questionsLeft: number | null; stop: AbortController | null }
 /** What the chat is about, besides the question. */
@@ -26,6 +28,9 @@ export type Subject = Pick<AssistantInput, 'role' | 'companyId'>
 const EMPTY: Chat = { exchanges: [], questionsLeft: null, stop: null }
 export const STOPPED = 'You stopped this reply.'
 const CUT_OFF = 'The connection dropped before the reply was finished. Send your question again.'
+
+/** Refusals that stay the same however often a question is sent. */
+const FINAL = ['assistant_off', 'assistant_broken', 'daily_limit']
 
 /** Kept while the tab is open and nowhere else, so visiting another page loses nothing. By roll number, for a shared laptop. */
 const chats = new Map<string, Chat>()
@@ -54,7 +59,7 @@ async function ask(rollNo: string, question: string, subject: Subject) {
   if (before.stop) return
   const stop = new AbortController()
   let left: number | null = null
-  let exchange: Exchange = { question, reply: '', doing: 'Thinking', problem: null }
+  let exchange: Exchange = { question, reply: '', doing: 'Thinking', problem: null, canRetry: true }
   const show = (changes: Partial<Exchange>, over = false) => {
     // The chat was cleared meanwhile.
     if (stop.signal.aborted && chats.get(rollNo)?.stop !== stop) return
@@ -65,6 +70,7 @@ async function ask(rollNo: string, question: string, subject: Subject) {
   show({})
 
   let problem: string | null = CUT_OFF
+  let canRetry = true
   try {
     const input: AssistantInput = { question, history: historyOf(before.exchanges), ...subject }
     for await (const event of api.stream<AssistantEvent>('/assistant', input, stop.signal)) {
@@ -73,12 +79,22 @@ async function ask(rollNo: string, question: string, subject: Subject) {
       else {
         left = event.questionsLeftToday
         problem = event.type === 'failed' ? event.message : null
+        if (event.type === 'failed') canRetry = event.canRetry
       }
     }
   } catch (error) {
     problem = stop.signal.aborted ? STOPPED : (error as Error).message
+    canRetry = !(error instanceof ApiError && FINAL.includes(error.code))
   }
-  show({ doing: null, problem }, true)
+  show({ doing: null, problem, canRetry }, true)
+  // A stopped question still counts, and its reply never got to say how many are left. If this fails, the next one says.
+  if (stop.signal.aborted) await loadStatus(rollNo).catch(() => undefined)
+}
+
+async function loadStatus(rollNo: string): Promise<AssistantStatus> {
+  const status = await api.get<AssistantStatus>('/assistant')
+  save(rollNo, { ...(chats.get(rollNo) ?? EMPTY), questionsLeft: status.questionsLeftToday })
+  return status
 }
 
 /** Everything the page needs: whether the assistant is on, the chat so far, and what can be done with it. */
@@ -91,12 +107,8 @@ export function useAssistant() {
 
   useEffect(() => {
     let mounted = true
-    api.get<AssistantStatus>('/assistant').then(
-      (status) => {
-        if (!mounted) return
-        setOn(status.on)
-        save(rollNo, { ...(chats.get(rollNo) ?? EMPTY), questionsLeft: status.questionsLeftToday })
-      },
+    loadStatus(rollNo).then(
+      (status) => mounted && setOn(status.on),
       (e: Error) => mounted && setError(e.message),
     )
     return () => {

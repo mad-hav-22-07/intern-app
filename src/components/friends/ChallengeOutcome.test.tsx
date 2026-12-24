@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
-import { unsent } from '@/components/exam/unsent'
+import { keepRound, keptRound, type EndedRound } from '@/components/exam/endedRounds'
 import { RoundOutcome } from './ChallengeOutcome'
 
 vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: 'CS23B001' } }) }))
@@ -33,7 +33,10 @@ const challenge: Challenge = {
 }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  keepRound('CS23B001', { id: 'c1' } as EndedRound)
+})
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -49,23 +52,26 @@ test('a score that fails to send is kept, and sending again finishes the challen
   render(<RoundOutcome challenge={challenge} round={round} />, { wrapper: MemoryRouter })
 
   const again = await screen.findByRole('button', { name: 'Send again' })
-  expect(unsent('CS23B001', 'c1')).toEqual(round)
-  expect(unsent('ME23B000', 'c1')).toBeNull()
+  expect(keptRound('CS23B001', 'c1')).not.toBeNull()
+  expect(keptRound('ME23B000', 'c1')).toBeNull()
 
   await userEvent.click(again)
   await screen.findByText('You won')
   expect(screen.getByRole('link', { name: 'My attempts' }).getAttribute('href')).toBe('/attempts?role=sde')
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual(round)
-  expect(unsent('CS23B001', 'c1')).toBeNull()
+  expect(keptRound('CS23B001', 'c1')).toBeNull()
 })
 
-test('a closed challenge says so and offers no retry', async () => {
+test('a closed challenge says so, and the code can still be saved without it', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => reply(409, { error: { code: 'conflict', message: 'This challenge closed.' } })),
   )
-  render(<RoundOutcome challenge={challenge} round={round} />, { wrapper: MemoryRouter })
+  const saveAlone = vi.fn()
+  render(<RoundOutcome challenge={challenge} round={round} onSaveAlone={saveAlone} />, { wrapper: MemoryRouter })
   await screen.findByText('This challenge closed.')
-  expect(screen.queryByRole('button')).toBeNull()
-  expect(unsent('CS23B001', 'c1')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+  expect(keptRound('CS23B001', 'c1')).not.toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Save it without the challenge' }))
+  expect(saveAlone).toHaveBeenCalledOnce()
 })

@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
+import { MAX_CODE } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
 import { PROBLEM_MAP, type CodingRound as Round } from '@/data/coding'
 import type { RunReport } from '@/lib/judge'
+import AttemptPage from '@/pages/Attempt'
 import { CodingRound } from './CodingRound'
-import { unsent } from './unsent'
+import { keptRounds } from './endedRounds'
 
 const app = {
   profile: { rollNo: 'ZZ24B101' },
@@ -59,6 +60,7 @@ const down: RunReport = { ...report(0), judgeDown: 'Judge returned 502.' }
 const after = (ms: number, answer: RunReport) => () => new Promise((resolve) => setTimeout(() => resolve(answer), ms))
 
 const fetch = vi.fn(async () => new Response(JSON.stringify({ challenge })))
+const sent = () => JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const click = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -69,6 +71,7 @@ async function start(withChallenge?: Challenge) {
   const router = createMemoryRouter([
     { path: '/', element: <CodingRound round={round} challenge={withChallenge} /> },
     { path: '/practice', element: <p>Practice page</p> },
+    { path: '/attempts/:id', element: <AttemptPage /> },
   ])
   render(<RouterProvider router={router} />)
   await click('Start')
@@ -131,7 +134,7 @@ test('a submission sent before time runs out counts, even if the judge answers a
 
   await wait(3000)
   expect(screen.getByText('1 of 1')).toBeTruthy()
-  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toMatchObject({
+  expect(sent()).toMatchObject({
     id: challenge.id,
     inChallenge: true,
     durationSecs: 1800,
@@ -146,14 +149,13 @@ test('a round taken alone is saved with its code, and one that could not be sent
   await click('Submit')
   await endRound()
   expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy()
-  const kept = unsent<RoundSubmission>('ZZ24B101', round.id)!
-  expect(kept).toMatchObject({ inChallenge: false, problems: [{ submitted: { code: 'x'.repeat(MAX_CODE) }, passed: total }] })
+  expect(keptRounds('ZZ24B101')).toHaveLength(1)
 
   cleanup()
   fetch.mockClear()
   await start()
-  expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual(kept)
-  expect(unsent('ZZ24B101', round.id)).toBeNull()
+  expect(sent()).toMatchObject({ inChallenge: false, problems: [{ submitted: { code: 'x'.repeat(MAX_CODE) }, passed: total }] })
+  expect(keptRounds('ZZ24B101')).toEqual([])
 })
 
 test('ending the round waits for a submission the judge still has', async () => {
@@ -179,6 +181,61 @@ test('a submission the judge never answered can be judged again, and the score w
   expect(screen.getByText('Accepted')).toBeTruthy()
   expect(app.toggleDone).toHaveBeenCalledWith(problem.id)
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('a round ended while the judge is down outlives the page, and goes to the friend once it is judged', async () => {
+  judge.mockResolvedValue(down)
+  await start(challenge)
+  fireEvent.change(screen.getByLabelText(/^Code editor/), { target: { value: 'my code' } })
+  await click('Submit')
+  await endRound()
+  // Nothing asks before leaving, because nothing is lost.
+  cleanup()
+  await wait(3 * 3600_000)
+
+  const open = () => {
+    const router = createMemoryRouter([{ path: '/attempts/:id', element: <AttemptPage /> }], { initialEntries: ['/attempts/c1'] })
+    render(<RouterProvider router={router} />)
+  }
+  open()
+  screen.getByText('Not judged')
+  screen.getByText('my code')
+  await click('Judge it again')
+  screen.getByText(/^The judge still isn’t answering/)
+  expect(fetch).not.toHaveBeenCalled()
+  cleanup()
+
+  open()
+  judge.mockResolvedValue(report(total))
+  const endedAt = keptRounds('ZZ24B101')[0].endedAt
+  await click('Judge it again')
+  screen.getByText('Accepted')
+  expect(app.toggleDone).toHaveBeenCalledWith(problem.id)
+  expect(sent()).toMatchObject({
+    id: challenge.id,
+    inChallenge: true,
+    finishedAt: new Date(endedAt).toISOString(),
+    problems: [{ submitted: { code: 'my code' }, passed: total }],
+  })
+  expect(keptRounds('ZZ24B101')).toEqual([])
+})
+
+test('leaving while the last submission is being judged keeps it, to be judged later', async () => {
+  judge.mockImplementation(after(6000, report(total)))
+  await start()
+  await click('Submit')
+  await endRound()
+  cleanup()
+  expect(Object.keys(keptRounds('ZZ24B101')[0].unjudged)).toEqual([problem.id])
+})
+
+test('another student on the same laptop doesn’t get the round', async () => {
+  judge.mockResolvedValue(down)
+  await start()
+  await click('Submit')
+  await endRound()
+  expect(keptRounds('ZZ24B101')).toHaveLength(1)
+  expect(keptRounds('ZZ24B102')).toEqual([])
 })
 
 test('a submission that passes nothing is not called partial', async () => {

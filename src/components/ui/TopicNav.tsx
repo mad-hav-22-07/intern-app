@@ -25,13 +25,13 @@ export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: s
                   aria-current={t.id === current ? 'true' : undefined}
                   onClick={() => window.scrollTo(0, 0)}
                   className={cn(
-                    'flex h-8 items-center justify-between gap-3 rounded-lg px-3 text-sm outline-offset-[-2px] transition-colors duration-150',
+                    'flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm outline-offset-[-2px] transition-colors duration-150',
                     t.id === current ? 'bg-accent-soft font-semibold' : 'hover:bg-surface-2',
                     t.total === 0 && 'text-muted',
                   )}
                 >
-                  <span className="truncate">{t.title}</span>
-                  <span className="shrink-0 text-2xs font-normal tabular-nums text-muted">
+                  <span className="min-w-0 wrap-anywhere">{t.title}</span>
+                  <span className="shrink-0 text-2xs leading-5 font-normal tabular-nums text-muted">
                     {t.done > 0 ? `${t.done}/${t.total}` : t.total}
                   </span>
                 </Link>

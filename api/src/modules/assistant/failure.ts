@@ -15,6 +15,10 @@ export const TO_STUDENT = {
   halfway: 'The reply stopped before it was finished. Send your question again.',
 }
 
+/** The other messages ask for something else, or say that it won't help. */
+export const canRetry = (toStudent: string) =>
+  [TO_STUDENT.busy, TO_STUDENT.unreachable, TO_STUDENT.halfway].includes(toStudent)
+
 export class ClaudeFailure extends Error {
   constructor(
     /** For whoever reads the log. It never holds the question, the reply or anything looked up. */

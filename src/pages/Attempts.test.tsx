@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { AttemptSummary } from '@shared/contracts/attempts'
+import { keepRound } from '@/components/exam/endedRounds'
+import { ROUNDS } from '@/components/friends/papers'
 import Attempts from './Attempts'
 
-vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { id: 'u1', targetRoles: ['sde', 'quant'] } }) }))
+vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { id: 'u1', rollNo: 'ZZ24B101', targetRoles: ['sde', 'quant'] } }) }))
 
 const attempt = (title: string, role: AttemptSummary['role']): AttemptSummary => ({
   id: crypto.randomUUID(),
@@ -54,4 +56,25 @@ test('one whose paper has no role is listed under every role', async () => {
   show(attempt('Something old', null))
   await screen.findByText('Something old')
   expect(screen.queryByText(/For other roles/)).toBeNull()
+})
+
+test('a round the judge hasn’t answered for is listed with the rest, and opens', async () => {
+  const round = ROUNDS.find((r) => r.id === 'cr2')!
+  const waiting = { lang: 'python', code: 'pass', cppStandard: 'c++17', sentAt: 0 } as const
+  keepRound('ZZ24B101', {
+    id: 'r1',
+    round,
+    subs: {},
+    unjudged: { [round.problemIds[0]]: waiting },
+    startedAt: 0,
+    endedAt: Date.now(),
+    durationSecs: 60,
+    tabSwitches: 0,
+    fullscreenExits: 0,
+    blockedPastes: 0,
+  })
+  show(attempt('Trees', 'sde'))
+  await screen.findByText('Trees')
+  screen.getByText('Not judged yet')
+  expect(screen.getByRole('link', { name: /^Open One array problem/ }).getAttribute('href')).toBe('/attempts/r1')
 })

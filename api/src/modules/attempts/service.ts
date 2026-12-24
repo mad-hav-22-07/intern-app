@@ -48,7 +48,7 @@ export async function saveAttempt(tx: Db, me: string, attempt: Omit<typeof attem
 
 /** Coding rounds are judged in the browser. The server marks every other paper itself, in `/exams`. */
 export async function submitRound(db: Db, me: string, round: RoundSubmission): Promise<SavedRound> {
-  const { id, inChallenge, problems, ...rest } = round
+  const { id, inChallenge, problems, finishedAt, ...rest } = round
   if (PAPERS.some((p) => p.id === round.paperId)) {
     throw badRequest('The server marks this paper. Take it on the Mock exams page.')
   }
@@ -58,9 +58,18 @@ export async function submitRound(db: Db, me: string, round: RoundSubmission): P
 
   const sum = (key: 'passed' | 'total') => problems.reduce((n, p) => n + p[key], 0)
   const result = { score: sum('passed'), total: sum('total'), durationSecs: round.durationSecs }
+  // A laptop's clock can be ahead.
+  const finished = finishedAt && new Date(Math.min(Date.parse(finishedAt), Date.now()))
   return db.transaction(async (tx) => {
     const challenge = found && (await submitResult(tx, me, found, result))
-    await saveAttempt(tx, me, { ...rest, ...result, id, kind: 'coding', items: problems })
+    await saveAttempt(tx, me, {
+      ...rest,
+      ...result,
+      id,
+      kind: 'coding',
+      items: problems,
+      finishedAt: finished || undefined,
+    })
     return { challenge }
   })
 }

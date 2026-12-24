@@ -170,7 +170,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-itc',
-    name: 'ITC Limited',
+    name: 'ITC',
     profile: 'fmcg',
     role: 'KITES',
     edition: '2025-26',
@@ -432,7 +432,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-millennium-consulting',
-    name: 'Millennium Consulting (India) Private Limited',
+    name: 'Millennium Consulting (India)',
     profile: 'quant',
     role: 'Quantitative Intern',
     edition: '2025-26',
@@ -584,7 +584,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-alphagrep-quant-trading',
-    name: 'AlphaGrep Securities Pvt Ltd',
+    name: 'AlphaGrep Securities',
     profile: 'quant',
     role: 'Quantitative Trading Intern',
     edition: '2025-26',
@@ -623,7 +623,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-alphagrep-swd',
-    name: 'AlphaGrep Securities Pvt Ltd',
+    name: 'AlphaGrep Securities',
     profile: 'sde',
     role: 'Software Developer Intern',
     edition: '2025-26',
@@ -862,7 +862,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-goedel-ai-foundation',
-    name: 'Goedel Machines Pvt Ltd',
+    name: 'Goedel Machines',
     profile: 'aiml',
     role: 'Engineering Intern, AI Foundation Models',
     edition: '2025-26',
@@ -1337,7 +1337,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-piramal-pharma',
-    name: 'Piramal Pharma Limited',
+    name: 'Piramal Pharma',
     profile: 'core',
     role: 'Global Emerging Leader- Summer Intern',
     edition: '2025-26',
@@ -1423,7 +1423,7 @@ export const BLUEBOOK_2025: Company[] = [
   },
   {
     id: 'bb-2526-trexquant',
-    name: 'Trexquant Investment LP',
+    name: 'Trexquant',
     profile: 'quant',
     role: 'Quantitative Research Intern',
     edition: '2025-26',

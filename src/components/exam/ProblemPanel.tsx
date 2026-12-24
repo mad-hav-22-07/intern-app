@@ -246,6 +246,8 @@ export function useSolver(
   const [panels, setPanels] = useState<Record<string, Panel>>({})
   const [edits, setEdits] = useState<Record<string, string[][]>>({})
   const [busy, setBusy] = useState<Panel['mode'] | null>(null)
+  /** The last one sent to the judge, whether or not it has answered. */
+  const [sent, setSent] = useState<{ problemId: string; attempt: Attempt } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
   const [bottomTab, setBottomTab] = useState<'testcase' | 'result'>('testcase')
   const token = useRef(0)
@@ -291,6 +293,7 @@ export function useSolver(
     const mine = ++token.current
     const attempt: Attempt = { lang, code: codeFor(p), cppStandard, sentAt: Date.now() }
     setBusy(mode)
+    setSent({ problemId: p.id, attempt })
     setBottomTab('result')
     setPanels((s) => ({ ...s, [p.id]: { mode, running: true, report: null, cases } }))
 
@@ -314,7 +317,7 @@ export function useSolver(
     setCode: (p: CodingProblem, next: string) => drafts.write(codeKey(p.id, lang), next),
     resetCode: (p: CodingProblem) => drafts.clear(codeKey(p.id, lang)),
     panels, edits, setEdits,
-    busy, editError, setEditError,
+    busy, sent, editError, setEditError,
     bottomTab, setBottomTab,
     execute, cancel,
   }

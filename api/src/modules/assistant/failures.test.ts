@@ -130,7 +130,9 @@ test.each<[string, Given, string, forLog: string, number]>([
 ])('%s tells the student what to do, and the log why', async (_name, given, message, words, remaining) => {
   if (given.claude) answer = given.claude
   given.before?.()
-  expect(await ask()).toEqual({ status: 200, type: 'failed', message, questionsLeftToday: remaining })
+  // The page offers to send it again only where the message says to.
+  const canRetry = /send your question again/i.test(message)
+  expect(await ask()).toEqual({ status: 200, type: 'failed', message, canRetry, questionsLeftToday: remaining })
   vi.restoreAllMocks()
   expect(await left()).toBe(remaining)
   checkLog(words)

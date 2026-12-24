@@ -15,16 +15,15 @@ import { LeaveGuard } from './LeaveGuard'
 import { McqResult } from './McqResult'
 import { QuestionText } from './QuestionText'
 import { TimeLeft } from './TimeLeft'
-import { unsent } from './unsent'
+import { keepUnsent, unsent } from './unsent'
 import { useTimeLeft } from './useTimeLeft'
 
 /** One attempt at a paper. If an earlier attempt was never sent, it goes straight to sending that. */
 export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: Challenge }) {
   const { profile } = useApp()
   const challengeId = challenge?.id
-  const [submission, setSubmission] = useState(() =>
-    unsent<ExamSubmission>(profile.rollNo, challengeId ?? paper.id),
-  )
+  const slot = challengeId ?? paper.id
+  const [submission, setSubmission] = useState(() => unsent<ExamSubmission>(profile.rollNo, slot))
   // The lobby of a challenge has already asked.
   const [begun, setBegun] = useState(challenge !== undefined)
   const [started, setStarted] = useState<StartedExam | null>(null)
@@ -77,7 +76,9 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
 
   const finish = (answers: ExamSubmission['answers'], durationSecs: number) => {
     const { seed, version } = started
-    setSubmission({ seed, version, answers, durationSecs, challengeId })
+    const finished = { seed, version, answers, durationSecs, challengeId }
+    keepUnsent(profile.rollNo, slot, finished)
+    setSubmission(finished)
   }
   return (
     <Live

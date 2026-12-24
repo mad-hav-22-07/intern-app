@@ -1,40 +1,53 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { MAX_CODE, type Attempt, type RoundProblem } from '@shared/contracts/attempts'
 import { uuid } from '@shared/contracts/common'
+import { keptRound } from '@/components/exam/endedRounds'
 import { QuestionReview } from '@/components/exam/QuestionReview'
 import { ReviewFrame, Score } from '@/components/exam/ReviewFrame'
+import { RoundReport } from '@/components/exam/RoundReport'
 import { dayAndTime } from '@/components/friends/challengeState'
 import { duration, findPaper, titleOf } from '@/components/friends/papers'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { buttonClass } from '@/components/ui/Button'
 import { BackLink, Missing, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { useApp } from '@/context/AppContext'
 import { LANGS, PROBLEM_MAP } from '@/data/coding'
 
 export default function AttemptPage() {
   const { id = '' } = useParams()
-  const isId = uuid.safeParse(id).success
-  const { data, stale, error, missing, reload } = useApi<Attempt>(isId ? `/attempts/${id}` : null)
-
   return (
     <>
       <BackLink to="/attempts">My attempts</BackLink>
-      {!isId || missing ? (
-        <Missing
-          title="No attempt of yours is here"
-          sub="You can open a paper once you have finished it, and only your own."
-          to="/attempts"
-          action="Go to My attempts"
-        />
-      ) : data && !stale ? (
-        <Review attempt={data} />
-      ) : error ? (
-        <LoadError message={error} onRetry={reload} />
-      ) : (
-        <RowSkeletons />
-      )}
+      <Opened key={id} id={id} />
     </>
   )
+}
+
+/** From this browser if the server hasn't got it yet. */
+function Opened({ id }: { id: string }) {
+  const { rollNo } = useApp().profile
+  const [kept] = useState(() => keptRound(rollNo, id))
+  return kept ? <RoundReport ended={kept} /> : <Saved id={id} />
+}
+
+function Saved({ id }: { id: string }) {
+  const isId = uuid.safeParse(id).success
+  const { data, stale, error, missing, reload } = useApi<Attempt>(isId ? `/attempts/${id}` : null)
+
+  if (!isId || missing) {
+    return (
+      <Missing
+        title="No attempt of yours is here"
+        sub="You can open a paper once you have finished it, and only your own."
+        to="/attempts"
+        action="Go to My attempts"
+      />
+    )
+  }
+  if (data && !stale) return <Review attempt={data} />
+  return error ? <LoadError message={error} onRetry={reload} /> : <RowSkeletons />
 }
 
 function Review({ attempt }: { attempt: Attempt }) {

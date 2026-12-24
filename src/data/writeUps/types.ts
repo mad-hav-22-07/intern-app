@@ -13,7 +13,7 @@ export type WriteUp = {
   kind: WriteUpKind
   /** The company published it itself. */
   official?: true
-  /** Names exactly as the Blue Book prints them. Empty when it isn't about one of its companies. */
+  /** Names as in `api/data/bluebook/`. Empty when it isn't about one of its companies. */
   companies: string[]
   roles: RoleId[]
   /** What a student gets from it, in one line. */
@@ -24,7 +24,7 @@ export type Finding = {
   text: string
   /** `company` when it says so itself and no link's `learn` line has it, `students` when several of them agree or disagree. */
   from: 'company' | 'students'
-  /** Names exactly as the Blue Book prints them. */
+  /** Names as in `api/data/bluebook/`. */
   companies: string[]
   /** Addresses of pages listed in this folder. */
   sources: string[]

@@ -35,5 +35,22 @@ export const codingRound: Feature = {
       await page.getByRole('link', { name: 'My attempts' }).last().click()
       await shows(page.getByRole('row'), ROUND)
     })
+    await check('With the judge down, a Python round she ends is still there after a reload, with its code', async () => {
+      // The judge is another site, so nothing here reaches it.
+      await asha.go('/mock-exam?paper=cr2')
+      await page.getByRole('button', { name: /start$/i }).click()
+      await page.getByLabel(/^Code editor/).fill('# my own try')
+      await page.getByRole('button', { name: 'Submit', exact: true }).click()
+      await shows(page.locator('body'), 'Your code was not run')
+      await page.getByRole('button', { name: 'End round' }).click()
+      await page.getByRole('button', { name: 'End and see the report' }).click()
+      await shows(main, 'Not judged')
+      await asha.go('/attempts')
+      await page.reload()
+      await shows(page.getByRole('row').nth(1), /One array problem.*Not judged yet/)
+      await page.getByRole('link', { name: 'Open One array problem' }).click()
+      await main.getByText('Your submission, not judged').click()
+      await shows(main, '# my own try')
+    })
   },
 }

@@ -10,6 +10,11 @@ test('every company is named as the Blue Book prints it', () => {
   expect(used.filter((name) => !names.has(name))).toEqual([])
 })
 
+test('a company has one name, with or without its "Pvt Ltd"', () => {
+  const short = (name: string) => name.replace(/( (Pvt\.?|Private|Limited|Ltd\.?|LLP|LP))+$/, '')
+  expect([...names].filter((name) => short(name) !== name && names.has(short(name)))).toEqual([])
+})
+
 test('every page is secure, listed once, and says what it is', () => {
   const urls = WRITE_UPS.map((w) => w.url)
   expect(urls.filter((url) => !url.startsWith('https://'))).toEqual([])

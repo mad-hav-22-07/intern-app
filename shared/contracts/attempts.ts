@@ -42,6 +42,8 @@ export const roundSubmission = z.object({
   role: roleId,
   minutes: z.number().int().positive().max(600),
   durationSecs: z.number().int().nonnegative().max(86_400),
+  /** When the clock stopped. The judge may have been down then, so this can be days ago. Now if left out. */
+  finishedAt: isoTime.optional(),
   problems: z.array(roundProblem).min(1).max(5),
 })
 export type RoundSubmission = z.infer<typeof roundSubmission>

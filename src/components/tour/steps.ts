@@ -47,6 +47,6 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
   {
     target: 'aside section[aria-label="Streak"], [data-tour="goal"]',
     title: 'Your streak and daily goal',
-    text: `Tick an item, solve a problem or answer today’s question, and the day counts towards your streak. Your goal is ${dailyGoal} a day. You can change it in your profile.`,
+    text: `Tick an item, solve a problem, answer today’s question, finish a mock exam or interview, or post in Forum under your name, and the day counts towards your streak. Your goal is ${dailyGoal} a day. You can change it in your profile.`,
   },
 ]

@@ -142,6 +142,14 @@ test('a coding round taken alone keeps the code, and sending it twice saves it o
   expect((await open(asha, work.id)).score).toBe(4)
 })
 
+test('a round judged days later says when it ended, and one from a clock that is ahead says now', async () => {
+  const early = round({ finishedAt: '2026-01-02T03:04:05.000Z' })
+  const late = round({ finishedAt: '2100-01-01T00:00:00.000Z' })
+  for (const work of [early, late]) expect((await asha.send('POST', '/api/attempts', work)).status).toBe(200)
+  expect((await open(asha, early.id)).finishedAt).toBe(early.finishedAt)
+  expect(Date.parse((await open(asha, late.id)).finishedAt)).toBeLessThanOrEqual(Date.now())
+})
+
 test('a coding round in a challenge sends the score and keeps the code to its author', async () => {
   const id = await challenge('cr3')
   const work = round({ id, inChallenge: true })

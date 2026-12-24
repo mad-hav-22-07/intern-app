@@ -52,7 +52,7 @@ export const FINDINGS: Finding[] = [
   {
     text: 'Accounts from 2021 and 2023 agree on a reasoning test, then an unusual group discussion, then interview questions on both HR and technical topics.',
     from: 'students',
-    companies: ['Piramal Pharma Limited', 'Piramal Pharma'],
+    companies: ['Piramal Pharma'],
     sources: [
       'https://chea-iitbombay.blogspot.com/2021/07/internship-at-piramal-pharma-solutions.html',
       'https://dampiitbche.wordpress.com/2023/08/26/anagha-bhangare/',
@@ -61,7 +61,7 @@ export const FINDINGS: Finding[] = [
   {
     text: 'Recent accounts agree on a puzzle-style online test, a group discussion and then interviews, sometimes the same evening; the Bombay and Roorkee accounts both say the test was new in their year.',
     from: 'students',
-    companies: ['ITC Limited', 'ITC'],
+    companies: ['ITC'],
     sources: [
       'https://watchout.iitr.ac.in/2025/07/intern-diary-ayush-p',
       'https://drive.google.com/file/d/14-3XFERByvev-WPRy9ZF7itbSCBwIt7j/view',
@@ -196,7 +196,7 @@ export const FINDINGS: Finding[] = [
   {
     text: 'Two accounts describe a take-home hangman program, but the newest one says it may have been dropped, so check before building one.',
     from: 'students',
-    companies: ['Trexquant Investment LP', 'Trexquant'],
+    companies: ['Trexquant'],
     sources: [
       'https://spo.iitk.ac.in/insights/2024-intern-arqam-patel-trexquant-investment-llp',
       'https://drive.google.com/file/d/1q8qe-F6WA2FP7acL1QGADHA1xwH7yuoc/view',

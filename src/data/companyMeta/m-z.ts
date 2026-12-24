@@ -74,13 +74,6 @@ export const META_M_Z: CompanyMetaMap = {
     sector: 'Hedge fund',
     links: [{ label: 'Careers', url: 'https://www.mlp.com/careers/' }],
   },
-  'Millennium Consulting (India) Private Limited': {
-    domain: 'mlp.com',
-    about:
-      'The Indian company of Millennium Management, a hedge fund made up of many independent trading teams. “Consulting” is only in the legal name. Hires here work on technology and quant research for those teams.',
-    sector: 'Hedge fund',
-    links: [{ label: 'Careers', url: 'https://www.mlp.com/careers/' }],
-  },
   "Moody's": {
     domain: 'moodys.com',
     about:
@@ -207,13 +200,6 @@ export const META_M_Z: CompanyMetaMap = {
     links: [{ label: 'Careers', url: 'https://www.piramalfinance.com/careers' }],
   },
   'Piramal Pharma': {
-    domain: 'piramalpharma.com',
-    about:
-      'The pharma company of the Piramal Group. It develops and makes drugs under contract for other drugmakers, and sells its own hospital generics and consumer healthcare products.',
-    sector: 'Pharma',
-    links: [{ label: 'Careers', url: 'https://www.piramalpharma.com/careers' }],
-  },
-  'Piramal Pharma Limited': {
     domain: 'piramalpharma.com',
     about:
       'The pharma company of the Piramal Group. It develops and makes drugs under contract for other drugmakers, and sells its own hospital generics and consumer healthcare products.',
@@ -361,13 +347,6 @@ export const META_M_Z: CompanyMetaMap = {
     links: [{ label: 'Careers', url: 'https://tower-research.com/careers/' }],
   },
   Trexquant: {
-    domain: 'trexquant.com',
-    about:
-      'Hedge fund that trades equities and futures by statistical arbitrage. It combines thousands of small, market-neutral signals instead of making a few big bets.',
-    sector: 'Quant hedge fund',
-    links: [{ label: 'Careers', url: 'https://trexquant.com/careers' }],
-  },
-  'Trexquant Investment LP': {
     domain: 'trexquant.com',
     about:
       'Hedge fund that trades equities and futures by statistical arbitrage. It combines thousands of small, market-neutral signals instead of making a few big bets.',
