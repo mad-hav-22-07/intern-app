@@ -1,4 +1,4 @@
-import { shows } from '../check'
+import { lacks, Mismatch, same, shows, textOf } from '../check'
 import type { Feature } from '../visit'
 
 export const mockInterview: Feature = {
@@ -7,31 +7,86 @@ export const mockInterview: Feature = {
     const asha = await open('asha')
     const { page } = asha
     const main = page.getByRole('main')
+    const question = page.getByRole('heading', { level: 1 })
+    const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
 
-    await check('Asha starts the first round for SDE', async () => {
+    await check('Asha starts the DSA round', async () => {
       await asha.go('/mock-interview')
-      await page.getByRole('button', { name: /^Start / }).first().click()
+      await press('Start DSA round')
       await shows(main, /Question 1 of \d+ · \d+:\d\d left/)
     })
     await check('Leaving with something written asks first', async () => {
       await page.getByRole('textbox').fill('Answer 1 from Asha')
       await page.getByRole('button', { name: /^Leave / }).click()
       await shows(page.getByRole('dialog'), 'Your answers will be lost.')
-      await page.getByRole('button', { name: 'Stay' }).click()
+      await press('Stay')
     })
-    await check('She answers every question and reads her answers back', async () => {
+    /** Answers every question, and returns what was asked. */
+    async function finish() {
       const total = Number(/of (\d+)/.exec(await shows(main, /Question 1 of \d+/))![1])
+      const asked: string[] = []
       for (let n = 1; n <= total; n++) {
         await shows(main, `Question ${n} of ${total}`)
+        asked.push(await textOf(question))
         await page.getByRole('textbox').fill(`Answer ${n} from Asha`)
-        await page.getByRole('button', { name: n < total ? 'Next question' : 'Finish round' }).click()
+        await press(n < total ? 'Next question' : 'Finish round')
       }
-      await shows(page.getByRole('heading', { level: 1 }), 'Round finished')
+      await shows(question, 'Round finished')
       await shows(main, 'Answer 1 from Asha')
       await shows(main, `Answer ${total} from Asha`)
-    })
+      return asked
+    }
+    await check('She answers every question and reads her answers back', async () => void (await finish()))
     await check('The round counts toward today', async () => {
       await shows(page.getByLabel('Streak'), '1 done today')
+    })
+
+    /** The answers of a finished project round. Each has a question, its follow-up and the note beside them. */
+    const blocks = main.locator('.grid').filter({ hasText: 'What a good answer contains' })
+    let first: string[] = []
+    await check('She starts the round on her own projects, and sees what to cover only when she asks', async () => {
+      await press('Choose another round')
+      await press('Start Your projects')
+      await shows(main, 'Question 1 of 10')
+      const show = page.getByRole('button', { name: 'Show what to cover' })
+      await show.click()
+      await page.getByRole('button', { name: 'Hide what to cover' }).click()
+      await show.waitFor()
+    })
+    await check('A question that doesn’t fit her project can be swapped', async () => {
+      const before = await textOf(question)
+      await press('Ask something else')
+      await shows(main, 'Question 1 of 10')
+      if ((await textOf(question)) === before) throw new Mismatch('another question', before, page)
+    })
+    await check('Five questions and their follow-ups end with what a good answer contains, and no mark', async () => {
+      first = await finish()
+      await shows(main, 'Nobody marks this.')
+      same(await blocks.count(), 5, 'questions with notes beside them:')
+      for (let n = 0; n < 5; n++) {
+        await shows(blocks.nth(n), first[2 * n])
+        await shows(blocks.nth(n), first[2 * n + 1])
+        await shows(blocks.nth(n), `Answer ${2 * n + 2} from Asha`)
+        await shows(blocks.nth(n), /What a good answer contains [A-Z].+\.$/)
+      }
+    })
+    await check('The next round asks different questions', async () => {
+      await press('Choose another round')
+      await press('Start Your projects')
+      const repeated = (await finish()).filter((q) => first.includes(q))
+      same(repeated, [], 'repeated questions:')
+    })
+    await check('She can read the questions by kind without starting a round', async () => {
+      await press('Choose another round')
+      await page.getByRole('tab', { name: /^Hardware and core/ }).click()
+      const rows = page.getByRole('table').getByRole('row')
+      await shows(rows.nth(1), 'What were the target numbers for this design')
+      await lacks(page.getByRole('table'), first[0])
+    })
+    await check('The advice says who it comes from, and links to them', async () => {
+      const line = main.getByRole('listitem').filter({ hasText: 'off an IIT Madras resume' })
+      const link = await line.getByRole('link').getAttribute('href')
+      same(new URL(link!).hostname, 'internship.iitm.ac.in', 'a link to')
     })
   },
 }

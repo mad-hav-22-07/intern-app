@@ -116,7 +116,9 @@ say "Expected, not announced yet". If either site is down, the rest still shows.
 `api/data/competitions.json`, and `seedCompetitions` in `api/src/modules/competitions/seed.ts` loads them.
 Loading never overwrites one an admin has edited or removed.
 
-**Mock interview.** `src/data/interviews.ts` has the questions. Answers stay in the page and aren't saved.
+**Mock interview.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
+`src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
+stay in the page and aren't saved. The advice on this page and on Mock exam is in `src/data/advice.ts`.
 
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
@@ -245,7 +247,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Mock paper questions | `api/data/questions/` |
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
-| Interview questions | `src/data/interviews.ts` |
+| Interview questions | `src/data/interviews.ts`, and `projectQuestions.ts` for the project round |
+| Advice on Mock interview and Mock exam | `src/data/advice.ts`. Each line links to who says it |
 | Competitions | The Admin page, or `api/data/competitions.json` |
 | Contest feeds | `src/lib/contests.ts` |
 | Blue Book entries | `api/data/bluebook/` |

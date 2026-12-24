@@ -7,7 +7,7 @@ export type Round = {
   desc: string
   minutes: number
   /** What the interviewer asks, in order. */
-  script: { q: string; followUp?: string }[]
+  script: { q: string; followUp?: string; listeningFor?: string }[]
 }
 
 export const ROUNDS: Record<RoleId, Round[]> = {
@@ -63,7 +63,7 @@ export const ROUNDS: Record<RoleId, Round[]> = {
   ],
   aiml: [
     { id: 'a-fund', label: 'ML fundamentals', desc: 'Bias and variance in a model you trained, attention in words, and data leakage.', minutes: 35, script: [ { q: 'Explain the bias-variance tradeoff using a model you have actually trained.', followUp: 'Your validation loss is lower than your training loss. What is happening?' }, { q: 'Explain attention to me without writing a single equation.' }, { q: 'How would you detect data leakage in a pipeline you inherited?' } ] },
-    { id: 'a-proj', label: 'Project questions', desc: 'Why you built it that way, what it beat, and how it would serve many users.', minutes: 40, script: [ { q: 'Pick the project you are proudest of. Why did you choose that architecture over the obvious baseline?', followUp: 'What was your baseline, and by how much did you beat it?' }, { q: 'What would you change if you had to serve this to a hundred thousand users tomorrow?' } ] },
+    { id: 'a-proj', label: 'Model choice and serving', desc: 'Why that architecture, what it beat, and what changes at a hundred thousand users.', minutes: 40, script: [ { q: 'Pick the project you are proudest of. Why did you choose that architecture over the obvious baseline?', followUp: 'What was your baseline, and by how much did you beat it?' }, { q: 'What would you change if you had to serve this to a hundred thousand users tomorrow?' } ] },
     { id: 'a-code', label: 'Coding round', desc: 'One data structures problem, and how you would debug a model that never converges.', minutes: 45, script: [ { q: 'Implement a function that returns the top-k most frequent elements. Complexity target is better than O(n log n).' }, { q: 'A training loop runs but never converges. Talk me through how you would debug it.' } ] },
   ],
   fmcg: [
@@ -73,7 +73,7 @@ export const ROUNDS: Record<RoleId, Round[]> = {
   ],
   core: [
     { id: 'k-tech', label: 'Core technical', desc: 'The equation you used most in your project: its assumptions, limits and derivation.', minutes: 40, script: [ { q: 'Walk me through the assumptions behind the equation you used most in your final year project.', followUp: 'Which of those assumptions breaks first in a real plant?' }, { q: 'Derive the relationship you just quoted, on paper, out loud.' } ] },
-    { id: 'k-proj', label: 'Project round', desc: 'Explain your project to a plant manager, and the failure you didn’t expect.', minutes: 30, script: [ { q: 'Describe your project as if I were a plant manager, not an academic.' }, { q: 'What was the failure mode you did not anticipate?' } ] },
+    { id: 'k-proj', label: 'Talking to a plant manager', desc: 'Describe your project to someone who runs a plant, and the failure you didn’t expect.', minutes: 30, script: [ { q: 'Describe your project as if I were a plant manager, not an academic.' }, { q: 'What was the failure mode you did not anticipate?' } ] },
     { id: 'k-hr', label: 'HR round', desc: 'A plant posting for two years, and why you chose core.', minutes: 20, script: [ { q: 'Are you comfortable with a plant posting for the first two years?' }, { q: 'Why core, when most of your batch is going non-core?' } ] },
   ],
 }
