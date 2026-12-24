@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import type { Browser } from 'playwright-core'
 import { indiaDay } from '../../api/src/day'
 import { explain } from './check'
+import { openClaude } from './claude'
 import { features } from './features'
 import { buildSite, makeDatabase, startServers } from './servers'
 import { openChrome, windows, type Feature } from './visit'
@@ -15,7 +16,7 @@ const PICTURES = resolve('tester-pictures')
 
 const NOT_CHECKED = [
   'SQL, and coding in any language except JavaScript. Their pages open, but the code runs on a public server we leave alone.',
-  'Real emails, AWS, and answers written by AI.',
+  'Real emails and AWS. The assistant answers from a stand-in for Claude: npm run try:assistant asks the real one.',
   'The live contest lists and company logos. Other sites are blocked here.',
 ]
 
@@ -79,6 +80,8 @@ async function main(folder: string, wanted: string[]): Promise<boolean> {
   await mkdir(PICTURES, { recursive: true })
   await buildSite(folder)
   await makeDatabase(folder)
+  // Each API reads these when it starts. The process ends with the last check, and this with it.
+  Object.assign(process.env, await openClaude())
 
   const waiting = [...chosen]
   let passed = 0

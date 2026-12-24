@@ -44,7 +44,7 @@ test('the Lambda bundle has no laptop sign-in', async () => {
     bundle: true,
     platform: 'node',
     format: 'esm',
-    alias: { '@shared': './shared' },
+    alias: { '@shared': './shared', '@': './src' },
     external: ['@electric-sql/pglite'],
     write: false,
     metafile: true,

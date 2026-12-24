@@ -15,6 +15,7 @@ const FriendProfile = lazy(() => import('@/pages/FriendProfile'))
 const Competitions = lazy(() => import('@/pages/Competitions'))
 const MockInterview = lazy(() => import('@/pages/MockInterview'))
 const MockExam = lazy(() => import('@/pages/MockExam'))
+const Assistant = lazy(() => import('@/pages/Assistant'))
 const BlueBook = lazy(() => import('@/pages/BlueBook'))
 const BlueBookCompany = lazy(() => import('@/pages/BlueBookCompany'))
 const StudyTrack = lazy(() => import('@/pages/StudyTrack'))
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="/study/:trackId" element={<StudyTrack />} />
               <Route path="/blue-book" element={<BlueBook />} />
               <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />
+              <Route path="/assistant" element={<Assistant />} />
               <Route path="/competitions" element={<Competitions />} />
               <Route path="/forum" element={<Forum />} />
               <Route path="/forum/:postId" element={<ForumThread />} />

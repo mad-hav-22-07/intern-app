@@ -44,26 +44,27 @@ describe('questions answered from numbers', () => {
   const answer = (question: string) => computedAnswer(readQuestion({ question }))
 
   test('a median says how many entries it is based on', () => {
-    expect(answer('median cutoff for consulting')?.text).toBe(
+    expect(answer('median cutoff for consulting')).toBe(
       'The median CGPA cutoff is 7.5, from the 4 of 10 consulting entries that state a firm cutoff. The range is 7 to 9.',
     )
   })
 
   test('two profiles are compared, not blended', () => {
-    expect(answer('average stipend quant vs sde')?.text.split('\n')).toHaveLength(2)
+    expect(answer('average stipend quant vs sde')?.split('\n')).toHaveLength(2)
   })
 
   test('counts every entry, not only the closest ones', () => {
     const quant = COMPANIES.filter((c) => c.profile === 'quant')
     const forMech = quant.filter((c) => c.allBranches || c.depts.includes('ME'))
-    const found = answer('which quant firms take mech students')
-    expect(found?.entries).toEqual(forMech)
-    expect(found?.text).toContain(`${forMech.length} quant entries open to ME`)
+    expect(answer('which quant firms take mech students')).toContain(`${forMech.length} quant entries open to ME`)
   })
 
   test('a CGPA lists the entries whose cutoff it meets', () => {
+    const open = COMPANIES.filter((c) => ['6+', '6.00+', '6.5+', '> 6.0'].includes(c.cgpaCutoff ?? ''))
+    expect(open).toHaveLength(4)
     const found = answer('my cgpa is 6.8 where can i apply')
-    expect(found?.entries.map((c) => c.cgpaCutoff).sort()).toEqual(['6+', '6.00+', '6.5+', '> 6.0'])
+    expect(found).toMatch(/^4 entries state a cutoff of 6.8 or lower: /)
+    for (const { name } of open) expect(found).toContain(name.replace(/\s*\(.*?\)/g, ''))
   })
 
   test.each([

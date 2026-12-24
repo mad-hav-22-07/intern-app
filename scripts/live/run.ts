@@ -151,6 +151,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
       run('Sign-up', checks.signUpForm),
       run(mockExam.name, mockExam.run),
       run('Blue Book', checks.blueBook),
+      run('Assistant', checks.assistant),
       run('Competitions', checks.competitions),
       run('Coding problems', checks.judge),
     ])

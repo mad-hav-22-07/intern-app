@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Library,
   LogOut,
+  MessageCircleQuestion,
   MessagesSquare,
   Mic,
   Rocket,
@@ -47,6 +48,7 @@ const NAV: { label?: string; items: NavItem[] }[] = [
     items: [
       { to: '/blue-book', label: 'Blue Book', icon: BookMarked },
       { to: '/competitions', label: 'Competitions', icon: Trophy },
+      { to: '/assistant', label: 'Assistant', icon: MessageCircleQuestion },
     ],
   },
   {

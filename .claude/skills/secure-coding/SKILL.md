@@ -1,6 +1,6 @@
 ---
 name: secure-coding
-description: Security checks for this project. Use while writing or changing an API route or a contract in shared/contracts, sign-in and accounts, any screen that shows text or links a student typed, or the Blue Book question feature. Not for styling, static pages, or editing problem and question data.
+description: Security checks for this project. Use while writing or changing an API route or a contract in shared/contracts, sign-in and accounts, any screen that shows text or links a student typed, or the assistant. Not for styling, static pages, or editing problem and question data.
 ---
 
 # Secure coding
@@ -69,7 +69,7 @@ A sleeping database is slow and the site gives up after 40 seconds, so students 
 - For rows a student adds, call `limitRows` from `api/src/limits.ts` in the same transaction. It counts in
   the database, so it holds across Lambda copies.
 - Anything that costs money is counted in Postgres before the spend, in one statement, so parallel
-  requests can't slip past. The Blue Book's `claimQuestion` does this:
+  requests can't slip past. The assistant's `claimQuestion` does this:
 
 ```ts
 const [used] = await db
@@ -81,7 +81,7 @@ const [used] = await db
     setWhere: lt(aiUsage.count, dailyLimit),
   })
   .returning()
-// No row: the limit is reached, so reply with `mode: 'search'`.
+// No row: the limit is reached, so refuse before calling Claude.
 ```
 
 ## Text, links and numbers from students
@@ -92,18 +92,19 @@ const [used] = await db
 - Search with `websearch_to_tsquery`. `to_tsquery` fails on text like `dp & (`. Keep input out of `sql.raw`.
 - Coding round scores can be faked. Refuse impossible ones, and any for a paper the server marks.
 
-## Blue Book questions
+## The assistant
 
-The question, the entries and the model's answer are all untrusted. Entries come from student feedback,
-so either one can contain "ignore your instructions".
+The question, the chat history, the entries and the reply are all untrusted. A student can rewrite the
+assistant's side of the history, and entries come from student feedback, so any of them can contain
+"ignore your instructions".
 
-- Put the question and entries in the user message, marked as data. The system prompt is not a security
-  boundary; enforce permissions in code. Give the model no tools, and cap `max_tokens`.
-- Don't send or log who is asking.
-- Keep a cited id only if that entry was sent with this question. Build `sources` from our own entries,
-  never from the model's words. If it answers but no id survives, reply with `mode: 'search'` instead.
-- Show the answer as plain text, not with `RichText`, which makes any URL in it clickable.
-- Keep the routes in `api/src/modules/bluebook`, behind login. The entries are not for outsiders.
+- The system prompt is not a security boundary. What Claude can reach is decided in
+  `api/src/modules/assistant/tools.ts`, and none of its tools takes an id or returns anything about a student,
+  a mock paper's answers, a hidden test or a solution. `tools.test.ts` checks that.
+- Check every tool input with its Zod schema, and cap the result, the rounds, the history and `max_tokens`.
+- Don't send or log who is asking. The log never holds the question, the reply or what was looked up.
+- Show the reply with `ReplyText`, which makes no links. Don't use `RichText`.
+- Keep both routes behind login. The entries are not for outsiders.
 
 ## Sign-in
 

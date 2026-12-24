@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { AskBox } from '@/components/bluebook/AskBox'
+import { Link } from 'react-router-dom'
 import { CompanyTable } from '@/components/bluebook/CompanyTable'
 import { Numbers } from '@/components/bluebook/Numbers'
 import { WriteUpList } from '@/components/bluebook/WriteUpList'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Input, Select } from '@/components/ui/Field'
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
@@ -69,9 +69,12 @@ export default function BlueBook() {
       <PageHeader
         title="Blue Book"
         sub="How companies hired interns from IIT Madras over three seasons, summarised from the placement cell's Blue Books."
+        actions={
+          <Link to={`/assistant${profile ? `?role=${profile}` : ''}`} className={buttonClass()}>
+            Ask the assistant
+          </Link>
+        }
       />
-
-      <AskBox profile={profile ?? undefined} edition={season ?? undefined} />
 
       {view === 'links' ? (
         <div className="grid grid-cols-[1fr_1fr_3fr] gap-2">

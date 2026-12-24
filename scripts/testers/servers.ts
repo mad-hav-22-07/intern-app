@@ -27,7 +27,7 @@ export async function buildSite(folder: string) {
 
 /** Makes the database that every feature starts from. */
 export async function makeDatabase(folder: string) {
-  // Without these two the Blue Book has no Claude key, so no run spends API credits.
+  // Without these two the assistant has no real Claude key, so no run spends API credits.
   delete process.env.ANTHROPIC_API_KEY
   delete process.env.CLAUDE_KEY_SECRET_ARN
   const { db, close } = await openLocalDb(join(folder, 'database'))

@@ -103,18 +103,5 @@ export const blueBook: Feature = {
       const name = await page.getByLabel('Filter by company, role or topic').inputValue()
       await shows(cells(1), name)
     })
-    await check('A question about numbers is counted from the entries, and the count is right', async () => {
-      const open = entries.filter((c) => c.profile === 'quant' && (c.allBranches || c.depts.includes('ME'))).length
-      await asha.go('/blue-book')
-      await page.getByLabel('Ask the Blue Book').fill('How many quant companies take mechanical students?')
-      await page.getByRole('button', { name: 'Ask', exact: true }).click()
-      await shows(main, `There are ${open} quant entries open to ME`)
-      await shows(main, "Worked out from the book's entries, not by AI")
-    })
-    await check('A question about one company finds its entries', async () => {
-      await page.getByLabel('Ask the Blue Book').fill('What does Optiver ask in the interview?')
-      await page.getByRole('button', { name: 'Ask', exact: true }).click()
-      await shows(main, 'Closest entries Optiver')
-    })
   },
 }
