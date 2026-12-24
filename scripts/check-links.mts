@@ -1,0 +1,78 @@
+/* Opens every link in the question bank, resources and competitions. Run: npx tsx scripts/check-links.mts */
+import { readFileSync } from 'node:fs'
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
+import { QUESTION_BANK } from '../src/data/questionBank'
+import { COMMON_SECTION, ROLES } from '../src/data/roles'
+
+const AT_ONCE = 6
+const TIMEOUT_MS = 25_000
+const PAUSE_MS = 400
+
+// Node gives up on a connection after 250 ms by default, which is too short for slow sites.
+setDefaultAutoSelectFamilyAttemptTimeout(5_000)
+
+const competitions: { title: string; url: string }[] = JSON.parse(
+  readFileSync(new URL('../api/data/competitions.json', import.meta.url), 'utf8'),
+)
+const resources = [...ROLES.flatMap((r) => r.sections), COMMON_SECTION].flatMap((s) => s.resources)
+
+const places = new Map<string, string>()
+const add = (where: string, url?: string) => {
+  if (url?.startsWith('http')) places.set(url, places.has(url) ? `${places.get(url)}; ${where}` : where)
+}
+for (const q of QUESTION_BANK) add(`question ${q.id}`, q.url)
+for (const r of resources) add(`resource ${r.id}`, r.url)
+for (const c of competitions) add(`competition "${c.title}"`, c.url)
+
+type Result = { url: string; status: 'ok' | 'broken' | 'unknown'; detail: string }
+
+async function check(url: string): Promise<Result> {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: {
+        'user-agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+      },
+    })
+    await res.body?.cancel()
+    if (res.ok) return { url, status: 'ok', detail: '' }
+    // These mean the page is there but won't talk to a script, or is down for the moment.
+    const blocked = [401, 402, 403, 405, 429, 999].includes(res.status) || res.status >= 500
+    return { url, status: blocked ? 'unknown' : 'broken', detail: String(res.status) }
+  } catch (error) {
+    const { name, message, cause } = error as Error & { cause?: { code?: string } }
+    const code = cause?.code ?? (name === 'TimeoutError' ? 'timed out' : message)
+    return { url, status: code === 'ENOTFOUND' ? 'broken' : 'unknown', detail: code }
+  }
+}
+
+// One queue per site, so no site gets several requests at once.
+const sites = [...Map.groupBy(places.keys(), (url) => new URL(url).host).values()].sort((a, b) => b.length - a.length)
+const results: Result[] = []
+await Promise.all(
+  Array.from({ length: AT_ONCE }, async () => {
+    for (let urls = sites.shift(); urls; urls = sites.shift()) {
+      for (const url of urls) {
+        results.push(await check(url))
+        await new Promise((done) => setTimeout(done, PAUSE_MS))
+      }
+    }
+  }),
+)
+
+const broken = results.filter((r) => r.status === 'broken')
+if (broken.length) console.log(`\nBroken (${broken.length})`)
+for (const r of broken) console.log(`  ${r.detail}  ${r.url}  [${places.get(r.url)}]`)
+
+const unknown = Map.groupBy(
+  results.filter((r) => r.status === 'unknown'),
+  (r) => `${r.detail}  ${new URL(r.url).host}`,
+)
+if (unknown.size) console.log("\nCouldn't check. Open these in a browser:")
+for (const [site, links] of unknown) {
+  console.log(`  ${site}, ${links.length} ${links.length === 1 ? 'link' : 'links'}, such as ${links[0].url}`)
+}
+
+console.log(`\n${results.filter((r) => r.status === 'ok').length} of ${results.length} links opened.`)
+if (broken.length) process.exitCode = 1
