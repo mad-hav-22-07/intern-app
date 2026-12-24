@@ -1,6 +1,6 @@
 import type { Company } from '@shared/contracts/bluebook'
 import { expect, test } from 'vitest'
-import { cutoffOf, monthlyStipendOf, spread } from './bluebookInsights'
+import { cutoffOf, hasRound, monthlyStipendOf, resourcesNamed, spread } from './bluebookInsights'
 
 const entry = (fields: Partial<Company>): Company => ({
   id: 'x',
@@ -53,4 +53,15 @@ test('a spread ignores entries without the number and counts the rest', () => {
   const entries = ['8', '7', undefined, '9', '7.5'].map((cgpaCutoff) => entry({ cgpaCutoff }))
   expect(spread(entries, cutoffOf)).toEqual({ median: 7.75, low: 7, high: 9, count: 4 })
   expect(spread([entry({})], cutoffOf)).toBeNull()
+})
+
+test('"no test, no GD" counts as neither', () => {
+  const c = entry({ rounds: ['Resume shortlist only (no test, no GD)', 'HR round'] })
+  expect([hasRound(c, 'test'), hasRound(c, 'discussion')]).toEqual([false, false])
+  expect(hasRound(entry({ rounds: ['GD', 'Online test'] }), 'discussion')).toBe(true)
+})
+
+test('a resource is counted once per entry', () => {
+  const entries = [entry({ prepareTopics: ['LeetCode easy', 'LeetCode hard'] }), entry({ prepareTopics: ['leetcode'] })]
+  expect(resourcesNamed(entries)).toEqual([{ name: 'LeetCode', count: 2 }])
 })

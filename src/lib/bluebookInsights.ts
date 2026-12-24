@@ -39,6 +39,15 @@ export function spread(entries: Company[], read: (c: Company) => number | null):
 
 export const takesBranch = (c: Company, dept: string) => !!c.allBranches || c.depts.includes(dept)
 
+const ROUND_KINDS = {
+  test: /\b(tests?|assessments?|OA|hackerrank|quiz|exam|coding (round|challenge|contest)|written|aptitude)\b/i,
+  discussion: /group discussion|\bGD\b/i,
+}
+
+/** Whether an entry lists this kind of round. "No test, no GD" doesn't count as either. */
+export const hasRound = (c: Company, kind: keyof typeof ROUND_KINDS) =>
+  c.rounds.some((round) => ROUND_KINDS[kind].test(round.replace(/\bno (test|GD)( or GD)?/gi, '')))
+
 const RESOURCES: [string, RegExp][] = [
   ['LeetCode', /leetcode/i],
   ['Codeforces', /codeforces/i],
@@ -54,10 +63,8 @@ const RESOURCES: [string, RegExp][] = [
   ['Consulting casebooks', /casebook|case compendium|case interviews cracked/i],
 ]
 
-export type Named = { name: string; count: number }
-
 /** How many entries tell students to practise with each sheet, site or book, most named first. */
-export function resourcesNamed(entries: Company[]): Named[] {
+export function resourcesNamed(entries: Company[]): { name: string; count: number }[] {
   return RESOURCES.map(([name, pattern]) => ({
     name,
     count: entries.filter((c) => c.prepareTopics?.some((topic) => pattern.test(topic))).length,

@@ -47,7 +47,7 @@ function excerptOf(c: Company, r: Reading): string {
   }
   const lines = [...c.feedback, rounds, c.jd]
   const best = Math.max(...lines.map((line) => mentions(line, words)))
-  return best ? lines.find((line) => mentions(line, words) === best)! : c.jd
+  return best ? lines.find((line) => mentions(line, words) === best)! : lines[0]
 }
 
 const toSource = (c: Company, r: Reading): AskSource => ({

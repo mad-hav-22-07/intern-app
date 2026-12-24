@@ -1,67 +1,56 @@
-import type { BlueBookEdition } from '@/data/bluebookTypes'
+import type { BlueBookEdition, Company } from '@shared/contracts/bluebook'
+import type { RoleId } from '@shared/contracts/common'
+import { cutoffOf, monthlyStipendOf, roundsOf, takesBranch } from './bluebookInsights'
 
-/**
- * Presentation helpers for the Blue Book.
- *
- * Kept out of the pages so the list and the detail view cannot disagree about
- * what a season is called or what "no cutoff" looks like.
- */
+const NONE = /^no cgpa (cutoff|criteria)( specified)?$/i
+const UNKNOWN = /^(n\/?a|not (known|mentioned|(explicitly )?specified))$/i
 
-/**
- * The season a book describes, which is what a student filters by.
- *
- * Note these are *book* years, not seasons: the IDDD 2026-27 book is the edition
- * handed to the 2026-27 batch and, by its own preface, writes up the firms that
- * visited during 2025-26. It is kept separate rather than merged into 2025-26
- * because its eligibility lists are IDDD-specific and its company set differs.
- */
-const EDITION_YEAR: Record<BlueBookEdition, string> = {
-  'IDDD 2026-27': '2026-27',
-  '2025-26': '2025-26',
-  '2024-25': '2024-25',
+/** Null when the book prints "NA" or "Not specified", so it isn't shown as if it were a value. */
+export const stated = (text?: string) => (text && !UNKNOWN.test(text) ? text : null)
+
+/** A cutoff as the book prints it. Null when it doesn't say, which isn't "no cutoff". */
+export function cutoffLabel(c: Company): string | null {
+  const text = stated(c.cgpaCutoff)
+  return text && NONE.test(text) ? 'No cutoff' : text
 }
 
-/** Newest first — last season is what people want by default. */
-export const YEARS = ['2026-27', '2025-26', '2024-25'] as const
+export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
-export const yearOf = (e: BlueBookEdition) => EDITION_YEAR[e]
-
-/*
- * The books write "no cutoff" at least five ways — `NA`, `N/A`, `No CGPA
- * cutoff`, `No CGPA criteria`, `None` — because each entry is a different
- * student filling in a form. They all mean the same thing and should look like
- * it. Anything else is left exactly as printed: `7.0+` and `Historically around
- * 8.5` both carry information a tidier label would throw away.
- */
-const NO_CUTOFF = /^\s*(n\.?\s*a\.?|none|nil|no\s+cgpa.*|not?\s+(applicable|specified|mentioned|disclosed).*)\s*$/i
-
-export function cutoffLabel(raw?: string) {
-  if (!raw?.trim()) return null
-  return NO_CUTOFF.test(raw) ? 'No cutoff' : raw.trim()
+export type Filters = {
+  season: BlueBookEdition | null
+  profile: RoleId | null
+  branch: string | null
+  text: string
 }
 
-/*
- * Sector labels, tidied.
- *
- * Two people researched these independently and landed on 45 distinct labels for
- * 129 companies — including `Big Tech` and `Big tech`, which are the same chip
- * with different capitalisation. Rather than rewrite 129 records, the label is
- * normalised at render: exact synonyms collapse, everything else is left alone.
- * A long tail of one-off labels is fine — they are descriptive badges, not a
- * filter — but two spellings of one thing is just untidy.
- */
-const SECTOR_ALIASES: Record<string, string> = {
-  'big tech': 'Big tech',
-  'enterprise saas': 'SaaS',
-  'enterprise software': 'SaaS',
-  software: 'SaaS',
-  'hedge fund': 'Quant hedge fund',
-  fintech: 'Fintech',
-  'fintech / payments infra': 'Fintech',
-  'financial services': 'Financial services',
+export function filterCompanies(companies: Company[], { season, profile, branch, text }: Filters) {
+  const wanted = text.trim().toLowerCase()
+  return companies.filter(
+    (c) =>
+      (!season || c.edition === season) &&
+      (!profile || c.profile === profile) &&
+      (!branch || takesBranch(c, branch)) &&
+      (!wanted ||
+        [c.name, c.role, ...(c.prepareTopics ?? [])].some((s) => s.toLowerCase().includes(wanted))),
+  )
 }
 
-export function sectorLabel(raw?: string) {
-  if (!raw?.trim()) return null
-  return SECTOR_ALIASES[raw.trim().toLowerCase()] ?? raw.trim()
+const SORTS = {
+  cgpa: cutoffOf,
+  stipend: monthlyStipendOf,
+  rounds: roundsOf,
+  offers: (c: Company) => c.offers ?? null,
+}
+export type SortKey = keyof typeof SORTS
+
+export const isSortKey = (key: string | null): key is SortKey => key !== null && key in SORTS
+
+/** Entries without the number go last in both directions, since the book doesn't say. */
+export function sortCompanies(companies: Company[], key: SortKey, descending: boolean): Company[] {
+  const read = SORTS[key]
+  return [...companies].sort((a, b) => {
+    const [x, y] = [read(a), read(b)]
+    if (x === null || y === null) return Number(x === null) - Number(y === null)
+    return descending ? y - x : x - y
+  })
 }
