@@ -77,7 +77,8 @@ export default function Forum() {
 
   const createPost = async (input: PostInput) => {
     const post = await forumApi.createPost(input)
-    logActivity('forum')
+    // Friends would see this count go up just as an anonymous post appears.
+    if (!input.isAnonymous) logActivity('forum')
     nav(`/forum/${post.id}`)
   }
 

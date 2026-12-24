@@ -93,7 +93,8 @@ function Thread({ postId }: { postId: string }) {
 
   const addComment = async (input: CommentInput) => {
     await thread.addComment(input)
-    logActivity('forum')
+    // As for posts: friends would see this count go up just as an anonymous comment appears.
+    if (!input.isAnonymous) logActivity('forum')
   }
   const deletePost = async () => {
     await forumApi.deletePost(postId)
