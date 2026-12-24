@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-api
+tester-pictures
 .data
 .claude/worktrees
 .claude/settings.local.json

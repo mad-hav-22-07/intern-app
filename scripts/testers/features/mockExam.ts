@@ -1,0 +1,50 @@
+import { Mismatch, shows } from '../check'
+import { answerPaper, PAPER, QUESTIONS, submitPaper } from '../paper'
+import type { Feature } from '../visit'
+
+export const mockExam: Feature = {
+  name: 'Mock exam',
+  async run({ check, open }) {
+    const bala = await open('bala')
+    const { page } = bala
+    const main = page.getByRole('main')
+    const start = page.getByRole('button', { name: `Start: ${PAPER}` })
+    const review = main.getByRole('list').last().getByRole('listitem')
+    /** The questions on the result page, without what was picked. */
+    const questions = async () => (await review.locator('p').first().or(review.locator('p:first-child')).allInnerTexts()).filter(Boolean)
+    let first: string[] = []
+
+    await check(`Bala starts the ${PAPER} paper`, async () => {
+      await bala.go('/mock-exam')
+      await start.click()
+      await shows(main, `Question 1 of ${QUESTIONS}`)
+    })
+    await check('Leaving halfway asks first', async () => {
+      await page.getByRole('link', { name: 'Forum' }).click()
+      await shows(page.getByRole('dialog'), 'Leave this paper?')
+      await page.getByRole('button', { name: 'Stay' }).click()
+    })
+    await check('He gets 5 right, 1 wrong and skips 2: it is marked 5 out of 8', async () => {
+      await answerPaper(page, 5)
+      await shows(main, '5/8')
+      await shows(main, /Correct 5 Wrong 1 Not attempted 2/)
+      first = await questions()
+    })
+    await check('Every question is explained, and the paper counts toward today', async () => {
+      await shows(review.last(), /Correct: .+ you chose /)
+      await shows(page.getByLabel('Streak'), '1 done today')
+    })
+    await check('The second time, the questions are different', async () => {
+      await page.getByRole('button', { name: 'Back to all papers' }).click()
+      await start.click()
+      await shows(main, `Question 1 of ${QUESTIONS}`)
+      await submitPaper(page)
+      const again = await questions()
+      if (again.join() === first.join()) throw new Mismatch('other questions than the first time', again.join(' / '), page)
+    })
+    await check('Submitting it empty scores 0', async () => {
+      await shows(main, '0/8')
+      await shows(main, 'Not attempted 8')
+    })
+  },
+}
