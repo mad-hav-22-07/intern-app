@@ -10,8 +10,9 @@ Paste this into Claude to start a task:
 
 ## Tasks
 
-- [ ] **AWS access.** Other projects run in this account, so root is used once: to turn on MFA and create
-      an admin user called `internapp-admin`, also with MFA. Then sign out of root.
+- [ ] **AWS access.** Other projects run in this account, so root is used once: to create an admin user
+      called `internapp-admin` with MFA. Then sign out of root. Don't change root's own password or MFA
+      without asking the account's owner, because it could lock other people out.
       Done when: `aws sts get-caller-identity` ends in `user/internapp-admin`, not `root`.
 - [ ] **Claude review on pull requests.** Run `/install-github-app` in Claude Code and choose your Claude
       subscription. It reviews each pull request once; comment `@claude` for another look.
