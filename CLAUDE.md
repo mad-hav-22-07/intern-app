@@ -41,6 +41,16 @@ file in `api/drizzle/`. Never edit a migration that is already on `beta`.
 - This repo is public. The Blue Book PDFs never go in it.
 - Show user-written text as text. No `dangerouslySetInnerHTML`.
 
+## AWS rules
+
+The AWS account also runs other projects.
+
+- Never sign in as root, and never put root credentials on a laptop, in GitHub or in chat.
+- Everything we create is in a CDK stack named `internapp-*`, in `ap-south-1`, tagged `project=internapp`.
+- Never change, stop or delete anything outside those stacks, and never edit account-wide settings.
+  If something of ours seems to need that, stop and ask Madhav.
+- Run `cdk diff` and read it before every deploy.
+
 ## Interface
 
 - Use the components in `src/components/ui/` and the colours in `src/index.css`. No new colours,

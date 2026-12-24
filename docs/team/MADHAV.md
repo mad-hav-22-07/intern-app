@@ -10,9 +10,9 @@ Paste this into Claude to start a task:
 
 ## Tasks
 
-- [ ] **AWS account.** Turn on MFA for the root user, create an admin user for yourself, and set a $50
-      monthly budget alert.
-      Done when: `aws sts get-caller-identity` shows the admin user, not root.
+- [ ] **AWS access.** Other projects run in this account, so root is used once: to turn on MFA and create
+      an admin user called `internapp-admin`, also with MFA. Then sign out of root.
+      Done when: `aws sts get-caller-identity` ends in `user/internapp-admin`, not `root`.
 - [ ] **Claude review on pull requests.** Run `/install-github-app` in Claude Code and choose your Claude
       subscription. It reviews each pull request once; comment `@claude` for another look.
       Done when: a test pull request gets a review comment.
