@@ -85,7 +85,7 @@ function StudyRow({ resource, state }: { resource: Resource; state: ResourceStat
   )
 }
 
-/** What they opened last, then the first thing they haven't started in each section, four rows in all. */
+/** What they ticked last, then the first thing in each section they haven't started, four rows in all. */
 function Study({ role }: { role: Role }) {
   const { stateOf, loading } = useResourceState()
   const linked = role.sections.map((s) => s.resources.filter((r) => r.track || r.url))
@@ -101,7 +101,10 @@ function Study({ role }: { role: Role }) {
     .filter(isStarted)
     .sort((a, b) => b.state.items!.lastTick - a.state.items!.lastTick)
     .slice(0, 4)
-  const fresh = unfinished.flatMap((section) => section.filter((r) => !isStarted(r)).slice(0, 1)).slice(0, 4 - started.length)
+  const fresh = unfinished
+    .filter((section) => !section.some(isStarted))
+    .flatMap((section) => section.slice(0, 1))
+    .slice(0, 4 - started.length)
   const groups = [
     { title: 'Where you left off', rows: started },
     { title: started.length ? 'Start next' : 'Start here', rows: fresh },

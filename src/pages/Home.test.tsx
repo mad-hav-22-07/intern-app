@@ -2,11 +2,27 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
+import { TRACK_MAP, trackItemIds } from '@/data/quant'
 import Home from './Home'
 
 const setProfile = vi.fn()
-vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { targetRoles: [] }, setProfile }) }))
-afterEach(cleanup)
+const app = {
+  profile: { id: 'u1', targetRoles: [] as string[] },
+  setProfile,
+  done: [] as string[],
+  solvedDaily: [],
+  registered: [],
+  streak: { todayCount: 0 },
+  dailyGoal: 3,
+}
+vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/hooks/useContests', () => ({ useContests: () => ({ all: [], loading: false, error: "Can't reach the server.", refresh }) }))
+const refresh = vi.fn()
+afterEach(() => {
+  cleanup()
+  app.profile.targetRoles = []
+  app.done = []
+})
 
 test('choosing roles saves once, and says so when it fails', async () => {
   let fail = (_: Error) => {}
@@ -20,4 +36,24 @@ test('choosing roles saves once, and says so when it fails', async () => {
   fail(new Error("Can't reach the server. Check your connection and try again."))
   expect((await screen.findByRole('alert')).textContent).toContain("Can't reach the server")
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save and continue' }).disabled).toBe(false)
+})
+
+test('picks up the list ticked last, and suggests a section not started yet', async () => {
+  app.profile.targetRoles = ['sde', 'quant']
+  app.done = ['r-os', trackItemIds(TRACK_MAP.cses)[0]]
+  render(<Home />, { wrapper: MemoryRouter })
+
+  const left = (await screen.findByRole('heading', { name: 'Where you left off' })).closest('section')!
+  expect(left.textContent).toContain('CSES Problem Set')
+  const next = screen.getByRole('heading', { name: 'Start next' }).closest('section')!
+  expect(next.textContent).toContain('Computer networking lectures')
+  expect(next.textContent).not.toContain('NeetCode')
+})
+
+test('deadlines that failed to load can be tried again', async () => {
+  app.profile.targetRoles = ['sde']
+  render(<Home />, { wrapper: MemoryRouter })
+  expect(screen.getByRole('alert').textContent).toBe("Can't reach the server.")
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(refresh).toHaveBeenCalledTimes(1)
 })
