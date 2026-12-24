@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
+import { ArrowUpRight, Check } from 'lucide-react'
 import { NoRole } from '@/components/study/NoRole'
-import { Button, buttonClass } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { PageHeader, SectionTitle } from '@/components/ui/Page'
+import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
-import type { RoleId } from '@/data/roles'
+import { ROLE_MAP, type RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { dailyFor, msUntilTomorrow, solveKey } from '@/lib/daily'
 import { relatedPractice } from '@/lib/relatedPractice'
@@ -29,8 +29,8 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
   const answered = picked !== null
 
   return (
-    <li className="py-5 first:pt-0">
-      <p className="text-sm font-medium">
+    <li className="py-6 first:pt-0">
+      <p className="text-base font-medium">
         {index + 1}. {mcq.q}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -46,8 +46,8 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
                 onAnswered()
               }}
               className={cn(
-                'flex gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-150',
-                !answered && 'border-line hover:bg-surface-2',
+                'flex gap-2.5 rounded-xl border px-4 py-2.5 text-left text-sm transition-colors duration-150',
+                !answered && 'border-line hover:border-control hover:bg-surface-2',
                 answered && isRight && 'border-correct bg-correct-soft font-medium text-correct',
                 answered && !isRight && picked === i && 'border-danger bg-danger/8 text-danger',
                 answered && !isRight && picked !== i && 'border-line text-muted',
@@ -95,103 +95,95 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   }, [allAnswered, solved, markDailySolved, key])
 
   return (
-    <div className="space-y-8">
-      <Card>
-        <div className="p-6">
-          <h2 className="text-base font-semibold">{item.title}</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            {KIND_LABEL[item.kind]} · {item.difficulty}
-          </p>
-          <p className="mt-4 max-w-prose text-sm leading-relaxed">{item.prompt}</p>
+    <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+      <Card className="p-8">
+        <p className="text-xs text-muted">
+          {KIND_LABEL[item.kind]} for {ROLE_MAP[role].label}, {item.difficulty.toLowerCase()}
+        </p>
+        <h2 className="mt-1.5 text-xl font-semibold">{item.title}</h2>
+        <p className="mt-3 max-w-[65ch] text-base leading-relaxed">{item.prompt}</p>
 
-          {item.questions && (
-            <ol className="mt-5 divide-y divide-line border-t border-line pt-5">
-              {item.questions.map((mcq, i) => (
-                <McqRow key={i} mcq={mcq} index={i} onAnswered={() => setAnsweredCount((n) => n + 1)} />
-              ))}
-            </ol>
-          )}
+        {item.questions && (
+          <ol className="mt-6 divide-y divide-line-soft border-t border-line pt-6">
+            {item.questions.map((mcq, i) => (
+              <McqRow key={i} mcq={mcq} index={i} onAnswered={() => setAnsweredCount((n) => n + 1)} />
+            ))}
+          </ol>
+        )}
 
-          {item.hint && !item.questions && showHint && (
-            <p className="anim-in mt-4 max-w-prose rounded-lg bg-surface-2 px-3.5 py-3 text-sm">
-              <span className="font-medium">Hint: </span>
-              {item.hint}
+        <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
+          {solved ? (
+            <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
+              <Check className="size-4" /> Done. Counted toward today.
             </p>
-          )}
-
-          <div className="mt-6 flex items-center gap-3">
-            {item.questions ? (
-              <>
-                <p className="text-xs text-muted">
-                  {solved ? 'Done. Counted toward today.' : `${answeredCount} of ${total} answered`}
-                </p>
-                {unsaved && !solved && (
-                  <Button size="sm" onClick={() => markDailySolved(key)}>
-                    Save again
-                  </Button>
-                )}
-              </>
-            ) : solved ? (
-              <p className="flex h-9 items-center gap-1.5 text-sm font-medium text-correct">
-                <Check className="size-4" /> Done. Counted toward today.
+          ) : item.questions ? (
+            <>
+              <p className="text-sm text-muted">
+                {answeredCount} of {total} answered
               </p>
-            ) : (
-              <Button variant="primary" onClick={() => markDailySolved(key)}>
-                Mark as done
-              </Button>
-            )}
-            {item.hint && !item.questions && !showHint && (
-              <Button variant="ghost" onClick={() => setShowHint(true)}>
-                Show a hint
-              </Button>
-            )}
-          </div>
+              {unsaved && (
+                <Button size="sm" onClick={() => markDailySolved(key)}>
+                  Save again
+                </Button>
+              )}
+            </>
+          ) : (
+            <Button variant="primary" onClick={() => markDailySolved(key)}>
+              Mark as done
+            </Button>
+          )}
+          {item.approach && (
+            <Button aria-expanded={showApproach} onClick={() => setShowApproach(!showApproach)}>
+              {showApproach ? 'Hide' : 'Show'} a strong answer
+            </Button>
+          )}
+          {item.hint && !item.questions && (
+            <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
+              {showHint ? 'Hide' : 'Show'} a hint
+            </Button>
+          )}
         </div>
 
-        {item.approach && (
-          <div className="border-t border-line">
-            <button
-              type="button"
-              onClick={() => setShowApproach((v) => !v)}
-              aria-expanded={showApproach}
-              className="flex w-full items-center justify-between gap-3 rounded-b-2xl px-6 py-3.5 text-left text-sm font-medium transition-colors duration-150 hover:bg-surface-2"
-            >
-              What a strong answer covers
-              <ChevronDown
-                className={cn('size-4 shrink-0 text-muted transition-transform duration-150', showApproach && 'rotate-180')}
-              />
-            </button>
-            {showApproach && (
-              <ul className="anim-in list-disc space-y-2 px-6 pb-6 pl-10 text-sm leading-relaxed marker:text-muted">
-                {item.approach.map((line, i) => (
-                  <li key={i} className="max-w-prose">
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        {showHint && (
+          <p className="anim-in mt-5 max-w-[65ch] rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            <span className="font-medium">Hint: </span>
+            {item.hint}
+          </p>
+        )}
+        {showApproach && (
+          <section className="anim-in mt-6 border-t border-line pt-5">
+            <h3 className="text-sm font-semibold">What a strong answer covers</h3>
+            <ul className="mt-2 max-w-[65ch] list-disc space-y-2 pl-4 text-sm marker:text-muted">
+              {item.approach!.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </section>
         )}
       </Card>
 
       {related.length > 0 && (
         <section>
-          <SectionTitle>More like this</SectionTitle>
-          <Card className="divide-y divide-line overflow-hidden">
+          <SectionTitle
+            right={
+              <Link to={`/questions?role=${role}`} className="link text-xs">
+                Question bank
+              </Link>
+            }
+          >
+            More for today
+          </SectionTitle>
+          <ul className="divide-y divide-line-soft border-t border-line">
             {related.map((q) => (
-              <a
-                key={q.id}
-                href={q.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-11 items-center gap-3 px-4 text-sm transition-colors duration-150 hover:bg-surface-2"
-              >
-                <span className="min-w-0 flex-1 truncate">{q.title}</span>
-                <span className="shrink-0 text-xs text-muted">{q.source}</span>
-                <ArrowUpRight className="size-3.5 shrink-0 text-muted" aria-label="Opens in a new tab" />
-              </a>
+              <li key={q.id} className="py-3">
+                <a href={q.url} target="_blank" rel="noreferrer" className="block wrap-anywhere text-sm font-medium hover:underline">
+                  {q.title}
+                  <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
+                </a>
+                <p className="mt-0.5 text-xs text-muted">{q.source}</p>
+              </li>
             ))}
-          </Card>
+          </ul>
         </section>
       )}
     </div>
@@ -206,14 +198,10 @@ export default function Daily() {
 
   return (
     <>
+      <BackLink to="/">Home</BackLink>
       <PageHeader
         title="Today's question"
-        sub={`Everyone preparing for ${role.label} gets the same question. A new one comes in ${resetsIn}.`}
-        actions={
-          <Link to="/forum" className={buttonClass('secondary')}>
-            Discuss in the forum
-          </Link>
-        }
+        sub={`Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`}
       />
       {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
       <Challenge key={solveKey(role.id)} role={role.id} item={item} />
