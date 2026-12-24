@@ -54,6 +54,15 @@ Paste this into Claude to start a task:
       Done when: the page says it is loading and then loads, with no error on the way.
 - [ ] **Security check.** Run `/security-review`, then try to read a second account's data from the first.
       Done when: every try is refused, and anything the review found is fixed or written down.
+- [ ] **Ask seniors.** For things we couldn't find or couldn't be sure of:
+      - The SRCC Case Compendium and the IIM casebooks.
+      - Permission from Case Club, IIT Madras to link its 2025-26 casebooks directly.
+      - Past problem statements and winning decks from the HUL and ITC competitions.
+      - How the Optiver and IMC group rounds and the Amex interactive case work.
+      - Which list people mean by "math mania", and which by "Ultimate DSA sheet".
+      - Interview experience in civil, aerospace and metallurgy. The Blue Book has none.
+
+      Done when: each one is on the site, or crossed off here with the reason.
 
 ## Settings
 
