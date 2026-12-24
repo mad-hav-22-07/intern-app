@@ -5,9 +5,10 @@ import { shows } from './check'
 export const PAPER = 'Guesstimates'
 export const QUESTIONS = 8
 
-const optionsOf = (page: Page) => page.getByRole('main').locator('button[aria-pressed]')
+/** Each starts with its letter, which keeps out "Flag to come back". */
+const optionsOf = (page: Page) => page.getByRole('main').locator('button[aria-pressed]').filter({ hasText: /^[A-D]/ })
 
-/** Finds the answer to the question on screen. Its options are shuffled, and each starts with a letter. */
+/** Finds the answer to the question on screen. Its options are shuffled. */
 async function rightOption(page: Page) {
   const shown = (await optionsOf(page).allInnerTexts()).map((text) => text.replace(/^[A-D]\s+/, ''))
   const text = await page.getByRole('main').innerText()

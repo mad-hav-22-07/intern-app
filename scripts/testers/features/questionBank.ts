@@ -10,7 +10,7 @@ export const questionBank: Feature = {
     const rows = main.getByRole('checkbox', { name: /^Done: / })
     const topic = (name: RegExp) => page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name })
     const filter = (label: string) => page.getByLabel(label, { exact: true })
-    const count = page.getByText(/^\d+ questions?, \d+ done$/)
+    const count = page.getByText(/^\d+ of \d+ done$/).first()
     const section = main.getByRole('heading', { level: 3 })
     let title = ''
 
