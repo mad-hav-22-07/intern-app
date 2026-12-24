@@ -1,6 +1,6 @@
-let currentToken: string | null = import.meta.env.DEV ? 'dev.me23b042' : null
+let currentToken: string | null = null
 
-/** The login token sent with every API call. The auth code sets it on sign-in. */
+/** The login token sent with every API call. `lib/auth.ts` sets it. */
 export function setToken(token: string | null): void {
   currentToken = token
 }

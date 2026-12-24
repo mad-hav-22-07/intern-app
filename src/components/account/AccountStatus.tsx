@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/Button'
+
+/** Shown while a signed-in student's data loads. Says nothing at first, since that is usually quick. */
+export function AccountLoading() {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="grid min-h-dvh place-items-center p-6" role="status">
+      {seconds > 0 && (
+        <div className="anim-fade max-w-sm text-center">
+          <p className="text-sm font-medium">Loading your account</p>
+          {seconds > 4 && (
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Nobody has used the site for a while, so the database is starting up. This can take 30
+              seconds.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function AccountFailed({
+  message,
+  onRetry,
+  onSignOut,
+}: {
+  message: string
+  onRetry: () => void
+  onSignOut: () => void
+}) {
+  return (
+    <div className="grid min-h-dvh place-items-center p-6">
+      <div className="anim-in max-w-sm text-center" role="alert">
+        <h1 className="text-lg font-semibold tracking-tight">Your account didn't load</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{message} Your saved work is safe.</p>
+        <div className="mt-5 flex justify-center gap-2">
+          <Button variant="ghost" onClick={onSignOut}>
+            Sign out
+          </Button>
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function SaveFailed({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="anim-slide-up fixed bottom-6 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 items-start gap-4 rounded-xl border border-danger/30 bg-surface px-4 py-3 shadow-float"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-danger">A change wasn't saved, so it was undone</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted">{message}</p>
+      </div>
+      <Button size="sm" variant="ghost" onClick={onClose}>
+        Dismiss
+      </Button>
+    </div>
+  )
+}
