@@ -12,3 +12,6 @@ export const TOPICS: { id: TopicId; label: string }[] = [
 ]
 
 export const TOPIC_LABEL = Object.fromEntries(TOPICS.map((t) => [t.id, t.label])) as Record<TopicId, string>
+
+/** "Interview Experience" is how it is stored. */
+export const flairLabel = (flair: string) => flair[0] + flair.slice(1).toLowerCase()

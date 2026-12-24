@@ -7,12 +7,10 @@ export function VoteControl({
   score,
   myVote,
   onVote,
-  vertical,
 }: {
   score: number
   myVote: Vote
   onVote: (value: 1 | -1) => Promise<void>
-  vertical?: boolean
 }) {
   // Two votes in flight could reach the server in the wrong order.
   const sending = useRef(false)
@@ -25,14 +23,14 @@ export function VoteControl({
   }
 
   return (
-    <div className={cn('flex items-center gap-0.5', vertical && 'flex-col')}>
+    <div className="flex items-center gap-0.5">
       <button
         type="button"
         onClick={() => void cast(1)}
         aria-label="Upvote"
         aria-pressed={myVote === 1}
         className={cn(
-          'rounded-md p-0.5 transition-colors hover:bg-mark-soft',
+          'rounded-md p-0.5 transition-colors duration-150 hover:bg-mark-soft',
           myVote === 1 ? 'text-mark' : 'text-muted hover:text-mark',
         )}
       >
@@ -53,7 +51,7 @@ export function VoteControl({
         aria-label="Downvote"
         aria-pressed={myVote === -1}
         className={cn(
-          'rounded-md p-0.5 transition-colors hover:bg-danger/8',
+          'rounded-md p-0.5 transition-colors duration-150 hover:bg-danger/8',
           myVote === -1 ? 'text-danger' : 'text-muted hover:text-danger',
         )}
       >

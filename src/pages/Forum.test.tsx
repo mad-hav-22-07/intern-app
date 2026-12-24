@@ -6,7 +6,7 @@ import Forum from './Forum'
 import ForumThread from './ForumThread'
 
 const logActivity = vi.fn()
-const app = { profile: { name: 'Asha Rao', rollNo: 'ZZ24B101' }, isAdmin: false, logActivity }
+const app = { profile: { name: 'Asha Rao', rollNo: 'ZZ24B101', targetRoles: [] }, isAdmin: false, logActivity }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 const written = {
@@ -70,7 +70,7 @@ test.each([
   await userEvent.click(screen.getByRole('button', { name: 'New post' }))
   await userEvent.type(screen.getByLabelText('Title'), post.title)
   await userEvent.type(screen.getByLabelText('Body'), post.body)
-  if (anonymous) await userEvent.click(screen.getByRole('button', { name: 'Posting as Asha Rao' }))
+  if (anonymous) await userEvent.click(screen.getByLabelText('Post anonymously'))
   await userEvent.click(screen.getByRole('button', { name: 'Post' }))
   await screen.findByRole('heading', { name: post.title })
   expect(sent).toMatchObject([{ isAnonymous: anonymous }])
@@ -83,7 +83,7 @@ test.each([
 ])('a comment with anonymous $anonymous adds $counted to today', async ({ anonymous, counted }) => {
   open('/forum/p1')
   await userEvent.type(await screen.findByLabelText('Write an answer or a comment'), comment.body)
-  if (anonymous) await userEvent.click(screen.getByRole('button', { name: 'Posting as Asha Rao' }))
+  if (anonymous) await userEvent.click(screen.getByLabelText('Post anonymously'))
   await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
   await waitFor(() => expect(sent).toMatchObject([{ isAnonymous: anonymous }]))
   await screen.findByText(comment.body, { selector: ':not(textarea)' })

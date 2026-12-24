@@ -51,7 +51,7 @@ export function ReportModal({
       }
     >
       <fieldset className="space-y-1">
-        <legend className="mb-2 text-xs font-medium text-muted">What is wrong with it?</legend>
+        <legend className="mb-2 text-xs font-medium">What is wrong with it?</legend>
         {REASONS.map((r) => (
           <label key={r} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
             <input

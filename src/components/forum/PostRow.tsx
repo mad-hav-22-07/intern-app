@@ -1,47 +1,61 @@
 import { Link } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
+import { Check, MessageCircle } from 'lucide-react'
 import type { ForumPost } from '@shared/contracts/forum'
 import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Page'
-import { Byline } from '@/components/forum/Byline'
+import { byline } from '@/components/forum/byline'
 import { VoteControl } from '@/components/forum/VoteControl'
-import { TOPIC_LABEL } from '@/data/forum'
+import { flairLabel, TOPIC_LABEL } from '@/data/forum'
 import { useAction } from '@/hooks/useForum'
 import { timeAgo } from '@/lib/time'
 
-export function PostRow({ post, onVote }: { post: ForumPost; onVote: (value: 1 | -1) => Promise<void> }) {
+export function PostRow({
+  post,
+  showTopic,
+  onVote,
+}: {
+  post: ForumPost
+  /** Off in the list of one topic. */
+  showTopic: boolean
+  onVote: (value: 1 | -1) => Promise<void>
+}) {
   const { error, run } = useAction()
+  const details = [
+    flairLabel(post.flair),
+    showTopic && TOPIC_LABEL[post.topic],
+    byline(post),
+    timeAgo(post.createdAt) + (post.editedAt ? ', edited' : ''),
+  ]
 
   return (
-    <li className="flex gap-4 px-5 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-surface-2/60">
-      <VoteControl score={post.score} myVote={post.myVote} onVote={(v) => run(() => onVote(v))} vertical />
-
+    <li className="flex items-start gap-8 py-4">
       <div className="min-w-0 flex-1">
         <Link to={`/forum/${post.id}`} className="group block">
-          <h2 className="text-base font-medium leading-snug transition-colors [overflow-wrap:anywhere] group-hover:underline">
+          <h3 className="wrap-anywhere text-base font-medium group-hover:underline">
             {post.pinned && <Badge tone="accent" className="mr-2 align-[2px]">Pinned</Badge>}
             {post.title}
-          </h2>
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
-            {post.body}
-          </p>
+          </h3>
+          <p className="mt-0.5 line-clamp-2 max-w-[80ch] wrap-anywhere text-sm text-muted">{post.body}</p>
         </Link>
-        <p className="mt-2 text-xs leading-5 text-muted">
-          <span className="text-ink">{post.flair}</span> · {TOPIC_LABEL[post.topic]} · <Byline item={post} /> ·{' '}
-          {timeAgo(post.createdAt)}
-          {post.editedAt && ' · edited'}
+        <p className="mt-1.5 wrap-anywhere text-xs text-muted">
+          {post.acceptedCommentId && (
+            <span className="mr-3 inline-flex items-center gap-1 align-bottom font-medium text-correct">
+              <Check className="size-3.5" /> Answered
+            </span>
+          )}
+          {details.filter(Boolean).join(' · ')}
         </p>
-        {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
+        {error && <p role="alert" className="mt-1.5 text-xs text-danger">{error}</p>}
       </div>
 
-      <div className="flex w-20 shrink-0 flex-col items-end gap-1 text-xs text-muted">
+      <div className="flex shrink-0 items-center gap-5">
         <span
-          className="flex items-center gap-1 tabular-nums"
+          className="flex w-10 items-center justify-end gap-1.5 text-xs tabular-nums text-muted"
           title={`${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`}
         >
           <MessageCircle className="size-3.5" /> {post.commentCount}
         </span>
-        {post.acceptedCommentId && <span className="font-medium text-correct">Answered</span>}
+        <VoteControl score={post.score} myVote={post.myVote} onVote={(v) => run(() => onVote(v))} />
       </div>
     </li>
   )
@@ -49,13 +63,10 @@ export function PostRow({ post, onVote }: { post: ForumPost; onVote: (value: 1 |
 
 export function PostRowSkeleton() {
   return (
-    <li className="flex gap-4 px-5 py-4">
-      <Skeleton className="h-14 w-6" />
-      <div className="min-w-0 flex-1 space-y-2.5">
-        <Skeleton className="h-4 w-2/5" />
-        <Skeleton className="h-3 w-4/5" />
-        <Skeleton className="h-3 w-64" />
-      </div>
+    <li className="space-y-2.5 py-4">
+      <Skeleton className="h-5 w-2/5" />
+      <Skeleton className="h-4 w-4/5" />
+      <Skeleton className="h-3.5 w-64" />
     </li>
   )
 }
