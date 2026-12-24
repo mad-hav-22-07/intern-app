@@ -34,7 +34,7 @@ const open = (search = '') => {
       <Address />
     </MemoryRouter>,
   )
-  return screen.getByLabelText<HTMLInputElement>('Filter by company, role or topic')
+  return screen.queryByLabelText<HTMLInputElement>('Filter by company, role or topic')!
 }
 
 test('keeps every letter typed before the address has caught up', () => {
@@ -52,4 +52,19 @@ test('clearing the filters keeps the view and the sort order', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(box.value).toBe('')
   expect(screen.getByRole('status').textContent).toBe('?view=numbers&sort=-stipend')
+})
+
+test('the write-ups keep their filters in the address, and clearing them keeps the view', async () => {
+  open('?view=links&profile=quant&kind=official&q=optiver')
+  await screen.findByRole('link', { name: 'Trading internship and sample projects' })
+  expect(screen.queryByRole('link', { name: 'Optiver trader, summer 2026' })).toBeNull()
+
+  fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'experience' } })
+  await screen.findByRole('link', { name: 'Optiver trader, summer 2026' })
+  expect(screen.queryByRole('link', { name: 'Trading internship and sample projects' })).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('?view=links&profile=quant&kind=experience&q=optiver')
+
+  fireEvent.change(screen.getByLabelText('Search write-ups and guides'), { target: { value: 'nobody wrote this' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getByRole('status').textContent).toBe('?view=links')
 })
