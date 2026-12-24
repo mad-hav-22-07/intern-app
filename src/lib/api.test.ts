@@ -65,3 +65,48 @@ test('renews an expired login before sending, not after a refusal', async () => 
     expect.objectContaining({ headers: { 'x-login': 'Bearer renewed' } }),
   )
 })
+
+const BREAKS = 'breaks here'
+const inPieces = (...pieces: string[]) =>
+  vi.fn(async () => {
+    const body = new ReadableStream<string>({
+      pull(controller) {
+        const piece = pieces.shift()
+        if (piece === undefined) controller.close()
+        else if (piece === BREAKS) controller.error(new TypeError('network error'))
+        else controller.enqueue(piece)
+      },
+    })
+    return new Response(body.pipeThrough(new TextEncoderStream()))
+  })
+async function linesOf(path: string) {
+  const lines: unknown[] = []
+  for await (const line of api.stream(path, {}, new AbortController().signal)) lines.push(line)
+  return lines
+}
+
+test('a stream gives whole lines, however the network cut them up', async () => {
+  const fetch = inPieces('{"n":1}\n{"n', '":2,"text":"Rés', 'umé 🙂"}\n', '{"n":3}\n')
+  vi.stubGlobal('fetch', fetch)
+  setToken('abc')
+  expect(await linesOf('/assistant')).toEqual([{ n: 1 }, { n: 2, text: 'Résumé 🙂' }, { n: 3 }])
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/assistant',
+    expect.objectContaining({
+      method: 'POST',
+      body: '{}',
+      headers: {
+        'x-login': 'Bearer abc',
+        'content-type': 'application/json',
+        'x-amz-content-sha256': createHash('sha256').update('{}').digest('hex'),
+      },
+    }),
+  )
+})
+
+test('a stream that is refused, or that breaks, is an error with what to do', async () => {
+  vi.stubGlobal('fetch', reply(429, { error: { code: 'daily_limit', message: 'No questions left.' } }))
+  await expect(linesOf('/assistant')).rejects.toMatchObject({ status: 429, message: 'No questions left.' })
+  vi.stubGlobal('fetch', inPieces('{"n":1}\n', BREAKS))
+  await expect(linesOf('/assistant')).rejects.toMatchObject({ code: 'offline', message: expect.stringContaining('connection dropped') })
+})

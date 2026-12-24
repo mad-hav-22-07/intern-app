@@ -15,7 +15,7 @@ const FEATURES = [
   ['Forum comments', 'comments'],
   ['New friendships', 'friendships'],
   ['Challenges sent', 'challenges'],
-  ['Blue Book questions sent to the AI', 'aiQuestions'],
+  ['Questions sent to the assistant', 'aiQuestions'],
 ] as const
 
 function Stat({ label, value, detail }: { label: string; value: number; detail?: string }) {

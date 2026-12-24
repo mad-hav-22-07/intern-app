@@ -166,7 +166,7 @@ export default function ServerPanel() {
             <Card>
               <CardHead
                 title="Slowest addresses, and any that failed"
-                sub={`Under ${time(SLOW_TAIL)} is normal for the slowest 5%, except Blue Book questions, which wait for the AI. If one stands far above the rest, start with its code in api/src/modules.`}
+                sub={`Under ${time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. If one stands far above the rest, start with its code in api/src/modules.`}
               />
               <table className="mt-2 w-full table-fixed text-sm">
                 <thead className="border-b border-line">

@@ -28,9 +28,9 @@ test('shows the counts, and lets the keyboard read each day of a chart', async (
   vi.spyOn(api, 'get').mockResolvedValue(stats)
   render(<PeoplePanel />)
   expect(await screen.findByText('123')).toBeTruthy()
-  const questions = within(screen.getByText('Blue Book questions sent to the AI').closest('tr')!)
+  const questions = within(screen.getByText('Questions sent to the assistant').closest('tr')!)
   expect(questions.getAllByRole('cell').map((c) => c.textContent)).toEqual([
-    'Blue Book questions sent to the AI', '21', '90', '300',
+    'Questions sent to the assistant', '21', '90', '300',
   ])
 
   const chart = screen.getByRole('slider', { name: 'Joined each day' })

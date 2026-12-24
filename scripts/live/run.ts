@@ -151,6 +151,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
       run('Sign-up', checks.signUpForm),
       run(mockExam.name, mockExam.run),
       run('Blue Book', checks.blueBook),
+      run('Assistant', checks.assistant),
       run('Competitions', checks.competitions),
       run('Coding problems', checks.judge),
     ])
@@ -185,7 +186,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
   console.log(`\nNot checked:
   The emailed code. Create an account with your own roll number and enter the code you get.
   Coding languages other than Python, SQL and JavaScript.`)
-  if (!isLive) console.log('  AWS and other sites. This was a rehearsal: Cognito, the judge, the logos and the contest lists were stand-ins.')
+  if (!isLive) console.log('  AWS and other sites. This was a rehearsal: Cognito, Claude, the judge, the logos and the contest lists were stand-ins.')
 
   if (failed.length || !removal.done) {
     const wrong = removal.done ? failed : [...failed, 'Removing the test accounts']

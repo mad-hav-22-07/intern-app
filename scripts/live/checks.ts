@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from 'playwright-core'
 import { MAX_CODE, type Attempt } from '@shared/contracts/attempts'
-import type { AskAnswer, Company } from '@shared/contracts/bluebook'
+import type { AssistantStatus } from '@shared/contracts/assistant'
+import type { Company } from '@shared/contracts/bluebook'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import type { Me } from '@shared/contracts/me'
 import { users } from '../../api/src/db/schema'
@@ -131,15 +132,6 @@ export async function signUpForm({ check, openSignedOut, remember, isLive }: Liv
 export async function blueBook({ check, open }: LiveVisit) {
   const divya = await open('divya')
   const { page } = divya
-  const put = async (question: string) => {
-    const reply = page.waitForResponse((r) => r.url().endsWith('/api/bluebook/ask'), { timeout: WAKING_MS })
-    await page.getByLabel('Ask the Blue Book').fill(question)
-    await page.getByRole('button', { name: 'Ask', exact: true }).click()
-    const answer = await reply
-    same(answer.status(), 200, 'answer')
-    return (await answer.json()) as AskAnswer
-  }
-
   await check('The Blue Book shows every entry', async () => {
     const entries = (await divya.api('GET', '/bluebook/companies')).json<Company[]>()
     if (!entries.length) throw new Mismatch('entries', 'none')
@@ -155,18 +147,36 @@ export async function blueBook({ check, open }: LiveVisit) {
     if (!seen) throw new Mismatch('at least one logo', 'none', page)
     return `${seen} so far on the first screen`
   })
-  await check('A question about numbers is counted from the entries', async () => {
+}
+
+export async function assistant({ check, open }: LiveVisit) {
+  const divya = await open('divya')
+  const { page } = divya
+  const { on } = (await divya.api('GET', '/assistant')).json<AssistantStatus>()
+  await divya.go('/assistant')
+
+  if (!on) {
+    await check("The assistant says it isn't switched on, since there is no Claude key", async () => {
+      await shows(main(page), "The assistant isn't switched on yet")
+      return 'infra/README.md says how to add the key'
+    })
+    return
+  }
+  await check('The assistant answers from our data, piece by piece', async () => {
     const entries = (await divya.api('GET', '/bluebook/companies')).json<Company[]>()
     const right = entries.filter((c) => c.profile === 'quant' && (c.allBranches || c.depts.includes('ME'))).length
-    const { mode } = await put('How many quant companies take mechanical students?')
-    same(mode, 'computed', 'worked out:')
-    await shows(main(page), `There are ${right} quant entries open to ME`)
-  })
-  await check('A question about one company shows its entries', async () => {
-    const { mode, sources } = await put('What does Optiver ask in the interview?')
-    if (!sources.some((s) => s.name.includes('Optiver'))) throw new Mismatch('Optiver among the entries', JSON.stringify(sources.map((s) => s.name)))
-    await shows(main(page).getByRole('listitem'), 'Optiver')
-    return mode === 'ai' ? 'AI answered' : 'AI did not answer, so only the entries are shown. Without a Claude key that is right'
+    const chat = page.getByRole('log')
+    const reply = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/assistant'), { timeout: WAKING_MS })
+    await page.getByRole('textbox').fill('How many quant entries in the Blue Book take mechanical students?')
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    const started = Date.now()
+    await reply
+    // The headers come with the first piece, so a reply sent in one go would be finished by now.
+    const inPieces = await chat.getAttribute('aria-busy')
+    await page.getByRole('button', { name: 'Send', exact: true }).waitFor({ timeout: WAKING_MS })
+    same(inPieces, 'true', 'still writing when the first piece arrived:')
+    await shows(chat, new RegExp(`\\b${right}\\b`))
+    return `${((Date.now() - started) / 1000).toFixed(1)} s for the whole reply`
   })
 }
 

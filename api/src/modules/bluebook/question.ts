@@ -1,4 +1,4 @@
-import { type AskInput, type BlueBookEdition, type Company } from '@shared/contracts/bluebook'
+import type { BlueBookEdition, Company } from '@shared/contracts/bluebook'
 import type { RoleId } from '@shared/contracts/common'
 import { COMPANIES } from '../../../data/bluebook'
 
@@ -143,7 +143,9 @@ function isTypoOf(typed: string, word: string): boolean {
 
 const MIN_TYPO_LENGTH = 6
 
-export function readQuestion({ question, profile, edition }: AskInput): Reading {
+type Question = { question: string; profile?: RoleId; edition?: BlueBookEdition }
+
+export function readQuestion({ question, profile, edition }: Question): Reading {
   let text = ` ${withFullNames(question)} `
   /** Records which rules match, and removes the matching words so nothing is read twice. */
   const take = <T>(rules: [T, RegExp][]): T[] =>

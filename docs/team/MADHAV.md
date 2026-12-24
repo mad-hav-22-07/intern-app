@@ -44,9 +44,9 @@ Paste this into Claude to start a task:
 - [ ] **Make yourself an admin on the live site.** Sign in there once, so your row exists. Then follow
       step 11 of "First time" in `infra/README.md`.
       Done when: it says you are an admin, and Admin is in the sidebar after a refresh.
-- [ ] **Blue Book answers.** Make a Claude key and paste it into its secret on AWS, as "The Claude key" in
+- [ ] **The assistant.** Make a Claude key and paste it into its secret on AWS, as "The Claude key" in
       `infra/README.md` says. It is paid from your own Claude account and needs no release.
-      Done when: ten real questions get right answers with sources, and one it can't answer says so.
+      Done when: `npm run try:assistant` gives right answers, and the live chat answers as it writes.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
       Done when: a small text change merged to `beta` shows on the test site without you doing anything.
 - [ ] **Try the live site when it has been asleep.** Leave it for an hour, then open it and sign in.
@@ -110,7 +110,7 @@ our sign-ups and theirs share the 50. That is enough for 20 testers. More needs 
 | --- | --- |
 | The site | Nothing. `scripts/build-site.mts` sets the region, and the function puts `COGNITO_CLIENT_ID` in the page. |
 | The API on Lambda | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `DB_NAME`, `DB_CLUSTER_ARN` and `DB_SECRET_ARN`. It won't start without all five. |
-| The API, for Blue Book answers | `CLAUDE_KEY_SECRET_ARN`, which says where the Claude key is. You paste the key itself into that secret. |
+| The API, for the assistant | `CLAUDE_KEY_SECRET_ARN`, which says where the Claude key is. You paste the key itself into that secret. |
 
 - `npm run build` makes the site in `dist/`. `npm run build:api` makes `dist-api/`, for Node.js 24: the API,
   and the site in `dist-api/site`.

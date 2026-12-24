@@ -5,6 +5,8 @@ import { CONTENT_SECURITY_POLICY } from '../../infra/content-security-policy'
 /** What we read of a request to the function's address. */
 export type UrlEvent = { rawPath: string; headers: Record<string, string>; requestContext: { http: { method: string } } }
 
+type SiteReply = { statusCode: number; headers: Record<string, string>; body: string | Buffer }
+
 /** On every answer of the live site, from the API too. */
 export const SECURITY_HEADERS = {
   'content-security-policy': CONTENT_SECURITY_POLICY,
@@ -37,7 +39,7 @@ export function openSite(folder: URL, clientId: string) {
   // Only names in these lists are ever opened, so no address can lead out of the folder.
   const names = new Map(CODINGS.map((coding) => [coding, new Set(readdirSync(new URL(coding, folder)))]))
 
-  function answer(path: string, accept?: string) {
+  function answer(path: string, accept?: string): SiteReply {
     if (!path.startsWith(ASSETS)) {
       return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }, body: page }
     }
@@ -54,12 +56,11 @@ export function openSite(folder: URL, clientId: string) {
         'cache-control': 'public, max-age=31536000, immutable',
         ...(coding !== 'identity' && { 'content-encoding': coding, vary: 'accept-encoding' }),
       },
-      body: readFileSync(new URL(`${coding}/${name}`, folder)).toString('base64'),
-      isBase64Encoded: true,
+      body: readFileSync(new URL(`${coding}/${name}`, folder)),
     }
   }
 
-  return ({ rawPath, headers, requestContext }: UrlEvent) => {
+  return ({ rawPath, headers, requestContext }: UrlEvent): SiteReply => {
     const { method } = requestContext.http
     if (method !== 'GET' && method !== 'HEAD') return { statusCode: 405, headers: { allow: 'GET, HEAD' }, body: '' }
     const reply = answer(rawPath, headers['accept-encoding'])

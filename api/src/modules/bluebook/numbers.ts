@@ -61,46 +61,38 @@ function describe(r: Reading): string {
     .join(' ')
 }
 
-export type Computed = { text: string; entries: Company[] }
-
 /**
  * Answers a question about counts, typical values or extremes from every entry it covers. Null
  * when the question names a company or says anything the fixed rules don't understand.
  */
-export function computedAnswer(r: Reading): Computed | null {
+export function computedAnswer(r: Reading): string | null {
   if (r.rest.length || r.named.length) return null
 
   if (r.cgpa !== null) {
     const open = COMPANIES.filter((c) => fits(c, r))
     const scope = { ...r, cgpa: null }
     const unstated = COMPANIES.filter((c) => fits(c, scope) && cutoffOf(c) === null).length
-    return {
-      text:
-        `${open.length} ${describe(r)} state a cutoff of ${r.cgpa} or lower` +
-        (open.length ? `: ${nameList(open)}.` : '.') +
-        ` Another ${unstated} don't state a firm cutoff.`,
-      entries: open,
-    }
+    return (
+      `${open.length} ${describe(r)} state a cutoff of ${r.cgpa} or lower` +
+      (open.length ? `: ${nameList(open)}.` : '.') +
+      ` Another ${unstated} don't state a firm cutoff.`
+    )
   }
 
   const scope = COMPANIES.filter((c) => fits(c, r))
   if (r.metric) {
     const { name, read, show, basis } = METRICS[r.metric]
     const withNumber = scope.filter((c) => read(c) !== null)
-    if (!withNumber.length) {
-      return { text: `None of the ${scope.length} ${describe(r)} ${basis}.`, entries: [] }
-    }
+    if (!withNumber.length) return `None of the ${scope.length} ${describe(r)} ${basis}.`
 
     if (r.shape === 'highest' || r.shape === 'lowest') {
       const sign = r.shape === 'highest' ? -1 : 1
       const ranked = onePerCompany(withNumber.sort((a, b) => sign * (read(a)! - read(b)!))).slice(0, RANKED)
       const items = ranked.map((c) => `${c.name}, ${c.role}: ${show(read(c)!)} (${c.edition})`)
-      return {
-        text:
-          `The ${r.shape} ${name} by company, from the ${withNumber.length} of ${scope.length} ` +
-          `${describe(r)} that ${basis}:\n${items.join('\n')}`,
-        entries: ranked,
-      }
+      return (
+        `The ${r.shape} ${name} by company, from the ${withNumber.length} of ${scope.length} ` +
+        `${describe(r)} that ${basis}:\n${items.join('\n')}`
+      )
     }
 
     // One line per profile, so "quant or sde" is a comparison and not one blended number.
@@ -117,16 +109,13 @@ export function computedAnswer(r: Reading): Computed | null {
         `${describe(reading)} that ${basis}. The range is ${show(s.low)} to ${show(s.high)}.`
       )
     })
-    return { text: lines.join('\n'), entries: withNumber }
+    return lines.join('\n')
   }
 
   const hasCondition = r.profiles.length || r.depts.length || r.editions.length
   if (r.shape === 'count' || (hasCondition && (r.shape === 'list' || !r.shape))) {
-    if (!scope.length) return { text: `There are no ${describe(r)}.`, entries: [] }
-    return {
-      text: `There are ${scope.length} ${describe(r)}, across ${onePerCompany(scope).length} companies: ${nameList(scope)}.`,
-      entries: scope,
-    }
+    if (!scope.length) return `There are no ${describe(r)}.`
+    return `There are ${scope.length} ${describe(r)}, across ${onePerCompany(scope).length} companies: ${nameList(scope)}.`
   }
   return null
 }

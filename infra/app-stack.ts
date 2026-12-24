@@ -17,7 +17,11 @@ export class AppStack extends Stack {
     super(scope, id, props)
     const api = this.api(data, copies)
     // Open to everyone: it is the site's own address. CDK adds the two permissions AWS asks for.
-    const { url } = api.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE })
+    const { url } = api.addFunctionUrl({
+      authType: lambda.FunctionUrlAuthType.NONE,
+      // The assistant's reply appears as it is written.
+      invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
+    })
     new CfnOutput(this, 'SiteUrl', { value: `https://${Fn.select(2, Fn.split('/', url))}` })
   }
 

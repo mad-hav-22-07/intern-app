@@ -1,5 +1,6 @@
 import type { Feature } from '../visit'
 import { admin } from './admin'
+import { assistant } from './assistant'
 import { blueBook } from './blueBook'
 import { cases } from './cases'
 import { challenge } from './challenge'
@@ -30,6 +31,7 @@ export const features: Feature[] = [
   codingRound,
   mockInterview,
   blueBook,
+  assistant,
   competitions,
   forum,
   friends,

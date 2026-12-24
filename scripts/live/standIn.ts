@@ -6,6 +6,7 @@ import { openLocalDb, type Db } from '../../api/src/db/client'
 import { DAY_MS } from '../../api/src/limits'
 import { loadBluebook } from '../../api/src/modules/bluebook/seed'
 import { seedCompetitions } from '../../api/src/modules/competitions/seed'
+import { openClaude } from '../testers/claude'
 import { buildSite, startServers } from '../testers/servers'
 import type { Accounts } from './accounts'
 import { addOthers, everyRow } from './others'
@@ -92,6 +93,7 @@ async function outside(context: BrowserContext) {
 export async function openRehearsal(folder: string) {
   for (const name of Object.keys(process.env)) if (NEVER_HERE.test(name)) delete process.env[name]
   Object.assign(process.env, { AWS_CONFIG_FILE: '/dev/null', AWS_SHARED_CREDENTIALS_FILE: '/dev/null', AWS_EC2_METADATA_DISABLED: 'true' })
+  Object.assign(process.env, await openClaude())
   await buildSite(folder)
   const { db, close } = await openLocalDb(join(folder, 'database'))
   await loadBluebook(db)

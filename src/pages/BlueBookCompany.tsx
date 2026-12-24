@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { OutsideLinks } from '@/components/bluebook/OutsideLinks'
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
 import { EmptyState, Skeleton } from '@/components/ui/Page'
@@ -119,6 +119,9 @@ export default function BlueBookCompany() {
             {[c.role, ROLE_MAP[c.profile].label, c.edition].join(' · ')}
           </p>
         </div>
+        <Link to={`/assistant?company=${encodeURIComponent(c.id)}`} className={buttonClass('secondary', 'md', 'ml-auto')}>
+          Ask about this company
+        </Link>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
