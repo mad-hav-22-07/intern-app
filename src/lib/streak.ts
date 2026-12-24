@@ -14,7 +14,6 @@ export type StreakStats = {
   todayCount: number
   /** Days with any activity, all time. */
   activeDays: number
-  totalLogged: number
 }
 
 /** A day counts once anything is logged on it. The daily goal never breaks a streak. */
@@ -25,7 +24,6 @@ export function streakStats(activity: Activity, today: string): StreakStats {
     best: bestStreak(active),
     todayCount: activity[today] ?? 0,
     activeDays: active.length,
-    totalLogged: active.reduce((sum, day) => sum + activity[day], 0),
   }
 }
 

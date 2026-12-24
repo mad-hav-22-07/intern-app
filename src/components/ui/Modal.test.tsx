@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'vitest'
 import { Modal } from './Modal'
@@ -48,4 +48,14 @@ test('typing in a dialog does not move focus when its parent re-renders', async 
   await user.click(screen.getByText('Open'))
   await user.keyboard('Round one')
   expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe('Round one')
+})
+
+test('a click beside it closes it, but not the second click of the double click that opened it', () => {
+  render(<Page />)
+  fireEvent.click(screen.getByText('Open'))
+  const backdrop = screen.getByRole('dialog').previousElementSibling!
+  fireEvent.click(backdrop, { detail: 2 })
+  screen.getByRole('dialog')
+  fireEvent.click(backdrop, { detail: 1 })
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

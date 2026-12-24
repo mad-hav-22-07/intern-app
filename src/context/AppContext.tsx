@@ -29,7 +29,6 @@ import { streakStats, todayKey, type StreakStats } from '@/lib/streak'
 
 type Ctx = {
   signedIn: boolean
-  /** Always false once a page renders: `AppProvider` holds pages back until the account has loaded. */
   isAdmin: boolean
   signIn: (id: string, password: string) => Promise<auth.AuthResult>
   signOut: () => void
@@ -102,14 +101,13 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 function createActions(account: Account | null, signOut: () => void, showError: (message: string) => void) {
   const get = () => account?.get() ?? NOBODY
 
-  async function save<T>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me) {
-    try {
-      await account?.save(change, send, settle)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) signOut()
-      throw error
-    }
+  const signOutIfExpired = (error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) signOut()
+    throw error
   }
+
+  const save = async <T,>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me) =>
+    account?.save(change, send, settle).catch(signOutIfExpired)
 
   /** For changes with no form of their own to show an error in. Resolves to whether it saved. */
   const saveOrNotify = <T,>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me) =>
@@ -190,7 +188,7 @@ function createActions(account: Account | null, signOut: () => void, showError: 
     importProgress: (items: BrowserProgress) =>
       save(unchanged, () => api.post<Me>('/me/import', { items }), (_, fresh) => fresh),
 
-    reload: () => save(unchanged, () => api.get<Me>('/me'), (_, fresh) => fresh),
+    reload: async () => account?.refresh(() => api.get<Me>('/me')).catch(signOutIfExpired),
   }
 }
 
@@ -254,20 +252,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!account) return
     let day = todayKey()
-    // A tab left open overnight has yesterday's count and streak. If this fails, the next check retries.
-    const checkDay = () => {
+    let reloading = false
+    // Another tab may have saved something since. A failed reload is tried again on the next focus.
+    const reload = async () => {
+      if (reloading) return
+      reloading = true
       const now = todayKey()
-      if (now !== day) actions.reload().then(() => (day = now), () => undefined)
+      await actions.reload().then(() => (day = now), () => undefined)
+      reloading = false
+    }
+    // A tab left open overnight has yesterday's count and streak.
+    const checkDay = () => {
+      if (todayKey() !== day) void reload()
     }
     const warnIfUnsent = (e: BeforeUnloadEvent) => {
       if (account.hasUnsent()) e.preventDefault()
     }
     const timer = setInterval(checkDay, 60_000)
-    document.addEventListener('visibilitychange', checkDay)
+    window.addEventListener('focus', reload)
     window.addEventListener('beforeunload', warnIfUnsent)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', checkDay)
+      window.removeEventListener('focus', reload)
       window.removeEventListener('beforeunload', warnIfUnsent)
     }
   }, [account, actions])

@@ -62,7 +62,8 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
   // In <body>, so no ancestor's overflow or transform can clip it.
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <div className="anim-fade absolute inset-0 bg-scrim" onClick={onClose} />
+      {/* The second click of a double click on whatever opened this lands here, and shouldn't close it. */}
+      <div className="anim-fade absolute inset-0 bg-scrim" onClick={(e) => e.detail < 2 && onClose()} />
       <div
         ref={panel}
         role="dialog"

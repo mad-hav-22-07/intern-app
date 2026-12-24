@@ -18,5 +18,3 @@ const META: CompanyMetaMap = { ...META_A_L, ...META_M_Z }
 export function metaFor(name: string): CompanyMeta | undefined {
   return META[name]
 }
-
-export const META_COUNT = Object.keys(META).length

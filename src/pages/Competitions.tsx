@@ -354,9 +354,9 @@ export default function Competitions() {
         </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         {body}
-        <Card className="space-y-4 p-4 lg:sticky lg:top-20">
+        <Card className="space-y-4 p-4 xl:sticky xl:top-8">
           <Month open={all} mine={mine} selected={day} onSelect={setDay} />
           <MyCalendar
             mine={mine}

@@ -2,7 +2,6 @@ import type {
   CommentInput,
   ForumComment,
   ForumPost,
-  ForumStats,
   PostEdit,
   PostInput,
   PostQuery,
@@ -17,7 +16,6 @@ import { api } from '@/lib/api'
 export const listPosts = (query: PostQuery) =>
   api.get<ForumPost[]>(`/forum/posts?${new URLSearchParams({ ...query, limit: String(query.limit) })}`)
 export const topicCounts = () => api.get<TopicCounts>('/forum/topics')
-export const myStats = () => api.get<ForumStats>('/forum/stats')
 
 export const getThread = (id: string) => api.get<Thread>(`/forum/posts/${encodeURIComponent(id)}`)
 export const createPost = (input: PostInput) => api.post<ForumPost>('/forum/posts', input)

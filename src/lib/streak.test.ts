@@ -21,7 +21,7 @@ test('today rolls over at midnight in India, whatever timezone the laptop is in'
 
 test('a day whose ticks were all taken back is not an active day', () => {
   const stats = streakStats({ '2026-12-22': 2, '2026-12-23': 0, '2026-12-24': 1 }, '2026-12-24')
-  expect(stats).toEqual({ current: 1, best: 1, todayCount: 1, activeDays: 2, totalLogged: 3 })
+  expect(stats).toEqual({ current: 1, best: 1, todayCount: 1, activeDays: 2 })
   expect(streakStats({}, '2026-12-24').current).toBe(0)
 })
 

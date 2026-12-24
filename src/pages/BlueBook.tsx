@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { AskBox } from '@/components/bluebook/AskBox'
 import { CompanyTable } from '@/components/bluebook/CompanyTable'
 import { Numbers } from '@/components/bluebook/Numbers'
@@ -9,24 +8,15 @@ import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { BRANCHES, SEASONS, useCompanies } from '@/data/bluebook'
 import { ROLES } from '@/data/roles'
+import { useFilterParams } from '@/hooks/useFilterParams'
 import { filterCompanies, isSortKey, sortCompanies, type SortKey } from '@/lib/bluebookView'
 
-const FILTERS = ['season', 'profile', 'branch', 'q']
+const NO_FILTERS = { season: '', profile: '', branch: '', q: '' }
 
 export default function BlueBook() {
   const { companies, error, retry } = useCompanies()
   // Filters live in the address, so Back returns to the same list.
-  const [params, setParams] = useSearchParams()
-
-  const set = (key: string, value: string) =>
-    setParams(
-      (current) => {
-        if (value) current.set(key, value)
-        else current.delete(key)
-        return current
-      },
-      { replace: true },
-    )
+  const { params, set } = useFilterParams()
 
   const season = SEASONS.find((s) => s === params.get('season')) ?? null
   const profile = ROLES.find((r) => r.id === params.get('profile'))?.id ?? null
@@ -45,16 +35,7 @@ export default function BlueBook() {
 
   // Highest first, then lowest first, then back to the book's order.
   const onSort = (key: SortKey) =>
-    set('sort', sort?.key !== key ? `-${key}` : sort.descending ? key : '')
-
-  const clear = () =>
-    setParams(
-      (current) => {
-        FILTERS.forEach((key) => current.delete(key))
-        return current
-      },
-      { replace: true },
-    )
+    set({ sort: sort?.key !== key ? `-${key}` : sort.descending ? key : '' })
 
   return (
     <div className="space-y-5">
@@ -81,19 +62,19 @@ export default function BlueBook() {
       ) : (
         <>
           <div className="grid grid-cols-[1fr_1fr_1fr_2fr] gap-2">
-            <Select aria-label="Season" value={season ?? ''} onChange={(e) => set('season', e.target.value)}>
+            <Select aria-label="Season" value={season ?? ''} onChange={(e) => set({ season: e.target.value })}>
               <option value="">All seasons</option>
               {SEASONS.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </Select>
-            <Select aria-label="Profile" value={profile ?? ''} onChange={(e) => set('profile', e.target.value)}>
+            <Select aria-label="Profile" value={profile ?? ''} onChange={(e) => set({ profile: e.target.value })}>
               <option value="">All profiles</option>
               {ROLES.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}</option>
               ))}
             </Select>
-            <Select aria-label="Branch" value={branch ?? ''} onChange={(e) => set('branch', e.target.value)}>
+            <Select aria-label="Branch" value={branch ?? ''} onChange={(e) => set({ branch: e.target.value })}>
               <option value="">Any branch</option>
               {Object.entries(BRANCHES).map(([code, name]) => (
                 <option key={code} value={code}>{name}</option>
@@ -104,7 +85,7 @@ export default function BlueBook() {
               aria-label="Filter by company, role or topic"
               placeholder="Filter by company, role or topic"
               value={text}
-              onChange={(e) => set('q', e.target.value)}
+              onChange={(e) => set({ q: e.target.value })}
             />
           </div>
 
@@ -112,7 +93,7 @@ export default function BlueBook() {
             <Tabs
               label="View"
               value={view}
-              onChange={(v) => set('view', v === 'numbers' ? v : '')}
+              onChange={(v) => set({ view: v === 'numbers' ? v : '' })}
               items={[
                 { value: 'companies', label: 'Companies' },
                 { value: 'numbers', label: 'Numbers' },
@@ -127,7 +108,7 @@ export default function BlueBook() {
             <EmptyState
               title="No entry matches these filters"
               sub="Clear them, or change one at a time to see which is too narrow."
-              action={<Button onClick={clear}>Clear filters</Button>}
+              action={<Button onClick={() => set(NO_FILTERS)}>Clear filters</Button>}
             />
           ) : view === 'numbers' ? (
             <Numbers companies={shown} />

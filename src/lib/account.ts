@@ -20,6 +20,12 @@ export function createAccount(initial: Me) {
     listeners.forEach((listener) => listener())
   }
 
+  function inTurn(work: () => Promise<void>): Promise<void> {
+    const result = queue.then(() => (closed ? undefined : work()))
+    queue = result.catch(() => undefined)
+    return result
+  }
+
   return {
     get: () => visible,
     hasUnsent: () => unsent.length > 0,
@@ -32,8 +38,7 @@ export function createAccount(initial: Me) {
     save<T>(change: Change, send: () => Promise<T>, settle: (me: Me, reply: T) => Me): Promise<void> {
       unsent.push(change)
       update()
-      const result = queue.then(async () => {
-        if (closed) return
+      return inTurn(async () => {
         try {
           const reply = await send()
           confirmed = settle(change(confirmed), reply)
@@ -42,8 +47,14 @@ export function createAccount(initial: Me) {
           update()
         }
       })
-      queue = result.catch(() => undefined)
-      return result
+    },
+
+    /** Takes the server's newer copy once earlier saves are in. Not a save, so `hasUnsent` ignores it. */
+    refresh(load: () => Promise<Me>): Promise<void> {
+      return inTurn(async () => {
+        confirmed = await load()
+        update()
+      })
     },
 
     /** On sign-out, so nothing left in the queue is sent as the next student. */
