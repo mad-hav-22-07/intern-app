@@ -3,6 +3,7 @@ import { admin } from './admin'
 import { blueBook } from './blueBook'
 import { cases } from './cases'
 import { challenge } from './challenge'
+import { codingRound } from './codingRound'
 import { competitions } from './competitions'
 import { daily } from './daily'
 import { forum } from './forum'
@@ -26,6 +27,7 @@ export const features: Feature[] = [
   practice,
   cases,
   mockExam,
+  codingRound,
   mockInterview,
   blueBook,
   competitions,

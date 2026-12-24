@@ -23,11 +23,15 @@ afterAll(async () => {
 const as = (id: string, method: 'GET' | 'POST', url: string, payload?: object) =>
   app.inject({ method, url, payload, headers: { authorization: `Bearer ${id}` } })
 
-test('students with ids as Cognito makes them can load the site and become friends', async () => {
+test('students with ids as Cognito makes them can load the site, become friends and look back at a paper', async () => {
   expect((await as(ASHA, 'GET', '/api/me')).json().profile.id).toBe(ASHA)
   expect((await as(BALA, 'GET', '/api/me')).statusCode).toBe(200)
   expect((await as(ASHA, 'POST', '/api/friends/requests', { userId: BALA })).statusCode).toBeLessThan(300)
   expect((await as(BALA, 'POST', '/api/friends/requests', { userId: ASHA })).statusCode).toBeLessThan(300)
   expect((await as(ASHA, 'GET', '/api/friends')).json().friends).toHaveLength(1)
   expect((await as(ASHA, 'GET', `/api/friends/${BALA}`)).statusCode).toBe(200)
+  const paper = (await as(ASHA, 'POST', '/api/exams/e4/start', {})).json()
+  const answers = paper.questions.map(() => null)
+  expect((await as(ASHA, 'POST', '/api/exams/e4/submit', { ...paper, answers, durationSecs: 60 })).statusCode).toBe(200)
+  expect((await as(ASHA, 'GET', `/api/attempts/${paper.seed}`)).statusCode).toBe(200)
 })

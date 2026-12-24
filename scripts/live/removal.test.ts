@@ -6,7 +6,7 @@ import { users } from '../../api/src/db/schema'
 import { migrateAurora } from '../../api/src/db/client'
 import { openTestAurora } from '../../api/test/aurora'
 import type { Accounts } from './accounts'
-import { addOthers, befriend, everyRow, idOf, post, students } from './others'
+import { addOthers, befriend, everyRow, finishPaper, idOf, post, students } from './others'
 import { openRecord, removeAll } from './removal'
 import { addPast, removeRows } from './rows'
 
@@ -38,6 +38,7 @@ async function addTesterRows() {
   await asha('POST', `/forum/posts/${question.id}/comments`, { parentId: answer.id, body: 'Thanks.', isAnonymous: false })
   await bala('PUT', '/forum/votes', { target: { kind: 'post', id: question.id }, value: 1 })
   await bala('POST', '/forum/reports', { target: { kind: 'post', id: question.id }, reason: 'Something else' })
+  await finishPaper(bala)
   return { as, close, ids: Object.values(ids), question }
 }
 
@@ -53,7 +54,7 @@ test("removes every row of the testers and leaves every other student's exactly 
   expect(await everyRow(aurora.db)).not.toEqual(before)
 
   expect(await removeRows(aurora.db, ids)).toMatchObject({
-    removed: { students: 4, 'forum posts': 2, 'forum comments': 2, votes: 1, reports: 1, 'friendships and requests': 2 },
+    removed: { students: 4, 'forum posts': 2, 'forum comments': 2, votes: 1, reports: 1, 'friendships and requests': 2, 'finished papers': 1 },
   })
   expect(await everyRow(aurora.db)).toEqual(before)
   await close()

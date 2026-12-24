@@ -20,7 +20,6 @@ import type { Db } from '../../db/client'
 import { activityDays, challengeResults, challenges, friendships, peopleSearches, progressItems, users } from '../../db/schema'
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../errors'
 import { DAY_MS, HOUR_MS, limitRows } from '../../limits'
-import { PAPERS } from '../exams/papers'
 
 const MAX_DAYS_AHEAD = 14
 /** What one day can add to the week's total, because the browser can tick anything. */
@@ -432,15 +431,6 @@ export function checkOpen(found: Challenge) {
   const reason = NOT_OPEN[found.status]
   if (reason) throw conflict(reason)
   if (Date.parse(found.startsAt) > Date.now()) throw conflict("This challenge hasn't started yet.")
-}
-
-/** Coding rounds are judged in the browser. The server marks every other paper itself, in `/exams`. */
-export async function submitCodingResult(db: Db, me: string, id: string, result: ChallengeResult) {
-  const found = await getChallengeToFinish(db, me, id)
-  if (PAPERS.some((p) => p.id === found.examId)) {
-    throw badRequest('The server marks this paper. Take it on the Mock Exam page.')
-  }
-  return submitResult(db, me, found, result)
 }
 
 /** Sending the same result again is a retry and succeeds. A different one is refused. */

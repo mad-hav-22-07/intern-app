@@ -196,8 +196,14 @@ The multiple-choice papers live on the server, in `api/src/modules/exams/`.
   again. Don't deploy new questions while people are testing.
 
 Finished work is kept in the browser until the server has it (`src/components/exam/unsent.ts`), so a lost
-connection doesn't lose a paper. Coding rounds in a challenge are scored in the browser and sent to
-`/friends/challenges/:id/result`.
+connection doesn't lose a paper. Coding rounds are scored in the browser and sent to `/attempts`, with the
+submitted code.
+
+A finished paper or round is one row in `attempts`, with a copy of everything the student saw and picked, so
+changing a question later doesn't change an old review. Its key is the student and the challenge's id, or the
+seed, so sending it twice saves it once. Challenges finished before this table existed have only a score. Their
+questions can be drawn again from the challenge's id, but only while the paper still has the `fingerprint` noted in
+`api/src/modules/attempts/beforeAttempts.ts`. Changing a question file ends that for its papers, on purpose.
 
 ## Blue Book
 
@@ -229,8 +235,8 @@ in `seed.ts` keeps it in step.
 
 ## The live database is stricter
 
-PGlite on a laptop allows things that Aurora's Data API refuses: answers over 1 MB, statements over 64 KB,
-and lists as values. That is why the forum list cuts long posts, big saves go 500 rows at a time, and
+PGlite on a laptop allows things that Aurora's Data API refuses: answers over 1 MB, rows and statements over
+64 KB, and lists as values. That is why the forum list cuts long posts, big saves go 500 rows at a time, and
 target roles are stored as JSON. The `drizzle-postgres` skill has the full list. Aurora also sleeps when
 nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40 seconds.
 

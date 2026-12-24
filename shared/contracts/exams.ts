@@ -42,10 +42,12 @@ export const examSubmission = z.object({
 export type ExamSubmission = z.infer<typeof examSubmission>
 
 export const examReview = examQuestion.extend({
+  /** Null if left blank. */
   picked: z.number().int().nullable(),
   answer: z.number().int(),
   explain: z.string(),
 })
+export type ExamReview = z.infer<typeof examReview>
 
 export const examResult = z.object({
   score: z.number().int(),

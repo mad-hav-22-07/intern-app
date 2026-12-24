@@ -2,6 +2,7 @@ import { asc, getTableName, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import type { ForumPost } from '@shared/contracts/forum'
+import type { StartedExam } from '@shared/contracts/exams'
 import type { Me } from '@shared/contracts/me'
 import { buildApp } from '../../api/src/app'
 import { verifyDevToken } from '../../api/src/auth'
@@ -34,6 +35,11 @@ export async function befriend(who: Ask, other: Ask) {
   await other('POST', `/friends/requests/${incoming[0].id}/accept`)
 }
 
+export async function finishPaper(who: Ask) {
+  const { seed, version, questions } = await who<StartedExam>('POST', '/exams/e4/start', {})
+  await who('POST', '/exams/e4/submit', { seed, version, answers: questions.map(() => 0), durationSecs: 60 })
+}
+
 /** Three students who aren't testers, with something in every table a tester also writes to. */
 export async function addOthers(db: Db) {
   const { as, close } = await students(db)
@@ -50,6 +56,7 @@ export async function addOthers(db: Db) {
   await second('PUT', '/forum/votes', { target: { kind: 'post', id: question.id }, value: 1 })
   await third('POST', '/forum/reports', { target: { kind: 'post', id: question.id }, reason: 'Something else' })
   await first('GET', '/friends/people?q=zz24')
+  await finishPaper(first)
   const [a, b] = [await idOf(first), await idOf(second)]
   const [{ challengeId }] = await db
     .insert(schema.challenges)
@@ -71,6 +78,7 @@ const TABLES = [
   schema.friendships,
   schema.challenges,
   schema.challengeResults,
+  schema.attempts,
   schema.competitions,
   schema.bluebookEntries,
   schema.aiUsage,

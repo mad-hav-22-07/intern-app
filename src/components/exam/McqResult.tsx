@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { ExamPaper, ExamResult, ExamSubmission } from '@shared/contracts/exams'
 import { ChallengeStanding } from '@/components/friends/ChallengeOutcome'
 import { duration } from '@/components/friends/papers'
@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardHead } from '@/components/ui/Card'
 import { Ring } from '@/components/ui/Progress'
 import { useApp } from '@/context/AppContext'
-import { cn } from '@/lib/cn'
-import { QuestionText } from './QuestionText'
+import { QuestionReview } from './QuestionReview'
 import { ResultFacts } from './ResultFacts'
 import { useSend } from './unsent'
 
@@ -92,38 +91,7 @@ export function McqResult({
         </div>
       </Card>
 
-      <Card>
-        <CardHead title="Question review" />
-        <ol className="space-y-3 p-5 pt-3.5">
-          {review.map((q, i) => {
-            const ok = q.picked === q.answer
-            return (
-              <li key={i} className={cn('rounded-xl border p-4', ok ? 'border-correct/30 bg-correct-soft' : 'border-line bg-surface-2')}>
-                <div className="flex items-start gap-3">
-                  {ok ? (
-                    <CheckCircle2 className="mt-0.5 size-4.5 shrink-0 text-correct" />
-                  ) : (
-                    <XCircle className="mt-0.5 size-4.5 shrink-0 text-danger" />
-                  )}
-                  <span className="shrink-0 text-sm font-medium leading-relaxed tabular-nums text-muted">Q{i + 1}.</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium"><QuestionText question={q} /></div>
-                    <p className="mt-2 text-xs text-muted">
-                      Correct: <b className="text-correct">{q.options[q.answer]}</b>
-                      {q.picked === null ? (
-                        <> · <b className="text-warn">not attempted</b></>
-                      ) : (
-                        !ok && <> · you chose <b className="text-danger">{q.options[q.picked]}</b></>
-                      )}
-                    </p>
-                    <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-muted">{q.explain}</p>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </Card>
+      <QuestionReview questions={review} />
     </div>
   )
 }

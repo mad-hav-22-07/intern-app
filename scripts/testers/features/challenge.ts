@@ -61,8 +61,9 @@ export const challenge: Feature = {
       await shows(main(asha), '8/8')
       await shows(main(asha), 'Waiting for Bala Tester to finish')
     })
-    await check("Bala can't see her score until he has finished", async () => {
+    await check("Bala can't see her score, her answers or the right ones until he has finished", async () => {
       same((await openOne(bala)).theirs, null, "Asha's score:")
+      same((await bala.api('GET', `/attempts/${id}`)).status, 404, 'answer')
     })
     await check('Bala gets 3 out of 8, and Asha won', async () => {
       await answerPaper(bala.page, 3)
@@ -75,6 +76,22 @@ export const challenge: Feature = {
       await Promise.all([asha.go(LIST), bala.go(LIST)])
       await shows(result(asha), /You won You: 8\/8 .* Them: 3\/8/)
       await shows(result(bala), /Asha Tester won You: 3\/8 .* Them: 8\/8/)
+    })
+    await check('Each reviews their own answers from the list, and Chitra gets neither', async () => {
+      const review = async (who: Person, mine: string) => {
+        await who.page.getByRole('row').filter({ hasText: '8/8' }).getByRole('link', { name: /^Review/ }).click()
+        await shows(main(who), mine)
+        await shows(main(who), 'Question review')
+      }
+      await Promise.all([review(asha, 'Correct 8 Wrong 0 Not attempted 0'), review(bala, 'Correct 3 Wrong 1 Not attempted 4')])
+      same((await chitra.api('GET', `/attempts/${id}`)).status, 404, 'answer')
+      await Promise.all([asha.go(LIST), bala.go(LIST)])
+    })
+    await check('A challenge from before answers were saved shows its questions, and says what is missing', async () => {
+      await asha.page.getByRole('row').filter({ hasText: '7/8' }).getByRole('link', { name: /^Review/ }).click()
+      await shows(main(asha), 'We have your score, but not what you picked')
+      same(await main(asha).getByRole('list').last().getByRole('listitem').count(), QUESTIONS, 'questions:')
+      await asha.go(LIST)
     })
     await check("It is on Bala's page too, and can't be taken again", async () => {
       await asha.page.getByRole('link', { name: 'Bala Tester' }).first().click()

@@ -29,7 +29,7 @@ function toField(value: unknown): Field {
 
 /**
  * An empty database behind the real AWS client and a stand-in for the RDS Data API. It is as strict
- * about types and response size as Aurora.
+ * about types, and the size of a statement, a row and a response, as Aurora.
  */
 export async function openTestAurora() {
   const pg = await PGlite.create()
@@ -47,6 +47,7 @@ export async function openTestAurora() {
   }
 
   async function execute(sql: string, parameters: SqlParameter[] = []) {
+    if (sql.length > 65_536) throw new Error('The statement is over 65,536 characters')
     const params = parameters.map(toParam)
     const { rows, fields } = await pg.query<unknown[]>(
       sql.replace(/(?<!:):(\d+)/g, '$$$1'),
@@ -56,6 +57,9 @@ export async function openTestAurora() {
     const reply = {
       records: rows.map((row) => row.map(toField)),
       columnMetadata: fields.map(({ name }) => ({ name })),
+    }
+    if (rows.some((row) => Buffer.byteLength(row.map(String).join('')) > 64 * 1024)) {
+      throw new Error('Database returned a row over 64 KB')
     }
     if (Buffer.byteLength(JSON.stringify(reply.records)) > 1024 * 1024) {
       throw new Error('Database returned more than the allowed response size limit')

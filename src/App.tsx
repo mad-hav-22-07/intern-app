@@ -27,7 +27,8 @@ const QuestionBank = lazy(() => import('@/pages/QuestionBank'))
 const Forum = lazy(() => import('@/pages/Forum'))
 const ForumThread = lazy(() => import('@/pages/ForumThread'))
 const Admin = lazy(() => import('@/pages/Admin'))
-const NotReady = lazy(() => import('@/pages/NotReady'))
+const Attempts = lazy(() => import('@/pages/Attempts'))
+const Attempt = lazy(() => import('@/pages/Attempt'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
@@ -61,9 +62,9 @@ export default function App() {
               <Route path="/questions" element={<QuestionBank />} />
               <Route path="/mock-exam" element={<MockExam />} />
               <Route path="/mock-interview" element={<MockInterview />} />
-              <Route path="/attempts" element={<NotReady title="My attempts" sub="Papers you finish will be listed here, with your answers." />} />
-              <Route path="/assistant" element={<NotReady title="Assistant" sub="You will be able to ask questions here and get an answer in full sentences." />} />
               <Route path="/material" element={<Material />} />
+              <Route path="/attempts" element={<Attempts />} />
+              <Route path="/attempts/:id" element={<Attempt />} />
               <Route path="/study/:trackId" element={<StudyTrack />} />
               <Route path="/blue-book" element={<BlueBook />} />
               <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import type { Friend, FriendProfile, LeaderboardRow } from '@shared/contracts/friends'
+import type { ChallengeResult, Friend, FriendProfile, LeaderboardRow } from '@shared/contracts/friends'
 import { PROBLEM_IDS } from '@shared/problemIds'
 import type { Me } from '@shared/contracts/me'
 import { bestStreak, currentStreak, shiftDay } from '@shared/streak'
@@ -225,6 +225,21 @@ async function runningChallenge() {
   return `/api/friends/challenges/${body.id}`
 }
 
+/** Hands in a coding round with one problem, and answers with the challenge. */
+async function finish(who: Student, url: string, { score, total, durationSecs }: ChallengeResult) {
+  const { status, body } = await who.send('POST', '/api/attempts', {
+    id: url.split('/').at(-1),
+    inChallenge: true,
+    paperId: 'cr2',
+    title: 'One array problem',
+    role: 'sde',
+    minutes: 20,
+    durationSecs,
+    problems: [{ problemId: 'p1', title: 'Pair Sum', submitted: { lang: 'python', code: 'pass' }, passed: score, total }],
+  })
+  return { status, body: body.challenge ?? body }
+}
+
 const startedAgo = (id: string, hours: number) =>
   t.db.update(challenges).set({ startsAt: new Date(inHours(-hours)) }).where(eq(challenges.id, id))
 
@@ -314,19 +329,19 @@ test('a result counts once, and theirs stays hidden until both have finished', a
   const url = await runningChallenge()
   const mine = { score: 3, total: 5, durationSecs: 600 }
 
-  expect((await chen.send('POST', `${url}/result`, mine)).status).toBe(404)
-  const sent = await asha.send('POST', `${url}/result`, mine)
+  expect((await finish(chen, url, mine)).status).toBe(404)
+  const sent = await finish(asha, url, mine)
   expect(sent.body).toMatchObject({ status: 'accepted', mine, theirs: null })
   // The same score again is a retry after a lost reply. A different one is a change.
-  expect((await asha.send('POST', `${url}/result`, mine)).status).toBe(200)
-  expect((await asha.send('POST', `${url}/result`, { ...mine, score: 5 })).status).toBe(409)
+  expect((await finish(asha, url, mine)).status).toBe(200)
+  expect((await finish(asha, url, { ...mine, score: 5 })).status).toBe(409)
 
   expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([
     { status: 'accepted', mine: null, theirs: null },
   ])
 
   const other = { score: 4, total: 5, durationSecs: 700 }
-  const done = await bala.send('POST', `${url}/result`, other)
+  const done = await finish(bala, url, other)
   expect(done.body).toMatchObject({ status: 'finished', mine: other, theirs: mine })
   expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([
     { status: 'finished', mine, theirs: other },
@@ -343,19 +358,19 @@ test('a result needs an accepted challenge that has started and not expired', as
   })
   const url = `/api/friends/challenges/${body.id}`
   await startedAgo(body.id, 1)
-  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+  expect((await finish(asha, url, result)).status).toBe(409)
 
   await bala.send('POST', `${url}/accept`)
   await startedAgo(body.id, -1)
-  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+  expect((await finish(asha, url, result)).status).toBe(409)
 
   await startedAgo(body.id, 28)
-  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(409)
+  expect((await finish(asha, url, result)).status).toBe(409)
   expect((await asha.send('GET', '/api/friends/challenges')).body).toMatchObject([{ status: 'expired' }])
 
   // Late, but a round begun before the 24 hours were up can still be running.
   await startedAgo(body.id, 25)
-  expect((await asha.send('POST', `${url}/result`, result)).body).toMatchObject({ status: 'expired', mine: result })
+  expect((await finish(asha, url, result)).body).toMatchObject({ status: 'expired', mine: result })
 })
 
 test('an unanswered challenge expires and can no longer be accepted or finished', async () => {
@@ -368,7 +383,7 @@ test('an unanswered challenge expires and can no longer be accepted or finished'
   await startedAgo(body.id, 25)
   const url = `/api/friends/challenges/${body.id}`
   expect((await bala.send('POST', `${url}/accept`)).status).toBe(409)
-  expect((await bala.send('POST', `${url}/result`, { score: 1, total: 5, durationSecs: 60 })).status).toBe(409)
+  expect((await finish(bala, url, { score: 1, total: 5, durationSecs: 60 })).status).toBe(409)
 })
 
 test('text the database cannot store gets a clear refusal', async () => {
@@ -386,7 +401,7 @@ test.each([
   { score: 1.5, total: 5, durationSecs: 60 },
 ])('refuses an impossible result %o', async (result) => {
   const url = await runningChallenge()
-  expect((await asha.send('POST', `${url}/result`, result)).status).toBe(400)
+  expect((await finish(asha, url, result)).status).toBe(400)
 })
 
 test('unfriending cancels challenges nobody has answered and keeps the rest', async () => {
@@ -518,10 +533,10 @@ test('a profile lists only the challenges both of us finished', async () => {
   await befriend(bala, chen)
 
   const url = await runningChallenge()
-  await asha.send('POST', `${url}/result`, mine)
+  await finish(asha, url, mine)
   const halfway = await asha.send('GET', `/api/friends/${bala.id}`)
   expect(halfway.body.challenges).toEqual([])
-  await bala.send('POST', `${url}/result`, theirs)
+  await finish(bala, url, theirs)
   // Still waiting for an answer, so it stays off the page.
   await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
 

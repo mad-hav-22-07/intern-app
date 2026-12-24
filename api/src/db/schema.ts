@@ -16,8 +16,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { RoundProblem } from '@shared/contracts/attempts'
 import type { Company } from '@shared/contracts/bluebook'
 import type { RoleId } from '@shared/contracts/common'
+import type { ExamReview } from '@shared/contracts/exams'
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' })
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -230,6 +232,34 @@ export const challengeResults = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.challengeId, t.userId] })],
+)
+
+/** Finished papers and coding rounds, with everything needed to show them again after the questions change. */
+export const attempts = pgTable(
+  'attempts',
+  {
+    userId: userId(),
+    /**
+     * The challenge's id, the seed of a paper taken alone, or an id the browser made for a round taken alone.
+     * Both students in a challenge have a row with the same one.
+     */
+    id: uuid('id').notNull(),
+    kind: text('kind').$type<'mcq' | 'coding'>().notNull(),
+    paperId: text('paper_id').notNull(),
+    title: text('title').notNull(),
+    role: text('role').$type<RoleId>().notNull(),
+    minutes: integer('minutes').notNull(),
+    score: integer('score').notNull(),
+    total: integer('total').notNull(),
+    durationSecs: integer('duration_secs').notNull(),
+    /** Too big to read whole on Aurora, where a row may hold 64 KB. `getAttempt` reads one item per row. */
+    items: jsonb('items').$type<ExamReview[] | RoundProblem[]>().notNull(),
+    finishedAt: time('finished_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.id] }),
+    check('attempts_kind_ok', sql`${t.kind} in ('mcq', 'coding')`),
+  ],
 )
 
 export const competitions = pgTable(
