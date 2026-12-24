@@ -23,6 +23,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -104,17 +106,57 @@ test('comments nest, the accepted answer leads, and new votes do not reorder the
   expect(tree[2].replies.map((c) => c.id)).toEqual(['reply'])
 })
 
+const MINUTE = 60_000
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const input = (event: string) => act(async () => void window.dispatchEvent(new Event(event)))
+
+/** `openList` waits on real time, so a test with a frozen clock opens the list this way. */
+async function openListOnFakeClock() {
+  vi.useFakeTimers()
+  const hook = renderHook(() => useForumList(query))
+  await pass(0)
+  requests[0].answer([post('a')])
+  await pass(0)
+  expect(hook.result.current.data?.posts).toEqual([post('a')])
+  requests.length = 0
+}
+
 test('refreshes every 30 seconds, but not in a hidden tab', async () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
-  const timers = vi.spyOn(globalThis, 'setInterval')
-  await openList([post('a')])
-  const tick = timers.mock.calls.find(([, delay]) => delay === 30_000)?.[0] as () => void
-
-  await act(async () => tick())
+  await openListOnFakeClock()
+  await pass(MINUTE)
   expect(requests).toHaveLength(2)
-  await act(async () => requests[1].answer([post('a')]))
   visibility.mockReturnValue('hidden')
-  await act(async () => tick())
+  await pass(MINUTE)
   expect(requests).toHaveLength(2)
-  vi.restoreAllMocks()
+})
+
+test.each(['pointermove', 'keydown', 'wheel'])('goes quiet after 5 idle minutes and refreshes once on %s', async (event) => {
+  await openListOnFakeClock()
+  await pass(5 * MINUTE)
+  const beforePause = requests.length
+  expect(beforePause).toBeGreaterThan(0)
+  await pass(60 * MINUTE)
+  expect(requests).toHaveLength(beforePause)
+
+  await input(event)
+  await input(event)
+  expect(requests).toHaveLength(beforePause + 1)
+  await pass(MINUTE)
+  expect(requests).toHaveLength(beforePause + 3)
+})
+
+test('input keeps the timer going, and focus after a break refreshes only once', async () => {
+  await openListOnFakeClock()
+  for (let i = 0; i < 5; i++) {
+    await pass(4 * MINUTE)
+    await input('keydown')
+  }
+  expect(requests).toHaveLength(40)
+
+  await pass(30 * MINUTE)
+  const paused = requests.length
+  await input('focus')
+  await input('pointermove')
+  expect(requests).toHaveLength(paused + 1)
 })
