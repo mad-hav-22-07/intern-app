@@ -91,7 +91,7 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
   const { id, title, minutes } = infoOf(paper)
   const isUnsent = paper.kind === 'mcq' && unsent(rollNo, id) !== null
   const kept = keptRounds(rollNo).find((r) => !r.challenge && r.round.id === id)
-  const missing = kept && isJudged(kept) ? 'not sent' : 'not judged'
+  const missing = kept && isJudged(kept) ? 'Not sent yet' : 'Not judged yet'
 
   return (
     <li className="flex items-center gap-4 py-3.5 first:pt-0">
@@ -103,8 +103,8 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
       <span className="w-16 shrink-0 text-xs tabular-nums text-muted">{minutes} min</span>
       <span className="w-28 shrink-0 text-xs tabular-nums">
         {kept ? (
-          <Link to={`/attempts/${kept.id}`} aria-label={`Open your last try at ${title}, which is ${missing}`} className="link">
-            Last try {missing}
+          <Link to={`/attempts/${kept.id}`} aria-label={`${missing}: open your last try at ${title}`} className="link">
+            {missing}
           </Link>
         ) : last && (
           <Link to={`/attempts/${last.id}`} aria-label={`Review your last try at ${title}, ${last.score} of ${last.total}`} className="link">
