@@ -95,7 +95,6 @@ export default function Forum() {
   const counts = data?.counts
   const total = Object.values(counts ?? {}).reduce((a, b) => a + b, 0)
   const posts = data?.posts ?? []
-  const full = posts.length >= limit
 
   const topicButton = (id: string, label: string, count: number) => {
     const active = id === (topic?.id ?? 'all')
@@ -110,7 +109,7 @@ export default function Forum() {
           )}
         >
           {label}
-          {counts && <span className="text-xs tabular-nums">{count}</span>}
+          {count > 0 && <span className="text-xs tabular-nums">{count}</span>}
         </button>
       </li>
     )
@@ -179,16 +178,6 @@ export default function Forum() {
             />
           )}
 
-          {data && data.newPosts > 0 && (
-            <button
-              onClick={showNewPosts}
-              className="sticky top-24 z-10 mx-auto flex items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-4 py-1.5 text-xs font-medium text-accent shadow-raised transition-colors hover:bg-accent hover:text-accent-fg"
-            >
-              <ArrowUp className="size-3.5" />
-              {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}
-            </button>
-          )}
-
           {!data && !error && (
             <Card>
               <ul className="divide-y divide-line" aria-label="Loading posts">
@@ -200,7 +189,18 @@ export default function Forum() {
           )}
 
           {posts.length > 0 && (
-            <Card className="overflow-hidden">
+            <Card>
+              {data && data.newPosts > 0 && (
+                <div className="sticky top-24 z-10 flex h-0 justify-center">
+                  <button
+                    onClick={showNewPosts}
+                    className="flex h-8 -translate-y-1/2 items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-4 text-xs font-medium text-accent shadow-raised transition-colors hover:bg-accent hover:text-accent-fg"
+                  >
+                    <ArrowUp className="size-3.5" />
+                    {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}
+                  </button>
+                </div>
+              )}
               <ul className="divide-y divide-line">
                 {posts.map((p) => (
                   <PostRow key={p.id} post={p} onVote={(v) => vote(p, v)} />
@@ -209,14 +209,14 @@ export default function Forum() {
             </Card>
           )}
 
-          {full && limit < POSTS_MAX && (
+          {data?.hasMore && limit < POSTS_MAX && (
             <div className="text-center">
               <Button disabled={busy} onClick={() => setLimit(limit + PAGE_SIZE)}>
                 {busy ? 'Loading…' : 'Show more'}
               </Button>
             </div>
           )}
-          {full && limit >= POSTS_MAX && (
+          {data?.hasMore && limit === POSTS_MAX && (
             <p className="text-center text-xs text-muted">
               Showing the first {POSTS_MAX}. Pick a topic or search to find older posts.
             </p>

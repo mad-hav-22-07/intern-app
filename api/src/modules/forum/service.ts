@@ -111,10 +111,10 @@ export async function listPosts(db: Db, me: string, query: PostQuery): Promise<F
   const rank = { hot: [desc(hot)], top: [desc(forumPosts.score)], new: [] }[query.sort]
 
   // Full-text search only matches whole words. The title match finds "Optiv" while it is being typed.
-  const titleLike = `%${query.q.replace(/[\\%_]/g, '\\$&')}%`
+  const words = query.q.split(/\s+/).map((word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`)
   const matches = or(
     sql`${forumPosts.search} @@ websearch_to_tsquery('english', ${query.q})`,
-    ilike(forumPosts.title, titleLike),
+    and(...words.map((word) => ilike(forumPosts.title, word))),
   )
 
   // The Data API refuses results over 1 MB, which 50 full posts could reach.

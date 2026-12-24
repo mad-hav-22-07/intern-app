@@ -13,27 +13,24 @@ export function PostRow({ post, onVote }: { post: ForumPost; onVote: (value: 1 |
   const { error, run } = useAction()
 
   return (
-    <li className="flex gap-4 px-5 py-4 transition-colors hover:bg-surface-2/60">
+    <li className="flex gap-4 px-5 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-surface-2/60">
       <VoteControl score={post.score} myVote={post.myVote} onVote={(v) => run(() => onVote(v))} vertical />
 
       <div className="min-w-0 flex-1">
         <Link to={`/forum/${post.id}`} className="group block">
           <h2 className="text-[15px] font-medium leading-snug transition-colors [overflow-wrap:anywhere] group-hover:text-accent">
+            {post.pinned && <Badge tone="accent" className="mr-2 align-[2px]">Pinned</Badge>}
             {post.title}
           </h2>
           <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">
             {post.body}
           </p>
         </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          {post.pinned && <Badge tone="accent">Pinned</Badge>}
-          <span className="text-ink">{post.flair}</span>
-          <span>· {TOPIC_LABEL[post.topic]}</span>
-          <span>·</span>
-          <Byline item={post} />
-          <span>· {timeAgo(post.createdAt)}</span>
-          {post.editedAt && <span>· edited</span>}
-        </div>
+        <p className="mt-2 text-xs leading-5 text-muted">
+          <span className="text-ink">{post.flair}</span> · {TOPIC_LABEL[post.topic]} · <Byline item={post} /> ·{' '}
+          {timeAgo(post.createdAt)}
+          {post.editedAt && ' · edited'}
+        </p>
         {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
       </div>
 

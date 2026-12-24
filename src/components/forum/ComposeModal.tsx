@@ -82,7 +82,7 @@ export function ComposeModal({
         post
           ? 'The post will be marked as edited.'
           : draft.isAnonymous
-            ? 'Nobody will see your name or roll number, not even admins.'
+            ? 'Nobody on the site will see your name or roll number, not even admins.'
             : 'Your name and roll number will show on the post.'
       }
       wide

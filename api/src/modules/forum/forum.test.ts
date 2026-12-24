@@ -143,6 +143,7 @@ test('filters, sorts and searches', async () => {
 
   expect(await ids('q=screens')).toEqual([fresh.id])
   expect(await ids('q=rubr')).toEqual([fresh.id])
+  expect(await ids('q=rubrik+scr')).toEqual([fresh.id])
   expect(await ids('q=0%25')).toEqual([old.id])
   expect(await ids('q=%25')).toEqual([old.id])
   expect(await ids(`q=${encodeURIComponent(`') or 1=1 --`)}`)).toEqual([])

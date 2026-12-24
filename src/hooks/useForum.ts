@@ -130,7 +130,7 @@ async function castVote<T>(
   }
 }
 
-type PostList = { posts: ForumPost[]; counts: TopicCounts; newPosts: number }
+type PostList = { posts: ForumPost[]; counts: TopicCounts; newPosts: number; hasMore: boolean }
 
 /** Updates the rows on screen without moving them. New posts are only counted, for the reader to pull in. */
 export function mergePosts(shown: PostList, fresh: PostList): PostList {
@@ -138,8 +138,8 @@ export function mergePosts(shown: PostList, fresh: PostList): PostList {
   const byId = new Map(fresh.posts.map((p) => [p.id, p]))
   const onScreen = new Set(shown.posts.map((p) => p.id))
   return {
+    ...fresh,
     posts: shown.posts.flatMap((p) => byId.get(p.id) ?? []),
-    counts: fresh.counts,
     newPosts: fresh.posts.filter((p) => !onScreen.has(p.id)).length,
   }
 }
@@ -155,7 +155,7 @@ export function useForumList({ topic, range, sort, q, limit }: PostQuery) {
       forumApi.listPosts({ topic, range, sort, q, limit }),
       forumApi.topicCounts(),
     ])
-    return { posts, counts, newPosts: 0 }
+    return { posts, counts, newPosts: 0, hasMore: posts.length === limit }
   }, [topic, range, sort, q, limit])
   const live = useLive(get, mergePosts)
 

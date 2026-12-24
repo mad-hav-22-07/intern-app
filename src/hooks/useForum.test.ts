@@ -74,12 +74,18 @@ test('a slow answer to an old filter never replaces the current one', async () =
 })
 
 test('a background refresh keeps the order, drops deleted posts and only counts new ones', () => {
-  const shown = { posts: [post('a'), post('b'), post('c')], counts: {}, newPosts: 0 }
-  const fresh = { posts: [post('new'), post('c', { score: 9 }), post('a')], counts: { sde: 3 }, newPosts: 0 }
+  const shown = { posts: [post('a'), post('b'), post('c')], counts: {}, newPosts: 0, hasMore: false }
+  const fresh = {
+    posts: [post('new'), post('c', { score: 9 }), post('a')],
+    counts: { sde: 3 },
+    newPosts: 0,
+    hasMore: true,
+  }
   expect(mergePosts(shown, fresh)).toEqual({
     posts: [post('a'), post('c', { score: 9 })],
     counts: { sde: 3 },
     newPosts: 1,
+    hasMore: true,
   })
   expect(mergePosts({ ...shown, posts: [] }, fresh)).toBe(fresh)
 })
@@ -96,4 +102,19 @@ test('comments nest, the accepted answer leads, and new votes do not reorder the
   const tree = nestComments(comments, 'best', 'answer', ranks)
   expect(tree.map((c) => c.id)).toEqual(['answer', 'high', 'low', 'orphan'])
   expect(tree[2].replies.map((c) => c.id)).toEqual(['reply'])
+})
+
+test('refreshes every 30 seconds, but not in a hidden tab', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  const timers = vi.spyOn(globalThis, 'setInterval')
+  await openList([post('a')])
+  const tick = timers.mock.calls.find(([, delay]) => delay === 30_000)?.[0] as () => void
+
+  await act(async () => tick())
+  expect(requests).toHaveLength(2)
+  await act(async () => requests[1].answer([post('a')]))
+  visibility.mockReturnValue('hidden')
+  await act(async () => tick())
+  expect(requests).toHaveLength(2)
+  vi.restoreAllMocks()
 })
