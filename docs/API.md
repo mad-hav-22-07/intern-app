@@ -74,3 +74,16 @@ message is safe to show. Days are calendar days in India, decided by the server.
 | --- | --- | --- |
 | `GET /bluebook/companies` | Every entry | → `company[]` |
 | `POST /bluebook/ask` | Ask a question | `askInput` → `askAnswer` |
+
+## `/admin` (contract: `admin.ts`)
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /admin/people` | Admin: how many students and how much they do. Counts only | → `peopleStats` |
+| `GET /admin/server?range=` | Admin: requests, delay and errors | `serverQuery` → `serverStats` |
+
+Every request writes one log line with its route pattern, status and time: `api/src/traffic.ts`. It never
+holds the address, the body or who asked. On a laptop the Server tab adds those up in memory. On Lambda it
+reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `logs:StartQuery` and
+`logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, once every
+ten minutes, so looking at it doesn't keep the database awake.

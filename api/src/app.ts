@@ -1,17 +1,20 @@
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
-import Fastify, { type FastifyBaseLogger, type FastifyInstance, type RawReplyDefaultExpression, type RawRequestDefaultExpression, type RawServerDefault } from 'fastify'
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type RawReplyDefaultExpression, type RawRequestDefaultExpression, type RawServerDefault } from 'fastify'
 import {
   hasZodFastifySchemaValidationErrors,
   serializerCompiler,
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
-import { requireLogin } from './auth'
+import { rememberAdmins, requireLogin } from './auth'
 import type { Services } from './config'
 import type { Db } from './db/client'
 import { AppError } from './errors'
 import { modules } from './modules'
+import { inMemory } from './modules/admin/memory'
+import { serverRoute } from './modules/admin/routes'
+import { measureRequests } from './traffic'
 
 export type App = FastifyInstance<
   RawServerDefault,
@@ -24,11 +27,21 @@ export type App = FastifyInstance<
 /** What each feature folder exports: it adds its own routes under its own prefix. */
 export type Module = (app: App, db: Db) => void | Promise<void>
 
-export async function buildApp({ db, verify }: Services, logger = false) {
+export async function buildApp(
+  { db, verify, server = inMemory() }: Services,
+  logger: boolean | { write: (line: string) => void } = false,
+) {
   const app = Fastify({
-    logger: logger && { redact: ['req.headers.authorization'] },
+    logger: logger && {
+      redact: ['req.headers.authorization'],
+      stream: logger === true ? undefined : logger,
+    },
+    // Fastify's own request lines hold the full address, search text included, and the IP.
+    logController: new LogController({ disableRequestLogging: true }),
     bodyLimit: 256 * 1024,
   }).withTypeProvider<ZodTypeProvider>()
+
+  measureRequests(app, server.record)
 
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
@@ -71,6 +84,17 @@ export async function buildApp({ db, verify }: Services, logger = false) {
         prefix: `/api${prefix}`,
       })
     }
+  })
+
+  await app.register(async (scope) => {
+    requireLogin(scope, db, verify, rememberAdmins())
+    await scope.register(rateLimit, {
+      max: 30,
+      timeWindow: '1 minute',
+      hook: 'preHandler',
+      keyGenerator: (request) => request.user.id,
+    })
+    serverRoute(scope.withTypeProvider<ZodTypeProvider>(), server)
   })
 
   return app

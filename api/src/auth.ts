@@ -54,8 +54,25 @@ async function findOrCreateUser(db: Db, who: Identity): Promise<User> {
   return created
 }
 
+const ADMIN_MEMORY_MS = 10 * 60_000
+
+/**
+ * Finds the student like `findOrCreateUser`, but asks the database about an admin only every ten
+ * minutes. Only for pages without personal data that must work while the database sleeps or is down.
+ */
+export function rememberAdmins(): typeof findOrCreateUser {
+  const admins = new Map<string, { user: User; until: number }>()
+  return async (db, who) => {
+    const known = admins.get(who.id)
+    if (known && known.until > Date.now()) return known.user
+    const user = await findOrCreateUser(db, who)
+    if (user.isAdmin) admins.set(who.id, { user, until: Date.now() + ADMIN_MEMORY_MS })
+    return user
+  }
+}
+
 /** Every route registered inside this scope needs a valid login. */
-export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken) {
+export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken, findUser = findOrCreateUser) {
   app.decorateRequest('user', null as unknown as User)
   app.addHook('onRequest', async (request) => {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1]
@@ -67,7 +84,7 @@ export function requireLogin(app: FastifyInstance, db: Db, verify: VerifyToken) 
     if (!who.email.endsWith(INSTITUTE_DOMAIN)) {
       throw forbidden(`Accounts are limited to ${INSTITUTE_DOMAIN} addresses.`)
     }
-    request.user = await findOrCreateUser(db, who)
+    request.user = await findUser(db, who)
   })
 }
 
