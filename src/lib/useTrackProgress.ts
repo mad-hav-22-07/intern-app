@@ -12,7 +12,7 @@ type TrackProgress = Awaited<ReturnType<typeof load>>
 
 let cached: TrackProgress | null = null
 
-/** What the trackers hold. Null until its own download, about 150 KB, has arrived. */
+/** What the trackers hold. Null until its own download, about 260 KB, has arrived. */
 export function useTrackProgress() {
   const [data, setData] = useState(cached)
 

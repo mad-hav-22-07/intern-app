@@ -1,6 +1,11 @@
-import { QUESTION_BANK } from './questionBank'
-import { PROBSTAT_TRACKS } from './probstat'
+import { CODING_TRACKS } from './codingTracks'
+import { CONSULT_TRACKS } from './consultTracks'
+import { CORE_TRACKS } from './coreTracks'
+import { FINANCE_TRACKS } from './financeTracks'
 import { NEETCODE_TRACKS } from './neetcode'
+import { PROBSTAT_TRACKS } from './probstat'
+import { QUANT_TRACKS } from './quantTracks'
+import { QUESTION_BANK } from './questionBank'
 
 // We link to material and never copy it, so a book you have to buy is a numbered grid. Item ids are what
 // students' ticks refer to, so they never change.
@@ -232,23 +237,6 @@ const mitProbability: StudyTrack = {
   ],
 }
 
-const puzzledQuant: StudyTrack = {
-  id: 'puzzledquant',
-  title: 'PuzzledQuant',
-  by: 'puzzledquant.com',
-  kind: 'platform',
-  blurb:
-    'Interview puzzles tagged with the firm that asked them. Start it after Brainstellar.',
-  effort: 'ongoing',
-  links: [
-    { label: 'PuzzledQuant', url: 'https://www.puzzledquant.com/', kind: 'official' },
-    { label: 'Free weekly puzzle (Substack)', url: 'https://puzzledquant.substack.com/', kind: 'free' },
-  ],
-  groups: [
-    { id: 'pq-first50', title: 'First 50 solved', note: 'Tick one for each puzzle you solve on the site. The numbers are a count, not the site’s own.', layout: 'grid', items: grid('pq', 1, 50) },
-  ],
-}
-
 const mentalMath: StudyTrack = {
   id: 'mental-math',
   title: 'Mental maths: 80 in 8',
@@ -273,16 +261,20 @@ const mentalMath: StudyTrack = {
   ],
 }
 
-/** Theory, then problem books, puzzles and drills. The SDE lists come last. */
+/** The quant ones first: theory, problem books, puzzles and drills. Then the other roles. */
 export const STUDY_TRACKS: StudyTrack[] = [
   mitProbability,
   ...PROBSTAT_TRACKS,
   mosteller,
   heardOnTheStreet,
   brainstellar,
-  puzzledQuant,
+  ...QUANT_TRACKS,
   mentalMath,
   ...NEETCODE_TRACKS,
+  ...CODING_TRACKS,
+  ...CONSULT_TRACKS,
+  ...FINANCE_TRACKS,
+  ...CORE_TRACKS,
 ]
 
 export const TRACK_MAP: Record<string, StudyTrack> = Object.fromEntries(

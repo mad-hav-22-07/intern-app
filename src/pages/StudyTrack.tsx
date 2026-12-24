@@ -20,6 +20,7 @@ import {
   type TrackGroup,
   type TrackItem,
 } from '@/data/quant'
+import { ROLES } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { useTicks } from '@/lib/useTicks'
 
@@ -147,6 +148,13 @@ function Group({
   )
 }
 
+/** The other trackers of the roles that use this one. */
+function relatedTracks(id: string) {
+  const byRole = ROLES.map((r) => r.sections.flatMap((s) => s.resources.flatMap((x) => x.track ?? [])))
+  const related = new Set(byRole.filter((ids) => ids.includes(id)).flat())
+  return STUDY_TRACKS.filter((t) => t.id !== id && related.has(t.id))
+}
+
 function TrackList({ tracks, ticked }: { tracks: StudyTrack[]; ticked: Set<string> }) {
   return (
     <ul className="space-y-0.5">
@@ -195,6 +203,7 @@ export default function StudyTrackPage() {
   const ids = trackItemIds(track)
   const doneCount = ids.filter((id) => ticked.has(id)).length
   const difficulties = trackDifficulties(track)
+  const related = relatedTracks(track.id)
   const groups = track.groups
     .map((group) => ({
       group,
@@ -288,10 +297,12 @@ export default function StudyTrackPage() {
             </ul>
           </section>
 
-          <section>
-            <SectionTitle>Other trackers</SectionTitle>
-            <TrackList tracks={STUDY_TRACKS.filter((t) => t.id !== track.id)} ticked={ticked} />
-          </section>
+          {related.length > 0 && (
+            <section>
+              <SectionTitle>Other trackers</SectionTitle>
+              <TrackList tracks={related} ticked={ticked} />
+            </section>
+          )}
         </aside>
       </div>
     </>
