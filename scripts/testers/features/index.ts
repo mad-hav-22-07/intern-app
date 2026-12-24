@@ -16,11 +16,13 @@ import { privacy } from './privacy'
 import { profile } from './profile'
 import { questionBank } from './questionBank'
 import { signIn } from './signIn'
+import { tour } from './tour'
 import { tracker } from './tracker'
 
 /** To check something new, add a file beside this one and list it here. */
 export const features: Feature[] = [
   signIn,
+  tour,
   profile,
   daily,
   questionBank,

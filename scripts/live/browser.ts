@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { Mismatch, PATIENCE_MS, shows } from '../testers/check'
-import { TESTERS, type TesterName } from '../testers/people'
+import { TESTERS, tourSeen, type TesterName } from '../testers/people'
 import type { Person } from '../testers/visit'
 
 /** Asleep, the database takes up to 35 seconds, and the site gives up after 40. */
@@ -35,6 +35,7 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
   let pagesOpened = 0
 
   async function openPage(who: string, report: (error: string) => void, login?: string) {
+    const localStorage = [...(login ? [{ name: LOGIN_KEY, value: login }] : []), ...(who in TESTERS ? [tourSeen(who as TesterName)] : [])]
     const context = await browser.newContext({
       baseURL: site,
       viewport: { width: 1280, height: 800 },
@@ -42,7 +43,7 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
       locale: 'en-IN',
       storageState: {
         cookies: [],
-        origins: login ? [{ origin: site, localStorage: [{ name: LOGIN_KEY, value: login }] }] : [],
+        origins: [{ origin: site, localStorage }],
       },
     })
     context.setDefaultTimeout(PATIENCE_MS)
