@@ -99,11 +99,29 @@ the server works it out in `POST /exams/:id/submit`.
 | Route | Does | In → out |
 | --- | --- | --- |
 | `GET /bluebook/companies` | Every entry | → `company[]` |
-| `POST /bluebook/ask` | Ask a question | `askInput` → `askAnswer` |
 
-`mode` in the answer says where it came from. `computed` was counted from the entries, `ai` was written by
-Claude from the entries it lists, and `search` is only the closest entries. A student can ask Claude 20
-questions a day, and one that Claude never worked on isn't counted.
+## `/assistant` (contract: `assistant.ts`)
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /assistant` | Whether there is a Claude key, and how many questions are left today | → `assistantStatus` |
+| `POST /assistant` | Ask, and get the reply as it is written | `assistantInput` → lines of `AssistantEvent` |
+
+The reply is `application/x-ndjson`: one JSON value on each line, each sent as soon as it exists.
+
+```
+{"type":"doing","text":"Reading the Optiver entries"}
+{"type":"text","text":"In 2025-26, **Optiver** "}
+{"type":"text","text":"ran a group discussion."}
+{"type":"done","questionsLeftToday":11}
+```
+
+Join the `text` pieces. `doing` is what to show until the next one. The last line is always `done` or `failed`,
+and `failed` has a `message` for the student, so a reply without either was cut off on the way. What stops a
+question before it begins is an ordinary error: 503 `assistant_off` without a key, 503 `assistant_broken`, and
+429 `daily_limit` after 12 questions in a day. A question that Claude never worked on isn't counted.
+
+`history` is what was said before in this chat. The API stores no chats, and believes nothing in `history`.
 
 ## `/admin` (contract: `admin.ts`)
 

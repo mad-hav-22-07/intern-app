@@ -6,7 +6,8 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 
 - Sign-in with an `@smail.iitm.ac.in` address. Profile, progress and streaks saved to the account.
 - Forum, friends (requests, leaderboard, challenges) and competitions with real listings.
-- Blue Book: browse, compare, and ask questions that are answered from its 182 entries with sources.
+- Blue Book: browse and compare its 182 entries.
+- Assistant: a chat that answers from the Blue Book, our competitions and our study material.
 - Question bank page and checked resources for every role.
 - Practice, SQL, the daily challenge and the mock interview questions.
 - Mock papers: eight multiple-choice papers marked on the server, and timed coding rounds scored in the
@@ -29,10 +30,10 @@ acceptable for practice, not for real exams.
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
-| Blue Book answers | Counts worked out by the API, and search results | The same, plus Claude Haiku 5.5 through the Claude API |
+| Assistant | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
 
-Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. Blue Book questions
-and the entries that match them go to Anthropic, outside AWS, without names, emails or roll numbers.
+Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. What students
+ask the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
 
 The live database sleeps when idle, and the first request then takes 15 to 30 seconds. Pages must show
 a loading state and not give up early. We keep it awake during testing hours.
@@ -49,7 +50,7 @@ a loading state and not give up early. We keep it awake during testing hours.
 | Wed 30 | Five to ten students test it. Every competition's date checked again. Bug fixes and a security check. |
 | Thu 31 | Beta goes live. |
 
-If we fall behind, cut in this order: friend challenges, then Blue Book answers (keep browsing and
+If we fall behind, cut in this order: friend challenges, then the assistant (keep browsing and
 analysis). Never cut sign-in, saved progress or the security check.
 
 ## Who does what

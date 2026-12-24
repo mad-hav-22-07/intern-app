@@ -201,20 +201,9 @@ The 182 entries are in `api/data/bluebook/`, and only signed-in students get the
 out stays empty on screen, never a zero or a guess. `shared/bluebookInsights.ts` reads numbers out of the
 printed text, for the site and the API alike.
 
-A question goes through `api/src/modules/bluebook/` in this order:
-
-1. `question.ts` picks out companies, roles, branches, seasons, a CGPA and what is being asked.
-2. If that explains every word and no company is named, `numbers.ts` works the answer out from all the
-   entries. No AI is involved.
-3. If not, `search.ts` finds the 8 closest entries, using those conditions and Postgres text search.
-4. If there is a Claude API key, `claude.ts` sends the question and those entries to Claude Haiku 5.5, and
-   nothing about the student. An answer that names no entry we sent is thrown away. Each student gets 20 a day.
-5. If Claude is off, fails or is used up, the student sees the closest entries. A question Claude never worked
-   on doesn't count toward the 20.
-
-`key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
-stay empty. `failure.ts` turns each way Claude can fail into a line for the log that says what to do.
-`npm run try:bluebook` asks ten questions with a real key and prints what they cost.
+In `api/src/modules/bluebook/`, `question.ts` reads companies, roles, branches and seasons out of a few words,
+`search.ts` finds the closest entries with Postgres text search, and `numbers.ts` works out counts, medians and
+extremes from all of them. Only the assistant uses these three.
 
 `search.questions.ts` has questions students ask, with the entries that answer them. A test checks that the
 search finds one of those in its top 5, and lists the one question it is known to miss. When a student asks
@@ -222,6 +211,35 @@ something it gets wrong, add that question there.
 
 The API reads entries from the code. The `bluebook_entries` table is only for searching, and `loadBluebook`
 in `seed.ts` keeps it in step.
+
+## Assistant
+
+`/assistant` is a chat with Claude Haiku 5.5, in `api/src/modules/assistant/`:
+
+1. `service.ts` counts the question, 12 a day for each student, and puts together what Claude gets: the question,
+   the latest part of the chat, today's date, the role and the company the chat was opened from. Nothing about
+   who is asking.
+2. `claude.ts` sends that with the rules and four tools. Claude picks a tool, we run it and send back the result,
+   at most twice, and then it writes. Every piece goes to the browser as it arrives.
+3. `tools.ts` has the four tools: search the Blue Book, work out a number from it, list open competitions, and
+   list what we have to prepare with. Claude can read nothing else, so a mock paper's answers, hidden tests and
+   other students can't come out, whatever someone types. Keep it that way: a new tool never returns those.
+4. `material.ts` is the last tool's data. It reads the same files in `src/data/` as the pages do.
+
+We chose tools over looking things up first because of follow-ups. "And for mechanical?" means nothing to a
+search, but Claude knows from the chat what to look up. Counts come from `numbers.ts`, so Claude does no sums.
+
+The chat is kept in the browser's memory (`src/hooks/useAssistant.ts`) and sent along with each question. A student
+can change it on the way, including the assistant's side. That gains nothing, because what can be looked up
+doesn't depend on it.
+
+`key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
+stay empty: the page then says the assistant isn't switched on. `failure.ts` turns each way Claude can fail into
+a line for the log and one for the student. `npm run try:assistant` has ten conversations with a real key and
+prints the replies, how long the first word took, and what they cost.
+
+On Lambda, `api/src/lambda.ts` sends every answer as a stream, pages and files too, because a function's address
+works either one way or the other.
 
 ## The live database is stricter
 
@@ -268,7 +286,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | An outside address the site loads or calls | The code, and `infra/content-security-policy.ts` |
 | Anything on AWS | `infra/`, then `npm run release` |
 | Blue Book entries | `api/data/bluebook/` |
-| How Claude answers | `RULES` in `api/src/modules/bluebook/claude.ts` |
+| How the assistant answers | `RULES` in `api/src/modules/assistant/claude.ts` |
+| What the assistant can look up | `api/src/modules/assistant/tools.ts` |
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
 | Colours, text sizes and corners | `src/index.css` |
 | Buttons, dialogs, badges, tabs | `src/components/ui/` |

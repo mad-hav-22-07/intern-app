@@ -21,7 +21,7 @@ Run every command in a terminal, from the main folder of the project, one at a t
 6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
    everything should be new.
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
-8. **Turn on Blue Book answers** with a Claude key, as described below. The rest of the site works without it.
+8. **Turn on the assistant** with a Claude key, as described below. The rest of the site works without it.
 9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
    accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed. Don't run it while
    students are using the site: it puts two posts on the forum and deletes them, with any answer someone wrote to them.
@@ -33,10 +33,10 @@ Run every command in a terminal, from the main folder of the project, one at a t
 
 ## The Claude key
 
-Blue Book answers come from Claude Haiku 5.5, through the Claude API. They are paid from the owner's own Claude
+The assistant is Claude Haiku 5.5, through the Claude API. It is paid from the owner's own Claude
 account, not from AWS: the Max plan includes $100 of API credits a month, already linked. The Claude Console
 organization has a limit of $40 a month and no card, so there is no other bill. When the credits or the limit run
-out, students see the closest entries instead. Leave auto-reload off and don't add a card.
+out, the assistant says so to students, and the rest of the site goes on. Leave auto-reload off and don't add a card.
 
 1. Open [API keys](https://platform.claude.com/keys/api-keys) in Claude Console and click **Create key**. If it first
    offers other ways to connect, click **Somewhere else**.
@@ -46,13 +46,13 @@ out, students see the closest entries instead. Leave auto-reload off and don't a
 4. In the private AWS window, open Secrets Manager in Mumbai and the secret whose name starts with
    `internappClaudeKey`. Click **Retrieve secret value**. It says there is no value yet. Click **Set secret value**,
    paste the key and save. For a later key, click **Edit** instead.
-5. Ask the Blue Book something on the live site. A new key works within five minutes, without a release.
+5. Ask the assistant something on the live site. A new key works within five minutes, without a release.
 
 Never paste the key into a chat, not even with Claude, or into a message or a file that Git keeps. If it may have
 leaked, delete it on the API keys page, make a new one and paste that into the same secret.
 
-**What leaves AWS:** the question and the entries that match it go to Anthropic, with no name, email or roll number
-added. Anthropic normally deletes both
+**What leaves AWS:** the question, the chat so far, the role the student is preparing for and what the assistant looks
+up go to Anthropic, with no name, email or roll number added. Anthropic normally deletes them
 [within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data).
 See what it has cost on the [Cost](https://platform.claude.com/spending/cost) page, and the limit under
 [Spend limits](https://platform.claude.com/spending/spend-limits).
@@ -117,8 +117,8 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   Cognito's limits on requests per second are shared by every user pool in the account and region, and the browser
   calls Cognito directly.
 - **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Otherwise
-  each waiting request keeps one of the 40 copies busy, and when all are busy, pages and files are refused too. Someone
-  who meets that has to reload.
+  each waiting request keeps one of the 40 copies busy, as does each reply the assistant is writing. When all are busy,
+  pages and files are refused too. Someone who meets that has to reload.
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
@@ -153,9 +153,25 @@ and 200 requests a day each, with 5 questions to the database per request. The d
 
 **Claude** is paid from the API credits, not on the AWS bill.
 [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) costs $0.10 per million tokens it reads and
-$0.50 per million it writes. We measured 46 typical questions in characters, not tokens, so this is an estimate: about
-3,500 tokens read and 300 written, or **$0.0005 a question**. A student can ask 20 a day. If 20 students all did, every
-day for 30 days, that is 12,000 questions and about $6. If each of them were as long as our limits allow, about $33.
+$0.50 per million it writes. A student can ask 12 questions a day, so 20 students who all use all of them for 30 days
+ask 7,200. This is the most one question can cost. The limits are in `api/src/modules/assistant/`:
+
+| | Tokens |
+| --- | --- |
+| Request 1 reads the rules and tools (2,500), the chat so far (1,500) and the question (200) | 4,200 |
+| Request 2 reads that again, everything looked up (3,350) and what Claude wrote before (2,000) | 9,550 |
+| Request 3 reads the same | 9,550 |
+| All of it, at $0.10 per million | 23,300, or $0.0023 |
+| Writing and thinking in all three together, at $0.50 per million | 2,000, or $0.0010 |
+| **One question** | **$0.0033, so 7,200 cost about $24 a month** |
+
+Claude keeps what it has read for five minutes and then charges a tenth for reading it again, but a quarter more for
+keeping it. If it kept everything and nothing were ever read again, those 7,200 would cost $28. An ordinary question
+makes two requests and costs about $0.0006, so about $5. These are estimates at 3 characters a token.
+`npm run try:assistant` prints the real numbers, for one to three cents.
+
+Each reply also keeps one of the 40 copies busy while it is written, for 45 seconds at most, even if the student closes
+the page. At 8 seconds each, 7,200 replies are under $1 of Lambda.
 
 ### If something goes wrong
 
