@@ -40,6 +40,13 @@ export const questionBank: Feature = {
       await page.getByRole('button', { name: /^Show all/ }).click()
       await rows.nth(1).waitFor()
     })
+    await check('Debugging has the projects with bugs to fix', async () => {
+      await filter('Role').selectOption('SDE')
+      await filter('Topic').selectOption('Debugging')
+      await shows(page.getByRole('table'), 'Fix three reported bugs in a Java school system')
+      await everyRow(3, 'Debugging')
+      await asha.go('/questions')
+    })
     await check('She ticks a question, and the tick is still there after a reload', async () => {
       const box = rows.nth(1).getByRole('checkbox')
       title = (await box.getAttribute('aria-label'))!

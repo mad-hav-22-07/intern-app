@@ -90,7 +90,7 @@ copy.
 **Today's challenge.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
-**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 887 links to questions
+**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 921 links to questions
 on other sites, never the questions themselves. `src/pages/QuestionBank.tsx` draws 100 rows at a time and
 keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
 `src/data/sameQuestion.ts` matches the two by their link, and ticking one ticks both. Pages in the first

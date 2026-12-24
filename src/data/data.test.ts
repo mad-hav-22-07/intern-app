@@ -19,9 +19,9 @@ const ids = [
   ...resources.map((r) => r.id),
 ]
 const TOPICS = new Set([
-  'Accounting', 'Aerospace', 'Aptitude', 'Arrays', 'Backtracking', 'Binary search', 'Biotech',
+  'Accounting', 'Aerospace', 'Aptitude', 'Arrays', 'Backtracking', 'Behavioural', 'Binary search', 'Biotech',
   'Bit manipulation', 'C and C++', 'CS fundamentals', 'Case competitions', 'Cases', 'Chemical', 'Civil',
-  'Corporate finance', 'DP', 'Data interpretation', 'Databases', 'Deep learning', 'Design', 'Digital design',
+  'Corporate finance', 'DP', 'Data interpretation', 'Databases', 'Debugging', 'Deep learning', 'Design', 'Digital design',
   'Discrete maths', 'Economics', 'Electrical', 'Graphs', 'Greedy', 'Group discussion', 'Growth', 'Guesstimates',
   'Hashing', 'Heap', 'Intervals', 'Linear algebra', 'Linked list', 'Logic puzzles', 'Machine learning',
   'Manufacturing', 'Market entry', 'Markets', 'Materials', 'Maths', 'Matrix', 'Mechanical', 'Mixed sets',

@@ -1,5 +1,5 @@
 import type { BankDifficulty, BankItem } from './questionBank'
-import { gate } from './bankHelpers'
+import { gate, stack } from './bankHelpers'
 
 const deepMl = (n: number, title: string, difficulty: BankDifficulty, topic: string): BankItem => ({
   id: `dml-${n}`,
@@ -79,4 +79,9 @@ export const ML: BankItem[] = [
   { id: 'ucb-cs189-sp25-final', title: 'CS 189 final, Spring 2025', source: 'UC Berkeley', url: 'https://people.eecs.berkeley.edu/~jrs/189/exam/finals25blank.pdf', difficulty: 'Hard', topics: ['Machine learning', 'Deep learning'], roles: ['aiml'], note: 'Solutions on the course page' },
   { id: 'kaggle-titanic', title: 'Titanic - Machine Learning from Disaster', source: 'Kaggle', url: 'https://www.kaggle.com/competitions/titanic', difficulty: 'Easy', topics: ['Machine learning'], roles: ['aiml'], note: 'Clean, train, validate and submit in a day' },
   { id: 'kaggle-house-prices', title: 'House Prices - Advanced Regression Techniques', source: 'Kaggle', url: 'https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques', difficulty: 'Medium', topics: ['Machine learning'], roles: ['aiml'], note: 'Give yourself 24 hours' },
+  stack('second-interview-bayes', 'stats', '86015/amazon-interview-question-probability-of-2nd-interview', 'Did that good feeling mean a second interview?', 'Easy', ['Probability'], ['aiml', 'quant'], 'Picture 200 candidates and count'),
+  stack('left-lane', 'stats', '622969/interview-question-over-the-long-term-what-fraction-do-i-expect-to-spend-in-th', 'Fraction of time in the left lane', 'Easy', ['Probability'], ['aiml', 'quant'], 'Balance the flow in each direction. It takes one line.'),
+  stack('detect-causation', 'stats', '435239/interview-question-if-correlation-doesnt-imply-causation-how-do-you-detect-ca', 'How do you detect causation?', 'Medium', ['Statistics'], ['aiml', 'consult'], 'Have a second method ready for when an A/B test isn’t possible'),
+  stack('low-r-squared', 'stats', '277292/data-scientist-interview-question-linear-regression-low-r2-and-what-would-yo', 'Your price model has a very low R-squared. What now?', 'Medium', ['Statistics', 'Machine learning'], ['aiml', 'fmcg'], 'Ask what the model is for before you try to improve it'),
+  stack('negative-r-squared', 'stats', '481904/why-can-r2-be-negative-in-linear-regression-interview-question', 'Can R-squared be negative?', 'Medium', ['Statistics'], ['aiml', 'quant'], 'Check the intercept, then think about unseen data'),
 ]

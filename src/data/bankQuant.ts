@@ -1,5 +1,5 @@
 import type { BankDifficulty, BankItem } from './questionBank'
-import { mit, mitExams } from './bankHelpers'
+import { mit, mitExams, stack } from './bankHelpers'
 import type { RoleId } from './roles'
 
 const bs = (
@@ -329,4 +329,16 @@ export const QUANT: BankItem[] = [
   mit('6-041sc-final-exam', '6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/pages/final-exam', '6.041SC final exam', 'Hard', ['Probability', 'Statistics'], ['quant'], 'Three past papers with solutions'),
   mit('18-s096-pset2', '18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/resources/mit18_s096f13_pset2', '18.S096 problem set 2: probability and stochastic processes', 'Hard', ['Probability'], ['quant'], 'Part A is definitions'),
   mit('18-s096-pset3', '18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/resources/mit18_s096f13_pset3', '18.S096 problem set 3: regression analysis', 'Hard', ['Statistics', 'Linear algebra'], ['quant']),
+  stack('three-calls-arbitrage', 'quant', '22328/arbitrage-opportunity-interview-question', 'Three call options and an arbitrage', 'Medium', ['Options and futures'], ['quant', 'finance'], 'How should an option’s price bend as the strike rises?'),
+  stack('million-dollar-flip', 'quant', '36124/trading-interview-gambling-question', 'One coin flip, a million dollars: how much do you bet?', 'Medium', ['Probability', 'Strategy'], ['quant'], 'The payout is ambiguous. Say how you read it first.'),
+  stack('card-game-how-many-times', 'quant', '40066/deciding-how-many-trades-to-make', 'How many times do you play the card game?', 'Medium', ['Probability', 'Strategy'], ['quant'], 'A good bet can still ruin you. Say how your stake changes with your money.'),
+  stack('card-one-to-twelve', 'quant', '46405/interview-question-card-betting', 'Bet on a card numbered 1 to 12', 'Easy', ['Probability'], ['quant'], 'Compare playing once with playing 10,000 times'),
+  stack('five-heads-28', 'quant', '80527/flip-a-coin-5-times-in-a-row-if-you-get-5-heads-you-get-28-how-much-w', 'Five heads pays $28', 'Easy', ['Probability'], ['quant'], 'Find the fair price, then say what changes if you play 5,000 times'),
+  stack('market-on-primes', 'quant', '70526/interview-market-making-strategy', 'Make a market on the primes below 100', 'Medium', ['Markets'], ['quant'], 'Decide how far to move your prices after each trade before you read the answers'),
+  stack('increasing-run-length', 'stats', '350923/brain-teaser-what-is-the-expected-length-of-an-iid-sequence-that-is-monotonical', 'How long does an increasing run last?', 'Medium', ['Probability'], ['quant'], 'How likely are the first n draws to be in order?'),
+  stack('guess-order-of-draws', 'stats', '583062/qr-interview-problem-guessing-order-of-draws-from-iid-u0-1', 'Guess the order of random draws', 'Hard', ['Probability', 'Strategy'], ['quant'], 'Start with the best guess for the first draw only'),
+  stack('extra-redraw', 'math', '4811983/game-theory-probability-interview-question', 'Best of several random numbers, with one more redraw than your rival', 'Hard', ['Probability', 'Strategy'], ['quant'], 'The answers on the page disagree at first. Solve the one-redraw game before this one.'),
+  stack('free-throw-games', 'math', '869821/free-throw-interview-question', 'Which free-throw game would you pick?', 'Easy', ['Probability'], ['quant', 'aiml'], 'Reason about spread before you calculate'),
+  stack('plane-own-seats', 'math', '464625/expected-number-of-people-sitting-in-the-right-seats', 'How many plane passengers get their own seat?', 'Medium', ['Probability'], ['quant'], 'A step on from the usual last-passenger question'),
+  stack('book-errors-two-reviewers', 'math', '4834122/probability-interview-question-hidden-assumptions-and-phrasing-issues', 'Estimate errors in a book from two reviewers', 'Easy', ['Probability', 'Statistics'], ['quant', 'aiml', 'consult'], 'State the assumption that makes the arithmetic work'),
 ]
