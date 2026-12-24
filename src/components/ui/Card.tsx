@@ -29,8 +29,6 @@ export function CardHead({
 }: {
   title: ReactNode
   sub?: ReactNode
-  /** Not drawn. Kept so pages that still pass one compile. */
-  icon?: ReactNode
   action?: ReactNode
   className?: string
 }) {
