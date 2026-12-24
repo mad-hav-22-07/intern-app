@@ -93,7 +93,7 @@ function Thread({ postId }: { postId: string }) {
 
   const addComment = async (input: CommentInput) => {
     await thread.addComment(input)
-    logActivity('forum')
+    if (!input.isAnonymous) logActivity('forum')
   }
   const deletePost = async () => {
     await forumApi.deletePost(postId)

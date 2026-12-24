@@ -19,7 +19,7 @@ export function Leaderboard() {
     <div className="space-y-4">
       <p className="max-w-3xl text-xs leading-relaxed text-muted">
         Last 7 days counts everything logged, today included: resources, problems, daily challenges,
-        mock exams and forum posts. Problems solved is the all-time total from Practice. A streak is
+        mock exams and forum posts under your name. Problems solved is the all-time total from Practice. A streak is
         days in a row with something logged. Equal numbers share a rank.
       </p>
       <div className="flex items-center justify-between gap-4">
