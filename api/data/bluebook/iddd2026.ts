@@ -1,16 +1,8 @@
-import type { Company } from '../bluebookTypes'
+import type { Company } from '@shared/contracts/bluebook'
 
 /**
- * IDDD Intern Bluebook 2026-27, extracted from the Placement & Internship
- * Cell's compilation of the 2025-26 internship season. This edition targets
- * dual-degree (IDDD) students specifically, so eligibility lists frequently
- * name individual IDDD tracks (e.g. "IDDD Data Science", "IDDD Quantitative
- * Finance") alongside the usual B.Tech/M.Tech branches. Those track names are
- * not part of the shared `DEPTS` list, so where the book calls out IDDD-track
- * eligibility explicitly, it is preserved in `feedback` rather than dropped.
- *
- * All descriptions and feedback below are paraphrased summaries, not
- * transcriptions of the source document.
+ * IDDD Intern Blue Book 2026-27, about the 2025-26 season. Paraphrased, not transcribed.
+ * IDDD tracks have no department code, so eligible tracks are listed in `feedback`.
  */
 export const BLUEBOOK_IDDD: Company[] = [
   {

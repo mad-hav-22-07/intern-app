@@ -1,14 +1,6 @@
-import type { Company } from '../bluebookTypes'
+import type { Company } from '@shared/contracts/bluebook'
 
-/**
- * 2025-26 IIT Madras Internship Blue Book, structured.
- *
- * Source: Blue_Book/Internship_Bluebook_2025-26.pdf (SDC team compilation of
- * student feedback forms). Job descriptions and feedback below are
- * paraphrased, not transcribed, per the confidentiality notice on the source
- * document. Numbers (applied/shortlisted/offers, stipend, CGPA cutoffs) are
- * recorded only where the book states them explicitly.
- */
+/** Internship Blue Book 2025-26. Paraphrased, not transcribed. Only numbers the book prints. */
 export const BLUEBOOK_2025: Company[] = [
   {
     id: 'bb-2526-optiver-quant-trading',

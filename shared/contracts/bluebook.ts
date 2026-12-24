@@ -46,10 +46,15 @@ export const askSource = z.object({
 export type AskSource = z.infer<typeof askSource>
 
 export const askAnswer = z.object({
-  /** `search` means the AI is off or over its limit, so only the sources are shown. */
-  mode: z.enum(['ai', 'search']),
+  /**
+   * `ai`: written from the sources. `computed`: worked out from every entry, without AI.
+   * `search`: only the closest entries, because AI is off, failed, or over the daily limit.
+   */
+  mode: z.enum(['ai', 'computed', 'search']),
+  /** Null in `search` mode. */
   answer: z.string().nullable(),
   sources: z.array(askSource),
+  /** How many more answers this student can get from AI today. */
   questionsLeftToday: z.number().int(),
 })
 export type AskAnswer = z.infer<typeof askAnswer>

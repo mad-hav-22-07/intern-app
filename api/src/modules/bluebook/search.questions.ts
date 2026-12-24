@@ -20,7 +20,7 @@ export const QUESTIONS: [question: string, expected: Expected][] = [
   ['jpmc quant research interview experience', ['bb-2526-jpmorgan-quant-research', 'bb-2425-jpmorgan-qr']],
   [
     'which companies have a group discussion round',
-    (c) => c.rounds.some((r) => /group discussion|\bGD\b/.test(r) && !/no GD/.test(r)),
+    (c) => c.rounds.some((r) => /group discussion|\bGD\b/i.test(r) && !/no GD/i.test(r)),
   ],
   ['core companies for chemical engineering', (c) => c.profile === 'core' && takes('CH')(c)],
   [
@@ -55,6 +55,7 @@ export const QUESTIONS: [question: string, expected: Expected][] = [
       'bb-2526-wells-fargo-tech',
       'bb-2526-accenture-ai-decision-science',
       'bb-2526-appian-swe',
+      'bb-2425-accenture-aae',
       'bb-2425-microsoft-ml',
     ],
   ],
@@ -108,6 +109,7 @@ export const QUESTIONS: [question: string, expected: Expected][] = [
       'bb-iddd-graviton-swe',
       'bb-iddd-graviton-qr',
       'bb-2526-tower-research',
+      'bb-2526-alphagrep-quant-trading',
       'bb-2526-alphagrep-swd',
       'bb-2425-alphagrep',
       'bb-2425-nksecurities-quant',
