@@ -27,6 +27,8 @@
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
+    "@aws-sdk/client-cloudwatch": "^3.1197.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1197.0",
     "@aws-sdk/client-rds-data": "^3.1197.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/helmet": "^13.2.1",
