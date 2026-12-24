@@ -135,6 +135,7 @@ const passwordOk = (password: string) => passwordChecks(password).every((c) => c
 const TOO_MANY = 'Too many attempts. Wait 15 minutes and try again.'
 // Cognito counts codes by the hour: 15 tries and 5 resends for a sign-up, 5 to 20 for a reset.
 const TOO_MANY_CODES = 'Too many attempts. Wait an hour and try again.'
+const SIGN_UPS_FULL = "We've opened all the new accounts we can today. Try again tomorrow."
 const NOT_SET_UP = "Sign-in isn't set up on this copy of the site."
 const NO_MATCH = "That email and password don't match."
 const WRONG_CODE = "That code isn't right. Use the one in our newest email."
@@ -157,8 +158,9 @@ const MESSAGES: Record<string, string> = {
 function explain(error: unknown): string {
   if (!(error instanceof CognitoError)) throw error
   if (/password attempts exceeded/i.test(error.message)) return TOO_MANY
-  // Our own limit on codes for one address, from the trigger described in `.env.example`.
+  // Our own limits, from the trigger described in `.env.example`.
   if (error.code === 'UserLambdaValidationException' && /too many/i.test(error.message)) return TOO_MANY_CODES
+  if (error.code === 'UserLambdaValidationException' && /tomorrow/i.test(error.message)) return SIGN_UPS_FULL
   if (/daily email limit/i.test(error.message)) return "We've sent all the emails we can today. Try again tomorrow."
   return MESSAGES[error.code] ?? "Sign-in isn't working right now. Try again in a few minutes."
 }

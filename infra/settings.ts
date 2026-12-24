@@ -1,4 +1,6 @@
 export const REGION = 'ap-south-1'
+/** Aurora needs a network in two of them. */
+export const ZONES = [`${REGION}a`, `${REGION}b`]
 
 /**
  * The most copies of each function that may run at once. AWS sets this many aside for us, so a flood on our
@@ -12,5 +14,9 @@ export const REGION = 'ap-south-1'
  */
 export const COPIES: { api: number; signUp: number } | null = { api: 40, signUp: 5 }
 
-/** Claude for Blue Book answers. `null` keeps it off, and the API then has no permission to call it. */
-export const BEDROCK: { region: string; model: `global.${string}` } | null = null
+/**
+ * The most accounts that may be started in a day, by everyone together. Without it a script could start
+ * thousands with made-up roll numbers: Cognito charges for each one after the first 10,000 in a month, and
+ * stops at 50 emails a day for the whole AWS account. Raise it on a day when many students are invited.
+ */
+export const SIGN_UPS_PER_DAY = 30

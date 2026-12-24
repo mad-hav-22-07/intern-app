@@ -3,12 +3,13 @@ import * as cognito from 'aws-cdk-lib/aws-cognito'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
 import * as ec2 from 'aws-cdk-lib/aws-ec2'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
-import { NodejsFunction, OutputFormat } from 'aws-cdk-lib/aws-lambda-nodejs'
+import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs'
 import * as rds from 'aws-cdk-lib/aws-rds'
+import { CfnSecret } from 'aws-cdk-lib/aws-secretsmanager'
 import type { Construct } from 'constructs'
 import { fileURLToPath } from 'node:url'
 import { roleWithLogs } from './role'
-import { REGION, type COPIES } from './settings'
+import { REGION, SIGN_UPS_PER_DAY, ZONES, type COPIES } from './settings'
 
 type Props = StackProps & { copies: typeof COPIES }
 
@@ -19,11 +20,13 @@ export class DataStack extends Stack {
   readonly cluster: rds.DatabaseCluster
   readonly userPool: cognito.UserPool
   readonly client: cognito.UserPoolClient
+  readonly claudeKey: CfnSecret
   readonly databaseName = 'internapp'
 
   constructor(scope: Construct, id: string, { copies, ...props }: Props) {
     super(scope, id, props)
     this.cluster = this.database()
+    this.claudeKey = this.emptySecret()
     this.userPool = this.accounts(copies)
     this.client = this.userPool.addClient('Site', {
       generateSecret: false,
@@ -50,6 +53,7 @@ export class DataStack extends Stack {
       DatabaseName: this.databaseName,
       ClusterArn: this.cluster.clusterArn,
       SecretArn: this.cluster.secret!.secretArn,
+      ClaudeKeySecret: this.claudeKey.ref,
     }
     for (const [name, value] of Object.entries(outputs)) new CfnOutput(this, name, { value })
   }
@@ -58,8 +62,8 @@ export class DataStack extends Stack {
     // Lambda reaches the database through AWS's Data API, so this network has no way in or out.
     const vpc = new ec2.Vpc(this, 'Network', {
       ipAddresses: ec2.IpAddresses.cidr('10.0.0.0/24'),
-      // Named here, or CDK would look them up and save the account number in a file.
-      availabilityZones: [`${REGION}a`, `${REGION}b`],
+      // Named, or CDK would look them up and save the account number in a file.
+      availabilityZones: ZONES,
       natGateways: 0,
       subnetConfiguration: [{ name: 'Database', subnetType: ec2.SubnetType.PRIVATE_ISOLATED }],
       restrictDefaultSecurityGroup: false,
@@ -83,12 +87,26 @@ export class DataStack extends Stack {
     })
   }
 
+  /**
+   * Holds the Claude API key, which is pasted in the AWS console. It has no value here, so there is
+   * nothing a later release could put over the pasted one.
+   */
+  private emptySecret() {
+    const secret = new CfnSecret(this, 'internappClaudeKey', {
+      description: 'The Claude API key for Blue Book answers. infra/README.md says how to make one.',
+    })
+    // CloudFormation names a secret after this id. The name must start with ours, and be easy to find.
+    secret.overrideLogicalId('internappClaudeKey')
+    secret.applyRemovalPolicy(RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE)
+    return secret
+  }
+
   /** The settings the site needs, explained in `.env.example`. */
   private accounts(copies: Props['copies']) {
     const signUps = new dynamodb.TableV2(this, 'SignUps', {
       partitionKey: { name: 'slot', type: dynamodb.AttributeType.STRING },
       timeToLiveAttribute: 'freeAt',
-      // Nothing in it matters after an hour.
+      // Nothing in it matters after a day.
       removalPolicy: RemovalPolicy.DESTROY,
     })
     const { role, logGroup } = roleWithLogs(this, 'PreSignUp')
@@ -101,12 +119,12 @@ export class DataStack extends Stack {
       // Cognito gives up after 5 seconds.
       timeout: Duration.seconds(5),
       reservedConcurrentExecutions: copies?.signUp,
-      environment: { TABLE: signUps.tableName },
-      bundling: { format: OutputFormat.ESM, target: 'node24', minify: true, bundleAwsSDK: true },
+      environment: { TABLE: signUps.tableName, PER_DAY: String(SIGN_UPS_PER_DAY) },
+      bundling: { target: 'node24', minify: true, bundleAwsSDK: true },
       role,
       logGroup,
     })
-    signUps.grant(role, 'dynamodb:PutItem')
+    signUps.grant(role, 'dynamodb:PutItem', 'dynamodb:UpdateItem')
 
     return new cognito.UserPool(this, 'Accounts', {
       selfSignUpEnabled: true,
@@ -133,7 +151,8 @@ export class DataStack extends Stack {
       },
       lambdaTriggers: { preSignUp },
       deletionProtection: true,
-      removalPolicy: RemovalPolicy.RETAIN,
+      // A first deploy that fails takes its empty user pool with it. After that the pool outlives the stack.
+      removalPolicy: RemovalPolicy.RETAIN_ON_UPDATE_OR_DELETE,
     })
   }
 }

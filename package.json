@@ -25,14 +25,16 @@
     "verify:sql": "tsx scripts/verify-sql.mts",
     "verify:driver": "tsx scripts/verify-driver.mts",
     "check:links": "tsx scripts/check-links.mts",
+    "try:bluebook": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/try-bluebook.mts",
     "db:live": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/prepare-live.mts",
     "make-admin": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/make-admin.mts"
   },
   "dependencies": {
-    "@anthropic-ai/bedrock-sdk": "^1.4.2",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-cloudwatch": "^3.1197.0",
     "@aws-sdk/client-cloudwatch-logs": "^3.1197.0",
     "@aws-sdk/client-rds-data": "^3.1197.0",
+    "@aws-sdk/client-secrets-manager": "^3.1197.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.1",

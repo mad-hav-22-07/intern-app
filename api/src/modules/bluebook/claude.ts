@@ -1,11 +1,13 @@
-import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk'
+import Anthropic from '@anthropic-ai/sdk'
 import type { Company } from '@shared/contracts/bluebook'
 import { z } from 'zod'
+import { ClaudeFailure, NO_KEY, toFailure } from './failure'
+import { claudeKey, type ClaudeKey } from './key'
 
-const DEFAULT_MODEL = 'global.anthropic.claude-opus-5-6'
+const MODEL = 'claude-haiku-5-5'
 /** Covers its thinking and a short answer. Also the most one question can cost in output. */
 const MAX_OUTPUT_TOKENS = 4000
-/** The browser gives up after 40 seconds, so stop in time to send the entries instead. */
+/** The browser gives up after 40 seconds, so stop in time to send the entries instead. Fetching the key counts too. */
 const TIMEOUT_MS = 25_000
 
 const RULES = `You answer students' questions about internship hiring. Each message is JSON: "question", and "entries", the placement book entries closest to it.
@@ -35,29 +37,63 @@ const REPLY_SCHEMA = {
   additionalProperties: false,
 }
 
-export type Answer = { text: string; sources: Company[] }
+export type Tokens = { input: number; output: number }
+export type Answer = { text: string; sources: Company[]; tokens: Tokens }
+/** Throws a `ClaudeFailure` for anything but a usable answer. */
 export type AskClaude = (question: string, entries: Company[]) => Promise<Answer>
 
-/** Null unless BEDROCK_REGION is set. Only the question and the entries are ever sent. */
+/** Null without a key or a place to find one. Only the question and the entries are ever sent. */
 export function connectClaude(env = process.env): AskClaude | null {
-  if (!env.BEDROCK_REGION) return null
-  const model = env.BEDROCK_MODEL || DEFAULT_MODEL
-  const client = new AnthropicBedrock({ awsRegion: env.BEDROCK_REGION, timeout: TIMEOUT_MS, maxRetries: 0 })
-
+  const key = claudeKey(env)
+  if (!key) return null
   return async (question, entries) => {
-    const message = await client.messages.create({
-      model,
+    const signal = AbortSignal.timeout(TIMEOUT_MS)
+    try {
+      return await ask(key, question, entries, signal)
+    } catch (error) {
+      if (error instanceof Anthropic.AuthenticationError) key.forget()
+      throw toFailure(error, signal.aborted)
+    }
+  }
+}
+
+async function ask(key: ClaudeKey, question: string, entries: Company[], signal: AbortSignal): Promise<Answer> {
+  const apiKey = await key.read(signal).catch((error: Error) => {
+    if (signal.aborted) throw error
+    throw new ClaudeFailure("The secret with the Claude API key couldn't be read.", false, { type: error.name })
+  })
+  if (!apiKey) throw new ClaudeFailure(NO_KEY, false)
+
+  const message = await new Anthropic({ apiKey, maxRetries: 0 }).messages.create(
+    {
+      model: MODEL,
       max_tokens: MAX_OUTPUT_TOKENS,
       system: RULES,
       messages: [{ role: 'user', content: JSON.stringify({ entries, question }) }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: REPLY_SCHEMA } },
-    })
-    if (message.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${message.stop_reason}`)
+    },
+    { signal },
+  )
+  if (message.stop_reason === 'refusal') throw new ClaudeFailure('Claude declined to answer this question.', true)
+  if (message.stop_reason !== 'end_turn') {
+    throw new ClaudeFailure('Claude stopped before the answer was finished.', true, { stop: message.stop_reason })
+  }
 
-    const text = message.content.map((block) => (block.type === 'text' ? block.text : '')).join('')
-    const { answered, answer, sourceIds } = reply.parse(JSON.parse(text))
-    const sources = entries.filter((c) => sourceIds.includes(c.id))
-    if (answered && !sources.length) throw new Error('Claude answered without a source we gave it')
-    return { text: answer, sources: answered ? sources : [] }
+  const text = message.content.map((block) => (block.type === 'text' ? block.text : '')).join('')
+  const read = reply.safeParse(parsed(text))
+  if (!read.success) throw new ClaudeFailure("Claude's answer didn't have the form we asked for.", true)
+  const { answered, answer, sourceIds } = read.data
+  const sources = entries.filter((c) => sourceIds.includes(c.id))
+  if (answered && !sources.length) throw new ClaudeFailure('Claude answered without a source we gave it.', true)
+  const { input_tokens: input, output_tokens: output } = message.usage
+  return { text: answer, sources: answered ? sources : [], tokens: { input, output } }
+}
+
+/** Undefined for text that isn't JSON. The usual error would quote it. */
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
   }
 }

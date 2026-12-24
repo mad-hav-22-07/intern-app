@@ -293,6 +293,7 @@ test.each([
   ['LimitExceededException', 'Exceeded daily email limit for the operation or the account.', 'tomorrow'],
   ['CodeDeliveryFailureException', '', "couldn't send"],
   ['UserLambdaValidationException', 'PreSignUp failed with error Too many codes for this address.', 'Wait an hour'],
+  ['UserLambdaValidationException', 'PreSignUp failed with error No sign-ups left today. Try again tomorrow.', 'Try again tomorrow'],
   ['UserLambdaValidationException', 'PreSignUp failed with error Not a student address.', 'limited to @smail'],
 ])('asking for a code turns %s (%s) into a readable message', async (type, message, shown) => {
   answer = () => refused(type, message)

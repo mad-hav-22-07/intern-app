@@ -5,23 +5,30 @@ import { COMPANIES } from '../../../data/bluebook'
 import { aiUsage } from '../../db/schema'
 import { DAILY_LIMIT } from './service'
 
-const create = vi.hoisted(() => vi.fn())
-vi.mock('@anthropic-ai/bedrock-sdk', () => ({
-  AnthropicBedrock: class {
-    messages = { create }
-  },
-}))
+/** Stands in for Claude's servers. Everything up to the request that leaves is the real code. */
+const create = vi.fn<(request: any, init: RequestInit) => Response | Promise<Response>>()
+const claude = async (url: string | URL | Request, init: RequestInit = {}) => {
+  expect(String(url)).toBe('https://api.anthropic.com/v1/messages')
+  return create(JSON.parse(String(init.body)), init)
+}
+const http = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'request-id': 'req_1' } })
+const refused = (status: number, type: string, message = 'no', error_code?: string) =>
+  http(status, { type: 'error', error: { type, message, details: error_code ? { error_code } : null } })
 
 const QUESTION = 'what does optiver ask in the interview'
 const OPTIVER = 'bb-2526-optiver-swe'
 
-const reply = (body: unknown, stop_reason = 'end_turn') => ({
-  stop_reason,
-  content: [
-    { type: 'thinking', thinking: '', signature: '' },
-    { type: 'text', text: typeof body === 'string' ? body : JSON.stringify(body) },
-  ],
-})
+const reply = (body: unknown, stop_reason = 'end_turn') => () =>
+  http(200, {
+    type: 'message',
+    stop_reason,
+    content: [
+      { type: 'thinking', thinking: '', signature: '' },
+      { type: 'text', text: typeof body === 'string' ? body : JSON.stringify(body) },
+    ],
+    usage: { input_tokens: 1200, output_tokens: 80 },
+  })
 const goodReply = reply({ answered: true, answer: 'Mental maths and a group task.', sourceIds: [OPTIVER] })
 
 let t: Awaited<ReturnType<typeof createTestApp>>
@@ -32,11 +39,14 @@ const ask = async (roll: string, question = QUESTION) => {
 }
 
 beforeEach(() => {
-  create.mockReset().mockResolvedValue(goodReply)
+  create.mockReset().mockImplementation(goodReply)
+  vi.stubGlobal('fetch', claude)
+  vi.stubEnv('ANTHROPIC_API_KEY', '')
 })
 afterEach(async () => {
   await t.close()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
 describe('without AI', () => {
@@ -74,7 +84,7 @@ describe('without AI', () => {
 
 describe('with AI', () => {
   beforeEach(async () => {
-    vi.stubEnv('BEDROCK_REGION', 'ap-south-1')
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-laptop')
     t = await createTestApp()
   })
 
@@ -93,7 +103,9 @@ describe('with AI', () => {
     await t.as('me23b000')('GET', '/api/me')
     await ask('me23b000', attack)
     const [request] = create.mock.calls[0]
-    expect(request.model).toBe('global.anthropic.claude-opus-5-6')
+    // Haiku 5.5 refuses fields older models took, such as temperature, so the whole list is checked.
+    expect(Object.keys(request).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system'])
+    expect(request).toMatchObject({ model: 'claude-haiku-5-5', output_config: { effort: 'low', format: { type: 'json_schema' } } })
     expect(request.system).not.toContain('optiver')
     expect(request.messages).toHaveLength(1)
     const sent = JSON.parse(request.messages[0].content)
@@ -103,14 +115,14 @@ describe('with AI', () => {
   })
 
   test('drops a cited id that was not retrieved', async () => {
-    create.mockResolvedValue(
+    create.mockImplementation(
       reply({ answered: true, answer: 'Maths.', sourceIds: ['bb-2526-google', OPTIVER, 'made-up'] }),
     )
     expect((await ask('me23b000')).sources.map((s) => s.companyId)).toEqual([OPTIVER])
   })
 
   test('says so when the entries do not answer', async () => {
-    create.mockResolvedValue(
+    create.mockImplementation(
       reply({ answered: false, answer: "The entries don't mention food.", sourceIds: [OPTIVER] }),
     )
     expect(await ask('me23b000')).toMatchObject({
@@ -121,16 +133,27 @@ describe('with AI', () => {
   })
 
   test.each([
-    ['refuses', () => Promise.resolve(reply('', 'refusal'))],
-    ['is cut off', () => Promise.resolve(reply('{"answered": true, "answ', 'max_tokens'))],
-    ['breaks the format', () => Promise.resolve(reply('Sure! Here you go'))],
-    ['cites only entries it was not given', () => Promise.resolve(reply({ answered: true, answer: 'x', sourceIds: ['bb-x'] }))],
-    ['times out', () => Promise.reject(new Error('Request timed out.'))],
-  ])('falls back to the closest entries when Claude %s', async (_, outcome) => {
+    ['refuses', reply('', 'refusal')],
+    ['is cut off', reply('{"answered": true, "answ', 'max_tokens')],
+    ['breaks the format', reply('Sure! Here you go')],
+    ['cites only entries it was not given', reply({ answered: true, answer: 'x', sourceIds: ['bb-x'] })],
+  ])('falls back to the closest entries when Claude %s, and the question counts', async (_, outcome) => {
     create.mockImplementation(outcome)
     const res = await ask('me23b000')
     expect(res).toMatchObject({ mode: 'search', answer: null, questionsLeftToday: DAILY_LIMIT - 1 })
     expect(res.sources.length).toBeGreaterThan(0)
+  })
+
+  test('questions Claude never worked on are given back, also when many fail at once', async () => {
+    create.mockImplementation(() => refused(529, 'overloaded_error'))
+    const [res] = await Promise.all(Array.from({ length: DAILY_LIMIT }, () => ask('me23b000')))
+    expect(res).toMatchObject({ mode: 'search', answer: null })
+    expect(res.sources.length).toBeGreaterThan(0)
+    // One try each: a second would keep the student waiting.
+    expect(create).toHaveBeenCalledTimes(DAILY_LIMIT)
+
+    create.mockImplementation(goodReply)
+    expect((await ask('me23b000')).questionsLeftToday).toBe(DAILY_LIMIT - 1)
   })
 
   test('questions sent at once cannot pass the daily limit', async () => {

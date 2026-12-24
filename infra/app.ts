@@ -1,10 +1,12 @@
 import { App, Tags } from 'aws-cdk-lib'
 import { AppStack } from './app-stack'
 import { DataStack } from './data-stack'
-import { BEDROCK, COPIES, REGION } from './settings'
+import { APP, DATA, PermissionsStack } from './permissions-stack'
+import { COPIES, REGION } from './settings'
 
 const app = new App()
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: REGION }
-const data = new DataStack(app, 'internapp-data', { env, terminationProtection: true, copies: COPIES })
-new AppStack(app, 'internapp-app', { env, data, copies: COPIES, bedrock: BEDROCK })
+new PermissionsStack(app, 'internapp-permissions', { env })
+const data = new DataStack(app, DATA, { env, terminationProtection: true, copies: COPIES })
+new AppStack(app, APP, { env, data, copies: COPIES })
 Tags.of(app).add('project', 'internapp')
