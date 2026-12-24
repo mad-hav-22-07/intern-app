@@ -5,6 +5,17 @@ export const TITLE_MIN = 5
 export const TITLE_MAX = 200
 export const BODY_MAX = 8000
 export const COMMENT_MAX = 4000
+/** Posts in a list carry only this much of their body. The thread has the rest. */
+export const EXCERPT_MAX = 300
+export const POSTS_MAX = 200
+
+export const FLAIRS = ['Question', 'Interview Experience', 'Resource', 'Looking for partner', 'Discussion'] as const
+
+/** Postgres can't store a null character, and pasted text sometimes has one. */
+const text = z
+  .string()
+  .trim()
+  .refine((s) => !s.includes('\0'), 'Contains a character that cannot be saved. Remove it and try again.')
 
 export const topicId = z.union([roleId, z.literal('general')])
 export type TopicId = z.infer<typeof topicId>
@@ -16,6 +27,7 @@ export type TopicId = z.infer<typeof topicId>
 export const author = z.object({ name: z.string(), rollNo: z.string() }).nullable()
 
 export const vote = z.union([z.literal(1), z.literal(-1), z.literal(0)])
+export type Vote = z.infer<typeof vote>
 
 export const forumPost = z.object({
   id: uuid,
@@ -48,7 +60,7 @@ export const forumComment = z.object({
   reportedByMe: z.boolean(),
   createdAt: isoTime,
   editedAt: isoTime.nullable(),
-  /** Removed by its author, kept so the replies under it survive. */
+  /** Removed by its author or an admin, kept without its text so the replies under it survive. */
   deleted: z.boolean(),
 })
 export type ForumComment = z.infer<typeof forumComment>
@@ -57,16 +69,16 @@ export const postQuery = z.object({
   topic: z.union([topicId, z.literal('all')]).default('all'),
   range: z.enum(['today', 'week', 'all']).default('all'),
   sort: z.enum(['hot', 'new', 'top']).default('hot'),
-  q: z.string().trim().max(100).default(''),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  q: text.max(100).default(''),
+  limit: z.coerce.number().int().min(1).max(POSTS_MAX).default(50),
 })
 export type PostQuery = z.infer<typeof postQuery>
 
 export const postInput = z.object({
-  title: z.string().trim().min(TITLE_MIN).max(TITLE_MAX),
-  body: z.string().trim().min(1).max(BODY_MAX),
+  title: text.min(TITLE_MIN).max(TITLE_MAX),
+  body: text.min(1).max(BODY_MAX),
   topic: topicId,
-  flair: z.string().trim().min(1).max(40),
+  flair: z.enum(FLAIRS),
   isAnonymous: z.boolean(),
 })
 export type PostInput = z.infer<typeof postInput>
@@ -76,7 +88,7 @@ export type PostEdit = z.infer<typeof postEdit>
 
 export const commentInput = z.object({
   parentId: uuid.nullable(),
-  body: z.string().trim().min(1).max(COMMENT_MAX),
+  body: text.min(1).max(COMMENT_MAX),
   isAnonymous: z.boolean(),
 })
 export type CommentInput = z.infer<typeof commentInput>
@@ -87,11 +99,15 @@ export const target = z.object({ kind: z.enum(['post', 'comment']), id: uuid })
 export type Target = z.infer<typeof target>
 
 export const voteInput = z.object({ target, value: vote })
-export const reportInput = z.object({ target, reason: z.string().trim().max(200).default('other') })
+export const voteResult = z.object({ score: z.number().int() })
+export const reportInput = z.object({ target, reason: text.min(1).max(200).default('other') })
 export const acceptInput = z.object({ commentId: uuid.nullable() })
 
 export const thread = z.object({ post: forumPost, comments: z.array(forumComment) })
 export type Thread = z.infer<typeof thread>
+
+export const topicCounts = z.partialRecord(topicId, z.number().int())
+export type TopicCounts = z.infer<typeof topicCounts>
 
 export const forumStats = z.object({
   posts: z.number().int(),
@@ -100,10 +116,15 @@ export const forumStats = z.object({
 })
 export type ForumStats = z.infer<typeof forumStats>
 
-/** Admins see the reports, but anonymous authors stay anonymous to them too. */
+const reports = { reportCount: z.number().int(), reasons: z.array(z.string()) }
+
+/**
+ * Admins see the reports, but anonymous authors stay anonymous to them too. A post is
+ * listed when it or one of its comments has a report nobody has dismissed.
+ */
 export const reportedPost = z.object({
   post: forumPost,
-  reportCount: z.number().int(),
-  reasons: z.array(z.string()),
+  ...reports,
+  comments: z.array(z.object({ comment: forumComment, ...reports })),
 })
 export type ReportedPost = z.infer<typeof reportedPost>
