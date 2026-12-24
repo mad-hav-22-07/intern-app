@@ -58,7 +58,7 @@ function readToken(token: string) {
 const text = z.string().min(1).max(256)
 const attributes = z.array(z.object({ Name: text, Value: z.string().max(2048) }))
 
-export function openStandIn(file: string): {
+export function openStandIn(file: string, log = console.log): {
   routes: (app: FastifyInstance) => Promise<void>
   verify: VerifyToken
 } {
@@ -80,7 +80,7 @@ export function openStandIn(file: string): {
   function sendCode(account: Account, purpose: 'sign-up' | 'reset') {
     const value = String(randomInt(1_000_000)).padStart(6, '0')
     account.code = { value, purpose, expires: now() + (purpose === 'sign-up' ? 24 : 1) * HOUR, wrong: 0 }
-    console.log(`\n  ${purpose} code for ${account.email}: ${value}\n`)
+    log(`\n  ${purpose} code for ${account.email}: ${value}\n`)
     return { DevCode: value }
   }
 
@@ -184,7 +184,7 @@ export function openStandIn(file: string): {
       const { Username } = z.object({ Username: text }).parse(body)
       const username = find(Username)
       if (username) return sendCode(store.accounts[username], 'reset')
-      console.log(`\n  No account for ${Username} on this laptop, so there is no reset code.\n`)
+      log(`\n  No account for ${Username} on this laptop, so there is no reset code.\n`)
       return {}
     },
 

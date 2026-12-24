@@ -1,0 +1,35 @@
+import type { Feature } from '../visit'
+import { admin } from './admin'
+import { blueBook } from './blueBook'
+import { challenge } from './challenge'
+import { competitions } from './competitions'
+import { daily } from './daily'
+import { forum } from './forum'
+import { friends } from './friends'
+import { mockExam } from './mockExam'
+import { mockInterview } from './mockInterview'
+import { practice } from './practice'
+import { privacy } from './privacy'
+import { profile } from './profile'
+import { questionBank } from './questionBank'
+import { signIn } from './signIn'
+import { tracker } from './tracker'
+
+/** To check something new, add a file beside this one and list it here. */
+export const features: Feature[] = [
+  signIn,
+  profile,
+  daily,
+  questionBank,
+  tracker,
+  practice,
+  mockExam,
+  mockInterview,
+  blueBook,
+  competitions,
+  forum,
+  friends,
+  challenge,
+  admin,
+  privacy,
+]

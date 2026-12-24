@@ -6,5 +6,5 @@
     "baseUrl": "..",
     "paths": { "@shared/*": ["./shared/*"] }
   },
-  "include": ["src", "test", "../shared", "../drizzle.config.ts"]
+  "include": ["src", "test", "../shared", "../scripts/testers", "../drizzle.config.ts"]
 }

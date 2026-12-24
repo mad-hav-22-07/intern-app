@@ -34,11 +34,30 @@ npm run make-admin -- me23b042
 The settings in `.env.local` can stay empty. Leave the two Cognito ones empty on a laptop, because the
 local API only knows the sign-in above.
 
+## Try it as four students
+
+Two commands use the same four made-up accounts: Asha, Bala and Chitra are students, and Divya is an admin.
+
+**`npm run test:features`** checks that everything still works. The four of them use every feature in a real
+Chrome, side by side, in about half a minute. It prints a line for each check. If one fails, it says what it
+expected and what it saw, and saves a picture in `tester-pictures/`. It has its own site and database, so
+`npm run dev` can stay open. You need Google Chrome. To run only some, name them:
+`npm run test:features -- forum friends`.
+
+**`npm run testers`** adds the four to your own local database, so you can click around as them. Stop
+`npm run dev` first. It prints who to sign in as and what to look at. Running it again puts them back to how
+they started, and leaves everyone else alone.
+
+The checks are in `scripts/testers/features/`, one file per feature. When you add a feature, add its checks
+there.
+
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `npm run check` | Type-checks, runs the tests and builds. Run it before every pull request. |
+| `npm run test:features` | Uses every feature in Chrome as four testers. Run it after any change. |
+| `npm run testers` | Adds the four testers to your local database. |
 | `npm run db:generate` | Writes a migration after you change `api/src/db/schema.ts`. |
 | `npm run build:api` | Bundles the API into `dist-api/lambda.mjs`, which is what runs on AWS. |
 | `npm run check:links` | Opens every link in the question bank, trackers, resources and competitions. |

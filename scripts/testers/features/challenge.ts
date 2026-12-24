@@ -1,0 +1,86 @@
+import type { StartedExam } from '@shared/contracts/exams'
+import type { Challenge } from '@shared/contracts/friends'
+import { eq } from 'drizzle-orm'
+import { challenges } from '../../../api/src/db/schema'
+import { lacks, same, shows } from '../check'
+import { answerPaper, PAPER, QUESTIONS } from '../paper'
+import type { Feature, Person } from '../visit'
+
+const LIST = '/friends?tab=challenges'
+const main = (who: Person) => who.page.getByRole('main')
+
+async function openPaper(who: Person) {
+  await who.go(LIST)
+  await who.page.getByRole('button', { name: 'Take the paper' }).click()
+  await who.page.getByRole('button', { name: 'Start', exact: true }).click()
+  await shows(main(who), `Question 1 of ${QUESTIONS}`)
+}
+
+export const challenge: Feature = {
+  name: 'Challenge a friend',
+  async run({ check, open, db }) {
+    const [asha, bala, chitra] = await Promise.all([open('asha'), open('bala'), open('chitra')])
+    const openOne = async (who: Person) =>
+      (await who.api('GET', '/friends/challenges')).json<Challenge[]>().find((c) => c.id === id)!
+    let id = ''
+    const begin = (who: Person) => who.api('POST', '/exams/e4/start', { challengeId: id })
+
+    await check(`Asha challenges Bala to the ${PAPER} paper`, async () => {
+      await asha.go('/friends')
+      await asha.page.getByRole('button', { name: 'Challenge Bala Tester' }).click()
+      const form = asha.page.getByRole('dialog')
+      await form.getByLabel('Paper').selectOption({ label: `${PAPER}, 20 min` })
+      await form.getByRole('button', { name: 'Send challenge' }).click()
+      await shows(main(asha), 'Waiting for Bala Tester to accept')
+      const sent = (await asha.api('GET', '/friends/challenges')).json<Challenge[]>()
+      id = sent.find((c) => c.status === 'pending')!.id
+    })
+    await check("Nobody can take it before Bala accepts", async () => {
+      same((await begin(asha)).status, 409, 'answer')
+    })
+    await check('Bala accepts, but neither can start before the start time', async () => {
+      await bala.go(LIST)
+      await bala.page.getByRole('button', { name: 'Accept', exact: true }).click()
+      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), 'Accepted')
+      same(await bala.page.getByRole('button', { name: 'Take the paper' }).count(), 0, 'buttons to start:')
+      same((await begin(bala)).status, 409, 'answer')
+    })
+    await check("Chitra can't open their challenge", async () => {
+      same((await begin(chitra)).status, 404, 'answer')
+    })
+    await check('At the start time both get the same questions, without the answers', async () => {
+      // Moves the start to now, because the form only takes whole minutes at least one ahead.
+      await db.update(challenges).set({ startsAt: new Date(Date.now() - 1000) }).where(eq(challenges.id, id))
+      const [hers, his] = [await begin(asha), await begin(bala)]
+      same(his.json<StartedExam>().questions, hers.json<StartedExam>().questions, "Asha's questions")
+      same(/"(answer|explain)"/.test(hers.text), false, 'answers sent with the questions:')
+      await Promise.all([openPaper(asha), openPaper(bala)])
+    })
+    await check('Asha gets 8 out of 8 and is told to wait for Bala', async () => {
+      await answerPaper(asha.page, 8)
+      await shows(main(asha), '8/8')
+      await shows(main(asha), 'Waiting for Bala Tester to finish')
+    })
+    await check("Bala can't see her score until he has finished", async () => {
+      same((await openOne(bala)).theirs, null, "Asha's score:")
+    })
+    await check('Bala gets 3 out of 8, and Asha won', async () => {
+      await answerPaper(bala.page, 3)
+      await shows(main(bala), 'You: 3/8 questions')
+      await shows(main(bala), 'Asha Tester: 8/8 questions')
+      await shows(main(bala), 'Asha Tester won')
+    })
+    await check('Both lists show the same result', async () => {
+      const result = (who: Person) => who.page.getByRole('row').filter({ hasText: '8/8' })
+      await Promise.all([asha.go(LIST), bala.go(LIST)])
+      await shows(result(asha), /You won You: 8\/8 .* Them: 3\/8/)
+      await shows(result(bala), /Asha Tester won You: 3\/8 .* Them: 8\/8/)
+    })
+    await check("It is on Bala's page too, and can't be taken again", async () => {
+      await asha.page.getByRole('link', { name: 'Bala Tester' }).first().click()
+      await shows(main(asha), /You won You: 8\/8/)
+      await lacks(main(asha), 'Take the paper')
+      same((await begin(bala)).status, 409, 'answer')
+    })
+  },
+}
