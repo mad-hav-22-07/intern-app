@@ -38,6 +38,16 @@ export type Role = {
   sections: Section[]
 }
 
+/** In two roles, so ticking it in one ticks it in the other. */
+const CASES: Resource = {
+  id: 'c-cases',
+  title: 'Practice cases, in the browser',
+  kind: 'platform',
+  note: 'Guesstimates, business and product cases, with worked solutions.',
+  url: '/practice?type=cases',
+  effort: '9 hours',
+}
+
 /** Resource ids are what students' ticks refer to, so they never change. */
 export const ROLES: Role[] = [
   {
@@ -374,6 +384,7 @@ export const ROLES: Role[] = [
             url: 'https://careers.bcg.com/global/en/case-interview-preparation',
             effort: '1 day',
           },
+          CASES,
         ],
       },
       {
@@ -691,6 +702,7 @@ export const ROLES: Role[] = [
             url: 'https://www.mckinsey.com/careers/interviewing/electrolight',
             effort: '2 hours',
           },
+          CASES,
         ],
       },
       {

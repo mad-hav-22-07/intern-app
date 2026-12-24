@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, XCircle } from 'lucide-react'
 import type { ExamPaper, ExamResult, ExamSubmission } from '@shared/contracts/exams'
 import { ChallengeStanding } from '@/components/friends/ChallengeOutcome'
@@ -79,6 +80,14 @@ export function McqResult({
               ]}
             />
             {challenge && <ChallengeStanding challenge={challenge} />}
+            {paper.role === 'consult' && (
+              <p className="text-sm">
+                <Link to="/practice?type=cases&topic=Guesstimate" className="font-medium text-accent hover:underline">
+                  Work through a full guesstimate
+                </Link>
+                , with follow-up questions and no clock.
+              </p>
+            )}
           </div>
         </div>
       </Card>
