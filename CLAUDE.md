@@ -53,9 +53,11 @@ The AWS account also runs other projects.
 
 ## Interface
 
-- Use the components in `src/components/ui/` and the colours in `src/index.css`. No new colours,
-  shadows, fonts or component libraries.
-- One green primary button per view. Icons only where they help someone find something.
+- Use the components in `src/components/ui/` and the colours in `src/index.css`. No colours outside
+  `src/index.css`, and no new shadows, fonts or component libraries.
+- Every page has the same frame, top to bottom: `PageHeader`, `FilterBar`, then the content. `Shell` sets the edges.
+- Pages under Prepare show only the current role, which comes from `useRole()`. None of them has a role filter.
+- One primary button per view. Icons only where they help someone find something.
 - Every list needs four states: loading, empty, error with a retry, and full. Long names and a list
   of 200 must not break the layout.
 - Design for 1280 to 1920 px wide.

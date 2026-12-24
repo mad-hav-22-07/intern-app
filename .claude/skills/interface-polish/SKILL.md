@@ -24,7 +24,7 @@ reason to change a consistent screen.
 
 **Colour**
 - Every colour is a token in `src/index.css`. If none fits, the design is wrong or the token belongs there.
-- The accent means "you can act here" or "you are here": the main button, links, the current page, focus.
+- The accent means "you can act here" or "you are here": the main button, the line under a link, the current page.
   Not headings, icons, numbers or borders. One main button per view.
 - Green means correct or solved, always with a tick or a word. Never a button, a link or navigation.
 - Difficulty is a plain word in `text-muted`, in the same place in every list. No colour, badge or dots:
@@ -36,12 +36,11 @@ reason to change a consistent screen.
 **Structure**
 - Every page uses the frame in [page-frame.md](page-frame.md). Pages under Prepare show one role
   at a time.
-- A list of things is rows (`divide-y divide-line` inside one `Card`) or a table. No trio of cards
+- A list of things is a `RowGroup` or a `Table`, with no box around it. No trio of cards
   that each hold an icon, a title and a blurb. No card inside a card.
 - A stat is a label, a number and what it compares with: "Solved, 14, 3 more than last week". No icon.
   If there is nothing real to compare with, leave the comparison out.
 - Number items only when the order matters.
-- `PageHeader`, `CardHead` and `EmptyState` accept an `icon` but don't draw it. Don't pass one.
 
 **Text**
 - No small label above a heading, and no uppercase or wide-tracked text.

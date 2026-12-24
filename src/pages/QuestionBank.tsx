@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Difficulty } from '@/components/ui/Difficulty'
 import { SearchField, Select, Tick } from '@/components/ui/Field'
 import { EmptyState, FilterBar, PageHeader } from '@/components/ui/Page'
+import { RowGroup } from '@/components/ui/RowGroup'
 import { TopicNav } from '@/components/ui/TopicNav'
 import { useRole } from '@/context/useRole'
 import { BANK_SOURCES, QUESTION_BANK, type BankDifficulty, type BankItem } from '@/data/questionBank'
@@ -49,35 +50,20 @@ const Row = memo(function Row({ q, isDone, showDifficulty }: { q: BankItem; isDo
   )
 })
 
-function Rows({ title, items, ticked, showDifficulty }: { title: string; items: BankItem[]; ticked: Set<string>; showDifficulty: boolean }) {
-  if (!items.length) return null
-  return (
-    <section>
-      <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-line bg-surface pb-2 pt-6 text-xs font-medium">
-        {title}
-        <span className="font-normal tabular-nums text-muted">{items.length}</span>
-      </h3>
-      <ul className="divide-y divide-line-soft">
-        {items.map((q) => (
-          <Row key={q.id} q={q} isDone={ticked.has(q.id)} showDifficulty={showDifficulty} />
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 /** A topic by difficulty. What is borrowed from another role by topic instead, because it covers many. */
 function TopicRows({ topic, ticked }: { topic: BankTopic; ticked: Set<string> }) {
   const groups = topic.borrowed ? [...new Set(topic.questions.map((q) => q.topics[0]))] : DIFFICULTIES
-  return groups.map((title) => (
-    <Rows
-      key={title}
-      title={title}
-      items={topic.questions.filter((q) => (topic.borrowed ? q.topics[0] : q.difficulty) === title)}
-      ticked={ticked}
-      showDifficulty={topic.borrowed}
-    />
-  ))
+  return groups.map((title) => {
+    const items = topic.questions.filter((q) => (topic.borrowed ? q.topics[0] : q.difficulty) === title)
+    if (!items.length) return null
+    return (
+      <RowGroup key={title} title={title} count={items.length}>
+        {items.map((q) => (
+          <Row key={q.id} q={q} isDone={ticked.has(q.id)} showDifficulty={topic.borrowed} />
+        ))}
+      </RowGroup>
+    )
+  })
 }
 
 function Heading({ title, right }: { title: string; right: ReactNode }) {

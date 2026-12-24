@@ -64,6 +64,8 @@ My finished papers and coding rounds. Nobody else can open them, not even the ot
 - `saved` is false for a challenge we have only the score of, usually from before attempts were saved. A
   multiple-choice one then comes with its questions and right answers but no `picked`, unless the paper has
   changed since. Then `questions` is empty. A coding round has no code.
+- Work done alone can't use the id of one of my challenges, here or in `submit` above: 400. It would stand where
+  the challenge's own result goes.
 - Coding rounds are judged in the browser, so what `POST /attempts` gets is the student's own claim. In a
   challenge it sends the score too, once. It refuses a paper that the server marks.
 

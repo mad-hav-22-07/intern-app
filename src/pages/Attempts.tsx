@@ -3,12 +3,11 @@ import { MAX_ATTEMPTS, type AttemptSummary } from '@shared/contracts/attempts'
 import { dayAndTime } from '@/components/friends/challengeState'
 import { duration, findPaper, titleOf } from '@/components/friends/papers'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
-import { TD, TH } from '@/components/friends/table'
 import { useApi } from '@/components/friends/useApi'
 import { NoRole } from '@/components/study/NoRole'
 import { buttonClass } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { EmptyState, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { ROLE_MAP, type Role, type RoleId } from '@/data/roles'
@@ -84,46 +83,44 @@ function Lists({ role, rows }: { role: Role; rows: Row[] }) {
 
 function AttemptTable({ rows, showRole }: { rows: Row[]; showRole?: boolean }) {
   return (
-    <Card>
-      <table className="w-full table-fixed">
-        <thead className="border-b border-line">
-          <tr>
-            <th scope="col" className={TH}>Paper</th>
-            <th scope="col" className={`${TH} w-52`}>Finished</th>
-            <th scope="col" className={`${TH} w-44`}>Score</th>
-            <th scope="col" className={`${TH} w-28`}>Time taken</th>
-            <th scope="col" className="w-28"><span className="sr-only">Review</span></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {rows.map((a) => {
-            const finished = dayAndTime(a.finishedAt, Date.now())
-            const detail = [showRole && a.role && ROLE_MAP[a.role].label, a.opponent && `Challenge with ${a.opponent}`]
-            return (
-              <tr key={a.id}>
-                <td className={`${TD} text-sm`}>
-                  <p className="truncate font-medium" title={a.title}>{a.title}</p>
-                  <p className="truncate text-xs text-muted">{detail.filter(Boolean).join(' · ')}</p>
-                </td>
-                <td className={`${TD} text-sm tabular-nums text-muted first-letter:uppercase`}>{finished}</td>
-                <td className={`${TD} text-sm tabular-nums`}>
-                  {a.score}/{a.total} {a.kind === 'coding' ? 'test cases' : 'questions'}
-                </td>
-                <td className={`${TD} text-sm tabular-nums text-muted`}>{duration(a.durationSecs)}</td>
-                <td className={`${TD} text-right`}>
-                  <Link
-                    to={`/attempts/${a.id}`}
-                    aria-label={`Review ${a.title}, finished ${finished}`}
-                    className={buttonClass('secondary', 'sm')}
-                  >
-                    Review
-                  </Link>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </Card>
+    <Table>
+      <thead>
+        <tr>
+          <Th>Paper</Th>
+          <Th className="w-52">Finished</Th>
+          <Th className="w-44">Score</Th>
+          <Th className="w-32">Time taken</Th>
+          <Th className="w-20"><span className="sr-only">Review</span></Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((a) => {
+          const finished = dayAndTime(a.finishedAt, Date.now())
+          const detail = [showRole && a.role && ROLE_MAP[a.role].label, a.opponent && `Challenge with ${a.opponent}`]
+          return (
+            <tr key={a.id}>
+              <Td>
+                <p className="truncate font-medium" title={a.title}>{a.title}</p>
+                <p className="truncate text-xs text-muted">{detail.filter(Boolean).join(' · ')}</p>
+              </Td>
+              <Td className="tabular-nums text-muted first-letter:uppercase">{finished}</Td>
+              <Td className="tabular-nums">
+                {a.score}/{a.total} {a.kind === 'coding' ? 'test cases' : 'questions'}
+              </Td>
+              <Td className="tabular-nums text-muted">{duration(a.durationSecs)}</Td>
+              <Td className="text-right">
+                <Link
+                  to={`/attempts/${a.id}`}
+                  aria-label={`Review ${a.title}, finished ${finished}`}
+                  className={buttonClass('secondary', 'sm')}
+                >
+                  Review
+                </Link>
+              </Td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </Table>
   )
 }

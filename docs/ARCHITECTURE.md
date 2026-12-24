@@ -82,8 +82,15 @@ finished papers the server hasn't confirmed. If it still has progress from befor
 
 ## Features
 
-**One role at a time.** `useRole()` in `src/context/useRole.ts` gives the role the sidebar shows. `?role=` in
-the address wins, then the student's last choice in this browser, then their first role.
+**One role at a time.** `useRole()` in `src/context/useRole.ts` gives the role the sidebar shows, and it
+is the only place a page gets it from. `?role=` in the address wins, then the student's last choice in this
+browser, then their first role. A link to one of their own roles switches to it, and any other role is only a
+visit. A student with no role yet gets `NoRole` in place of the page.
+
+**The page frame.** `Shell` sets the left edge and the width. Inside it every page has the same rows in the same
+order: `BackLink` if it is about one thing, `PageHeader` with the words of its sidebar link, `FilterBar`, then the
+content. Lists are `RowGroup`, and `Table` where students compare columns. All are in `src/components/ui/`, and
+`src/pages/QuestionBank.tsx` is the example to copy.
 
 **Home and study material.** `src/data/roles.ts` lists the material for each role. If a resource
 names a `track`, it is done when every item in that track is ticked, and it has no tick of its own. The 23
@@ -121,9 +128,9 @@ say "Expected, not announced yet". If either site is down, the rest still shows.
 `api/data/competitions.json`, and `seedCompetitions` in `api/src/modules/competitions/seed.ts` loads them.
 Loading never overwrites one an admin has edited or removed.
 
-**Mock interview.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
+**Mock interviews.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
 `src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
-stay in the page and aren't saved. The advice on this page and on Mock exam is in `src/data/advice.ts`.
+stay in the page and aren't saved. The advice on this page and on Mock exams is in `src/data/advice.ts`.
 
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
@@ -263,8 +270,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 - Every colour is a variable in the first `:root` block of `src/index.css`. Use the Tailwind names made
   from them, such as `text-muted` and `bg-accent`. The `nav` ones are for the sidebar and other dark areas.
 - `accent` (marigold) is for the main button and the current place. It is too light for text or thin lines on
-  white, so links use the `link` class, and ticks, progress and focus use `mark`. `correct` (green) only means
-  correct or solved.
+  white, so links use the `link` class, and progress, choices and focus use `mark`. `correct` (green) only means
+  correct, solved or done: a done box is `<Tick tone="correct">`, and a filter is a plain `<Tick>`.
 - Only code has other colours, in the `--code-` variables.
 - The last frame of an animation must not set `transform`, not even to `none`. It would trap every
   `position: fixed` box inside that element, including dialogs.
@@ -292,7 +299,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
 | Interview questions | `src/data/interviews.ts`, and `projectQuestions.ts` for the project round |
-| Advice on Mock interview and Mock exam | `src/data/advice.ts`. Each line links to who says it |
+| Advice on Mock interviews and Mock exams | `src/data/advice.ts`. Each line links to who says it |
 | Competitions | The Admin page, or `api/data/competitions.json` |
 | Contest feeds | `src/lib/contests.ts` |
 | An outside address the site loads or calls | The code, and `infra/content-security-policy.ts` |
