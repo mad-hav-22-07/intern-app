@@ -3,11 +3,11 @@ import type { Challenge } from '@shared/contracts/friends'
 import type { ExamPaper, ExamResult, ExamSubmission, StartedExam } from '@shared/contracts/exams'
 import type { Db } from '../../db/client'
 import { badRequest, conflict, notFound } from '../../errors'
+import { saveAttempt } from '../attempts/service'
 import { checkOpen, getChallenge, getChallengeToFinish, submitResult } from '../friends/service'
-import { availablePapers, drawPaper } from './papers'
+import { availablePapers, draw, type Paper } from './papers'
 
-type Paper = (typeof availablePapers)[number]
-type Drawn = ReturnType<typeof drawPaper>
+type Drawn = ReturnType<typeof draw>
 
 export function listPapers(): ExamPaper[] {
   return availablePapers.map(({ parts, ...paper }) => ({
@@ -26,10 +26,6 @@ function checkPaper(found: Challenge, paper: Paper) {
   if (found.examId !== paper.id) throw badRequest('This challenge is for a different paper.')
 }
 
-/** Solo and challenge keys start differently, so no solo seed can bring up a challenge's paper. */
-const draw = (paper: Paper, seed: string, challengeId?: string) =>
-  drawPaper(paper, challengeId ? `challenge:${paper.id}:${challengeId}` : `solo:${paper.id}:${seed}`)
-
 /** Covers only what the student was shown. With the answers in it, it could be used to guess them. */
 const versionOf = (questions: Drawn) =>
   createHash('sha256')
@@ -46,7 +42,7 @@ export async function startExam(db: Db, me: string, paperId: string, challengeId
     checkOpen(found)
   }
   const seed = challengeId ?? randomUUID()
-  const questions = draw(paper, seed, challengeId)
+  const questions = draw(paper, seed, Boolean(challengeId))
   return {
     seed,
     version: versionOf(questions),
@@ -67,7 +63,9 @@ export async function submitExam(
     if (!found.mine) checkOpen(found)
   }
 
-  const questions = draw(paper, seed, challengeId)
+  // In a challenge its id decides the questions, whatever seed was sent.
+  const id = challengeId ?? seed
+  const questions = draw(paper, id, Boolean(challengeId))
   if (versionOf(questions) !== version) {
     throw conflict("This paper's questions changed while you were taking it, so it can't be marked. Start it again.")
   }
@@ -76,9 +74,19 @@ export async function submitExam(
 
   const score = questions.filter((q, i) => q.answer === answers[i]).length
   const result = { score, total: questions.length, durationSecs }
-  return {
-    ...result,
-    challenge: found && (await submitResult(db, me, found, result)),
-    review: questions.map((q, i) => ({ ...q, picked: answers[i] })),
-  }
+  const review = questions.map(({ text, code, options, answer, explain }, i) => ({
+    text,
+    code,
+    options,
+    picked: answers[i],
+    answer,
+    explain,
+  }))
+  const challenge = await db.transaction(async (tx) => {
+    const standing = found && (await submitResult(tx, me, found, result))
+    const { title, role, minutes } = paper
+    await saveAttempt(tx, me, { id, kind: 'mcq', paperId, title, role, minutes, ...result, items: review })
+    return standing
+  })
+  return { ...result, challenge, review }
 }

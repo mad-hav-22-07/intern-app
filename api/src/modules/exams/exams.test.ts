@@ -229,7 +229,10 @@ test('using a challenge id as a solo seed does not open its paper', async () => 
 
 test('a student cannot send their own score for a paper the server marks', async () => {
   const id = await challenge()
-  const result = { score: 20, total: 20, durationSecs: 60 }
-  expect((await asha.send('POST', `/api/friends/challenges/${id}/result`, result)).status).toBe(400)
+  const problems = [{ problemId: 'p1', title: 'Pair Sum', submitted: { lang: 'python', code: 'pass' }, passed: 20, total: 20 }]
+  const round = { id, paperId: 'e1', title: 'CS fundamentals', role: 'sde', minutes: 30, durationSecs: 60, problems }
+  for (const inChallenge of [true, false]) {
+    expect((await asha.send('POST', '/api/attempts', { ...round, inChallenge })).status).toBe(400)
+  }
   expect(await t.db.select().from(challengeResults)).toEqual([])
 })

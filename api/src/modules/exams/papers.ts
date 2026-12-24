@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto'
 import type { ExamPaper } from '@shared/contracts/exams'
 import { bank, LEVELS, type Level, type Question, type Section } from './bank'
 import { mentalMaths } from './mentalMaths'
 import { randomFrom, type Random } from './random'
 
-type Paper = Omit<ExamPaper, 'questionCount'> & { parts: [Section | 'mental maths', count: number][] }
+export type Paper = Omit<ExamPaper, 'questionCount'> & { parts: [Section | 'mental maths', count: number][] }
 type Drawn = Pick<Question, 'text' | 'code' | 'options' | 'answer' | 'explain'>
 
 export const PAPERS: Paper[] = [
@@ -57,3 +58,17 @@ export function drawPaper(paper: Paper, key: string): Drawn[] {
       return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) }
     })
 }
+
+/** Solo and challenge keys start differently, so no solo seed can bring up a challenge's paper. */
+export const draw = (paper: Paper, seed: string, inChallenge: boolean) =>
+  drawPaper(paper, `${inChallenge ? 'challenge' : 'solo'}:${paper.id}:${seed}`)
+
+/** Changes if a question behind the paper does, or the way they are picked. */
+export const fingerprint = (paper: Paper) =>
+  createHash('sha256')
+    .update(JSON.stringify([
+      paper.parts.map(([section]) => section === 'mental maths' ? section : bank[section]),
+      drawPaper(paper, 'fingerprint'),
+    ]))
+    .digest('hex')
+    .slice(0, 16)
