@@ -11,7 +11,7 @@ export default defineConfig({
     projects: [
       {
         resolve: { alias },
-        test: { name: 'api', environment: 'node', include: ['api/**/*.test.ts'], hookTimeout: 30_000 },
+        test: { name: 'api', environment: 'node', include: ['{api,scripts}/**/*.test.ts'], hookTimeout: 30_000 },
       },
       {
         resolve: { alias },

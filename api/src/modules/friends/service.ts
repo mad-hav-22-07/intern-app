@@ -11,21 +11,27 @@ import type {
   LeaderboardRow,
   PersonResult,
 } from '@shared/contracts/friends'
+import { PROBLEM_IDS } from '@shared/problemIds'
 import { currentStreak, shiftDay } from '@shared/streak'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
 import { activityDays, challengeResults, challenges, friendships, progressItems, users } from '../../db/schema'
 import { badRequest, conflict, forbidden, notFound } from '../../errors'
+import { DAY_MS, HOUR_MS, limitRows } from '../../limits'
 import { PAPERS } from '../exams/papers'
 
-const DAY_MS = 86_400_000
 const MAX_DAYS_AHEAD = 14
+/** What one day can add to the week's total, because the browser can tick anything. */
+const MAX_A_DAY = 50
+const MAX_WAITING = 50
+/** From one student to the same friend. The list shows 100, so more would hide everyone else's. */
+const MAX_OPEN = 5
 
 /** Nobody can begin a challenge more than 24 hours after its start time. */
 const closeTime = (startsAt: Date) => new Date(startsAt.getTime() + DAY_MS)
 
 /** How long after that a result still counts. The longest round takes two hours. */
-const HAND_IN_MS = 3 * 3_600_000
+const HAND_IN_MS = 3 * HOUR_MS
 
 const person = {
   id: users.id,
@@ -72,7 +78,7 @@ async function withStats(db: Db, people: Person[]): Promise<Friend[]> {
         userId: activityDays.userId,
         // One string per student, because the Data API caps a response at 1 MB.
         days: sql<string>`string_agg(${activityDays.day}::text, ',')`,
-        weekCount: sql`coalesce(sum(${activityDays.count}) filter (where ${gte(activityDays.day, shiftDay(today, -6))}), 0)`.mapWith(Number),
+        weekCount: sql`coalesce(sum(least(${activityDays.count}, ${sql.raw(String(MAX_A_DAY))})) filter (where ${gte(activityDays.day, shiftDay(today, -6))}), 0)`.mapWith(Number),
       })
       .from(activityDays)
       .where(and(inArray(activityDays.userId, ids), gt(activityDays.count, 0)))
@@ -80,7 +86,13 @@ async function withStats(db: Db, people: Person[]): Promise<Friend[]> {
     db
       .select({ userId: progressItems.userId, solved: count() })
       .from(progressItems)
-      .where(and(inArray(progressItems.userId, ids), eq(progressItems.kind, 'problem')))
+      .where(
+        and(
+          inArray(progressItems.userId, ids),
+          eq(progressItems.kind, 'problem'),
+          inArray(progressItems.itemId, PROBLEM_IDS),
+        ),
+      )
       .groupBy(progressItems.userId),
   ])
   const activityOf = new Map(activity.map((a) => [a.userId, a]))
@@ -139,11 +151,22 @@ export async function sendRequest(db: Db, me: string, userId: string): Promise<F
   const [them] = await db.select(person).from(users).where(eq(users.id, userId))
   if (!them) throw notFound('Student')
 
-  const [created] = await db
-    .insert(friendships)
-    .values({ requesterId: me, addresseeId: userId })
-    .onConflictDoNothing()
-    .returning()
+  const created = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(friendships)
+      .values({ requesterId: me, addresseeId: userId })
+      .onConflictDoNothing()
+      .returning()
+    if (row) {
+      await limitRows(tx, me, {
+        table: friendships,
+        mine: and(eq(friendships.requesterId, me), eq(friendships.status, 'pending')),
+        max: MAX_WAITING,
+        message: `${MAX_WAITING} of your requests are still waiting for an answer. Cancel one to send another.`,
+      })
+    }
+    return row
+  })
   const [accepted] = created
     ? []
     : await db
@@ -295,10 +318,24 @@ export async function createChallenge(db: Db, me: string, input: ChallengeInput)
   if (!friend) throw notFound('Friend')
   if (friend.sentId) return getChallenge(db, me, friend.sentId)
 
-  const [{ id }] = await db
-    .insert(challenges)
-    .values({ challengerId: me, opponentId, examId, startsAt })
-    .returning({ id: challenges.id })
+  const id = await db.transaction(async (tx) => {
+    const [sent] = await tx
+      .insert(challenges)
+      .values({ challengerId: me, opponentId, examId, startsAt })
+      .returning({ id: challenges.id })
+    await limitRows(tx, me, {
+      table: challenges,
+      mine: and(
+        eq(challenges.challengerId, me),
+        eq(challenges.opponentId, opponentId),
+        ne(challenges.status, 'declined'),
+        gt(challenges.startsAt, new Date(Date.now() - DAY_MS)),
+      ),
+      max: MAX_OPEN,
+      message: `You've sent ${friend.person.name} ${MAX_OPEN} challenges that haven't closed yet. Wait for one to close.`,
+    })
+    return sent.id
+  })
   return {
     id,
     opponent: friend.person,

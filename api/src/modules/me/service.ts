@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, like, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, like, ne, sql } from 'drizzle-orm'
 import {
   ITEM_KINDS,
   type ActivityKind,
@@ -12,6 +12,7 @@ import type { User } from '../../auth'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
 import { activityDays, progressItems, users } from '../../db/schema'
+import { limitRows } from '../../limits'
 
 /** How many of each count toward one day, so a streak can't be clicked up. */
 const DAILY_LIMIT: Record<ActivityKind, number> = {
@@ -26,6 +27,17 @@ const NEVER_COUNTED = new Date(0)
 
 /** Rows that count activity for the daily limits. Not an item, so `/me` never returns them. */
 const ACTIVITY_ROW = 'activity'
+
+/** Far more than the site has. `getMe` returns them all, and the Data API refuses results over 1 MB. */
+const MAX_ITEMS = 6000
+
+const limitItems = (tx: Db, userId: string) =>
+  limitRows(tx, userId, {
+    table: progressItems,
+    mine: and(eq(progressItems.userId, userId), ne(progressItems.kind, ACTIVITY_ROW)),
+    max: MAX_ITEMS,
+    message: `One account can hold ${MAX_ITEMS} ticked items. Clear some to add more.`,
+  })
 
 export async function getMe(db: Db, user: User): Promise<Me> {
   const [rows, days] = await Promise.all([
@@ -108,6 +120,7 @@ export async function updateItems(db: Db, userId: string, change: ItemsUpdate): 
     if (change.done) {
       const items = change.ids.map((id) => ({ kind: change.kind, id }))
       const added = await addItems(tx, userId, items, change.log ? now : NEVER_COUNTED)
+      await limitItems(tx, userId)
       return moveToday(tx, userId, today, change.log ? added : 0)
     }
     // One JSON value, because the Data API takes no arrays and 1200 parameters is a lot.
@@ -154,6 +167,9 @@ export async function importItems(
   items: Partial<Record<ItemKind, string[]>>,
 ): Promise<Me> {
   const rows = Object.entries(items).flatMap(([kind, ids]) => ids.map((id) => ({ kind, id })))
-  await addItems(db, user.id, rows, NEVER_COUNTED)
+  await db.transaction(async (tx) => {
+    await addItems(tx, user.id, rows, NEVER_COUNTED)
+    await limitItems(tx, user.id)
+  })
   return getMe(db, user)
 }

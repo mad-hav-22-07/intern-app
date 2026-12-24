@@ -146,6 +146,18 @@ test('marking a whole chapter records it without counting toward today', async (
   expect((await getMe(as)).items.resource).toEqual(['r-os'])
 })
 
+test('one account can hold 6000 items, far more than the site has', async () => {
+  const as = newStudent()
+  const batch = (n: number) => tick(Array.from({ length: 1200 }, (_, i) => `${n}-${i}`), { log: false })
+  for (let n = 0; n < 5; n++) expect((await as('PUT', '/api/me/items', batch(n))).status).toBe(200)
+  expect((await as('PUT', '/api/me/items', tick(['one-more']))).status).toBe(429)
+  expect((await as('POST', '/api/me/import', { items: { problem: ['one-more'] } })).status).toBe(429)
+  expect((await getMe(as)).items).toMatchObject({ problem: [] })
+
+  await as('PUT', '/api/me/items', tick(['0-0'], { done: false }))
+  expect((await as('PUT', '/api/me/items', tick(['one-more']))).status).toBe(200)
+})
+
 test("clearing in bulk can't be used to count the same tick again", async () => {
   const as = newStudent()
   for (let i = 0; i < 3; i++) {
