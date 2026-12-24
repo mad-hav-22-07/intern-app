@@ -228,6 +228,13 @@ test('a code whose reply was lost still counts when it is sent again', async () 
   expect(await auth.confirmCode(pending, '123456')).toEqual({ ok: true })
 })
 
+test('asking for a new code after a lost reply says the address is already confirmed', async () => {
+  const { auth } = await loadAuth()
+  const pending = await askForCode(auth)
+  answer = () => refused('InvalidParameterException', 'User is already confirmed.')
+  expect(await auth.resendCode(pending)).toEqual({ ok: true, confirmed: true })
+})
+
 test('the last step saves the name, then swaps the temporary password', async () => {
   const { auth } = await loadAuth()
   const pending = await askForCode(auth)

@@ -216,10 +216,14 @@ export async function startSignUp(
   }
 }
 
-export async function resendCode({ username }: PendingSignUp): Promise<CodeResult> {
+/** `confirmed` means an earlier code was accepted and only the reply was lost, so no new one is needed. */
+export async function resendCode({ username }: PendingSignUp): Promise<CodeResult & { confirmed?: boolean }> {
   try {
     return { ok: true, ...devCode(await cognito.resendCode(username)) }
   } catch (error) {
+    if (isRefusal(error, 'InvalidParameterException') && /already confirmed/i.test((error as CognitoError).message)) {
+      return { ok: true, confirmed: true }
+    }
     return fail(explain(error))
   }
 }

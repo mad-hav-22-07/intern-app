@@ -10,7 +10,8 @@ import type {
   StartQueryCommandOutput,
 } from '@aws-sdk/client-cloudwatch-logs'
 import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
-import { OWN_ROUTE, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
+import { UNKNOWN_ADDRESS } from '../../traffic'
+import { IGNORED_ROUTES, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
 
 export type Aws = {
   metrics: (input: GetMetricDataCommandInput) => Promise<GetMetricDataCommandOutput>
@@ -74,7 +75,7 @@ function metricQueries({ functionName, cluster }: Source, range: ServerRange): M
 }
 
 const LINES = `fields case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as turnedAway
-| filter ispresent(route) and route != '${OWN_ROUTE}'`
+| filter ispresent(route) and route not in ${JSON.stringify(IGNORED_ROUTES)} and route not like '${UNKNOWN_ADDRESS}'`
 const COMMON = 'count(*) as requests, sum(failed) as errors, pct(ms, 50) as median, pct(ms, 95) as slowest'
 const TOTALS = `${LINES}
 | stats ${COMMON}, sum(turnedAway) as refused, pct(dbMs, 50) as dbMedian, pct(dbMs, 95) as dbSlowest`

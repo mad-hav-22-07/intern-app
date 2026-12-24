@@ -10,6 +10,8 @@ export type RequestSample = {
   dbMs?: number
 }
 
+export const UNKNOWN_ADDRESS = 'unknown address'
+
 type DbTimer = { running: number; since: number; total?: number }
 
 declare module 'fastify' {
@@ -41,7 +43,7 @@ export function measureRequests(app: FastifyInstance, record: (sample: RequestSa
   })
   app.addHook('onResponse', async (request, reply) => {
     const sample: RequestSample = {
-      route: `${request.method} ${request.routeOptions.url ?? 'unknown address'}`,
+      route: `${request.method} ${request.routeOptions.url ?? UNKNOWN_ADDRESS}`,
       status: reply.statusCode,
       ms: Math.round(reply.elapsedTime),
     }

@@ -13,7 +13,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="wrap-anywhere text-xl font-semibold">{title}</h1>
         {sub && <p className="mt-1 max-w-2xl text-sm text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -35,7 +35,7 @@ export function EmptyState({
   return (
     <div className={cn('rounded-2xl border border-line px-6 py-12 text-center', className)}>
       <p className="text-sm font-semibold">{title}</p>
-      {sub && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{sub}</p>}
+      {sub && <p className="mx-auto mt-1 max-w-md wrap-anywhere text-sm text-muted">{sub}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   )

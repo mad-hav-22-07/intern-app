@@ -1,5 +1,5 @@
 import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
-import type { RequestSample } from '../../traffic'
+import { UNKNOWN_ADDRESS, type RequestSample } from '../../traffic'
 
 export type ServerNumbers = {
   record: (sample: RequestSample) => void
@@ -8,8 +8,11 @@ export type ServerNumbers = {
 
 export const RANGE_SECONDS: Record<ServerRange, number> = { hour: 3600, day: 86_400, week: 604_800 }
 
-/** Left out of the numbers. It is slow on AWS, so looking at a quiet server would make it seem slow. */
-export const OWN_ROUTE = 'GET /api/admin/server'
+/** Left out of the numbers: this tab is slow on AWS, and health checks do no work. */
+export const IGNORED_ROUTES = ['GET /api/admin/server', 'GET /api/health']
+
+/** Anyone can send thousands to made-up addresses. They answer at once and would hide a slow server. */
+const isIgnored = (route: string) => IGNORED_ROUTES.includes(route) || route.endsWith(UNKNOWN_ADDRESS)
 
 type Route = NonNullable<ServerStats['routes']>[number]
 
@@ -35,7 +38,7 @@ export function inMemory(): ServerNumbers {
 
   return {
     record(sample) {
-      if (sample.route === OWN_ROUTE) return
+      if (isIgnored(sample.route)) return
       kept.push({ ...sample, at: Date.now() })
       if (kept.length > KEPT) kept.shift()
     },

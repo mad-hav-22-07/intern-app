@@ -1,18 +1,20 @@
-import { and, count, desc, eq, gt, gte, ilike, inArray, lt, ne, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, gte, ilike, inArray, isNotNull, lt, ne, or, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Person } from '@shared/contracts/common'
-import type {
-  Challenge,
-  ChallengeInput,
-  ChallengeResult,
-  Friend,
-  FriendRequest,
-  FriendsOverview,
-  LeaderboardRow,
-  PersonResult,
+import {
+  FRIEND_WEEKS,
+  type Challenge,
+  type ChallengeInput,
+  type ChallengeResult,
+  type Friend,
+  type FriendProfile,
+  type FriendRequest,
+  type FriendsOverview,
+  type LeaderboardRow,
+  type PersonResult,
 } from '@shared/contracts/friends'
 import { PROBLEM_IDS } from '@shared/problemIds'
-import { currentStreak, shiftDay } from '@shared/streak'
+import { bestStreak, currentStreak, shiftDay } from '@shared/streak'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
 import { activityDays, challengeResults, challenges, friendships, peopleSearches, progressItems, users } from '../../db/schema'
@@ -261,7 +263,7 @@ const myResult = alias(challengeResults, 'my_result')
 const theirResult = alias(challengeResults, 'their_result')
 
 /** `finished` and `expired` are worked out here. The table only stores the opponent's answer. */
-async function loadChallenges(db: Db, me: string, id?: string, extraMs = 0): Promise<Challenge[]> {
+async function loadChallenges(db: Db, me: string, where?: SQL, extraMs = 0): Promise<Challenge[]> {
   const rows = await db
     .select({ challenge: challenges, opponent: person, mine: myResult, theirs: theirResult })
     .from(challenges)
@@ -274,7 +276,7 @@ async function loadChallenges(db: Db, me: string, id?: string, extraMs = 0): Pro
     )
     .leftJoin(myResult, and(eq(myResult.challengeId, challenges.id), eq(myResult.userId, me)))
     .leftJoin(theirResult, and(eq(theirResult.challengeId, challenges.id), eq(theirResult.userId, users.id)))
-    .where(id ? eq(challenges.id, id) : undefined)
+    .where(where)
     .orderBy(desc(challenges.startsAt))
     .limit(100)
   return rows.map(({ challenge: c, opponent, mine, theirs }) => {
@@ -298,13 +300,50 @@ async function loadChallenges(db: Db, me: string, id?: string, extraMs = 0): Pro
 export const listChallenges = (db: Db, me: string) => loadChallenges(db, me)
 
 export async function getChallenge(db: Db, me: string, id: string, extraMs = 0): Promise<Challenge> {
-  const [found] = await loadChallenges(db, me, id, extraMs)
+  const [found] = await loadChallenges(db, me, eq(challenges.id, id), extraMs)
   if (!found) throw notFound('Challenge')
   return found
 }
 
 /** For taking a result. It doesn't expire until a round begun just before closing has had time to end. */
 export const getChallengeToFinish = (db: Db, me: string, id: string) => getChallenge(db, me, id, HAND_IN_MS)
+
+/** Someone who isn't my friend gets the same answer as an id that doesn't exist. */
+export async function getProfile(db: Db, me: string, userId: string): Promise<FriendProfile> {
+  const isSolved = and(
+    eq(progressItems.userId, users.id),
+    eq(progressItems.kind, 'problem'),
+    inArray(progressItems.itemId, PROBLEM_IDS),
+  )
+  const [them] = await db
+    .select({ ...person, solved: db.$count(progressItems, isSolved) })
+    .from(users)
+    .leftJoin(friendships, otherStudent(me))
+    .where(and(eq(users.id, userId), or(eq(users.id, me), eq(friendships.status, 'accepted'))))
+  if (!them) throw notFound('Friend')
+
+  const [days, finished] = await Promise.all([
+    db
+      .select({ day: activityDays.day, count: activityDays.count })
+      .from(activityDays)
+      .where(and(eq(activityDays.userId, them.id), gt(activityDays.count, 0)))
+      .orderBy(activityDays.day),
+    them.id === me
+      ? []
+      : loadChallenges(db, me, and(eq(users.id, them.id), isNotNull(myResult.score), isNotNull(theirResult.score))),
+  ])
+  const today = indiaDay()
+  const since = (day: string) => days.filter((d) => d.day >= day)
+  const active = days.map((d) => d.day)
+  return {
+    ...them,
+    streak: currentStreak(active, today),
+    bestStreak: bestStreak(active),
+    weekCount: since(shiftDay(today, -6)).reduce((sum, d) => sum + Math.min(d.count, MAX_A_DAY), 0),
+    activity: Object.fromEntries(since(shiftDay(today, 1 - FRIEND_WEEKS * 7)).map((d) => [d.day, d.count])),
+    challenges: finished,
+  }
+}
 
 export async function createChallenge(db: Db, me: string, input: ChallengeInput): Promise<Challenge> {
   const { opponentId, examId } = input

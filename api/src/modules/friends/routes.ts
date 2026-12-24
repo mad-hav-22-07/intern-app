@@ -4,6 +4,7 @@ import {
   challenge,
   challengeInput,
   challengeResult,
+  friendProfile,
   friendRequest,
   friendRequestInput,
   friendsOverview,
@@ -16,6 +17,7 @@ import type { Module } from '../../app'
 import * as service from './service'
 
 const byId = z.object({ id: uuid })
+const byUser = z.object({ userId: uuid })
 
 export const friends: Module = (app, db) => {
   app.get('/', { schema: { response: { 200: friendsOverview } } }, (request) =>
@@ -46,7 +48,11 @@ export const friends: Module = (app, db) => {
     return reply.code(204).send()
   })
 
-  app.delete('/:userId', { schema: { params: z.object({ userId: uuid }) } }, async (request, reply) => {
+  app.get('/:userId', { schema: { params: byUser, response: { 200: friendProfile } } }, (request) =>
+    service.getProfile(db, request.user.id, request.params.userId),
+  )
+
+  app.delete('/:userId', { schema: { params: byUser } }, async (request, reply) => {
     await service.removeFriend(db, request.user.id, request.params.userId)
     return reply.code(204).send()
   })

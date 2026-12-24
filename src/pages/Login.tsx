@@ -74,6 +74,7 @@ export default function Login() {
   async function sendAgain(signUp: PendingSignUp) {
     const result = await resendCode(signUp)
     if (!result.ok) return setError(result.error)
+    if (result.confirmed) return goTo('details')
     codeSent(result.devCode)
     setNote('Sent. Older codes no longer work.')
   }
@@ -219,7 +220,7 @@ export default function Login() {
         <div className="max-w-md">
           <p className="text-sm text-nav-accent">IIT Madras</p>
           <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight">
-            Internship Preparation Drive
+            Internship Prep
           </h1>
           <dl className="mt-10 divide-y divide-nav-line border-y border-nav-line">
             {INSIDE.map(([title, body]) => (

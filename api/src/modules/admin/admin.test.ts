@@ -105,7 +105,6 @@ test('the people counts match what happened, and hold nobody’s details', async
 test('the server numbers come from memory here, and leave out looking at them', async () => {
   const admin = t.as('zz24b299')
   await t.as('zz24b201')('GET', '/api/forum/topics')
-  await t.app.inject('/api/nowhere/at/all')
   await admin('GET', SERVER)
   const { body } = (await admin('GET', SERVER)) as { body: ServerStats }
   expect(body.source).toBe('memory')
@@ -117,6 +116,11 @@ test('the server numbers come from memory here, and leave out looking at them', 
   const routes = body.routes!.map((r) => r.route)
   expect(routes).toContain('GET /api/forum/topics')
   expect(routes).not.toContain('GET /api/admin/server')
+
+  // Anyone can send these without signing in, so they must not move the numbers.
+  for (let i = 0; i < 50; i++) await t.app.inject(i % 2 ? '/api/health' : `/api/nowhere/${i}`)
+  const after = (await admin('GET', SERVER)).body as ServerStats
+  expect(after).toMatchObject({ requests: body.requests, delay: body.delay, routes: body.routes })
 })
 
 test('an admin who was just checked can read the server numbers while the database is down', async () => {

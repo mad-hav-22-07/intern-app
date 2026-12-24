@@ -72,6 +72,7 @@ questions, and `submit` also saves the score to the challenge.
 | `POST /friends/requests` | Send a request, or accept theirs if they asked first | `friendRequestInput` → `friendRequest` |
 | `POST /friends/requests/:id/accept` | Accept a request sent to me | → 204 |
 | `DELETE /friends/requests/:id` | Ignore or cancel a request | → 204 |
+| `GET /friends/:userId` | What a friend can see, or what my friends see of me | → `friendProfile` |
 | `DELETE /friends/:userId` | Unfriend, and drop unanswered challenges between us | → 204 |
 | `GET /friends/leaderboard?range=` | Me and my friends, ranked for the `week` or for `all` time | `leaderboardQuery` → `leaderboardRow[]` |
 | `GET /friends/challenges` | My challenges | → `challenge[]` |

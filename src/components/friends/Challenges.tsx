@@ -88,13 +88,14 @@ function titleOf(paper: Paper | undefined) {
   return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
 }
 
-function ChallengeTable({
+export function ChallengeTable({
   title,
   headerAction,
   rows,
   exams,
   now,
   actions,
+  oneFriend,
 }: {
   title: string
   headerAction?: ReactNode
@@ -102,6 +103,8 @@ function ChallengeTable({
   exams: ExamPaper[]
   now: number
   actions?: (c: Challenge) => ReactNode
+  /** Leaves out who each challenge is with. */
+  oneFriend?: boolean
 }) {
   return (
     <Card>
@@ -109,17 +112,17 @@ function ChallengeTable({
       <table className="mt-2 w-full table-fixed">
         <thead className="border-b border-line">
           <tr>
-            <th className={`${TH} w-[21%]`}>With</th>
+            {!oneFriend && <th className={`${TH} w-[21%]`}>With</th>}
             <th className={TH}>Paper</th>
             <th className={`${TH} w-40`}>Start time</th>
-            <th className={`${TH} w-[25%]`}>{actions ? 'Status' : 'Result'}</th>
+            <th className={`${TH} ${oneFriend ? 'w-[44%]' : 'w-[25%]'}`}>{actions ? 'Status' : 'Result'}</th>
             {actions && <th className="w-44"><span className="sr-only">Actions</span></th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((c) => (
             <tr key={c.id}>
-              <td className={TD}><PersonName person={c.opponent} /></td>
+              {!oneFriend && <td className={TD}><PersonName person={c.opponent} linked /></td>}
               <td className={`${TD} text-sm`}>{titleOf(findPaper(exams, c.examId))}</td>
               <td className={`${TD} text-sm tabular-nums text-muted first-letter:uppercase`}>{dayAndTime(c.startsAt, now)}</td>
               <td className={`${TD} text-sm`}>
