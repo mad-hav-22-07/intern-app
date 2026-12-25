@@ -2,6 +2,7 @@ import { MAX_CODE, type RoundSubmission } from '@shared/contracts/attempts'
 import type { Challenge } from '@shared/contracts/friends'
 import { PROBLEM_MAP, type CodingProblem, type CodingRound } from '@/data/coding'
 import type { Marks } from './marks'
+import { roundKey } from './unsent'
 
 /** All the report needs, so a round can be opened, judged and sent long after its clock stopped. */
 export type EndedRound = Marks & {
@@ -46,19 +47,17 @@ export function submissionOf({ id, round, challenge, endedAt, durationSecs, subs
 }
 
 // Only this browser can judge a round, so it keeps each one until the server has it. By student, for a shared laptop.
-const keyOf = (rollNo: string, id: string) => `ipd.round.${rollNo}.${id}`
-
 export const keepRound = (rollNo: string, ended: EndedRound) =>
-  localStorage.setItem(keyOf(rollNo, ended.id), JSON.stringify(ended))
+  localStorage.setItem(roundKey(rollNo, ended.id), JSON.stringify(ended))
 
-export const forgetRound = (rollNo: string, id: string) => localStorage.removeItem(keyOf(rollNo, id))
+export const forgetRound = (rollNo: string, id: string) => localStorage.removeItem(roundKey(rollNo, id))
 
 export const keptRound = (rollNo: string, id: string): EndedRound | null =>
-  JSON.parse(localStorage.getItem(keyOf(rollNo, id)) ?? 'null')
+  JSON.parse(localStorage.getItem(roundKey(rollNo, id)) ?? 'null')
 
 /** Latest first. */
 export const keptRounds = (rollNo: string): EndedRound[] =>
   Object.keys(localStorage)
-    .filter((key) => key.startsWith(keyOf(rollNo, '')))
+    .filter((key) => key.startsWith(roundKey(rollNo, '')))
     .map((key): EndedRound => JSON.parse(localStorage.getItem(key)!))
     .sort((a, b) => b.endedAt - a.endedAt)

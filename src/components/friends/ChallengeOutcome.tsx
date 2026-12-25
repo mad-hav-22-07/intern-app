@@ -6,6 +6,7 @@ import { forgetRound } from '@/components/exam/endedRounds'
 import { useSend } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
+import { useChallenges } from '@/context/ChallengesContext'
 import { statusLine } from './challengeState'
 import { scoreLine } from './papers'
 
@@ -21,8 +22,10 @@ export function RoundOutcome({
   onSaveAlone?: () => void
 }) {
   const { rollNo } = useApp().profile
+  const { refresh } = useChallenges()
   const { reply, error, canRetry, send } = useSend<SavedRound>('/attempts', round, (refused) => {
     if (!refused || !challenge) forgetRound(rollNo, round.id)
+    if (challenge) void refresh()
   })
   const again = canRetry && (
     <div className="mt-3 flex items-center gap-3">
@@ -63,23 +66,25 @@ export function RoundOutcome({
   )
 }
 
-/** Both scores as far as they're known, and what happens next. */
+/** Both scores as far as they're known, and what happens next. Fills in the friend's when they finish. */
 export function ChallengeStanding({
-  challenge,
-  note = statusLine(challenge, Date.now()),
+  challenge: sent,
+  note,
   children,
 }: {
   challenge: Challenge
   note?: string
   children?: ReactNode
 }) {
+  const { challenges, offset } = useChallenges()
+  const challenge = challenges?.find((c) => c.id === sent.id && c.mine) ?? sent
   const { opponent, examId, mine, theirs } = challenge
   return (
     <div role="status" className="rounded-xl border border-line bg-surface-2 p-3.5 text-sm">
       <p className="font-medium">Challenge with {opponent.name}</p>
       {mine && <p className="mt-1 tabular-nums">You: {scoreLine(examId, mine)}</p>}
       {theirs && <p className="tabular-nums">{opponent.name}: {scoreLine(examId, theirs)}</p>}
-      <p className="mt-1 text-xs text-muted">{note}</p>
+      <p className="mt-1 text-xs text-muted">{note ?? statusLine(challenge, Date.now() + offset)}</p>
       {children}
     </div>
   )

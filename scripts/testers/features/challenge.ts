@@ -1,5 +1,5 @@
 import type { StartedExam } from '@shared/contracts/exams'
-import type { Challenge } from '@shared/contracts/friends'
+import type { Challenge, FriendsOverview } from '@shared/contracts/friends'
 import { eq } from 'drizzle-orm'
 import { challenges } from '../../../api/src/db/schema'
 import { lacks, same, shows } from '../check'
@@ -8,6 +8,11 @@ import type { Feature, Person } from '../visit'
 
 const LIST = '/friends?tab=challenges'
 const main = (who: Person) => who.page.getByRole('main')
+const popup = (who: Person) => who.page.getByRole('region', { name: 'Challenges' })
+const friendsLink = (who: Person) => who.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Friends/ })
+
+/** An open page hears of something new within 10 seconds. */
+const isTold = (who: Person) => popup(who).waitFor({ timeout: 20_000 })
 
 async function openPaper(who: Person) {
   await who.go(LIST)
@@ -26,6 +31,8 @@ export const challenge: Feature = {
     const begin = (who: Person) => who.api('POST', '/exams/e4/start', { challengeId: id })
 
     await check(`Asha challenges Bala to the ${PAPER} paper`, async () => {
+      await bala.go('/')
+      await shows(main(bala), 'Due soon')
       await asha.go('/friends')
       await asha.page.getByRole('button', { name: 'Challenge Bala Tester' }).click()
       const form = asha.page.getByRole('dialog')
@@ -39,6 +46,17 @@ export const challenge: Feature = {
       const sent = (await asha.api('GET', '/friends/challenges')).json<Challenge[]>()
       id = sent.find((c) => c.status === 'pending')!.id
     })
+    await check('Bala is told on Home, where he already was, and Friends in the sidebar shows 1', async () => {
+      await isTold(bala)
+      await shows(popup(bala), 'Asha Tester challenged you')
+      await shows(popup(bala), `${PAPER}, 20 min. Starts 5 min after you accept.`)
+      await shows(friendsLink(bala), '1 challenge to answer or start')
+    })
+    await check('It is shown once: after a reload only the 1 in the sidebar is left', async () => {
+      await bala.go('/')
+      await shows(friendsLink(bala), '1 challenge to answer or start')
+      await lacks(bala.page.locator('body'), 'challenged you')
+    })
     await check("Nobody can take it before Bala accepts", async () => {
       same((await begin(asha)).status, 409, 'answer')
     })
@@ -48,6 +66,12 @@ export const challenge: Feature = {
       await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), /Accepted\. Opens in [45] min/)
       same(await bala.page.getByRole('button', { name: 'Take the paper' }).isDisabled(), true, 'the start button is off:')
       same((await begin(bala)).status, 409, 'answer')
+      await shows(popup(bala), /You accepted Asha Tester’s challenge .* Starts in 4:\d\d/)
+    })
+    await check('Asha is told that he accepted, with the same countdown', async () => {
+      await isTold(asha)
+      await shows(popup(asha), /Bala Tester accepted your challenge .* Starts in 4:\d\d/)
+      await popup(asha).getByRole('button', { name: 'Close' }).click()
     })
     await check('Chitra can’t open their challenge', async () => {
       same((await begin(chitra)).status, 404, 'answer')
@@ -60,11 +84,27 @@ export const challenge: Feature = {
       same(/"(answer|explain)"/.test(hers.text), false, 'answers sent with the questions:')
       await Promise.all([openPaper(asha), openPaper(bala)])
     })
+    await check('Chitra challenges Asha in the middle of the paper, and nothing pops up until it is over', async () => {
+      await chitra.go('/')
+      const [request] = (await asha.api('GET', '/friends')).json<FriendsOverview>().incoming
+      await asha.api('POST', `/friends/requests/${request.id}/accept`)
+      const { friends } = (await chitra.api('GET', '/friends')).json<FriendsOverview>()
+      await chitra.api('POST', '/friends/challenges', { opponentId: friends[0].id, examId: 'e3', startsInMins: 0 })
+      await friendsLink(asha).filter({ hasText: '2 challenges to answer or start' }).waitFor({ timeout: 20_000 })
+      same(await popup(asha).count(), 0, 'popups over the paper:')
+    })
     await check('Asha gets 8 out of 8 on a consulting paper while preparing for SDE, and is told to wait for Bala', async () => {
       await shows(asha.page.getByRole('button', { name: /^Preparing for/ }), 'SDE')
       await answerPaper(asha.page, 8)
       await shows(main(asha), '8/8')
       await shows(main(asha), 'Waiting for Bala Tester to finish')
+    })
+    await check('Now she is told about Chitra, declines, and Chitra hears of it', async () => {
+      await isTold(asha)
+      await shows(popup(asha), 'Chitra Tester challenged you')
+      await popup(asha).getByRole('button', { name: 'Decline' }).click()
+      await isTold(chitra)
+      await shows(popup(chitra), 'Asha Tester declined your challenge')
     })
     await check('Bala can’t see her score, her answers or the right ones until he has finished', async () => {
       same((await openOne(bala)).theirs, null, 'Asha’s score:')
@@ -75,6 +115,10 @@ export const challenge: Feature = {
       await shows(main(bala), 'You: 3/8 questions')
       await shows(main(bala), 'Asha Tester: 8/8 questions')
       await shows(main(bala), 'Asha Tester won')
+    })
+    await check('Asha’s result page, still open, fills in his score by itself', async () => {
+      await main(asha).getByText('Bala Tester: 3/8 questions').waitFor({ timeout: 20_000 })
+      await shows(main(asha), 'You won')
     })
     await check('Both lists show the same result', async () => {
       const result = (who: Person) => who.page.getByRole('row').filter({ hasText: '8/8' })

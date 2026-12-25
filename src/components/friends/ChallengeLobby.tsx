@@ -6,10 +6,12 @@ import { unsent } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { Missing, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { useNow } from '@/context/ChallengesContext'
 import { stageOf, startWhen, statusLine } from './challengeState'
 import { findPaper, scoreLine, type Paper } from './papers'
 import { LoadError, RowSkeletons } from './Status'
-import { useApi, useNow } from './useApi'
+import { useApi } from './useApi'
+import { useChallenge } from './useChallenge'
 
 /** What `/mock-exam?challenge=<id>` shows before the paper starts, or instead of it. */
 export function ChallengeLobby({
@@ -19,19 +21,18 @@ export function ChallengeLobby({
   id: string
   onStart: (challenge: Challenge, paper: Paper) => void
 }) {
-  const { data, error, reload } = useApi<Challenge[]>('/friends/challenges')
+  const { data: challenge, error, reload } = useChallenge(id)
   const exams = useApi<ExamPaper[]>('/exams')
   const now = useNow()
   const { rollNo } = useApp().profile
   const [saved] = useState(() => unsent(rollNo, id))
 
-  if (!data || !exams.data) {
+  if (challenge === undefined || !exams.data) {
     const failed = error ?? exams.error
     const retry = () => Promise.all([reload(), exams.reload()])
     return failed ? <LoadError message={failed} onRetry={retry} /> : <RowSkeletons rows={2} />
   }
 
-  const challenge = data.find((c) => c.id === id)
   if (!challenge) {
     return (
       <>

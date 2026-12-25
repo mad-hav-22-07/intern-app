@@ -12,6 +12,7 @@ import MockExam from './MockExam'
 
 const app = { profile: { id: 'u1', rollNo: 'ZZ24B101', targetRoles: ['sde', 'quant'] as RoleId[] } }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({}), useNow: () => Date.now() }))
 
 const paper = (id: string, title: string, role: RoleId): ExamPaper => ({
   id,

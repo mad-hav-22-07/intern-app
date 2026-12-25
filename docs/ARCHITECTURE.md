@@ -81,7 +81,8 @@ Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day chan
 
 The browser keeps only the login, the current role, whether the student has seen the tour, forum posts and
 comments not yet sent, answers to practice problems and cases, the coding language they last used, and finished
-papers the server hasn't confirmed. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
+papers the server hasn't confirmed, which challenge notices it has shown, and whether the student turned the
+browser's own notifications on. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
@@ -130,6 +131,22 @@ are worked out from the results and the time. The other person's score stays hid
 finished. `starts_at` holds when a challenge was sent until the friend accepts, and then the start, so one
 rule closes both after 24 hours. `challengeState.ts` decides what each person sees. "Solved" on the
 leaderboard means our own coding and SQL problems, not ticks in the question bank.
+
+**Being told about a challenge.** `ChallengesProvider` in `src/context/ChallengesContext.tsx` is around every
+signed-in page. The sidebar count, the popup, the list and the start page all read `useChallenges()`, so they never
+disagree, and `useNow()`, which is the server's clock.
+
+- *Asking.* `src/lib/asker.ts` asks for `/friends/challenges/updates` every 10 seconds while the student uses the page
+  or a challenge is waiting or about to start, and every 30 seconds otherwise or in a background tab. After 30
+  minutes without a sign of the student it stops, so the live database can sleep. Tabs pass their replies on to each
+  other (`src/lib/tabs.ts`), so several ask no more than one. Don't add a second timer: read the provider.
+- *What counts as news* is in `notices.ts`. It also remembers in the browser, per student, what was shown. In a
+  browser the student hasn't used before, only what they can still answer or start is shown.
+- *Showing it.* `ChallengeNotices.tsx` loads only when there is something to show, because naming a paper needs every
+  coding problem. It waits while any tab has a clock running. Everything with a clock uses `useTimeLeft`, which
+  says so through `src/lib/onClock.ts`.
+- *The browser's own notifications* are off until the student presses the button on the Challenges tab or in the
+  profile. They only come while the site is open in a background tab.
 
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public
@@ -335,5 +352,6 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
 | The tour and the site guide | `src/components/tour/steps.ts` and `src/pages/Guide.tsx` |
 | What each role sees in Practice | `FOR_ROLE` in `src/lib/practiceTopics.ts` |
+| When and how a student hears of a challenge | `notices.ts` and `ChallengeNotices.tsx` in `src/components/friends/` |
 | Colours, text sizes and corners | `src/index.css` |
 | Buttons, dialogs, badges, tabs | `src/components/ui/` |

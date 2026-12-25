@@ -13,6 +13,7 @@ const app = {
   dailyGoal: 3,
 }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ waiting: 0 }) }))
 
 // jsdom has no dialogs. The browser's part, such as holding the focus, is checked by the tester feature.
 beforeAll(() => {

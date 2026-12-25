@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   BookMarked,
@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
 import { useApp } from '@/context/AppContext'
+import { useChallenges } from '@/context/ChallengesContext'
 import { useRole } from '@/context/useRole'
 import { ROLE_MAP } from '@/data/roles'
 import { cn } from '@/lib/cn'
@@ -53,14 +54,12 @@ const COMPANIES: NavItem[] = [
   { to: '/competitions', label: 'Competitions', icon: Trophy },
 ]
 const ASSISTANT: NavItem = { to: '/assistant', label: 'Assistant', icon: MessageCircleQuestion }
-const PEOPLE: NavItem[] = [
-  { to: '/forum', label: 'Forum', icon: MessagesSquare },
-  { to: '/friends', label: 'Friends', icon: Users },
-]
+const FORUM: NavItem = { to: '/forum', label: 'Forum', icon: MessagesSquare }
+const FRIENDS: NavItem = { to: '/friends', label: 'Friends', icon: Users }
 const ADMIN: NavItem = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 const TITLES: [string, string][] = [
-  ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, ...PEOPLE, ADMIN].map(({ to, label }): [string, string] => [to, label]),
+  ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, FORUM, FRIENDS, ADMIN].map(({ to, label }): [string, string] => [to, label]),
   ['/daily', 'Today’s question'],
   ['/profile', 'Profile and settings'],
   ['/study', 'Study tracker'],
@@ -73,7 +72,7 @@ const titleFor = (path: string) => TITLES.find(([to]) => under(path, to))?.[1] ?
 
 const onNav = 'outline-offset-[-2px] outline-nav-accent transition-colors duration-150'
 
-function NavRow({ to, label, icon: Icon, also }: NavItem) {
+function NavRow({ to, label, icon: Icon, also, children }: NavItem & { children?: ReactNode }) {
   const { pathname } = useLocation()
   const isPage = pathname === to
   const isCurrent = under(pathname, to) || (!!also && under(pathname, also))
@@ -97,18 +96,31 @@ function NavRow({ to, label, icon: Icon, also }: NavItem) {
     >
       <Icon className={cn('size-4 shrink-0', isCurrent ? 'text-nav-accent' : 'text-nav-muted')} />
       <span className="truncate">{label}</span>
+      {children}
     </Link>
   )
 }
 
-function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+function NavGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <p className="px-2.5 pb-1 text-2xs text-nav-muted">{label}</p>
-      {items.map((item) => (
-        <NavRow key={item.to} {...item} />
-      ))}
+      {children}
     </div>
+  )
+}
+
+function FriendsRow() {
+  const { waiting } = useChallenges()
+  return (
+    <NavRow {...FRIENDS}>
+      {waiting > 0 && (
+        <span className="ml-auto min-w-5 rounded-full bg-nav-accent px-1.5 text-center text-2xs font-semibold tabular-nums text-accent-fg">
+          {waiting}
+          <span className="sr-only"> {waiting === 1 ? 'challenge' : 'challenges'} to answer or start</span>
+        </span>
+      )}
+    </NavRow>
   )
 }
 
@@ -279,9 +291,16 @@ export default function Shell() {
         <nav aria-label="Main" className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-4.5 overflow-y-auto px-1.5 short:space-y-2">
           <NavRow {...HOME} />
           <Prepare />
-          <NavGroup label="Companies" items={COMPANIES} />
+          <NavGroup label="Companies">
+            {COMPANIES.map((item) => (
+              <NavRow key={item.to} {...item} />
+            ))}
+          </NavGroup>
           <NavRow {...ASSISTANT} />
-          <NavGroup label="People" items={PEOPLE} />
+          <NavGroup label="People">
+            <NavRow {...FORUM} />
+            <FriendsRow />
+          </NavGroup>
           {isAdmin && <NavRow {...ADMIN} />}
         </nav>
 

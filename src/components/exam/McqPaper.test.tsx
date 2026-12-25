@@ -7,6 +7,7 @@ import { McqPaper } from './McqPaper'
 
 const app = vi.hoisted(() => ({ profile: { rollNo: 'CS23B001' }, logActivity: vi.fn() }))
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ offset: 0, refresh: async () => {} }) }))
 
 const paper: ExamPaper = {
   id: 'e1',

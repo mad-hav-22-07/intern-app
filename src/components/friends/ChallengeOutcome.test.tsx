@@ -8,6 +8,7 @@ import { keepRound, keptRound, type EndedRound } from '@/components/exam/endedRo
 import { RoundOutcome } from './ChallengeOutcome'
 
 vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: 'CS23B001' } }) }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ offset: 0, refresh: async () => {} }) }))
 
 const mine = { score: 4, total: 5, durationSecs: 90 }
 const round: RoundSubmission = {

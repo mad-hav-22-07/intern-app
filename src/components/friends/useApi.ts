@@ -65,13 +65,3 @@ export function useAction(onDone: () => Promise<unknown>) {
 
   return { busy, error, run }
 }
-
-/** The time, refreshed often enough for a start button to appear when a challenge opens. */
-export function useNow() {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}

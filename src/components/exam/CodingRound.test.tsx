@@ -16,6 +16,7 @@ const app = {
   logActivity: vi.fn(async () => true),
 }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ offset: 0, refresh: async () => {} }) }))
 
 const judge = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/judge', async (original) => ({ ...(await original<object>()), runCases: judge }))

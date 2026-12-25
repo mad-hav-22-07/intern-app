@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { ForumStats } from '@shared/contracts/forum'
 import { ProfileForm } from '@/components/account/ProfileForm'
 import { StreakPanel } from '@/components/account/StreakPanel'
+import { BrowserNotices } from '@/components/friends/BrowserNotices'
 import { Checkbox } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
@@ -141,6 +142,12 @@ export default function ProfilePage() {
         sub="Friends see your streak, how much you did each day and how many problems you’ve solved."
       >
         <StreakPanel />
+      </Section>
+      <Section
+        title="Notifications"
+        sub="Challenges always appear on the site. This switch is for the browser’s own notifications, in this browser only."
+      >
+        <BrowserNotices inProfile />
       </Section>
       <Section title="Study material" sub="How much of each role’s list you’ve done.">
         <StudyProgress />

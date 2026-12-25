@@ -39,7 +39,7 @@ function outcome({ status, mine, theirs, sentByMe, opponent }: Challenge): strin
 }
 
 /** "in 14 min" during the last hour, and the day and time before that. */
-function opensWhen(startsAt: string, now: number): string {
+export function opensWhen(startsAt: string, now: number): string {
   const minutes = Math.ceil((Date.parse(startsAt) - now) / 60_000)
   return minutes < 60 ? `in ${minutes} min` : dayAndTime(startsAt, now)
 }

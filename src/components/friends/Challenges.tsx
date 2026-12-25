@@ -7,27 +7,26 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
-import { api } from '@/lib/api'
+import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { stageOf, startWhen, statusLine } from './challengeState'
 import { findPaper, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
 import { ActionError, LoadError, RowSkeletons } from './Status'
-import { useAction, useApi, useNow } from './useApi'
+import { useAction, useApi } from './useApi'
 
 /** Loaded on demand: naming a paper needs every coding problem's data. */
 export default function Challenges({
   challenges,
-  onChange,
   onNew,
 }: {
   challenges: Challenge[]
-  onChange: () => Promise<unknown>
   onNew?: () => void
 }) {
   const now = useNow()
   const navigate = useNavigate()
   const { rollNo } = useApp().profile
-  const { busy, error, run } = useAction(onChange)
+  const { answer } = useChallenges()
+  const { busy, error, run } = useAction(async () => {})
   const papers = useApi<ExamPaper[]>('/exams')
 
   if (!challenges.length) {
@@ -45,16 +44,13 @@ export default function Challenges({
     return papers.error ? <LoadError message={papers.error} onRetry={papers.reload} /> : <RowSkeletons />
   }
 
-  const answer = (c: Challenge, verb: 'accept' | 'decline') =>
-    run(c.id, () => api.post(`/friends/challenges/${c.id}/${verb}`))
-
   const actions = (c: Challenge) => {
     const stage = stageOf(c, now)
     if (stage === 'answer') {
       return (
         <>
-          <Button size="sm" disabled={busy !== null} onClick={() => answer(c, 'accept')}>Accept</Button>
-          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => answer(c, 'decline')}>Decline</Button>
+          <Button size="sm" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'accept'))}>Accept</Button>
+          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'decline'))}>Decline</Button>
         </>
       )
     }
