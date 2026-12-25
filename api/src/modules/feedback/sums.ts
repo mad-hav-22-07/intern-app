@@ -99,8 +99,13 @@ export function amount(value: number): string {
   const size = Math.abs(value)
   if (size >= 1e7) return `${inIndia(value / 1e7, { maximumFractionDigits: 2 })} crore`
   if (size >= 1e5) return `${inIndia(value / 1e5, { maximumFractionDigits: 2 })} lakh`
-  return inIndia(value, size < 1 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 2 })
+  if (size < 1) return inIndia(value, { maximumSignificantDigits: 3 })
+  // 262.5 stays, but 1,558.44 trips is only 1,558.
+  return inIndia(value, { maximumFractionDigits: size >= 100 && !same(value * 100, Math.round(value * 100)) ? 0 : 2 })
 }
+const asPercent = (value: number) => `${inIndia(value * 100, { maximumFractionDigits: 1 })}%`
+
+const IN_FULL: Record<string, string> = { cr: 'crore', lac: 'lakh', mn: 'million', bn: 'billion' }
 
 function written(tokens: Token[]): string {
   const signs: Record<string, string> = { '*': ' × ', '/': ' ÷ ', '+': ' + ', '-': ' − ' }
@@ -113,73 +118,109 @@ function written(tokens: Token[]): string {
       }
       const { digits, unit } = token
       const shown = inIndia(Number(digits), { maximumFractionDigits: 6 })
-      return unit === '%' ? `${shown}%` : unit ? `${shown} ${unit}` : shown
+      return unit === '%' || unit === 'k' ? `${shown}${unit}` : unit ? `${shown} ${IN_FULL[unit] ?? unit}` : shown
     })
     .join('')
 }
 
-type Worked = { value: number; shown: string; numbers: number[]; unit: boolean; percent: boolean }
+type Worked = { value: number; shown: string; numbers: number[]; onlyPercent: boolean }
 
 const isSum = (tokens: Token[]) => tokens.some((token, i) => i > 0 && 'sign' in token && '+-*/'.includes(token.sign))
 
-function workOut(tokens: Token[] | null): Worked | null {
-  if (!tokens) return null
+function workOut(tokens: Token[]): Worked | null {
   const value = valueOf(tokens)
   if (value === null) return null
   const numbers = tokens.flatMap((token) => ('value' in token ? [token] : []))
-  return {
-    value,
-    shown: written(tokens),
-    numbers: numbers.map((n) => n.value),
-    unit: numbers.some((n) => n.unit && n.unit !== '%'),
-    percent: numbers.some((n) => n.unit === '%'),
-  }
+  return { value, shown: written(tokens), numbers: numbers.map((n) => n.value), onlyPercent: numbers.every((n) => n.unit === '%') }
+}
+
+/** A sum the model wrote. Null if it can't be worked out. */
+export function solve(text: string): Worked | null {
+  const tokens = tokensOf(text)
+  return tokens && isSum(tokens) ? workOut(tokens) : null
+}
+
+function withResult({ shown, value, onlyPercent }: Worked): string {
+  const result = onlyPercent ? asPercent(value) : amount(value)
+  const exact = same(valueOf(tokensOf(result)!)!, value)
+  return `${shown} ${exact ? '=' : '≈'} ${result}`
 }
 
 /** The sum with its result, to show under a fix. Null if it can't be worked out. */
 export function workedSum(text: string): string | null {
-  const tokens = tokensOf(text)
-  const sum = tokens && isSum(tokens) && workOut(tokens)
-  if (!sum) return null
-  const result = amount(sum.value)
-  const exact = same(valueOf(tokensOf(result)!)!, sum.value)
-  return `${sum.shown} ${exact ? '=' : '≈'} ${result}`
+  const sum = solve(text)
+  return sum && withResult(sum)
 }
 
 const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.01 * Math.abs(b)
 
-/** Null when it can't be told: the two may only be written in different units. */
-function isRight(sum: Worked, says: string): { right: boolean; stated: number } | null {
-  const match = new RegExp(String.raw`([-−–]\s*)?(${NUMBER})(?:\s*(${UNIT}))?`, 'i').exec(withoutRupees(says))
-  if (!match) return null
-  const [, minus, digits, word] = match
-  const plain = digits.replaceAll(',', '')
-  const unit = unitOf(word)
-  const scale = (SCALE[unit] ?? 1) * (minus ? -1 : 1)
-  const stated = Number(plain) * scale
-  const { value } = sum
-  if (value === stated || near(stated, value)) return { right: true, stated }
+type Said = { digits: string; unit: string; scale: number; value: number }
 
-  // Rounded to as many digits as were written: 9,600 as "about 10,000", but not 56 as 55.
-  const [, zeros] = /(0*)$/.exec(plain)!
-  const step = plain.includes('.') ? 10 ** -plain.split('.')[1].length : 10 ** Math.min(zeros.length, plain.length - 1)
-  const steps = value / scale / step
-  const rounded = [Math.floor(steps), Math.ceil(steps)].some((n) => same(n * step, Number(plain)))
-  if (rounded && Math.abs(stated - value) <= 0.05 * Math.abs(value)) return { right: true, stated }
-
-  // "1.4 × 25% = 35 lakh" after a line about 1.4 crore people, or "10,000 × 40 = 4,000" for 40%, is shorthand.
-  const ratio = stated / value
-  const isPower = (powers: number[]) => powers.some((power) => near(ratio, power) || near(1 / ratio, power))
-  if (!(sum.unit && unit && unit !== '%') && isPower([1e3, 1e5, 1e7])) return null
-  if ((!sum.percent || unit === '%') && isPower([100])) return null
-  return { right: false, stated }
+/** `value` is what the sum comes to. It tells whether "5 L" is five litres or five lakh. */
+function readResult(says: string, value: number): Said | null {
+  const asLakh = says.replace(/(\d)\s*L(?![a-z])/i, '$1 lakh')
+  if (asLakh !== says) {
+    const [plain, lakh] = [readNumber(says), readNumber(asLakh)].map((said) => Math.abs(Math.log(Math.abs(said!.value / value))))
+    if (lakh < plain) return readNumber(asLakh)
+  }
+  return readNumber(says)
 }
 
-/** Other ways to read "9.6 + 2 lakh", where the first number is in lakh too. */
-function unitsLeftOut(tokens: Token[]): Token[][] {
-  const scales = new Set(tokens.flatMap((token) => ('unit' in token && token.unit && token.unit !== '%' ? [SCALE[token.unit]] : [])))
-  return [...scales].map((scale) => tokens.map((token) => ('unit' in token && !token.unit ? { ...token, value: token.value * scale } : token)))
+function readNumber(says: string): Said | null {
+  const match = new RegExp(String.raw`([-−–]\s*)?(${NUMBER})(?:\s*(${UNIT}))?`, 'i').exec(withoutRupees(says))
+  if (!match) return null
+  const [, minus, number, word] = match
+  const digits = number.replaceAll(',', '')
+  const unit = unitOf(word)
+  const scale = (SCALE[unit] ?? 1) * (minus ? -1 : 1)
+  return { digits, unit, scale, value: Number(digits) * scale }
+}
+
+/** Whether these digits, in this unit, may stand for the value. */
+function standsFor(value: number, digits: string, scale: number): boolean {
+  const stated = Number(digits) * scale
+  if (value === stated || near(stated, value)) return true
+  // Rounded to as many digits as were written: 9,600 as "about 10,000", but not 56 as 55.
+  const [, zeros] = /(0*)$/.exec(digits)!
+  const step = digits.includes('.') ? 10 ** -digits.split('.')[1].length : 10 ** Math.min(zeros.length, digits.length - 1)
+  const steps = value / scale / step
+  const rounded = [Math.floor(steps), Math.ceil(steps)].some((n) => same(n * step, Number(digits)))
+  return rounded && Math.abs(stated - value) <= 0.05 * Math.abs(value)
+}
+
+const unitsIn = (tokens: Token[]) => tokens.flatMap((token) => ('unit' in token && token.unit ? [token.unit] : []))
+
+/** Null when it can't be told: the two may only be written in different units. */
+function isRight(value: number, tokens: Token[], said: Said): boolean | null {
+  const { digits, unit, scale } = said
+  if (standsFor(value, digits, scale)) return true
+  // "Shop fell 15k x 195 = -29 lakh" or "income - costs = 2 lakh loss": the words around it say which way it goes.
+  if (standsFor(-value, digits, scale)) return null
+  const units = unitsIn(tokens)
+  const bothHaveUnits = units.some((one) => one !== '%') && unit && unit !== '%'
+  const isPower = (powers: number[]) =>
+    powers.some((power) => standsFor(value, digits, scale * power) || standsFor(value, digits, scale / power))
+  // "1.4 × 25% = 35 lakh" after a line about 1.4 crore people, or "10,000 × 40 = 4,000" for 40%, is shorthand.
+  if (!bothHaveUnits && isPower([1e3, 1e5, 1e7])) return null
+  if ((!units.includes('%') || unit === '%') && isPower([100])) return null
+  // Nobody is out by a thousand times with the units in view, so one is left out.
+  const ratio = Math.abs(said.value / value)
+  return !bothHaveUnits && value && said.value && (ratio >= 1e3 || ratio <= 1e-3) ? null : false
+}
+
+const inUnit = (token: Token, unit: string): Token =>
+  'unit' in token && !token.unit ? { ...token, unit, value: token.value * SCALE[unit] } : token
+
+/** Other ways to read "9.6 + 2 lakh" or "12 + 6 = 18 lakh", where numbers without a unit are in lakh too. */
+function unitsLeftOut(tokens: Token[], said: Said): Token[][] {
+  const units = new Set([...unitsIn(tokens), said.unit].filter((unit) => unit && unit !== '%'))
+  const bare = tokens.flatMap((token, i) => ('unit' in token && !token.unit ? [i] : [])).slice(0, 6)
+  return [...units].flatMap((unit) =>
+    Array.from({ length: 2 ** bare.length - 1 }, (_, n) =>
+      tokens.map((token, i) => (((n + 1) >> bare.indexOf(i)) & 1 && bare.includes(i) ? inUnit(token, unit) : token)),
+    ),
+  )
 }
 
 /** Every number in a text, both as written and with its unit counted in. */
@@ -191,7 +232,14 @@ function numbersIn(text: string): number[] {
   })
 }
 
-export type CheckedSum = { right: boolean; shown: string; value: number; stated: number }
+/** How many different numbers in a sum are not in the answer. */
+export function numbersNotIn(answer: string, { numbers }: Worked): number {
+  const theirs = numbersIn(answer)
+  return new Set(numbers.filter((n) => !theirs.some((own) => same(own, n)))).size
+}
+
+/** `result` and `said` are the right result and the student's, as text. */
+export type CheckedSum = { right: boolean; shown: string; value: number; stated: number; result: string; said: string }
 
 /**
  * Whether a sum the model found in the answer is right. It is only called wrong when all of its numbers are the
@@ -200,17 +248,96 @@ export type CheckedSum = { right: boolean; shown: string; value: number; stated:
 export function checkSum(sum: string, says: string, answer: string): CheckedSum | null {
   const tokens = tokensOf(sum)
   // "114 lakh = 11.4 crore" has nothing to work out, but it can be wrong.
-  const isChangeOfUnit = tokens?.length === 1 && /lakh|crore/i.test(sum) && /lakh|crore/i.test(says)
+  const isChangeOfUnit = tokens?.length === 1 && [sum, says].every((text) => /lakh|lac|cr/i.test(text))
   if (!tokens || !(isSum(tokens) || isChangeOfUnit)) return null
-  const worked = workOut(tokens)
-  const verdict = worked && isRight(worked, says)
-  if (!verdict) return null
-  if (!verdict.right && unitsLeftOut(tokens).some((read) => isRight(workOut(read)!, says)?.right)) return null
-  const { value, shown, numbers } = worked
-  const theirs = numbersIn(answer)
-  const allTheirs = [...numbers, Math.abs(verdict.stated)].every((n) => theirs.some((own) => same(own, n)))
-  return verdict.right || allTheirs ? { ...verdict, value, shown } : null
+  const theirs = workOut(tokens)
+  const said = theirs && readResult(says, theirs.value)
+  if (!said) return null
+
+  let reading = theirs
+  let right = isRight(theirs.value, tokens, said)
+  if (right !== true) {
+    const others = unitsLeftOut(tokens, said)
+    if (others.some((read) => isRight(valueOf(read)!, read, said))) return null
+    // "12 + 6 = 20 lakh" is a wrong sum in lakh, so it comes to 18 lakh and not to 18.
+    const inOneUnit = others.at(-1)
+    if (inOneUnit && inOneUnit.every((token) => !('sign' in token) || '+-'.includes(token.sign))) {
+      const filled = workOut(inOneUnit)!
+      if (Math.abs(filled.value - said.value) < Math.abs(theirs.value - said.value)) {
+        reading = filled
+        right = isRight(filled.value, inOneUnit, said)
+      }
+    }
+    if (right === null) return null
+    if (!right && (numbersNotIn(answer, theirs) || !isNumberIn(answer, Math.abs(said.value)))) return null
+  }
+  const { value, shown } = reading
+  const asText = said.unit === '%' ? asPercent : amount
+  return { right, value, shown, stated: said.value, result: asText(value), said: asText(said.value) }
 }
+
+const PLAIN = String.raw`₹?\s*${NUMBER}(?:\s*(?:${UNIT}|l(?![a-z])))?`
+const PLAIN_SUM = new RegExp(String.raw`(?<![\d.,])${PLAIN}(?:\s*(?:of(?![a-z])|[-+−–×x*÷/])\s*${PLAIN})+\s*$`, 'i')
+const PLAIN_RESULT = new RegExp(String.raw`^\s*(?:~|about|approx\.?)?\s*${PLAIN}`, 'i')
+const ONLY_AN_AMOUNT = new RegExp(String.raw`^\s*${PLAIN}\s*$`, 'i')
+const LAKH = /(\d)\s*l(?![a-z])/gi
+
+/**
+ * Wrong sums that stand in the answer as plainly as "30 x 40 = 1,400" or "= 114 lakh = 11.4 crore". The model copies
+ * only the first dozen sums, so it can miss one. A sum that could be read in two ways is left to the model.
+ */
+export function plainlyWrong(answer: string, caseText: string): { quote: string; result: CheckedSum }[] {
+  const mayBeLitres = /\blit(?:re|er)|\bml\b/i.test(`${caseText} ${answer}`)
+  return answer.split('\n').flatMap((line) => {
+    const steps = line.replace(/^\s*[-*•]\s/, '').split(/=(?!>)/)
+    return steps.slice(1).flatMap((after, i) => {
+      const before = steps[i]
+      const [says] = PLAIN_RESULT.exec(after) ?? []
+      if (!says) return []
+      const rest = after.slice(says.length)
+      const sum = i > 0 && ONLY_AN_AMOUNT.test(before) ? (/^\s*(?:$|[.,;(])/.test(rest) ? before : undefined) : PLAIN_SUM.exec(before)?.[0]
+      if (!sum) return []
+      const quote = `${sum.trim()} =${says}`
+      const isPartOfMore = /(?:[-+−–×*÷/(]|\b(?:x|of|by|per|times|plus|minus|less))\s*$/i.test(before.slice(0, before.length - sum.length))
+      const goesOn = /^\s*(?:[-+−–×x*÷/]\s*₹?\s*[\d.]|(?:to|or|hundred)\b)/i.test(rest)
+      const isMixed = /[-+−–]/.test(sum) && /[×x*÷/%]|of/i.test(sum)
+      if (isPartOfMore || goesOn || isMixed || /[÷/].*(?:[×x*]|of)/i.test(sum)) return []
+      if (mayBeLitres && quote.search(LAKH) >= 0) return []
+      const result = checkSum(sum.replace(LAKH, '$1 lakh'), says.replace(LAKH, '$1 lakh'), answer)
+      // "10 - 12 = 11" is a range and its middle, and "9 - 5 = 8" may be hours.
+      const least = /[-−–]/.test(sum) ? 24 : 0
+      return result && !result.right && result.value > least ? [{ quote, result }] : []
+    })
+  })
+}
+
+/**
+ * The student's later sums, worked out again with a wrong result put right: 5,400 ÷ 3 becomes 2,160 ÷ 3 = 720.
+ * `was` holds the results that are no longer right.
+ */
+export function carriedOn(wrong: CheckedSum, later: { sum: string; stated: number }[]): { lines: string[]; was: number[] } {
+  if (wrong.value <= 0) return { lines: [], was: [] }
+  const corrected = [{ was: wrong.stated, is: wrong.value }]
+  const lines: string[] = []
+  for (const { sum, stated } of later) {
+    const tokens = tokensOf(sum)!
+    const now = tokens.map((token) => {
+      const change = 'value' in token && corrected.find(({ was }) => same(was, token.value))
+      if (!change) return token
+      const [short] = tokensOf(amount(change.is))!
+      return { ...short, value: change.is }
+    })
+    const worked = now.some((token, i) => token !== tokens[i]) && workOut(now)
+    if (!worked) continue
+    // Only an amount above zero can take the place of a number in the next line.
+    if (worked.value > 0) corrected.push({ was: stated, is: worked.value })
+    lines.push(withResult(worked))
+  }
+  return { lines: [...new Set(lines)], was: corrected.map(({ was }) => was) }
+}
+
+/** Whether a number appears in any of these texts. */
+export const isNumberIn = (text: string, value: number) => numbersIn(text).some((one) => same(one, value))
 
 const AMOUNT = String.raw`₹?\s*${NUMBER}(?:\s*${UNIT})?`
 const EQUATION = new RegExp(String.raw`(${AMOUNT}(?:\s*[-+−–×x*÷/]\s*${AMOUNT})+)(\s*[=≈]\s*)(${AMOUNT})`, 'gi')
@@ -220,8 +347,10 @@ export function correctSums(text: string): string {
   return text.replace(EQUATION, (whole, sum: string, equals: string, says: string, at: number) => {
     // What comes before may belong to the sum, as in "(3 + 4) × 2 + 1".
     if (/[-+−–×*÷/()]\s*$/.test(text.slice(0, at))) return whole
-    const worked = workOut(tokensOf(sum))
-    if (!worked || isRight(worked, says)?.right !== false) return whole
+    const tokens = tokensOf(sum)
+    const worked = tokens && workOut(tokens)
+    const said = worked && readResult(says, worked.value)
+    if (!said || isRight(worked.value, tokens, said) !== false) return whole
     return `${sum}${equals}${says.trim().startsWith('₹') ? '₹' : ''}${amount(worked.value)}`
   })
 }

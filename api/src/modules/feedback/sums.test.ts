@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { CASES, caseTexts } from '@/data/cases'
-import { amount, checkSum, correctSums, workedSum } from './sums'
+import { amount, checkSum, correctSums, plainlyWrong, workedSum } from './sums'
 
 test.each([
   ['10000 * 40% * 1.5', '10,000 × 40% × 1.5 = 6,000'],
@@ -14,8 +14,11 @@ test.each([
   ['2 x 3x4', '2 × 3 × 4 = 24'],
   ['10 / 4 / 5', '10 ÷ 4 ÷ 5 = 0.5'],
   ['1220 + 20%', '1,220 + 20% = 1,464'],
-  ['100% - 60% - 15%', '100% − 60% − 15% = 0.25'],
+  ['100% - 60% - 15%', '100% − 60% − 15% = 25%'],
   ['500 + 20% * 1000', '500 + 20% × 1,000 = 700'],
+  ['31.1 cr / 8000', '31.1 crore ÷ 8,000 = 38,875'],
+  ['12 lakh / (35 * 22)', '12 lakh ÷ (35 × 22) ≈ 1,558'],
+  ['1010 * 1.25', '1,010 × 1.25 = 1,262.5'],
 ])('%s is worked out', (sum, shown) => expect(workedSum(sum)).toBe(shown))
 
 test.each([
@@ -35,6 +38,9 @@ describe('a sum in an answer', () => {
     ['6.144 crore / 12', '51 lakh'],
     ['28.7 / 35', '82%'],
     ['95 lakh', '0.95 crore'],
+    ['2.7 crore + 1.4 crore', '4.1 crore'],
+    ['90k - 2 lakh', '-1.1 L'],
+    ['40 * 135', '5400 L'],
   ])('%s is %s, rounded or not', (sum, says) => expect(verdict(sum, says)).toBe(true))
 
   test.each([
@@ -44,8 +50,10 @@ describe('a sum in an answer', () => {
     ['40 * 40', '2000'],
     ['12 lakh * 100', '1.2 crore'],
     ['1000 * 5%', '5000'],
-    ['20 - 45', '25'],
     ['95 lakh', '9.5 crore'],
+    ['95 lakh', '9.5 cr'],
+    ['12 lakh + 6 lakh', '20 L'],
+    ['40 * 135', '6400 L'],
   ])('%s is not %s', (sum, says) => expect(verdict(sum, says)).toBe(false))
 
   test.each([
@@ -54,8 +62,14 @@ describe('a sum in an answer', () => {
     ['a share written as a percentage', '30000 / 200000', '15'],
     ['a unit left out in one of two places', '9.6 + 2 lakh', '11.6 lakh'],
     ['a rest given as a percentage', '100 - 40%', '60%'],
+    ['a unit only in the result', '12 + 6 - 3', '15 lakh'],
+    ['a unit only in the result, rounded', '4.23 + 1.12', '5.4 lakh'],
+    ['a unit in one place of three', '90000 + 2 - 1 lakh', '1.9 lakh'],
+    ['no unit where one is needed', '1.4 * 25%', '50 lakh'],
     ['a number alone', '2000', '3000'],
     ['a result with no number', '5 * 5', 'many'],
+    ['a fall written with a minus', '15000 * 195', '-29.25 lakh'],
+    ['a loss written without one', '20 - 45', '25'],
   ])('%s is not called wrong', (_what, sum, says) => expect(verdict(sum, says)).toBeNull())
 
   test('it is not called wrong when the model copied a number that the student never wrote', () => {
@@ -65,9 +79,54 @@ describe('a sum in an answer', () => {
     expect(checkSum('12000 * 2', '24000', answer)).toMatchObject({ right: true })
   })
 
+  test('the right result is given in the unit and the form that the student uses', () => {
+    const told = (sum: string, says: string) => {
+      const { shown, result, said } = checkSum(sum, says, `${sum} = ${says}`)!
+      return `${shown} is ${result}, not ${said}`
+    }
+    expect(told('12 + 6 - 3', '16 lakh')).toBe('12 lakh + 6 lakh − 3 lakh is 15 lakh, not 16 lakh')
+    expect(told('2.7 cr + 1.4', '4.4 cr')).toBe('2.7 crore + 1.4 crore is 4.1 crore, not 4.4 crore')
+    expect(told('28.7 / 35', '72%')).toBe('28.7 ÷ 35 is 82%, not 72%')
+  })
+
   test('the same number written in another way is still theirs', () => {
     expect(checkSum('14000000 * 0.25', '3.5 lakh', '1.4 crore x 25% = 3.5 lakh')).toMatchObject({ right: false, value: 3_500_000 })
     expect(checkSum('10000 * 3', '40000', '10k x 3 = 40k')).toMatchObject({ right: false })
+  })
+})
+
+describe('a wrong sum that the model left out', () => {
+  const found = (answer: string, caseText = '') => plainlyWrong(answer, caseText).map(({ quote, result }) => `${quote}, not ${result.result}`)
+
+  test.each([
+    ['- shops: 30 x 40 = 1,400 a day', '30 x 40 = 1,400, not 1,200'],
+    ['franchise 30 x 3.8L = 114L = 11.4 cr', '114L = 11.4 cr, not 1.14 crore'],
+    ['100 x 20 = 2000 + 500 = 2,600', '2000 + 500 = 2,600, not 2,500'],
+  ])('is found in "%s"', (answer, wrong) => expect(found(answer)).toEqual([wrong]))
+
+  test.each([
+    '20 people x 5 x 4 = 400',
+    '10-12 = 11 on average',
+    'open 9 - 5 = 8 hrs',
+    '5-10% of 200 = 15',
+    '200 + 100 x 3 = 900',
+    '12 / 3 x 2 = 2',
+    '60% + 30% = 80%',
+    '5 x 4 = 2 x 10',
+    '5 x 4 = 18 to 22',
+    '3 x 5 => 20 with a buffer',
+    '1.4 x 25% = 35 lakh',
+    '30 x 2 = 60 = 1 hr',
+    '14 lakh x 5 = 70 lakh = 35 lakh homes',
+  ])('is not seen in "%s"', (answer) => expect(found(answer)).toEqual([]))
+
+  test('"L" is not taken for lakh where litres come up', () => {
+    expect(found('12 L x 4 = 58 L')).toHaveLength(1)
+    expect(found('12 L x 4 = 58 L', 'How many litres of milk?')).toEqual([])
+  })
+
+  test('is not seen in our own solutions', async () => {
+    for (const { id, kind } of CASES) expect(found((await caseTexts(kind))[id].solution.join('\n')), id).toEqual([])
   })
 })
 

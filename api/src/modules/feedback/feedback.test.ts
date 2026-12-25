@@ -87,7 +87,7 @@ describe('feedback', () => {
     expect(feedback.standing).toBe('You count one group and stop. One of your sums is wrong.')
     expect(feedback.problems).toEqual([
       expect.objectContaining({ part: 'sums', wrong: '10,000 × 40% × 1.5 comes to 6,000, not 8,000.' }),
-      { part: 'split', quote: 'Nobody else buys tea', wrong: 'You leave out 2,000 staff.', why: 'They have no mess tea.', fix: 'Give staff a line.', sum: '2,000 × 60% × 2 = 2,400' },
+      { part: 'split', quote: 'Nobody else buys tea', wrong: 'You leave out 2,000 staff.', why: 'They have no mess tea.', fix: 'Give staff a line.', sum: null },
     ])
     expect(feedback.parts).toEqual([
       { id: 'split', label: 'Split', state: 'needs work' },
@@ -96,6 +96,11 @@ describe('feedback', () => {
       { id: 'answer', label: 'Final answer', state: 'missing' },
       { id: 'check', label: 'Cross-check', state: 'missing' },
     ])
+  })
+
+  test('has the working of a step that the student did not try only when our solution is open', async () => {
+    const sums = [false, true].map(async (solutionOpened) => (await post({ solutionOpened })).json().feedback.problems[1].sum)
+    expect(await Promise.all(sums)).toEqual([null, '2,000 × 60% × 2 = 2,400'])
   })
 
   test('neither the answer nor the feedback is kept or logged, only the count', async () => {
@@ -214,7 +219,6 @@ describe('who can ask, and how often', () => {
   })
 })
 
-const NOT_THEIRS = { ...REPLY, sums: [], problems: [REPLY.problems[1]] }
 test.each<[string, typeof answer, keyof typeof TO_STUDENT, forLog: string, paid: boolean]>([
   ['a wrong key', refused(401), 'broken', 'refused the API key', false],
   ['no credits left', refused(400, 'Your credit balance is too low to access the Anthropic API.'), 'spent', 'no API credits left', false],
@@ -230,7 +234,6 @@ test.each<[string, typeof answer, keyof typeof TO_STUDENT, forLog: string, paid:
   ['words around the JSON', reply(`Here it is: ${ANSWER}`), 'halfway', 'not JSON', true],
   ['a field left out', reply({ ...REPLY, standing: undefined }), 'halfway', 'the shape', true],
   ['a part we do not have', reply({ ...REPLY, problems: [{ ...REPLY.problems[0], part: 'cups' }] }), 'halfway', 'the shape', true],
-  ['only problems about words the student never wrote', reply(NOT_THEIRS), 'halfway', 'words that are in the answer', true],
 ])('%s: the student is told what to do, the log why, and it isn’t counted', async (_what, claude, why, words, paid) => {
   answer = claude
   const res = await post()
@@ -242,6 +245,15 @@ test.each<[string, typeof answer, keyof typeof TO_STUDENT, forLog: string, paid:
   expect(errors).toHaveLength(1)
   expect(errors[0].msg).toContain(words)
   expect(lines.join('')).not.toMatch(/cups|tea|8,000|one group|sk-ant|me23b000/i)
+})
+
+test('feedback that is only about words the student never wrote isn’t shown or counted', async () => {
+  answer = reply({ ...REPLY, sums: [], problems: [REPLY.problems[1]] })
+  const res = await post({ answer: 'Students: 10,000 x 40% x 1.5 = 6,000 cups. Nobody else buys tea.' })
+  expect([res.statusCode, res.json().error.code]).toEqual([503, 'feedback_halfway'])
+  expect(await status()).toEqual({ on: true, checksLeftToday: DAILY_LIMIT })
+  expect(lines.join('')).toContain('words that are in the answer')
+  expect(lines.join('')).not.toMatch(/5 lakh|absurd/)
 })
 
 test('a slow check is stopped before the browser gives up, and isn’t counted', async () => {

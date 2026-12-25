@@ -22,7 +22,7 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
   {
     target: links('/practice', '/mock-interview'),
     title: 'Practice and Mock interviews',
-    text: 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution. In Mock interviews an AI interviewer asks you questions, follows up on what you type, and reviews your answers at the end.',
+    text: 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution, where AI can point out what is wrong with your answer. In Mock interviews an AI interviewer asks you questions, follows up on what you type, and reviews your answers at the end.',
   },
   {
     target: links('/mock-exam', '/attempts'),

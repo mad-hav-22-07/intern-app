@@ -49,7 +49,7 @@ export async function checkAnswer(
 ): Promise<{ feedback: CaseFeedback; usage: Usage }> {
   const { item, text } = await findCase(input.caseId)
   const { reply, usage } = await marker.mark(item.kind, await promptForCase(input), signal)
-  const feedback = toFeedback(item.kind, caseAsShown(text), input.answer, reply)
+  const feedback = toFeedback(item.kind, caseAsShown(text), input, reply)
   if (!feedback) throw new AiFailure('Nothing in the feedback was about words that are in the answer.', 'halfway', true)
   return { feedback, usage }
 }

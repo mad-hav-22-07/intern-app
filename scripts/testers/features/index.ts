@@ -2,6 +2,7 @@ import type { Feature } from '../visit'
 import { admin } from './admin'
 import { assistant } from './assistant'
 import { blueBook } from './blueBook'
+import { caseFeedback } from './caseFeedback'
 import { cases } from './cases'
 import { challenge } from './challenge'
 import { codingRound } from './codingRound'
@@ -30,6 +31,7 @@ export const features: Feature[] = [
   tracker,
   practice,
   cases,
+  caseFeedback,
   mockExam,
   codingRound,
   mockInterview,

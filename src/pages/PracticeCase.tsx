@@ -3,15 +3,20 @@ import { Link, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
+import { AnswerBox, type AnswerBoxHandle } from '@/components/feedback/AnswerBox'
+import { CaseFeedback } from '@/components/feedback/CaseFeedback'
+import { CheckAnswer } from '@/components/feedback/CheckAnswer'
+import { marksIn } from '@/components/feedback/marks'
 import { NoProblem } from '@/components/study/NoProblem'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
-import { Textarea, Tick } from '@/components/ui/Field'
+import { Tick } from '@/components/ui/Field'
 import { BackLink, PageHeader } from '@/components/ui/Page'
 import { Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
+import { useFeedback } from '@/hooks/useFeedback'
 import { cn } from '@/lib/cn'
 import { linksAround } from '@/lib/practiceTopics'
 import { clock } from '@/lib/time'
@@ -72,6 +77,16 @@ function CasePage({ item }: { item: Case }) {
   const isDone = done.includes(id)
   const solutionOpen = opened > followUps.length
 
+  const answer = drafts.read(id) ?? ''
+  const feedback = useFeedback(id)
+  const { checked, checking, canCheck } = feedback
+  const upToDate = checked?.answer.trim() === answer.trim()
+  const marks = marksIn(answer, checked?.feedback.problems.map(({ quote }) => quote) ?? [])
+  /** Only one button on the page stands out: checking the answer first, then going on. */
+  const checkIsNext = canCheck && !checking && !upToDate && !solutionOpen
+  const answerBox = useRef<AnswerBoxHandle>(null)
+  const feedbackHeading = useRef<HTMLHeadingElement>(null)
+
   const newest = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (opened) newest.current?.focus()
@@ -114,21 +129,40 @@ function CasePage({ item }: { item: Case }) {
               {timing ? 'Stop timer' : `Start a ${minutes}-minute timer`}
             </Button>
           </div>
-          <Textarea
-            rows={19}
-            value={drafts.read(id) ?? ''}
+          <AnswerBox
+            ref={answerBox}
+            value={answer}
+            marks={marks}
             onChange={(e) => drafts.write(id, e.target.value)}
             aria-labelledby="answer"
             aria-describedby="answer-note"
             placeholder="How you would split the problem, what you assume, then the sums."
-            className="resize-y"
           />
-          <p id="answer-note" className="mt-1.5 text-xs text-muted">
-            Saved only in this browser as you type. It is never sent to us, and nobody marks it.
-          </p>
+          <CheckAnswer
+            answer={answer}
+            feedback={feedback}
+            upToDate={upToDate}
+            isNext={checkIsNext}
+            noteId="answer-note"
+            onCheck={() => feedback.check(answer, solutionOpen)}
+            onRefuse={() => answerBox.current?.focus()}
+            onRead={() => {
+              feedbackHeading.current?.focus({ preventScroll: true })
+              feedbackHeading.current?.scrollIntoView()
+            }}
+          />
         </section>
 
         <div className="space-y-10">
+          {checked && (
+            <CaseFeedback
+              feedback={checked.feedback}
+              isOld={!upToDate}
+              canFind={(n) => marks.some((mark) => mark.n === n)}
+              onFind={(n) => answerBox.current?.select(marks.find((mark) => mark.n === n)!)}
+              heading={feedbackHeading}
+            />
+          )}
           <section>
             <h2 className="text-base font-semibold">Follow-up questions</h2>
             <p className="mt-1 text-xs text-muted">
@@ -158,7 +192,7 @@ function CasePage({ item }: { item: Case }) {
               </ol>
             )}
             {!solutionOpen && (
-              <Button variant="primary" className="mt-4" onClick={() => setOpened((n) => n + 1)}>
+              <Button variant={checkIsNext ? 'secondary' : 'primary'} className="mt-4" onClick={() => setOpened((n) => n + 1)}>
                 {opened < followUps.length ? `Open question ${opened + 1} of ${followUps.length}` : 'Show the worked solution'}
               </Button>
             )}

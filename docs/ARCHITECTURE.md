@@ -159,8 +159,8 @@ arrows on a problem follow the same order.
 
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
-solution last. What a student writes stays in their browser. Their tick is a resource, so it counts for the
-day but not as a solved problem.
+solution last. What a student writes stays in their browser, unless they press Check my answer: see
+"Feedback on a case". Their tick is a resource, so it counts for the day but not as a solved problem.
 
 **Admin.** `src/pages/Admin.tsx` has four tabs: reported posts, competition listings, People (how many students
 there are and what they use, never who) and Server (requests, delay and errors). Hiding the page protects nothing
@@ -300,15 +300,24 @@ On a written case, Claude Haiku 5.5 checks what the student wrote. It is in `api
    solution, the model is told not to give it away.
 3. `claude.ts` sends them and checks the shape of the reply against `reply.ts`. It is the only file here that knows
    about Claude. For a local model, write another `Marker` and pass it in `routes.ts`.
-4. `check.ts` decides what the student sees. A problem or praise about words that aren't in the answer is dropped.
+4. `check.ts` decides what the student sees. A problem or praise about words that aren't in the answer is dropped. So
+   is a problem that only tells a wrong sum again, and praise for words that a problem is about. Until the student
+   opens our solution, a corrected sum that is mostly made of numbers they don't have is left out.
 5. `sums.ts` works out every sum. The model only copies them from the answer, because it is bad at arithmetic. A sum
-   is called wrong only when all its numbers are in the answer, so a copying mistake can't become the student's.
+   is called wrong only when all its numbers are in the answer, so a copying mistake can't become the student's. When
+   one sum is wrong, the later sums that use its result are worked out again, down to the last one. The model copies
+   12 sums at most, so `plainlyWrong` looks for the ones it left out, but only where they can be read in one way.
 
 What the code can't check is whether a problem is a real one. That depends on the rules, so after changing them run
 `npm run try:feedback`, which needs a key. It has the answers in `scripts/feedback-answers.json` checked and prints each
 with what to look for. `npm run try:feedback -- --write requests.json` needs no key: it only writes what would be sent.
 
-The answer and the feedback are never saved or logged here. `npm run dev:stand-in` starts the site with a stand-in
+On the page, `src/hooks/useFeedback.ts` sends the answer and keeps the last feedback in the browser, by roll number and
+case, together with the answer it is about. That is how the page knows that the answer has changed since. Parts of the
+answer are marked by an invisible copy of its text over the box, in `src/components/feedback/AnswerBox.tsx`, since a
+textarea can't mark words. The two must keep the same font, padding and wrapping.
+
+The answer and the feedback are never saved or logged on the server. `npm run dev:stand-in` starts the site with a stand-in
 for Claude, to work on the page without a key.
 
 ## Mock interviews
