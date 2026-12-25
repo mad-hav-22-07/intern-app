@@ -74,7 +74,7 @@ export class DataStack extends Stack {
       writer: rds.ClusterInstance.serverlessV2('Writer', { autoMinorVersionUpgrade: false }),
       serverlessV2MinCapacity: 0,
       serverlessV2MaxCapacity: 2,
-      serverlessV2AutoPauseDuration: Duration.minutes(5),
+      serverlessV2AutoPauseDuration: Duration.minutes(30),
       enableDataApi: true,
       defaultDatabaseName: this.databaseName,
       credentials: rds.Credentials.fromGeneratedSecret('internapp'),
