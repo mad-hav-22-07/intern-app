@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
@@ -77,6 +77,20 @@ export function CommentBox({
     else localStorage.removeItem(draftKey)
   }, [draftKey, body, anonymous])
 
+  // A phone scrolls to the field above its keyboard, but not to the buttons under the field.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const view = window.visualViewport
+    const show = () => {
+      const el = box.current!
+      const bar = document.querySelector('[data-bar]')
+      if (!bar || !el.contains(document.activeElement)) return
+      if (el.offsetHeight < view!.height - bar.clientHeight) el.scrollIntoView({ block: 'nearest' })
+    }
+    view?.addEventListener('resize', show)
+    return () => view?.removeEventListener('resize', show)
+  }, [])
+
   // An edit has no draft.
   useUnsaved(!draftKey && body !== initial)
 
@@ -104,7 +118,7 @@ export function CommentBox({
   }
 
   return (
-    <div className="space-y-2">
+    <div ref={box} className="space-y-2">
       <Textarea
         rows={open ? 4 : 1}
         className={cn('block', !open && 'resize-none')}
@@ -122,7 +136,7 @@ export function CommentBox({
           {error}
         </p>
       )}
-      <div className={cn('flex items-center gap-2', !open && 'hidden')}>
+      <div className={cn('flex items-center gap-2 max-sm:flex-wrap', !open && 'hidden')}>
         {anonymity && <AnonToggle value={anonymous} onChange={setAnonymous} name={profile.name} />}
         <div className="flex-1" />
         {body.length > COMMENT_MAX - 400 && (
@@ -155,9 +169,9 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
   const replyCount = countReplies(comment)
 
   return (
-    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-6')}>
+    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-6 max-sm:ml-0 max-sm:pl-3')}>
       <div className={cn('py-4', accepted && '-mx-3 my-2 rounded-xl bg-correct-soft px-3')}>
-        <div className="flex min-h-7 items-center gap-2 text-xs text-muted">
+        <div className="flex min-h-7 items-center gap-2 text-xs text-muted max-sm:flex-wrap max-sm:gap-y-0">
           {comment.deleted ? (
             <span className="italic">This comment was removed.</span>
           ) : (
@@ -206,13 +220,16 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
             {!comment.deleted && !collapsed && (
               <RichText className="mt-0.5 max-w-[80ch] text-sm leading-relaxed">{comment.body}</RichText>
             )}
-            <div className="mt-2 flex flex-wrap items-center gap-4">
+            <div className="mt-2 flex flex-wrap items-center gap-4 max-lg:mt-0 max-lg:gap-x-3 max-lg:gap-y-0">
               {!comment.deleted && !collapsed && (
-                <VoteControl
-                  score={comment.score}
-                  myVote={comment.myVote}
-                  onVote={(v) => run(() => actions.onVote(comment, v))}
-                />
+                // On a phone the arrow is in the middle of 44 px. This way it starts where the text does.
+                <div className="max-lg:-ml-3">
+                  <VoteControl
+                    score={comment.score}
+                    myVote={comment.myVote}
+                    onVote={(v) => run(() => actions.onVote(comment, v))}
+                  />
+                </div>
               )}
               {!collapsed && (
                 <button onClick={() => setReplying((r) => !r)} aria-expanded={replying} className={linkButton}>

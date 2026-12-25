@@ -77,11 +77,11 @@ export function ProfileForm({
 
   return (
     <form onSubmit={submit} noValidate>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
         {field('name', 'Full name', <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
         <div>
           <Label>Roll number and email</Label>
-          <p className="truncate py-2.5 text-sm text-muted" title={profile.email}>
+          <p className="truncate py-2.5 text-sm text-muted max-lg:whitespace-normal max-lg:wrap-anywhere max-sm:py-0" title={profile.email}>
             {profile.rollNo} · {profile.email}
           </p>
         </div>

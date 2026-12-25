@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check, Eye, EyeOff } from 'lucide-react'
 import { Input, Label } from '@/components/ui/Field'
+import { useWide } from '@/hooks/useWide'
 import { INSTITUTE_DOMAIN, passwordChecks } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 
 export function AddressField({ value, onChange }: { value: string; onChange: (address: string) => void }) {
   const isWholeAddress = value.includes('@')
+  const wide = useWide()
   return (
     <div>
       <Label>Roll number or institute email</Label>
@@ -20,7 +22,7 @@ export function AddressField({ value, onChange }: { value: string; onChange: (ad
           spellCheck={false}
           maxLength={128}
           className={cn(!isWholeAddress && 'pr-38')}
-          autoFocus
+          autoFocus={wide}
           required
         />
         {!isWholeAddress && (

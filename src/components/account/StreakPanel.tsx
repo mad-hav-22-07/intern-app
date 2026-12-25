@@ -18,7 +18,7 @@ export function ActivityWall({ activity, weeksShown }: { activity: Activity; wee
   const weeks = useMemo(() => heatmapWeeks(activity, weeksShown), [activity, weeksShown])
 
   return (
-    <div>
+    <div className="max-lg:max-w-md">
       <div className="flex gap-1">
         {weeks.map((week) => (
           <div key={week[0].key} className="flex flex-1 flex-col gap-1">

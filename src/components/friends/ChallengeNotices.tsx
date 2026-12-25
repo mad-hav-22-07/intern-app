@@ -7,7 +7,7 @@ import type { Challenge } from '@shared/contracts/friends'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
-import { browserNotices } from '@/lib/browserNotices'
+import { browserNotices, notify } from '@/lib/browserNotices'
 import { ON_CLOCK, useOnClock } from '@/lib/onClock'
 import { isRaised, raise } from '@/lib/tabs'
 import { hasUnsaved } from '@/lib/unsaved'
@@ -117,14 +117,10 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
       if (!fresh.length) return
       const [first] = fresh
       const isOne = fresh.length === 1
-      const notification = new Notification(isOne ? headline(first) : `${fresh.length} updates on your challenges`, {
+      notify(isOne ? headline(first) : `${fresh.length} updates on your challenges`, {
         body: isOne ? lineOf(first) : fresh.map(headline).join('\n'),
         tag: first.key,
       })
-      notification.onclick = () => {
-        window.focus()
-        notification.close()
-      }
     }
 
     const show = async () => {
@@ -226,7 +222,8 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
       // So that a click here doesn't take the cursor out of what they were typing.
       onMouseDown={(e) => e.preventDefault()}
       onKeyDown={(e) => e.key === 'Escape' && close()}
-      className="anim-fade fixed z-40 w-88 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-5 shadow-float"
+      // The menu of a phone needs all of the screen.
+      className="anim-fade fixed z-40 w-88 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-5 shadow-float max-lg:max-h-[calc(100dvh-var(--bar)-1.5rem-max(var(--safe-bottom),var(--keyboard)))] max-lg:overflow-y-auto [body:has(#menu)_&]:invisible"
     >
       <div className="flex items-start gap-3">
         <h2 className="line-clamp-3 min-w-0 flex-1 wrap-anywhere text-sm font-semibold">

@@ -25,7 +25,12 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => Prom
       size="sm"
       variant={confirming ? 'danger' : 'secondary'}
       onBlur={() => setConfirming(false)}
-      onClick={() => (confirming ? void onDelete() : setConfirming(true))}
+      onClick={(e) => {
+        // The second tap of a double tap mustn't delete.
+        if (e.detail > 1) return
+        if (confirming) void onDelete()
+        else setConfirming(true)
+      }}
     >
       {confirming ? 'Delete for good?' : label}
     </Button>

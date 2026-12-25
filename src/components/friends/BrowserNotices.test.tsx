@@ -1,16 +1,22 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { BrowserNotices } from './BrowserNotices'
 
 vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: 'ZZ24B101' } }) }))
 
-const browser = { permission: 'default', requestPermission: vi.fn() }
-beforeEach(() => {
+class browser {
+  static permission = 'default'
+  static requestPermission = vi.fn()
+}
+let BrowserNotices: typeof import('./BrowserNotices').BrowserNotices
+beforeEach(async () => {
   localStorage.clear()
   browser.permission = 'default'
   browser.requestPermission.mockReset()
   vi.stubGlobal('Notification', browser)
+  // What the browser can do is found out once for each page load.
+  vi.resetModules()
+  BrowserNotices = (await import('./BrowserNotices')).BrowserNotices
 })
 afterEach(() => {
   cleanup()
@@ -43,4 +49,19 @@ test('a browser that blocks them says how to allow them once beside the challeng
   expect(container.textContent).toBe('')
   render(<BrowserNotices inProfile />)
   screen.getByText(/^Your browser blocks notifications/)
+})
+
+test('a phone where a page can’t make a notification gets no switch', () => {
+  // As in Chrome on Android, which has everything else.
+  vi.stubGlobal('Notification', class {
+    static permission = 'default'
+    static requestPermission = vi.fn()
+    constructor() {
+      throw new TypeError('Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead.')
+    }
+  })
+  expect(render(<BrowserNotices />).container.textContent).toBe('')
+  render(<BrowserNotices inProfile />)
+  screen.getByText('This browser can’t show notifications. Challenges still appear on the site.')
+  expect(screen.queryByRole('button')).toBeNull()
 })
