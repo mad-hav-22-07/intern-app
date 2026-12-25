@@ -38,12 +38,12 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
         {note && <span className="mt-0.5 block max-w-[70ch] text-xs text-muted">{note}</span>}
       </ResourceLink>
 
-      {/* Fixed widths, so these line up all the way down the page. */}
-      <span className="w-24 shrink-0 pt-px text-xs text-muted">{KIND[kind]}</span>
-      <span className="w-24 shrink-0 pt-px text-xs text-muted first-letter:uppercase">{effort}</span>
-      <span className="w-28 shrink-0 pt-px text-xs tabular-nums">
+      {/* Fixed widths, so these line up all the way down the page. On an upright phone they share a line under the title. */}
+      <span className="w-24 shrink-0 pt-px text-xs text-muted max-sm:w-auto">{KIND[kind]}</span>
+      <span className="w-24 shrink-0 pt-px text-xs text-muted first-letter:uppercase max-sm:w-auto">{effort}</span>
+      <span className="w-28 shrink-0 pt-px text-xs tabular-nums max-sm:ml-auto max-sm:w-auto">
         {!track && (
-          <label className="flex cursor-pointer items-center gap-2 text-muted">
+          <label className="flex cursor-pointer items-center gap-2 text-muted max-lg:-my-3">
             <Tick tone="correct" checked={isDone} onChange={() => toggleDone(resource.id)} aria-label={`${title} done`} />
             Done
           </label>

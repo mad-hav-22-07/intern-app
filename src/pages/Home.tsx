@@ -12,16 +12,19 @@ import { dayKey, daysUntil, istDate, istTime, relativeLabel } from '@/data/compe
 import { KIND_LABEL } from '@/data/daily'
 import { ROLES, type Resource, type Role, type RoleId } from '@/data/roles'
 import { useContests } from '@/hooks/useContests'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { dailyFor, solveKey } from '@/lib/daily'
 import { KIND, useResourceState, type ResourceState } from '@/lib/useResourceState'
+
+const COUNTS = 'Today’s question, a solved problem, a ticked item, a mock exam or interview, or a forum post under your name each count as one.'
 
 function DailyGoal() {
   const { streak, dailyGoal } = useApp()
   const { todayCount } = streak
 
   return (
-    <div data-tour="goal" className="ml-auto w-44" title="Today’s question, a solved problem, a ticked item, a mock exam or interview, or a forum post under your name each count as one.">
+    <div data-tour="goal" className="ml-auto w-44 max-lg:w-full" title={COUNTS}>
       <p className="text-xs tabular-nums">
         {todayCount > dailyGoal ? `${todayCount} done today, goal ${dailyGoal}` : `${todayCount} of ${dailyGoal} done today`}
       </p>
@@ -30,6 +33,7 @@ function DailyGoal() {
           <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < todayCount ? 'bg-mark' : 'bg-line')} />
         ))}
       </div>
+      <p className="mt-2 text-xs text-muted lg:hidden">{COUNTS}</p>
     </div>
   )
 }
@@ -41,13 +45,13 @@ function TodaysQuestion({ role }: { role: Role }) {
   const solved = solvedDaily.includes(solveKey(role.id))
 
   return (
-    <section className="rounded-2xl border border-line p-8">
+    <section className="rounded-2xl border border-line p-8 max-sm:p-5">
       <p className="text-xs text-muted">
         {KIND_LABEL[item.kind]} for {role.label}, {item.difficulty.toLowerCase()}
       </p>
       <h2 className="mt-1.5 text-xl font-semibold">{item.title}</h2>
       <p className="mt-3 line-clamp-4 max-w-[65ch] text-base leading-relaxed">{item.prompt}</p>
-      <div className="mt-6 flex items-center gap-4">
+      <div className="mt-6 flex items-center gap-4 max-lg:flex-wrap max-lg:gap-y-5">
         <Link to={`/daily?role=${role.id}`} className={buttonClass(solved ? 'secondary' : 'primary')}>
           {solved ? 'Look at it again' : 'Answer today’s question'}
         </Link>
@@ -64,15 +68,15 @@ function TodaysQuestion({ role }: { role: Role }) {
 
 function StudyRow({ resource, state }: { resource: Resource; state: ResourceState }) {
   return (
-    <ResourceLink resource={resource} className="group flex h-17 items-center gap-6 outline-offset-[-2px]">
+    <ResourceLink resource={resource} className="group flex h-17 items-center gap-6 outline-offset-[-2px] max-sm:h-auto max-sm:min-h-17 max-sm:gap-4 max-sm:py-3">
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium group-hover:underline">{resource.title}</span>
-        <span className="block truncate text-xs text-muted">
+        <span className="block truncate text-sm font-medium group-hover:underline max-sm:whitespace-normal">{resource.title}</span>
+        <span className="block truncate text-xs text-muted max-sm:whitespace-normal">
           {state.items?.next ? `Next: ${state.items.next}` : [resource.by, KIND[resource.kind]].filter(Boolean).join(' · ')}
         </span>
       </span>
       {state.items?.done ? (
-        <span className="w-40 shrink-0">
+        <span className="w-40 shrink-0 max-sm:w-24">
           <span className="mb-1.5 block text-xs tabular-nums text-muted">
             {state.items.done} of {state.items.total} done
           </span>
@@ -228,6 +232,7 @@ function LoadingRows({ count }: { count: number }) {
 
 function ChooseRoles() {
   const { setProfile } = useApp()
+  const wide = useWide()
   const [roles, setRoles] = useState<RoleId[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -247,7 +252,7 @@ function ChooseRoles() {
     <div className="max-w-xl">
       <PageHeader
         title="Which roles are you preparing for?"
-        sub="Your daily question, material and deadlines come from these. You see one role at a time and can switch in the sidebar."
+        sub={`Your daily question, material and deadlines come from these. You see one role at a time and can switch ${wide ? 'in the sidebar' : 'at the top of any page'}.`}
       />
       <div className="space-y-2">
         {ROLES.map((r) => (
