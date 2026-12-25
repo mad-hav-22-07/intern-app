@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (isMissingFile(error) && !gaveUp) return <Reloading onGiveUp={() => this.setState({ gaveUp: true })} />
 
     return (
-      <div className="grid min-h-[70dvh] place-items-center p-6">
+      <div className="grid min-h-[70dvh] grid-cols-1 place-items-center p-6">
         <div className="w-full max-w-md">
           <h1 className="text-xl font-semibold">This page didn’t load</h1>
           <p className="mt-1 text-sm text-muted">

@@ -97,6 +97,11 @@ export const missingFiles: Feature = {
       same(loads(), 2, 'reloads:')
       await wait(FIRST_TRY_MS)
       same(loads(), 2, 'reloads a while later:')
+      const laptop = page.viewportSize()!
+      await page.setViewportSize(PHONE)
+      const said = (await main.getByText('Wait a minute, then reload.').boundingBox())!
+      same(said.x + said.width <= PHONE.width, true, 'the sentence fits on a phone:')
+      await page.setViewportSize(laptop)
       await page.unrouteAll()
       await page.getByRole('button', { name: 'Reload', exact: true }).click()
       await opens(page, 'Friends')
