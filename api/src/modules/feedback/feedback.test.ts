@@ -247,6 +247,24 @@ test.each<[string, typeof answer, keyof typeof TO_STUDENT, forLog: string, paid:
   expect(lines.join('')).not.toMatch(/cups|tea|8,000|one group|sk-ant|me23b000/i)
 })
 
+test('when Claude says how long to wait, the check is sent once more, and counts once', async () => {
+  const busy = () => {
+    const response = refused(429)()
+    response.headers.set('retry-after', '1')
+    return response
+  }
+  answer = () => (sent.length === 1 ? busy() : reply(REPLY)())
+  const res = await post()
+  expect(res.json()).toMatchObject({ checksLeftToday: DAILY_LIMIT - 1 })
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toEqual(sent[0])
+
+  answer = busy
+  expect((await post()).json().error.message).toBe(TO_STUDENT.busy)
+  expect(sent).toHaveLength(4)
+  expect(await database.db.select().from(aiUsage)).toEqual([expect.objectContaining({ checks: 1, failedChecks: 0 })])
+})
+
 test('feedback that is only about words the student never wrote isn’t shown or counted', async () => {
   answer = reply({ ...REPLY, sums: [], problems: [REPLY.problems[1]] })
   const res = await post({ answer: 'Students: 10,000 x 40% x 1.5 = 6,000 cups. Nobody else buys tea.' })

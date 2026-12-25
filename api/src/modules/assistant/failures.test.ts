@@ -163,6 +163,76 @@ test('a failure after a lookup counts, since the first request was paid for', as
   expect(await ask()).toMatchObject({ message: TO_STUDENT.busy, questionsLeftToday: COUNTED })
 })
 
+/** Claude refuses with these headers. A wait of 0 keeps the tests fast. */
+const busy = (wait = '0', status = 429) => () => {
+  const response = refused(status)()
+  response.headers.set('retry-after', wait)
+  return response
+}
+/** One answer after the other. Any request after the last gets the good one. */
+function inTurn(...answers: (typeof answer)[]) {
+  const times: number[] = []
+  answer = (...given) => {
+    times.push(performance.now())
+    return (answers[times.length - 1] ?? good)(...given)
+  }
+  return times
+}
+const looksUp = () => streamOf(eventsOf({ look: [['upcoming_competitions', {}]] }))
+
+test.each([429, 529])('after a %s that says how long to wait, a second try answers, and the question counts once', async (status) => {
+  const times = inTurn(busy('1', status))
+  expect(await ask()).toEqual({ status: 200, type: 'done', questionsLeftToday: COUNTED })
+  expect(times).toHaveLength(2)
+  expect(times[1] - times[0]).toBeGreaterThan(990)
+  expect(await left()).toBe(COUNTED)
+})
+
+test('refused twice, it stops, and the question is free', async () => {
+  const times = inTurn(busy(), busy(), busy())
+  expect(await ask()).toMatchObject({ message: TO_STUDENT.busy, questionsLeftToday: FREE })
+  expect(times).toHaveLength(2)
+  checkLog('Too many requests')
+})
+
+test('all requests of one question share one second try', async () => {
+  const times = inTurn(busy(), looksUp, busy(), looksUp)
+  expect(await ask()).toMatchObject({ message: TO_STUDENT.busy, questionsLeftToday: COUNTED })
+  expect(times).toHaveLength(3)
+
+  // It isn't lost on the first request, and the next question has its own.
+  const later = inTurn(looksUp, busy())
+  expect(await ask()).toMatchObject({ type: 'done', questionsLeftToday: COUNTED - 1 })
+  expect(later).toHaveLength(3)
+})
+
+test('a second try that runs out of time counts once, since Claude may have worked on it', async () => {
+  useClock()
+  const times = inTurn(busy(), (_key, signal) => untilGivenUp(signal))
+  expect(await ask()).toMatchObject({ message: TO_STUDENT.slow, questionsLeftToday: COUNTED })
+  expect(times).toHaveLength(2)
+})
+
+const spent = () => {
+  const response = refused(429, 'no', 'enforced_spend_limit_reached')()
+  response.headers.set('retry-after', '0')
+  return response
+}
+test.each<[string, (typeof answer)[]]>([
+  ['Claude names no waiting time', [refused(429)]],
+  ['the waiting time is no number', [busy('soon')]],
+  ['the wait leaves too little time for a reply', [busy('21')]],
+  ['the credits are used up', [spent]],
+  ['the key is refused', [busy('0', 401)]],
+  ['Claude had an error of its own', [busy('0', 500)]],
+  ['the overload came halfway', [() => streamOf([...HALF, errorEvent('overloaded_error', QUESTION)])]],
+  ['some text was sent before a lookup', [() => streamOf(eventsOf({ text: ['Let me look.'], look: [['upcoming_competitions', {}]] })), busy()]],
+])('there is no second try when %s', async (_when, answers) => {
+  const times = inTurn(...answers)
+  expect((await ask()).type).toBe('failed')
+  expect(times).toHaveLength(answers.length)
+})
+
 function useClock() {
   clock = new AbortController()
   vi.spyOn(AbortSignal, 'timeout').mockReturnValue(clock.signal)
@@ -181,7 +251,10 @@ test('when waking the database took most of the time, Claude gets only what is l
   }
   await app.close()
   app = await buildApp({ db: database.db, verify }, { write: (line) => lines.push(line) })
+  const times = inTurn(busy())
   await ask()
+  // Not enough for a second try.
+  expect(times).toHaveLength(1)
   const [[given]] = timeout.mock.calls
   expect(given).toBeLessThanOrEqual(3000)
   expect(given).toBeGreaterThan(0)

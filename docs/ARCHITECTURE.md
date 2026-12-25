@@ -325,7 +325,8 @@ The assistant, the feedback on cases and the interviewer all use `api/src/ai/`:
 - `key.ts` finds the key. On Lambda it is in Secrets Manager. On a laptop it is `ANTHROPIC_API_KEY`, which can stay
   empty: the pages then say that it isn't switched on.
 - `claude.ts` has the model and the two ways to ask it: `streamReply` for words as they are written, `askForJson` for a
-  reply in one piece with a fixed shape.
+  reply in one piece with a fixed shape. When Claude is too busy and says how long to wait, both wait and send the
+  request once more, if that leaves 20 seconds for the reply and the student has no text yet.
 - `failure.ts` turns each way Claude can fail into a line for the log and a reason. Each feature has its own words for the
   student for each reason.
 - `usage.ts` counts what each student used today, in the table `ai_usage`. Each feature has its own limit.
