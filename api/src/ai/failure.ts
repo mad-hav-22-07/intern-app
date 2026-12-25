@@ -31,7 +31,7 @@ function reasonFor({ status, type, message, errorCode }: APIError): [forLog: str
   if (errorCode === 'enforced_spend_limit_reached') return [SPEND_LIMIT, 'spent']
   if (status === 401) return [BAD_KEY, 'broken']
   if (status === 403) return ['The Claude API key may not be used for this. Check its workspace in Claude Console.', 'broken']
-  if (status === 404) return ['Claude has no model with the name in claude.ts, in this feature’s folder.', 'broken']
+  if (status === 404) return ['Claude has no model with the name in api/src/ai/claude.ts.', 'broken']
   if (status === 429) return ['Too many requests reached Claude at once. It passes by itself.', 'busy']
   // Once a reply has begun, an error comes without a status.
   if (status === 529 || type === 'overloaded_error') return ['Claude is overloaded. It passes by itself.', 'busy']

@@ -1,8 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { MODEL } from '../../ai/claude'
 import { AiFailure, toFailure } from '../../ai/failure'
 import { TOOLS, type Look } from './tools'
-
-const MODEL = 'claude-haiku-5-5'
 
 /* These four, and the limits in service.ts, set what a question can cost. infra/README.md has the sum. */
 /** The first two may look things up. The last can only answer. */
