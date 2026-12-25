@@ -276,9 +276,10 @@ export function checkSum(sum: string, says: string, answer: string): CheckedSum 
   return { right, value, shown, stated: said.value, result: asText(value), said: asText(said.value) }
 }
 
-const PLAIN = String.raw`₹?\s*${NUMBER}(?:\s*(?:${UNIT}|l(?![a-z])))?`
+// No space at either end: a space that could match in two places makes the time double with every number.
+const PLAIN = String.raw`(?:₹\s*)?${NUMBER}(?:\s*(?:${UNIT}|l(?![a-z])))?`
 const PLAIN_SUM = new RegExp(String.raw`(?<![\d.,])${PLAIN}(?:\s*(?:of(?![a-z])|[-+−–×x*÷/])\s*${PLAIN})+\s*$`, 'i')
-const PLAIN_RESULT = new RegExp(String.raw`^\s*(?:~|about|approx\.?)?\s*${PLAIN}`, 'i')
+const PLAIN_RESULT = new RegExp(String.raw`^\s*(?:(?:~|about|approx\.?)\s*)?${PLAIN}`, 'i')
 const ONLY_AN_AMOUNT = new RegExp(String.raw`^\s*${PLAIN}\s*$`, 'i')
 const LAKH = /(\d)\s*l(?![a-z])/gi
 
@@ -339,7 +340,7 @@ export function carriedOn(wrong: CheckedSum, later: { sum: string; stated: numbe
 /** Whether a number appears in any of these texts. */
 export const isNumberIn = (text: string, value: number) => numbersIn(text).some((one) => same(one, value))
 
-const AMOUNT = String.raw`₹?\s*${NUMBER}(?:\s*${UNIT})?`
+const AMOUNT = String.raw`(?:₹\s*)?${NUMBER}(?:\s*${UNIT})?`
 const EQUATION = new RegExp(String.raw`(${AMOUNT}(?:\s*[-+−–×x*÷/]\s*${AMOUNT})+)(\s*[=≈]\s*)(${AMOUNT})`, 'gi')
 
 /** Puts the right result into any sum the model worked out by itself in its text. */

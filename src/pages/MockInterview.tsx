@@ -135,7 +135,7 @@ function Rounds({ role, interviews }: { role: Role; interviews: Saved[] }) {
                   <Link
                     to={open ? `?interview=${open.id}` : `?round=${id}`}
                     aria-label={`${word} ${label}`}
-                    className={buttonClass('secondary', 'md', 'w-24')}
+                    className={buttonClass('secondary', 'sm', 'w-20')}
                   >
                     {word}
                   </Link>

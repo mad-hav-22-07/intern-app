@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import type { RoundSubmission, SavedRound } from '@shared/contracts/attempts'
-import type { Challenge } from '@shared/contracts/friends'
+import type { Challenge, ChallengeResult } from '@shared/contracts/friends'
 import { SavedNote } from '@/components/exam/SavedNote'
 import { forgetRound } from '@/components/exam/endedRounds'
-import { useSend } from '@/components/exam/unsent'
+import { forgetUnsent, useSend } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useChallenges } from '@/context/ChallengesContext'
@@ -62,6 +62,22 @@ export function RoundOutcome({
       {error && !canRetry && (
         <Button size="sm" className="mt-3" onClick={onSaveAlone}>Save it without the challenge</Button>
       )}
+    </ChallengeStanding>
+  )
+}
+
+/** Sends a coding round's score that the release before left in this browser. Goes with its route. */
+export function OldScore({ challenge, result }: { challenge: Challenge; result: ChallengeResult }) {
+  const { rollNo } = useApp().profile
+  const { refresh } = useChallenges()
+  const { reply, error, canRetry, send } = useSend<Challenge>(`/friends/challenges/${challenge.id}/result`, result, () => {
+    forgetUnsent(rollNo, challenge.id)
+    void refresh()
+  })
+  if (reply) return <ChallengeStanding challenge={reply} />
+  return (
+    <ChallengeStanding challenge={{ ...challenge, mine: result }} note={error ?? 'Sending your score'}>
+      {canRetry && <Button size="sm" className="mt-3" onClick={send}>Send again</Button>}
     </ChallengeStanding>
   )
 }

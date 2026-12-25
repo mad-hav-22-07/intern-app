@@ -21,7 +21,8 @@ Run every command in a terminal, from the main folder of the project, one at a t
 6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
    everything should be new.
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
-8. **Turn on the assistant, the feedback on cases and the interviewer** with one Claude key, as described below. The rest of the site works without it.
+8. **Turn on the assistant, the feedback on cases and the interviewer** with one Claude key, as described below. Do it before
+   you invite anyone. Until then the site says that these three aren't switched on, and the rest works.
 9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
    accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed. Don't run it while
    students are using the site: it puts two posts on the forum and deletes them, with any answer someone wrote to them.
@@ -75,6 +76,23 @@ If a step fails, it stops there and says why. Fix that and run it again. If the 
 AWS keeps a half-made one that has to be cleared before another try, and the release says how.
 
 `npm --prefix infra test` checks all of this without AWS.
+
+### Going back to the version before
+
+For when a release breaks something that can't be fixed quickly.
+
+1. Put the last good commit in a folder of its own: `git worktree add ../intern-app-before <commit>`, then
+   `cd ../intern-app-before`.
+2. `npm ci`, then `npm --prefix infra ci`.
+3. `AWS_PROFILE=internapp npm run release -- --plan`, read it, and then the same with `--yes`.
+
+**Leave the tables as they are.** The older code works on the newer tables, and what students saved in between stays and
+shows again once the new version is back. This was tried on a laptop for commit `c563896` on the tables of 0005. It
+holds only while migrations add things: one that removes or renames a column needs a plan of its own.
+
+For a short time during a release the site may show raw text in place of pages, if the way Lambda sends replies changes
+with it (`invokeMode` in `app-stack.ts`), as from `c563896` to the version after it and back. So release when few people
+are on the site.
 
 ## When to prepare the account again
 
