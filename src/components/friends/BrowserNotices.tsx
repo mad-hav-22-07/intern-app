@@ -16,7 +16,7 @@ export function BrowserNotices({ inProfile, className }: { inProfile?: boolean; 
   if (state === 'blocked' && !inProfile && !asked) return null
 
   return (
-    <div className={cn('flex items-center justify-between gap-8', className)}>
+    <div className={cn('flex items-center justify-between gap-8 max-sm:flex-col max-sm:items-start max-sm:gap-3', className)}>
       <p role="status" className="max-w-[70ch] text-sm text-muted">
         {state === 'blocked'
           ? 'Your browser blocks notifications from this site. To allow them, click the icon at the left end of the address bar, allow notifications there, and come back to this page.'
