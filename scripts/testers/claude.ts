@@ -1,10 +1,11 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { setTimeout as wait } from 'node:timers/promises'
-import { eventsOf, type Reply } from '../../api/test/claude'
+import { eventsOf, messageOf, type Reply } from '../../api/test/claude'
+import { feedbackOn } from './caseFeedback'
 
 type Block = { type: string; content?: string }
-type Asked = { messages: { role: string; content: string | Block[] }[] }
+type Asked = { messages: { role: string; content: string | Block[] }[]; stream?: boolean }
 
 /** Looks up what a real question like it would need, then says only what came back, so a wrong lookup shows. */
 function replyTo({ messages }: Asked): Reply {
@@ -21,10 +22,16 @@ function replyTo({ messages }: Asked): Reply {
   return { text: words.split(/(?<= )/) }
 }
 
-/** Stands in for Claude, so the features can use the assistant without a key or any cost. Gives the settings that lead to it. */
+/** Stands in for Claude, so the assistant and the feedback on cases can be used without a key or any cost. Gives the settings that lead to it. */
 export async function openClaude() {
   const server = createServer(async (request, response) => {
     const asked = JSON.parse(Buffer.concat(await request.toArray()).toString()) as Asked
+    if (!asked.stream) {
+      const { status = 200, wait: pause, body } = feedbackOn(asked.messages[0].content as string)
+      await wait(pause)
+      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+      return
+    }
     response.writeHead(200, { 'content-type': 'text/event-stream' })
     let first = true
     for (const event of eventsOf(replyTo(asked))) {
