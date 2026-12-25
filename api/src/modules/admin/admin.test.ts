@@ -146,7 +146,7 @@ test('requests that woke the database or waited for Claude don’t make the serv
     errors: 1,
     delay: { requests: 30, median: 84, slowest: 98, longest: 99 },
     database: { requests: 30, longest: 40 },
-    waking: { requests: 2, longest: 19_000, gaveUp: 0, stillAsleep: false },
+    waking: { askedAgain: 0, waited: { requests: 2, longest: 19_000 }, gaveUp: 0, stillAsleep: false },
   })
   expect(stats.routes).toEqual([
     { route: 'POST /api/assistant', requests: 1, errors: 0, delay: { requests: 1, median: 9000, slowest: 9000, longest: 9000 } },
@@ -156,10 +156,28 @@ test('requests that woke the database or waited for Claude don’t make the serv
 
   add({ ms: 35_118, dbMs: 35_115, wakeMs: 35_113, wakeFailed: true, status: 500 })
   const asleep = await numbers.read('hour')
-  expect(asleep).toMatchObject({ errors: 2, waking: { requests: 3, gaveUp: 1, stillAsleep: true } })
+  expect(asleep).toMatchObject({ errors: 2, waking: { waited: { requests: 3 }, gaveUp: 1, stillAsleep: true } })
   expect(asleep.routes!.find((r) => r.route === 'GET /api/me')).toMatchObject({ errors: 0 })
   add({ ms: 9000, dbMs: 8900, wakeMs: 8000 })
   expect((await numbers.read('hour')).waking).toMatchObject({ gaveUp: 1, stillAsleep: false })
+})
+
+test('an answer that says only that the database is waking is no error, and doesn’t count as a delay', async () => {
+  const numbers = inMemory()
+  const add = (sample: Partial<RequestSample>) => numbers.record({ route: 'GET /api/me', status: 200, ms: 70, dbMs: 40, wakeMs: 0, ...sample })
+  for (let i = 0; i < 6; i++) add({ status: 503, ms: 120, dbMs: 110, wakeMs: 110, waking: true })
+  expect(await numbers.read('hour')).toMatchObject({
+    requests: 6,
+    errors: 0,
+    delay: null,
+    waking: { askedAgain: 6, waited: null, gaveUp: 0, stillAsleep: true },
+    routes: [],
+  })
+  add({})
+  expect(await numbers.read('hour')).toMatchObject({ errors: 0, delay: { requests: 1, longest: 70 }, waking: { askedAgain: 6, stillAsleep: false } })
+  // Claude being out of reach is also a 503.
+  add({ route: 'POST /api/feedback', status: 503 })
+  expect((await numbers.read('hour')).errors).toBe(1)
 })
 
 test('an admin who was just checked can read the server numbers while the database is down', async () => {

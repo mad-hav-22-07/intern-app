@@ -64,6 +64,16 @@ function errorsTodo({ errors, routes, waking }: ServerStats) {
   return ['Someone saw an error.', ours, claude, others].filter(Boolean).join(' ')
 }
 
+function wakingDetail({ askedAgain, waited, gaveUp }: NonNullable<ServerStats['waking']>) {
+  const again = askedAgain && `the site asked again ${count(askedAgain)} ${askedAgain === 1 ? 'time' : 'times'}`
+  const held =
+    waited &&
+    (waited.requests === 1
+      ? `1 request waited ${time(waited.longest)}`
+      : `${count(waited.requests)} requests waited, typically ${time(waited.median)}, at most ${time(waited.longest)}`)
+  return [again, held, gaveUp && `${count(gaveUp)} of these gave up`].filter(Boolean).join('. ')
+}
+
 function rowsOf(stats: ServerStats): Row[] {
   const { requests, errors, refused, delay, database, waking, live } = stats
   const gaveUp = waking?.gaveUp ?? 0
@@ -116,7 +126,7 @@ function rowsOf(stats: ServerStats): Row[] {
             value: amount(live.turnedAway),
             todo:
               Boolean(live.turnedAway) &&
-              'More people came at once than the server can take, and the rest saw an error. If you expected a crowd, raise COPIES in infra/settings.ts and release. If you didn’t, someone may be flooding the site: infra/README.md says how to switch it off.',
+              'More people came at once than the server can take. The site asks again up to 3 times, so most of them only waited longer, but some may have seen an error. If you expected a crowd, raise COPIES in infra/settings.ts and release. If you didn’t, someone may be flooding the site: infra/README.md says how to switch it off.',
             meaning: 'Refused because every copy of the server was busy. 0 is normal.',
           },
         ]
@@ -135,20 +145,17 @@ function rowsOf(stats: ServerStats): Row[] {
             name: 'Database woke up',
             value: live?.databaseWakes == null ? null : `${count(live.databaseWakes)} ${live.databaseWakes === 1 ? 'time' : 'times'}`,
             detail: waking
-              ? (waking.requests === 1
-                  ? `1 request waited ${time(waking.longest)}`
-                  : `${count(waking.requests)} requests waited, typically ${time(waking.median)}, at most ${time(waking.longest)}`) +
-                (gaveUp ? `. ${count(gaveUp)} of these gave up` : '')
+              ? wakingDetail(waking)
               : stats.routes
                 ? 'nobody had to wait'
                 : undefined,
             todo:
               waking?.stillAsleep &&
-              'Nobody has got through to the database since the last request gave up. Wait two minutes and press Refresh. If this is still marked, the database isn’t waking: open it in RDS, in the AWS console, and look at its events.',
+              'Nobody has got through to the database since it was last found asleep. Wait two minutes and press Refresh. If this is still marked, the database isn’t waking: open it in RDS, in the AWS console, and look at its events.',
             meaning: `To save money it sleeps after 30 minutes without visitors. A page left open counts as one for the first 30 minutes. The next visitor waits up to about 30 s.${
               waking?.stillAsleep
                 ? ''
-                : ' That is normal after a quiet spell, so there is nothing to do. After more than a day asleep the first try can fail, and the second then works.'
+                : ' That is normal after a quiet spell, so there is nothing to do. The site asks again every few seconds, for a minute.'
             }`,
           },
         ]

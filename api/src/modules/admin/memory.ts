@@ -32,14 +32,20 @@ function delay(times: number[]): Delay | null {
   return { requests: sorted.length, median: at(0.5), slowest: at(0.95), longest: at(1) }
 }
 
-const failed = (sample: RequestSample) => sample.status >= 500
+const failed = (sample: RequestSample) => sample.status >= 500 && !sample.waking
 const gaveUp = (sample: RequestSample) => failed(sample) && sample.wakeFailed === true
 
 function waking(samples: RequestSample[]): ServerStats['waking'] {
-  const waited = samples.filter((s) => s.wakeMs)
-  const times = delay(waited.map((s) => s.ms))
-  const last = samples.findLast((s) => gaveUp(s) || (s.dbMs !== undefined && !failed(s) && !s.wakeFailed))
-  return times && { ...times, gaveUp: waited.filter(gaveUp).length, stillAsleep: last !== undefined && gaveUp(last) }
+  const met = samples.filter((s) => s.wakeMs)
+  if (!met.length) return null
+  const leftAsleep = (s: RequestSample) => gaveUp(s) || s.waking === true
+  const last = samples.findLast((s) => leftAsleep(s) || (s.dbMs !== undefined && !failed(s) && !s.wakeFailed))
+  return {
+    askedAgain: met.filter((s) => s.waking).length,
+    waited: delay(met.filter((s) => !s.waking).map((s) => s.ms)),
+    gaveUp: met.filter(gaveUp).length,
+    stillAsleep: last !== undefined && leftAsleep(last),
+  }
 }
 
 /** For one server that stays up, such as a laptop. Lambda runs many short-lived copies. */

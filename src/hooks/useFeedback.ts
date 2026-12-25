@@ -31,8 +31,8 @@ const subscribe = (listener: () => void) => {
 }
 const changed = () => listeners.forEach((listener) => listener())
 
-async function loadStatus(rollNo: string) {
-  statuses.set(rollNo, await api.get<FeedbackStatus>('/feedback'))
+async function loadStatus(rollNo: string, stop?: AbortSignal) {
+  statuses.set(rollNo, await api.get<FeedbackStatus>('/feedback', stop))
   changed()
 }
 
@@ -72,11 +72,9 @@ export function useFeedback(caseId: string) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    let mounted = true
-    loadStatus(rollNo).catch((e: Error) => mounted && setError(e.message))
-    return () => {
-      mounted = false
-    }
+    const leaving = new AbortController()
+    loadStatus(rollNo, leaving.signal).catch((e: Error) => !leaving.signal.aborted && setError(e.message))
+    return () => leaving.abort()
   }, [rollNo, attempt])
 
   const failure = now === 'checking' ? null : now

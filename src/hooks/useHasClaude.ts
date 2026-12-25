@@ -6,7 +6,10 @@ import { api } from '@/lib/api'
 export function useHasClaude(isNeeded = true) {
   const [on, setOn] = useState(true)
   useEffect(() => {
-    if (isNeeded) api.get<AssistantStatus>('/assistant').then((status) => setOn(status.on), () => undefined)
+    if (!isNeeded) return
+    const leaving = new AbortController()
+    api.get<AssistantStatus>('/assistant', leaving.signal).then((status) => setOn(status.on), () => undefined)
+    return () => leaving.abort()
   }, [isNeeded])
   return on
 }

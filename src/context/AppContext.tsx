@@ -19,7 +19,7 @@ import type {
   ProfileUpdate,
   TodayCount,
 } from '@shared/contracts/me'
-import { AccountFailed, AccountLoading, SaveFailed } from '@/components/account/AccountStatus'
+import { AccountFailed, AccountLoading, SaveFailed, WaitingNote } from '@/components/account/AccountStatus'
 import { ImportOffer } from '@/components/account/ImportOffer'
 import { createAccount, type Account, type Change } from '@/lib/account'
 import { api, ApiError } from '@/lib/api'
@@ -305,6 +305,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppCtx.Provider value={value}>
       {children}
       {account && <ImportOffer rollNo={me.profile.rollNo} onImport={actions.importProgress} />}
+      {account && <WaitingNote />}
       {saveError && <SaveFailed message={saveError} onClose={() => setSaveError(null)} />}
     </AppCtx.Provider>
   )

@@ -15,6 +15,7 @@ import { AnonToggle } from '@/components/forum/AnonToggle'
 import { flairLabel, TOPICS } from '@/data/forum'
 import { useApp } from '@/context/AppContext'
 import { useAction } from '@/hooks/useForum'
+import { useLeaving } from '@/hooks/useLeaving'
 import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 
@@ -39,7 +40,8 @@ export function ComposeModal({
 }: {
   post?: ForumPost
   onClose: () => void
-  onSubmit: (input: PostInput) => Promise<unknown>
+  /** `stop` ends when the dialog closes. Its draft stays, so a post that is still waiting must not be sent after that. */
+  onSubmit: (input: PostInput, stop: AbortSignal) => Promise<unknown>
 }) {
   const { profile } = useApp()
   // One draft per student, so the next person on a shared laptop can't read it.
@@ -51,6 +53,7 @@ export function ComposeModal({
   )
   const [busy, setBusy] = useState(false)
   const { error, run } = useAction()
+  const leaving = useLeaving()
   const wide = useWide()
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function ComposeModal({
   const submit = async () => {
     setBusy(true)
     await run(async () => {
-      await onSubmit(draft)
+      await onSubmit(draft, leaving.current.signal)
       if (!post) localStorage.removeItem(draftKey)
       onClose()
     })

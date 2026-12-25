@@ -54,7 +54,7 @@ test('joins what AWS counts with what the request log says', async () => {
     {
       totals: [
         { kind: 'ours', requests: 40, errors: 1, refused: 6, median: '81.6', slowest: 720, longest: 800, dbRequests: 31, dbMedian: 12, dbSlowest: 300, dbLongest: 410 },
-        { kind: 'waking', requests: 2, errors: 0, refused: 0, median: 9000, slowest: 16000, longest: 16000, dbRequests: 2, dbMedian: 8900, dbSlowest: 15900, dbLongest: 15900, gaveUps: 0, lastGaveUp: 0 },
+        { kind: 'waking', requests: 2, errors: 0, refused: 0, median: 9000, slowest: 16000, longest: 16000, dbRequests: 2, dbMedian: 8900, dbSlowest: 15900, dbLongest: 15900, gaveUps: 0, lastAsleep: 0 },
         { kind: 'claude', requests: 3, errors: 1, refused: 1, median: 6000, slowest: 9000, longest: 9000, dbRequests: 3, dbMedian: 90, dbSlowest: 95, dbLongest: 95 },
       ],
       routes: [
@@ -75,7 +75,7 @@ test('joins what AWS counts with what the request log says', async () => {
     errors: 4,
     refused: 7,
     database: { requests: 31, median: 12, slowest: 300, longest: 410 },
-    waking: { requests: 2, median: 9000, slowest: 16000, longest: 16000, gaveUp: 0, stillAsleep: false },
+    waking: { askedAgain: 0, waited: { requests: 2, median: 9000, slowest: 16000, longest: 16000 }, gaveUp: 0, stillAsleep: false },
     routes: [
       { route: 'GET /api/forum/posts', requests: 10, errors: 1, delay: { requests: 9, median: 60, slowest: 720, longest: 720 } },
     ],
@@ -165,15 +165,18 @@ test('only a request that stopped waiting counts as giving up, and only a finish
   const read = (line: Line) => {
     const failed = fieldOf(totals, 'failed', line)
     const gaveUp = fieldOf(totals, 'gaveUp', line)
-    const all = { ...line, failed, gaveUp, at: 1700 } as Line
-    return [gaveUp, fieldOf(totals, 'gaveUpAt', all), fieldOf(totals, 'reachedAt', all)]
+    const asleepAt = fieldOf(totals, 'asleepAt', { ...line, at: 1700 })
+    const all = { ...line, failed, asleepAt, at: 1700 } as Line
+    return [gaveUp, asleepAt, fieldOf(totals, 'reachedAt', all), failed, fieldOf(totals, 'askedAgain', line)]
   }
-  expect(read({ status: 500, dbMs: 35_110, wakeMs: 35_100, wakeFailed: true })).toEqual([1, 1700, 0])
+  expect(read({ status: 500, dbMs: 35_110, wakeMs: 35_100, wakeFailed: true })).toEqual([1, 1700, 0, 1, 0])
+  // The site asks again after this one by itself.
+  expect(read({ status: 503, dbMs: 120, wakeMs: 120, waking: true })).toEqual([0, 1700, 0, 0, 1])
   // The database woke, and then our own code failed: that address is what to fix.
-  expect(read({ status: 500, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 0])
-  expect(read({ status: 200, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 1700])
-  expect(read({ status: 404, dbMs: 30, wakeMs: 0 })).toEqual([0, 0, 1700])
-  expect(read({ status: 401 })).toEqual([0, 0, 0])
+  expect(read({ status: 500, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 0, 1, 0])
+  expect(read({ status: 200, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 1700, 0, 0])
+  expect(read({ status: 404, dbMs: 30, wakeMs: 0 })).toEqual([0, 0, 1700, 0, 0])
+  expect(read({ status: 401 })).toEqual([0, 0, 0, 0, 0])
 })
 
 test('a request that gave up on a wake is not held against its address, and says whether the database woke since', async () => {
@@ -183,7 +186,7 @@ test('a request that gave up on a wake is not held against its address, and says
     const { aws } = fakeAws(
       { invocations: minutes(60, () => 1), units },
       {
-        totals: [{ ...row, refused: 0, lastGaveUp: gaveUpAt, lastReached: 0 }, { kind: 'ours', requests: 5, errors: 0, median: 70, slowest: 90, longest: 90, lastGaveUp: 0, lastReached }],
+        totals: [{ ...row, refused: 0, lastAsleep: gaveUpAt, lastReached: 0 }, { kind: 'ours', requests: 5, errors: 0, median: 70, slowest: 90, longest: 90, lastAsleep: 0, lastReached }],
         routes: [{ ...row, route: 'GET /api/me' }, { ...row, route: 'GET /api/friends', errors: 2, gaveUps: 1 }],
       },
     )
@@ -192,7 +195,7 @@ test('a request that gave up on a wake is not held against its address, and says
   const asleep = minutes(60, () => 0)
 
   const stuck = await read(gaveUpAt - MINUTE, asleep)
-  expect(stuck).toMatchObject({ errors: 2, waking: { requests: 2, gaveUp: 2, stillAsleep: true }, live: { databaseWakes: 0 } })
+  expect(stuck).toMatchObject({ errors: 2, waking: { waited: { requests: 2 }, gaveUp: 2, stillAsleep: true }, live: { databaseWakes: 0 } })
   expect(stuck.routes!.map((r) => [r.route, r.errors])).toEqual([['GET /api/friends', 1]])
 
   expect(await read(gaveUpAt + 1, asleep)).toMatchObject({ waking: { gaveUp: 2, stillAsleep: false }, live: { databaseWakes: 1 } })
@@ -200,6 +203,18 @@ test('a request that gave up on a wake is not held against its address, and says
   expect((await read(0, minutes(60, (i) => (i > 20 ? 1 : 0)))).waking!.stillAsleep).toBe(false)
   // It was awake before, which says nothing about now.
   expect((await read(0, minutes(60, (i) => (i < 5 ? 1 : 0)))).waking!.stillAsleep).toBe(true)
+})
+
+test('answers that said only that the database is waking are counted by themselves, and not as errors', async () => {
+  const row = { kind: 'waking', median: 110, slowest: 130, longest: 140 }
+  const told = { ...row, askedAgain: 1, requests: 9, errors: 0, gaveUps: 0, refused: 0, lastAsleep: FROM + 5 * MINUTE, lastReached: 0 }
+  const waited = { ...row, askedAgain: 0, requests: 1, errors: 0, gaveUps: 0, refused: 0, longest: 9000, lastAsleep: 0, lastReached: FROM + 6 * MINUTE }
+  const read = async (totals: object[]) => {
+    const { aws } = fakeAws({ invocations: minutes(60, () => 1) }, { totals, routes: [{ ...told, route: 'GET /api/me' }] })
+    return cloudWatch(source, async () => aws).read('hour')
+  }
+  expect(await read([told])).toMatchObject({ requests: 9, errors: 0, delay: null, routes: [], waking: { askedAgain: 9, waited: null, gaveUp: 0, stillAsleep: true } })
+  expect(await read([waited, told])).toMatchObject({ requests: 10, waking: { askedAgain: 9, waited: { requests: 1, longest: 9000 }, stillAsleep: false } })
 })
 
 /** Asleep, then what every wake looks like: up to the limit and flat out for five minutes, then idle. */
@@ -226,7 +241,7 @@ test('the owner’s quiet hour: the start-up work after a wake is not a full dat
     requests: 4,
     delay: { requests: 3, median: 96, longest: 438 },
     database: { requests: 3, median: 41, longest: 328 },
-    waking: { requests: 1, longest: 15200 },
+    waking: { waited: { requests: 1, longest: 15200 } },
     live: { databaseWakes: 1, databaseUnits: 2, databasePercent: 100, databaseFullMinutes: 0 },
   })
 })

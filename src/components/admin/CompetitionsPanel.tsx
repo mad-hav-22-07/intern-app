@@ -15,6 +15,7 @@ import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
 import { ROLES, type RoleId } from '@/data/roles'
 import { isWide } from '@/hooks/useWide'
+import { useLeaving } from '@/hooks/useLeaving'
 import { api, type ApiError } from '@/lib/api'
 
 const HINTS: Partial<Record<keyof CompetitionInput, string>> = {
@@ -192,11 +193,13 @@ export default function CompetitionsPanel() {
   const [form, setForm] = useState<{ editing: Competition | null } | null>(null)
   const [removing, setRemoving] = useState<Competition | null>(null)
   const [removeError, setRemoveError] = useState('')
+  const leaving = useLeaving()
 
   const load = useCallback(() => {
+    const { signal } = leaving.current
     setLoadError('')
-    api.get<Competition[]>('/competitions').then(setList, (e: ApiError) => setLoadError(e.message))
-  }, [])
+    api.get<Competition[]>('/competitions', signal).then(setList, (e: ApiError) => !signal.aborted && setLoadError(e.message))
+  }, [leaving])
   useEffect(load, [load])
 
   const closeForm = useCallback(() => setForm(null), [])

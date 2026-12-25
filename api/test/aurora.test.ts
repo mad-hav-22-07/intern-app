@@ -26,8 +26,9 @@ test('a deploy creates the tables and loads the competitions, and can run again'
   expect((await get('/api/competitions')).body.length).toBeGreaterThan(0)
 })
 
-test('the first student after a quiet spell waits for the database instead of seeing an error', async () => {
-  await migrateAurora(aurora.db)
+test('a deploy waits for a sleeping database, since nothing would ask for it again', async () => {
   aurora.sleep(2)
+  await migrateAurora(aurora.db)
+  expect(aurora.refusalsLeft()).toBe(0)
   expect((await get('/api/me')).status).toBe(200)
 })

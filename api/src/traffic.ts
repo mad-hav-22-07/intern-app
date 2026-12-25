@@ -12,11 +12,13 @@ export type RequestSample = {
   wakeMs?: number
   /** Only there when the database didn't wake in time. */
   wakeFailed?: true
+  /** Only there when the answer was that the database is waking, before anything else was done. */
+  waking?: true
 }
 
 export const UNKNOWN_ADDRESS = 'unknown address'
 
-type DbTimer = { running: number; since: number; total?: number; wake: number; wakeFailed?: true }
+type DbTimer = { running: number; since: number; total?: number; reached?: true; wake: number; wakeFailed?: true; waking?: true }
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -36,6 +38,24 @@ export async function timeDatabase<T>(call: () => Promise<T>): Promise<T> {
   } finally {
     if (--timer.running === 0) timer.total = (timer.total ?? 0) + performance.now() - timer.since
   }
+}
+
+/** Called once the database has taken a statement, whatever came of it. */
+export function reachedDatabase() {
+  const timer = currentTimer.getStore()
+  if (timer) timer.reached = true
+}
+
+/**
+ * Whether this request can be refused because of the wake, and marks it as that. Not once a statement got through,
+ * since the request may have saved something then. A script has no request, so it always waits.
+ */
+export function turnedBackByWake(ms: number): boolean {
+  const timer = currentTimer.getStore()
+  if (!timer || timer.reached) return false
+  timer.waking = true
+  timer.wake = Math.max(1, ms)
+  return true
 }
 
 /** Called by the code that waits for a sleeping database. Calls that wait side by side count once. */
@@ -67,6 +87,7 @@ export function measureRequests(app: FastifyInstance, record: (sample: RequestSa
       sample.dbMs = Math.round(request.dbTimer.total)
       sample.wakeMs = Math.round(request.dbTimer.wake)
       if (request.dbTimer.wakeFailed) sample.wakeFailed = true
+      if (request.dbTimer.waking) sample.waking = true
     }
     request.log.info(sample, 'request')
     record(sample)

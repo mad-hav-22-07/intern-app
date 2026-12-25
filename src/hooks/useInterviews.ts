@@ -118,8 +118,8 @@ function forget(rollNo: string, id: string) {
   write(rollNo, read(rollNo).filter((one) => one.id !== id))
 }
 
-async function start(rollNo: string, input: InterviewStart): Promise<string> {
-  const { interviewId, opening, questions } = await api.post<StartedInterview>('/interviews', input)
+async function start(rollNo: string, input: InterviewStart, stop: AbortSignal): Promise<string> {
+  const { interviewId, opening, questions } = await api.post<StartedInterview>('/interviews', input, stop)
   const fresh: Interview = {
     id: interviewId,
     ...input,
@@ -214,7 +214,7 @@ export function useInterviews() {
   return {
     interviews: useMemo(() => parse(saved), [saved]),
     /** Gives the new interview's id, or throws what the server said. */
-    start: (input: InterviewStart) => start(rollNo, input),
+    start: (input: InterviewStart, stop: AbortSignal) => start(rollNo, input, stop),
     forget: (id: string) => forget(rollNo, id),
   }
 }
@@ -251,14 +251,12 @@ export function useInterviewStatus() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    let mounted = true
-    api.get<InterviewStatus>('/interviews').then(
-      (fresh) => mounted && setStatus(fresh),
-      (e: Error) => mounted && setError(e.message),
+    const leaving = new AbortController()
+    api.get<InterviewStatus>('/interviews', leaving.signal).then(
+      (fresh) => !leaving.signal.aborted && setStatus(fresh),
+      (e: Error) => !leaving.signal.aborted && setError(e.message),
     )
-    return () => {
-      mounted = false
-    }
+    return () => leaving.abort()
   }, [attempt])
 
   return {

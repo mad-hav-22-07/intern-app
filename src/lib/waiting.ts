@@ -1,0 +1,41 @@
+/** Why a request is being sent again by itself: no copy of the server was free, or the database is starting up. */
+export type Why = 'busy' | 'waking'
+
+/** Most second tries work, so a shorter wait is never mentioned. */
+export const SHOW_AFTER_MS = 2000
+
+const shown = new Map<object, Why>()
+const listeners = new Set<() => void>()
+const changed = () => listeners.forEach((listener) => listener())
+
+/** One request that is sent again until `end`. */
+export function startWaiting(why: Why) {
+  const request = { why }
+  const timer = setTimeout(() => {
+    shown.set(request, request.why)
+    changed()
+  }, SHOW_AFTER_MS)
+  return {
+    now(why: Why) {
+      request.why = why
+      if (!shown.has(request)) return
+      shown.set(request, why)
+      changed()
+    },
+    end() {
+      clearTimeout(timer)
+      if (shown.delete(request)) changed()
+    },
+  }
+}
+
+/** Waking comes first, because it takes longer. Null while nothing has to wait. */
+export function whyWaiting(): Why | null {
+  const reasons = [...shown.values()]
+  return reasons.includes('waking') ? 'waking' : (reasons[0] ?? null)
+}
+
+export function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}

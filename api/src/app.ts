@@ -1,5 +1,6 @@
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
+import { DrizzleQueryError } from 'drizzle-orm'
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type RawReplyDefaultExpression, type RawRequestDefaultExpression, type RawServerDefault } from 'fastify'
 import {
   hasZodFastifySchemaValidationErrors,
@@ -52,7 +53,9 @@ export async function buildApp(
   app.setSerializerCompiler(serializerCompiler)
   await app.register(helmet)
 
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((thrown, request, reply) => {
+    // Drizzle puts every error of the database's client inside one of its own.
+    const error = thrown instanceof DrizzleQueryError && thrown.cause instanceof AppError ? thrown.cause : thrown
     if (error instanceof AppError) {
       return reply.code(error.status).send({ error: { code: error.code, message: error.message } })
     }

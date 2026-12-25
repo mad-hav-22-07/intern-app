@@ -9,17 +9,18 @@ import { ApiError, api } from '@/lib/api'
 export function useApi<T>(path: string | null) {
   const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null)
   const [failure, setFailure] = useState<ApiError | null>(null)
-  const latest = useRef(0)
+  const latest = useRef(new AbortController())
 
   const reload = useCallback(async () => {
-    const call = ++latest.current
+    latest.current.abort()
+    const { signal } = (latest.current = new AbortController())
     setFailure(null)
     if (path === null) return
     try {
-      const data = await api.get<T>(path)
-      if (call === latest.current) setLoaded({ path, data })
+      const data = await api.get<T>(path, signal)
+      if (!signal.aborted) setLoaded({ path, data })
     } catch (e) {
-      if (call !== latest.current) return
+      if (signal.aborted) return
       setFailure(e as ApiError)
       if ((e as ApiError).status === 404) setLoaded(null)
     }
@@ -29,7 +30,7 @@ export function useApi<T>(path: string | null) {
     void reload()
     window.addEventListener('focus', reload)
     return () => {
-      latest.current++
+      latest.current.abort()
       window.removeEventListener('focus', reload)
     }
   }, [reload])

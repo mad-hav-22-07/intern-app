@@ -32,6 +32,9 @@ export const apiError = z.object({
 })
 export type ApiErrorBody = z.infer<typeof apiError>
 
+/** The code of the 503 that says nothing was done yet, because the database is still waking. The same request can be sent again. */
+export const DATABASE_WAKING = 'database_waking'
+
 /** Another student, as anyone signed in may see them. Never add email or CGPA here. */
 export const person = z.object({
   id: uuid,

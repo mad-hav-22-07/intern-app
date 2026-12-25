@@ -64,18 +64,22 @@ export const serverStats = z.object({
   requests: amount.nullable(),
   /** Without requests that waited for the database to wake, or for Claude to write. */
   delay: delay.nullable(),
-  /** Answers with a 5xx status, crashes and timeouts. */
+  /** Answers with a 5xx status, crashes and timeouts. Without `waking.askedAgain`. */
   errors: amount.nullable(),
   /** Told by our own limits to slow down. */
   refused: amount.nullable(),
   /** Time the requests in `delay` spent waiting for the database. */
   database: delay.nullable(),
-  /** Requests that waited for the database to wake, from start to end. */
-  waking: delay
-    .extend({
-      /** Those that failed because it took too long. They are in `errors` too. */
+  /** Null if nobody met a sleeping database. */
+  waking: z
+    .object({
+      /** Answers that only said it is waking. The site asks again by itself, so they aren't errors. */
+      askedAgain: amount,
+      /** Requests that waited for it, from start to end. Only those that had reached it before do. */
+      waited: delay.nullable(),
+      /** Those of them that failed because it took too long. They are in `errors` too. */
       gaveUp: amount,
-      /** Nothing has reached the database since the last one gave up. */
+      /** Nothing has reached the database since a request last found it asleep and left without an answer. */
       stillAsleep: z.boolean(),
     })
     .nullable(),
@@ -87,7 +91,7 @@ export const serverStats = z.object({
         requests: amount,
         /** Without those that gave up on a sleeping database, which is no fault of the route. */
         errors: amount,
-        /** Null if all of them waited for the database to wake. */
+        /** Null if all of them met a sleeping database. */
         delay: delay.nullable(),
       }),
     )
