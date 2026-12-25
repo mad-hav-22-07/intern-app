@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { LeaveGuard } from '@/components/exam/LeaveGuard'
@@ -8,6 +8,7 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Field'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import type { Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
 import type { RoleId } from '@/data/roles'
@@ -15,6 +16,7 @@ import { drawProjectRound, swapQuestion, type ProjectRound } from '@/lib/project
 import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
+import { useAboveKeyboard } from './useAboveKeyboard'
 
 type Answer = { question: string; answer: string }
 
@@ -106,6 +108,9 @@ export function FixedRound({ round, onSwap }: SessionProps) {
   const [draft, setDraft] = useState('')
   const [copied, setCopied] = useState(false)
   const [showing, setShowing] = useState(false)
+  const wide = useWide()
+  const form = useRef<HTMLFormElement>(null)
+  const answerBox = useAboveKeyboard()
   const current = questions[answers.length]
   const finished = current === undefined
   const seconds = useTimeLeft(round.minutes, !finished)
@@ -122,6 +127,9 @@ export function FixedRound({ round, onSwap }: SessionProps) {
     setAnswers((prev) => [...prev, { question: current.text, answer: draft.trim() }])
     setDraft('')
     setShowing(false)
+    if (answers.length === questions.length - 1) phoneToTop()
+    // On a phone the next question would be above the screen.
+    else if (!wide) form.current!.scrollIntoView()
   }
 
   async function copy() {
@@ -142,11 +150,11 @@ export function FixedRound({ round, onSwap }: SessionProps) {
             isSums
               ? `${right} of ${round.script.length} right.`
               : onSwap
-                ? 'Nobody marks this. Compare your answers with the notes beside them.'
+                ? `Nobody marks this. Compare your answers with the notes ${wide ? 'beside' : 'below'} them.`
                 : 'Nobody marks this. Read your answers back and ask a friend what they would push on.'
           }`}
         />
-        <div className="mb-8 flex items-center gap-4">
+        <div className="mb-8 flex items-center gap-4 max-sm:flex-wrap max-sm:gap-3">
           <Button variant="primary" onClick={copy} className="w-36">
             {copied ? 'Copied' : 'Copy answers'}
           </Button>
@@ -178,59 +186,62 @@ export function FixedRound({ round, onSwap }: SessionProps) {
         actions={<TimeLeft seconds={seconds} />}
       />
 
-      <form onSubmit={submit} className="max-w-3xl">
+      <form ref={form} onSubmit={submit} className="max-w-3xl max-lg:scroll-mt-4">
         <h2 id="question" className="text-xl font-semibold text-pretty">
           {current.text}
         </h2>
-        {isSums ? (
-          <Input
-            key={current.text}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            inputMode="decimal"
-            autoComplete="off"
-            autoFocus
-            aria-labelledby="question"
-            className="mt-4 max-w-60 tabular-nums"
-          />
-        ) : (
-          <Textarea
-            key={current.text}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e)
-            }}
-            rows={9}
-            autoFocus
-            aria-labelledby="question"
-            placeholder="Answer the way you would say it out loud."
-            className="mt-4"
-          />
-        )}
-        <div className="mt-3 flex items-center gap-3">
-          <Button type="submit" variant="primary" disabled={!draft.trim()}>
-            {answers.length === questions.length - 1 ? 'Finish round' : 'Next question'}
-          </Button>
-          <p className="text-xs text-muted">{isSums ? 'Enter also works.' : 'Ctrl or Cmd with Enter also works.'}</p>
-          {onSwap && current.listeningFor && (
-            <div className="ml-auto flex gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={!!draft.trim()}
-                onClick={() => {
-                  onSwap(current.at)
-                  setShowing(false)
-                }}
-              >
-                Ask something else
-              </Button>
-              <Button type="button" variant="ghost" aria-expanded={showing} onClick={() => setShowing(!showing)}>
-                {showing ? 'Hide' : 'Show'} what to cover
-              </Button>
-            </div>
+        <div ref={answerBox} className="max-lg:mb-(--keyboard) max-lg:scroll-mb-[calc(0.5rem+var(--keyboard))] low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
+          {isSums ? (
+            <Input
+              key={current.text}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              inputMode="decimal"
+              autoComplete="off"
+              // From the second sum on the phone's keyboard is open already, and should stay.
+              autoFocus={wide || answers.length > 0}
+              aria-labelledby="question"
+              className="mt-4 max-w-60 tabular-nums"
+            />
+          ) : (
+            <Textarea
+              key={current.text}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e)
+              }}
+              rows={9}
+              autoFocus={wide}
+              aria-labelledby="question"
+              placeholder="Answer the way you would say it out loud."
+              className="mt-4 low:h-36"
+            />
           )}
+          <div className="mt-3 flex items-center gap-3 max-sm:flex-wrap low:sm:mt-4 low:sm:flex-col low:sm:items-stretch low:sm:gap-1">
+            <Button type="submit" variant="primary" disabled={!draft.trim()}>
+              {answers.length === questions.length - 1 ? 'Finish round' : 'Next question'}
+            </Button>
+            {wide && <p className="text-xs text-muted">{isSums ? 'Enter also works.' : 'Ctrl or Cmd with Enter also works.'}</p>}
+            {onSwap && current.listeningFor && (
+              <div className="ml-auto flex gap-1 max-sm:-mx-4 max-sm:basis-[calc(100%+2rem)] max-sm:justify-between low:sm:ml-0 low:sm:flex-col">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!!draft.trim()}
+                  onClick={() => {
+                    onSwap(current.at)
+                    setShowing(false)
+                  }}
+                >
+                  Ask something else
+                </Button>
+                <Button type="button" variant="ghost" aria-expanded={showing} onClick={() => setShowing(!showing)}>
+                  {showing ? 'Hide' : 'Show'} what to cover
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
         {showing && <p className="anim-in mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{current.listeningFor}</p>}
       </form>
