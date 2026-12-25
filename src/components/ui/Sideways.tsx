@@ -2,7 +2,16 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 /** A box for what has to stay wide, such as a table of figures. On a phone it says when there is more to the side. */
-export function Sideways({ className, children }: { className?: string; children: ReactNode }) {
+export function Sideways({
+  className,
+  label,
+  children,
+}: {
+  className?: string
+  /** Names the box, and lets the keyboard reach it to scroll. */
+  label?: string
+  children: ReactNode
+}) {
   const box = useRef<HTMLDivElement>(null)
   const [hasMore, setHasMore] = useState(false)
 
@@ -17,7 +26,15 @@ export function Sideways({ className, children }: { className?: string; children
 
   return (
     <>
-      <div ref={box} className={cn('scroll-thin', className ?? 'overflow-x-auto')}>{children}</div>
+      <div
+        ref={box}
+        role={label && 'group'}
+        aria-label={label}
+        tabIndex={label ? 0 : undefined}
+        className={cn('scroll-thin', className ?? 'overflow-x-auto')}
+      >
+        {children}
+      </div>
       {hasMore && <p className="mt-1.5 text-xs text-muted lg:hidden">Swipe sideways to see all of it.</p>}
     </>
   )
