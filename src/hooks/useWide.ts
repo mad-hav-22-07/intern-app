@@ -13,3 +13,8 @@ function subscribe(onChange: () => void) {
 
 /** False on a phone. Only for what a phone gets instead of something else: for sizes and places use `max-lg:`. */
 export const useWide = () => useSyncExternalStore(subscribe, isWide)
+
+/** For a phone, when a press swaps the page for another at the same address. There the button was far down. */
+export const phoneToTop = () => {
+  if (!isWide()) window.scrollTo(0, 0)
+}

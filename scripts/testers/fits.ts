@@ -1,6 +1,11 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 import type { Page } from 'playwright-core'
+import { same } from './check'
+import { PHONE } from './visit'
+
+/** Upright, on its side, and a tablet. */
+export const SIZES = [PHONE, { width: 740, height: 360 }, { width: 768, height: 1024 }]
 
 /**
  * What a finger would trip over on the page that is open, in words. Empty when there is nothing: the page doesn't
@@ -60,4 +65,13 @@ export async function misfits(page: Page, within = 'body'): Promise<string[]> {
     window.scrollTo(0, 0)
     return found
   }, within)
+}
+
+/** For what is behind a press, such as a paper: checks it at every size, and leaves the phone upright. */
+export async function fitsEverySize(page: Page, what: string, within?: string) {
+  for (const size of SIZES) {
+    await page.setViewportSize(size)
+    same(await misfits(page, within), [], `what is wrong with ${what}, ${size.width} wide:`)
+  }
+  await page.setViewportSize(PHONE)
 }

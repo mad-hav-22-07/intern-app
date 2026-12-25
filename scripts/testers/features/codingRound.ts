@@ -1,9 +1,13 @@
 import { SOLUTIONS } from '../../solutions'
-import { shows } from '../check'
-import type { Feature } from '../visit'
+import { same, shows } from '../check'
+import { fitsEverySize } from '../fits'
+import { PHONE, type Feature } from '../visit'
 
 const ROUND = 'One string problem'
 const CODE = SOLUTIONS['cp-tp-mirror-message'].javascript!
+
+/** It covers the page it was started from. */
+const ROUND_ITSELF = 'body > .fixed'
 
 export const codingRound: Feature = {
   name: 'Coding round',
@@ -51,6 +55,48 @@ export const codingRound: Feature = {
       await page.getByRole('link', { name: 'Open One array problem' }).click()
       await main.getByText('Your submission, not judged').click()
       await shows(main, '# my own try')
+    })
+
+    const { page: phone, go } = await open('chitra', PHONE)
+    const press = (name: string) => phone.getByRole('button', { name, exact: true }).tap()
+    await check('On a phone that has no fullscreen, the round says so and that a laptop is better, and still starts', async () => {
+      // As on an iPhone.
+      await phone.addInitScript(() => Object.defineProperty(Document.prototype, 'fullscreenEnabled', { value: undefined }))
+      await go('/mock-exam?paper=cr1')
+      await shows(phone.getByRole('main'), 'A laptop is better for this round.')
+      await shows(phone.getByRole('main'), 'This browser can’t show a page in fullscreen, so the round runs without it.')
+      await fitsEverySize(phone, 'the rules')
+      await press('Start')
+      await shows(phone.getByRole('heading', { level: 1 }), '1. Pair Sum')
+      await fitsEverySize(phone, 'the problem', ROUND_ITSELF)
+    })
+    await check('She writes code, sees the result without looking for it, and goes on to the next problem', async () => {
+      await phone.getByRole('tab', { name: 'Your code' }).tap()
+      await phone.getByLabel('Language').selectOption('JavaScript')
+      await phone.getByLabel(/^Code editor/).fill(SOLUTIONS['cp-pair-sum'].javascript!)
+      await fitsEverySize(phone, 'the editor', ROUND_ITSELF)
+      await phone.setViewportSize({ width: 740, height: 360 })
+      await press('Submit')
+      const verdict = phone.getByText('Accepted', { exact: true }).first()
+      await verdict.waitFor()
+      const { y } = (await verdict.boundingBox())!
+      same(y > 0 && y < 340, true, 'the result on the screen:')
+      await phone.setViewportSize(PHONE)
+      const problem = phone.getByLabel('Which problem')
+      await shows(problem.locator('option').first(), '1. Pair Sum, solved')
+      await problem.selectOption({ index: 1 })
+      await shows(phone.getByRole('heading', { level: 1 }), /^2\./)
+    })
+    await check('Her report and her saved code fit the phone', async () => {
+      await press('End round')
+      await press('End and see the report')
+      await shows(phone.getByRole('main'), 'Problems solved 1 of 3')
+      await phone.getByText('Your submission').tap()
+      await fitsEverySize(phone, 'the report')
+      await phone.getByRole('main').getByRole('link', { name: 'My attempts' }).tap()
+      await phone.getByRole('link', { name: /^Review/ }).tap()
+      await phone.getByLabel('Your code for Pair Sum').waitFor()
+      await fitsEverySize(phone, 'the saved round')
     })
   },
 }

@@ -7,9 +7,11 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { BackLink, PageHeader } from '@/components/ui/Page'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import { useInterview, useInterviews, type Failure, type Interview as Saved } from '@/hooks/useInterviews'
 import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
+import { useAboveKeyboard } from './useAboveKeyboard'
 
 /** Quiet, because an interviewer doesn't hold a stopwatch up. It goes on through a reload. */
 function useSecondsUntil(end: number) {
@@ -29,9 +31,9 @@ function Earlier({ said }: { said: { asked: string; answer: string }[] }) {
   }, [said.length])
 
   return (
-    <section aria-labelledby="earlier" className="border-l border-line pl-8">
+    <section aria-labelledby="earlier" className="border-line max-lg:border-t max-lg:pt-6 lg:border-l lg:pl-8">
       <h2 id="earlier" className="text-xs font-medium text-muted">Earlier</h2>
-      <div ref={end} tabIndex={0} role="group" aria-labelledby="earlier" className="scroll-thin mt-3 max-h-[calc(100dvh-14rem)] overflow-y-auto pr-3">
+      <div ref={end} tabIndex={0} role="group" aria-labelledby="earlier" className="scroll-thin mt-3 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto lg:pr-3">
         <ol className="space-y-6 text-xs">
           {said.map(({ asked, answer }, i) => (
             <li key={i}>
@@ -47,7 +49,7 @@ function Earlier({ said }: { said: { asked: string; answer: string }[] }) {
 
 /** Under the box, so that the box stays where it is. */
 const Note = ({ children }: { children: ReactNode }) => (
-  <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{children}</div>
+  <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3 text-sm max-sm:flex-col max-sm:items-start">{children}</div>
 )
 
 function Problem({ failure: { message, offer }, roundId, onSend, onEnd, onAgain }: {
@@ -84,7 +86,11 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
   const navigate = useNavigate()
   const seconds = useSecondsUntil(startedAt + round.minutes * 60_000)
   const [ending, setEnding] = useState(false)
+  const wide = useWide()
+  const form = useRef<HTMLFormElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const notes = useRef<HTMLDivElement>(null)
+  const answerBox = useAboveKeyboard()
   useNoInterruptions(true)
 
   /** Once the reply begins, the answer has been said and the next question takes its place. */
@@ -93,11 +99,21 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
   const before = speaking ? [...said, { asked: now.asked, answer: draft.trim() }] : said
   const canSend = canBeSeen(draft) && !waiting
 
+  // On a phone the notes start below the screen.
+  useEffect(() => {
+    if (!wide && (now.hint || failure)) notes.current!.scrollIntoView({ block: 'nearest' })
+  }, [now.hint, failure])
+
+  /** The button that was pressed is disabled now, which would leave the keyboard nowhere. A phone's keyboard would cover what comes next. */
+  function afterPress() {
+    if (wide) box.current!.focus()
+    else box.current!.blur()
+  }
   function send() {
     if (!canSend) return
     answer()
-    // The button that was pressed is disabled now, which would leave the keyboard nowhere.
-    box.current?.focus()
+    afterPress()
+    if (!wide) form.current!.scrollIntoView()
   }
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -118,65 +134,68 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
       />
 
       <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <form onSubmit={submit}>
-          <h2 id="asked" className="min-h-17 max-w-[46ch] text-2xl font-medium text-pretty wrap-anywhere">
+        <form ref={form} onSubmit={submit} className="max-lg:scroll-mt-4">
+          <h2 id="asked" className="min-h-17 max-w-[46ch] text-2xl max-lg:text-xl font-medium text-pretty wrap-anywhere">
             {speaking ? heard : now.asked}
           </h2>
           <p role="status" className="sr-only">
             {reading ? 'The interviewer is reading your answer.' : said.length > 0 && now.asked}
           </p>
-          <Textarea
-            ref={box}
-            value={speaking ? '' : draft}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e)
-            }}
-            readOnly={reading}
-            maxLength={MAX_SPOKEN}
-            rows={8}
-            autoFocus
-            aria-labelledby="asked"
-            placeholder={speaking ? '' : 'Answer the way you would say it out loud.'}
-            className="mt-6 read-only:bg-surface-2 read-only:text-muted"
-          />
-          <div className="mt-3 flex items-center gap-3">
-            <Button type="submit" variant="primary" className="w-32" disabled={!canSend}>
-              Send answer
-            </Button>
-            <p className="flex items-center gap-2 text-xs text-muted">
-              {reading ? (
-                <>
-                  <LoaderCircle className="size-4 animate-spin" />
-                  {speaking ? 'The interviewer is talking' : 'The interviewer is reading your answer'}
-                </>
-              ) : draft.length > MAX_SPOKEN - 500 ? (
-                `${(MAX_SPOKEN - draft.length).toLocaleString('en-IN')} characters left`
-              ) : (
-                'or Ctrl/Cmd + Enter'
-              )}
-            </p>
-            <div className="ml-auto flex gap-1">
-              {!now.hint && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={!!waiting}
-                  onClick={() => {
-                    hint()
-                    box.current?.focus()
-                  }}
-                >
-                  {waiting === 'hint' ? 'Thinking of a hint…' : 'Give me a hint'}
-                </Button>
-              )}
-              <Button type="button" variant="ghost" disabled={reading} onClick={() => setEnding(true)}>
-                End interview
+          {/* On its side a phone with its keyboard open has no room for buttons below the field. */}
+          <div ref={answerBox} className="max-lg:mb-(--keyboard) max-lg:scroll-mb-[calc(0.5rem+var(--keyboard))] low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
+            <Textarea
+              ref={box}
+              value={speaking ? '' : draft}
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e)
+              }}
+              readOnly={reading}
+              maxLength={MAX_SPOKEN}
+              rows={8}
+              autoFocus={wide}
+              aria-labelledby="asked"
+              placeholder={speaking ? '' : 'Answer the way you would say it out loud.'}
+              className="mt-6 max-lg:mt-4 low:h-36 read-only:bg-surface-2 read-only:text-muted"
+            />
+            <div className="mt-3 flex items-center gap-3 max-sm:flex-wrap low:sm:mt-4 low:sm:w-36 low:sm:flex-col low:sm:items-stretch low:sm:gap-1">
+              <Button type="submit" variant="primary" className="w-32 low:sm:w-full" disabled={!canSend}>
+                Send answer
               </Button>
+              <p className="flex items-center gap-2 text-xs text-muted max-sm:flex-1 low:sm:empty:hidden">
+                {reading ? (
+                  <>
+                    <LoaderCircle className="size-4 animate-spin" />
+                    {speaking ? 'The interviewer is talking' : 'The interviewer is reading your answer'}
+                  </>
+                ) : draft.length > MAX_SPOKEN - 500 ? (
+                  `${(MAX_SPOKEN - draft.length).toLocaleString('en-IN')} characters left`
+                ) : (
+                  wide && 'or Ctrl/Cmd + Enter'
+                )}
+              </p>
+              <div className="ml-auto flex gap-1 max-sm:-mx-4 max-sm:basis-[calc(100%+2rem)] max-sm:justify-between low:sm:ml-0 low:sm:flex-col">
+                {!now.hint && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={!!waiting}
+                    onClick={() => {
+                      hint()
+                      afterPress()
+                    }}
+                  >
+                    {waiting === 'hint' ? 'Thinking of a hint…' : 'Give me a hint'}
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" disabled={reading} onClick={() => setEnding(true)}>
+                  End interview
+                </Button>
+              </div>
             </div>
           </div>
 
-          <div className="mt-5 space-y-3">
+          <div ref={notes} className="mt-5 space-y-3 max-lg:scroll-mb-4">
             <div role="status">
               {now.hint && !speaking && (
                 <Note>
@@ -231,6 +250,7 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
               variant="danger"
               onClick={() => {
                 end()
+                phoneToTop()
                 if (!said.length) navigate('/mock-interview')
               }}
             >

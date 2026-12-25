@@ -73,7 +73,7 @@ export function Before({ round, role }: Props) {
         <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section>
             <SectionTitle>What will happen</SectionTitle>
-            <ul className="divide-y divide-line-soft border-y border-line text-sm *:py-3.5 *:pr-12">
+            <ul className="divide-y divide-line-soft border-y border-line text-sm *:py-3.5 lg:*:pr-12">
               <li>
                 The interviewer asks {round.count} questions in order. After each answer it pushes on the weakest point, at
                 most twice, or moves on.
@@ -85,7 +85,7 @@ export function Before({ round, role }: Props) {
                 still get one, as long as you’ve answered something.
               </li>
             </ul>
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button variant="primary" className="w-36" onClick={begin} disabled={starting}>
                 {starting ? 'Starting…' : 'Start interview'}
               </Button>

@@ -260,6 +260,26 @@ test('the report keeps the code that was judged, not what was typed after', asyn
   expect(screen.getByText('first')).toBeTruthy()
 })
 
+test('on a phone it says that a laptop is better, runs without fullscreen, and counts going to another app', async () => {
+  vi.mocked(window.matchMedia).mockImplementation((media) => Object.assign(new EventTarget(), { media, matches: false }) as MediaQueryList)
+  const seen = vi.spyOn(document, 'visibilityState', 'get')
+  vi.stubGlobal('scrollTo', () => {})
+  const router = createMemoryRouter([{ path: '/', element: <CodingRound round={round} /> }])
+  render(<RouterProvider router={router} />)
+  screen.getByText('A laptop is better for this round.')
+  screen.getByText(/^This browser can’t show a page in fullscreen/)
+  screen.getByText(/each time you switch to another tab or app or lock the screen/)
+  await click('Start')
+  for (const state of ['hidden', 'visible'] as const) {
+    seen.mockReturnValue(state)
+    fireEvent(document, new Event('visibilitychange'))
+  }
+  screen.getByText('1 in your report')
+  await endRound()
+  expect(screen.getByText('Tab or app switches').nextSibling?.textContent).toBe('1')
+  vi.mocked(window.matchMedia).mockImplementation((media) => Object.assign(new EventTarget(), { media, matches: true }) as MediaQueryList)
+})
+
 test('leaving mid-round asks first', async () => {
   const router = await start()
   await act(() => router.navigate('/practice'))

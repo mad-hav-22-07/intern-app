@@ -12,6 +12,7 @@ import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { useApi } from '@/components/friends/useApi'
 import { buttonClass } from '@/components/ui/Button'
 import { BackLink, Missing, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Sideways } from '@/components/ui/Sideways'
 import { useApp } from '@/context/AppContext'
 import { LANGS, PROBLEM_MAP } from '@/data/coding'
 
@@ -114,9 +115,12 @@ function ProblemReview({ problem: { problemId, title, submitted, passed, total }
         )}
       </div>
       {submitted && (
-        <pre tabIndex={0} aria-label={`Your code for ${title}`} className="scroll-thin mt-3 max-h-[32rem] overflow-auto rounded-xl border border-line bg-surface-2 px-4 py-3 font-mono text-2xs leading-5">
-          {submitted.code}
-        </pre>
+        <Sideways
+          label={`Your code for ${title}`}
+          className="mt-3 max-h-[32rem] overflow-auto rounded-xl border border-line bg-surface-2 px-4 py-3 max-lg:max-h-96"
+        >
+          <pre className="w-max font-mono text-2xs leading-5">{submitted.code}</pre>
+        </Sideways>
       )}
       {submitted?.code.length === MAX_CODE && (
         <p className="mt-2 text-xs text-muted">Only the first {MAX_CODE.toLocaleString('en-IN')} characters were kept.</p>

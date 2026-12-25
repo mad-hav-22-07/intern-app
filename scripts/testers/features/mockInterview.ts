@@ -1,5 +1,6 @@
 import { lacks, Mismatch, same, shows, textOf } from '../check'
-import type { Feature } from '../visit'
+import { fitsEverySize } from '../fits'
+import { PHONE, type Feature } from '../visit'
 
 export const mockInterview: Feature = {
   name: 'Mock interviews with fixed questions',
@@ -107,6 +108,30 @@ export const mockInterview: Feature = {
       const line = main.getByRole('listitem').filter({ hasText: 'off an IIT Madras resume' })
       const link = await line.getByRole('link').getAttribute('href')
       same(new URL(link!).hostname, 'internship.iitm.ac.in', 'a link to')
+    })
+    await check('On a phone Bala answers a project round, with the button above the keyboard and each question in sight', async () => {
+      const { page: phone, go } = await open('bala', PHONE)
+      await go('/mock-interview?round=projects&fixed=1')
+      await fitsEverySize(phone, 'a question')
+      await phone.getByRole('button', { name: 'Show what to cover' }).tap()
+      const { bottom, height: screen } = await phone.locator('form > p').evaluate((el) => ({ bottom: el.getBoundingClientRect().bottom, height: window.innerHeight }))
+      same(bottom <= screen, true, 'what to cover on the screen:')
+      const next = phone.getByRole('button', { name: /^(Next question|Finish round)$/ })
+      for (let n = 1; n <= 10; n++) {
+        await shows(phone.getByRole('main'), `Question ${n} of 10`)
+        const asked = (await phone.getByRole('main').getByRole('heading', { level: 2 }).first().boundingBox())!
+        same(asked.y >= 56 && asked.y < 740, true, `question ${n} in sight:`)
+        await phone.getByRole('textbox').tap()
+        await phone.setViewportSize({ width: 360, height: 420 })
+        await phone.getByRole('textbox').fill(`Answer ${n} from Bala`)
+        const { y, height } = (await next.boundingBox())!
+        same(y + height <= 420, true, `button above the keyboard at question ${n}:`)
+        await next.tap()
+        await phone.setViewportSize(PHONE)
+      }
+      await shows(phone.getByRole('main'), 'Compare your answers with the notes below them.')
+      same(await phone.evaluate(() => window.scrollY), 0, 'the page is scrolled down by')
+      await fitsEverySize(phone, 'the answers')
     })
   },
 }

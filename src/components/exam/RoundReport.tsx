@@ -5,14 +5,16 @@ import { dayAndTime } from '@/components/friends/challengeState'
 import { duration } from '@/components/friends/papers'
 import { Button } from '@/components/ui/Button'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Sideways } from '@/components/ui/Sideways'
 import { useApp } from '@/context/AppContext'
 import { LANGS, type CodingProblem } from '@/data/coding'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { fmtMicros } from '@/lib/harness'
 import { runCases } from '@/lib/judge'
 import { forgetRound, isJudged, keepRound, problemsOf, submissionOf, type EndedRound } from './endedRounds'
 import { mark, type Submission } from './marks'
-import { score, Val, type Attempt } from './ProblemPanel'
+import { score, type Attempt } from './ProblemPanel'
 import { ReviewFrame, Score } from './ReviewFrame'
 import { Inline } from './Statement'
 
@@ -37,7 +39,9 @@ function Code({ title, code }: { title: string; code: string }) {
         {title}
       </summary>
       <div className="mt-2">
-        <Val>{code}</Val>
+        <Sideways className="max-h-32 overflow-auto rounded-lg border border-line bg-surface-2 px-3 py-2 max-lg:max-h-80">
+          <pre className="w-max font-mono text-2xs leading-5">{code}</pre>
+        </Sideways>
       </div>
     </details>
   )
@@ -46,6 +50,7 @@ function Code({ title, code }: { title: string; code: string }) {
 /** A coding round that is over but not on the server yet, right after it or days later. */
 export function RoundReport({ ended }: { ended: EndedRound }) {
   const { profile, done, toggleDone } = useApp()
+  const wide = useWide()
   const [report, setReport] = useState(ended)
   const [judging, setJudging] = useState<string | null>(null)
   /** The problem whose code was just sent again, without an answer. */
@@ -109,7 +114,7 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
             facts={[
               ['Problems solved', `${problems.filter((p) => subs[p.id]?.solved).length} of ${problems.length}`],
               ['Time taken', `${duration(durationSecs)} of ${round.minutes}m`],
-              ['Tab switches', `${report.tabSwitches}`],
+              [wide ? 'Tab switches' : 'Tab or app switches', `${report.tabSwitches}`],
               ['Fullscreen exits', `${report.fullscreenExits}`],
               ...(round.blockPaste ? [['Blocked pastes', `${report.blockedPastes}`] as [string, string]] : []),
             ]}
@@ -143,7 +148,7 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
                   <Result sub={sub} unjudged={!!waiting} />
                 </div>
                 {waiting && (
-                  <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
                     <p role="status" className="text-sm">
                       {stillDown === p.id
                         ? 'The judge still isn’t answering. Try again in a few minutes.'
@@ -161,7 +166,7 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
                       <Inline text={p.hints[p.hints.length - 1]} />{' '}
                     </>
                   )}
-                  <a href={p.origin.url} target="_blank" rel="noreferrer" className="link">
+                  <a href={p.origin.url} target="_blank" rel="noreferrer" className={cn('link', sub?.solved && 'tap')}>
                     {sub?.solved ? 'See other ways to solve it' : 'Read about the original'} on {p.origin.source}
                   </a>
                 </p>

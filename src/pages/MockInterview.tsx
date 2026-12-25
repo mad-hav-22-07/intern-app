@@ -124,7 +124,7 @@ function Rounds({ role, interviews }: { role: Role; interviews: Saved[] }) {
               const open = interviews.find((one) => one.now && one.roundId === id)
               const word = open ? 'Continue' : id === SUMS ? 'Start' : 'Open'
               return (
-                <li key={id} className="flex items-center gap-8 py-5">
+                <li key={id} className="flex items-center gap-8 py-5 max-sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold">{label}</h3>
                     <p className="mt-0.5 max-w-[65ch] text-pretty text-sm">{desc}</p>
@@ -162,11 +162,11 @@ function Reviews({ interviews }: { interviews: Saved[] }) {
       <SectionTitle right={<p className="text-xs text-muted">Kept in this browser only</p>}>Your reviews</SectionTitle>
       <ul className="divide-y divide-line-soft border-t border-line">
         {interviews.map(({ id, roundId, startedAt, review }) => (
-          <li key={id} className="flex items-baseline gap-6 py-3 text-sm">
-            <Link to={`?interview=${id}`} className="w-52 shrink-0 font-medium hover:underline">
+          <li key={id} className="flex items-baseline gap-6 py-3 text-sm max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-0">
+            <Link to={`?interview=${id}`} className="w-52 shrink-0 font-medium hover:underline max-lg:min-h-11 max-lg:content-center max-sm:w-auto max-sm:flex-1">
               {roundOf(roundId)?.label}
             </Link>
-            <span className="min-w-0 flex-1 truncate text-muted">{review ? review.next : 'Not written yet'}</span>
+            <span className="min-w-0 flex-1 truncate text-muted max-sm:order-last max-sm:line-clamp-2 max-sm:basis-full max-sm:whitespace-normal">{review ? review.next : 'Not written yet'}</span>
             <time dateTime={new Date(startedAt).toISOString()} className="shrink-0 text-xs tabular-nums text-muted">
               {new Date(startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
             </time>
