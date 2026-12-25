@@ -104,6 +104,12 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
           : route.abort(),
     )
     const page = await context.newPage()
+    // The page hears of its new size in its next frame, and moves what depends on it in the one after.
+    const resize = page.setViewportSize.bind(page)
+    page.setViewportSize = async (size) => {
+      await resize(size)
+      await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
+    }
     page.on('pageerror', (error) => crashes.push(error.message))
     // The live site's list of what a page may load, in infra/content-security-policy.ts.
     page.on('console', (line) => {
