@@ -1,6 +1,8 @@
+import type { FriendsOverview } from '@shared/contracts/friends'
 import { lacks, same, shows } from '../check'
 import { TESTERS } from '../people'
 import type { Feature } from '../visit'
+import { isTold, popup } from './challengeStart'
 
 const OPENING = 'You flip a fair coin until you see two heads in a row. What is the expected number of flips?'
 const FOLLOW_UP = 'You said “I would say that it takes 4 flips”.'
@@ -71,6 +73,17 @@ export const interviewer: Feature = {
       await page.keyboard.type('One third [move]')
       same(await box.inputValue(), 'One third [move]', 'the box has')
     })
+    await check('Bala challenges her in the middle of it, and only the sidebar says so', async () => {
+      const bala = await open('bala')
+      const { friends } = (await bala.api('GET', '/friends')).json<FriendsOverview>()
+      const opponentId = friends.find((f) => f.name === 'Asha Tester')!.id
+      same((await bala.api('POST', '/friends/challenges', { opponentId, examId: 'e3', startsInMins: 0 })).status, 200, 'answer')
+      const friendsLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Friends/ })
+      await friendsLink.filter({ hasText: '1 challenge to answer or start' }).waitFor({ timeout: 20_000 })
+      // If nothing held it back, the popup would follow the number within a moment.
+      await page.waitForTimeout(1500)
+      same(await popup(asha).count(), 0, 'popups over the interview:')
+    })
     await check('The last answer brings a review: her words, what is wrong and how to fix it', async () => {
       await press('Send answer')
       await shows(main, 'Question 3 of 3')
@@ -80,6 +93,11 @@ export const interviewer: Feature = {
       await shows(main, 'What a good answer has 6 flips. Let E be')
       await shows(main, 'Practise next')
       await shows(page.getByLabel('Streak'), '1 done today')
+    })
+    await check('Now that she has her review, she is told about the challenge', async () => {
+      await isTold(asha)
+      await shows(popup(asha), 'Bala Tester challenged you')
+      await popup(asha).getByRole('button', { name: 'Decline' }).click()
     })
     await check('She finds the review again in the list, also after a reload', async () => {
       await asha.go('/mock-interview')

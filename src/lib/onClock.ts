@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { raise } from './tabs'
 
-/** Raised by every tab with a paper, round, interview or case on a running clock. */
+/** Raised by every tab with something that `startClock` or `useNoInterruptions` protects. */
 export const ON_CLOCK = 'ipd.clock'
 
 let running = 0
@@ -22,10 +22,18 @@ export function startClock(): () => void {
   }
 }
 
+/**
+ * Holds challenges back while `isBusy`, for work without a clock of `useTimeLeft`: an interview with Claude, or a
+ * reply about the student's own work that is on its way.
+ */
+export function useNoInterruptions(isBusy: boolean) {
+  useEffect(() => (isBusy ? startClock() : undefined), [isBusy])
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
 
-/** Whether a clock is running in this tab. */
+/** Whether nothing may interrupt this tab now. */
 export const useOnClock = () => useSyncExternalStore(subscribe, () => running > 0)

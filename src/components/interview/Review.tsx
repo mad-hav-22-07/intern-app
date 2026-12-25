@@ -5,6 +5,7 @@ import type { InterviewProblem, InterviewReview, ReviewedQuestion } from '@share
 import { Button, buttonClass } from '@/components/ui/Button'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useInterview, type Interview, type Said } from '@/hooks/useInterviews'
+import { useNoInterruptions } from '@/lib/onClock'
 
 /** The student's side on the left, what the interviewer makes of it on the right. */
 const SIDES = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-12'
@@ -114,6 +115,7 @@ function Written({ review: { questions, works }, interview: { said, questions: t
 export function Review({ interview, label }: { interview: Interview; label: string }) {
   const { review, said, id, startedAt, roundId } = interview
   const { waiting, failure, review: ask } = useInterview(id)
+  useNoInterruptions(waiting === 'review')
   const verdict = useRef<HTMLHeadingElement>(null)
   const wasMissing = useRef(!review)
   // Someone who waited for it is taken to its first line.

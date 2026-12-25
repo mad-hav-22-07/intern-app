@@ -153,10 +153,11 @@ disagree, and `useNow()`, which is the server's clock.
   browser the student hasn't used before, only what they can still answer or start is shown.
 - *Showing it.* `ChallengeNotices.tsx` loads only when there is something to show, because naming a paper needs every
   coding problem. The most pressing notice is shown in full, and the others are a link to the list. It waits while any
-  tab has a clock running, and in its own tab while a box is open. Everything with a clock uses `useTimeLeft`, which
-  says so through `src/lib/onClock.ts`.
+  tab holds it back through `src/lib/onClock.ts`, and in its own tab while a box is open. `useTimeLeft` does so for
+  everything with a running clock, and `useNoInterruptions()` for the rest: an interview with Claude and the writing of
+  its review, the answers of a fixed round until they are copied, and a case answer while it is checked.
 - *The browser's own notifications* are off until the student presses the button on the Challenges tab or in the
-  profile. They only come while the site is open in a background tab, and wait only for a clock.
+  profile. They only come while the site is open in a background tab, and wait for the same work as the popup, but not for a box.
 
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public

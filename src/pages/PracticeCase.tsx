@@ -18,6 +18,7 @@ import { useRole } from '@/context/useRole'
 import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
 import { useFeedback } from '@/hooks/useFeedback'
 import { cn } from '@/lib/cn'
+import { useNoInterruptions } from '@/lib/onClock'
 import { linksAround } from '@/lib/practiceTopics'
 import { clock } from '@/lib/time'
 
@@ -83,6 +84,7 @@ function CasePage({ item }: { item: Case }) {
   const answer = drafts.read(id) ?? ''
   const feedback = useFeedback(id)
   const { checked, checking, canCheck } = feedback
+  useNoInterruptions(checking)
   const upToDate = checked?.answer.trim() === answer.trim()
   const marks = marksIn(answer, checked?.feedback.problems.map(({ quote }) => quote) ?? [])
   /** Only one button on the page stands out: checking the answer first, then going on. */

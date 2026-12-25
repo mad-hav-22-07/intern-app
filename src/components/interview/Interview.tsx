@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { BackLink, PageHeader } from '@/components/ui/Page'
 import { useInterview, useInterviews, type Failure, type Interview as Saved } from '@/hooks/useInterviews'
+import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
 
 /** Quiet, because an interviewer doesn't hold a stopwatch up. It goes on through a reload. */
@@ -84,6 +85,7 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
   const seconds = useSecondsUntil(startedAt + round.minutes * 60_000)
   const [ending, setEnding] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
+  useNoInterruptions(true)
 
   /** Once the reply begins, the answer has been said and the next question takes its place. */
   const speaking = heard !== ''

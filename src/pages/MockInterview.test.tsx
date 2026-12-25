@@ -1,9 +1,10 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { InterviewEvent, InterviewReview } from '@shared/contracts/interviews'
 import { PROJECT_QUESTIONS } from '@/data/projectQuestions'
+import { useOnClock } from '@/lib/onClock'
 import { hasUnsaved } from '@/lib/unsaved'
 import MockInterview from './MockInterview'
 
@@ -80,6 +81,7 @@ const say = (...events: InterviewEvent[]) =>
   act(async () => {
     for (const event of events) reply.enqueue(`${JSON.stringify(event)}\n`)
   })
+const holdsChallenges = () => renderHook(useOnClock).result.current
 const turns = () => sent.filter(({ path }) => path.endsWith('/turns'))
 
 async function begin() {
@@ -249,6 +251,26 @@ test('ending early asks first, and a review that fails can be asked for again', 
   expect(app.logActivity).not.toHaveBeenCalled()
 })
 
+test('challenges wait during an interview and while its review is written, not while it is read', async () => {
+  let finish = () => {}
+  answers.review = () => new Response(new ReadableStream({ start: (c) => void (finish = () => (c.enqueue(new TextEncoder().encode(JSON.stringify(review))), c.close())) }))
+  open()
+  await begin()
+  expect(holdsChallenges()).toBe(true)
+  await send('Only answer')
+  await say({ type: 'text', text: 'Why?' }, { type: 'done', next: { question: 1, followUp: 1 } })
+  await follow('Mock interviews')
+  expect(holdsChallenges()).toBe(false)
+  await follow('Continue Model choice and serving')
+  await press('End interview')
+  await press('End and get my review')
+  await screen.findByText('The interviewer is writing your review')
+  expect(holdsChallenges()).toBe(true)
+  await act(async () => finish())
+  await screen.findByText(review.standing)
+  expect(holdsChallenges()).toBe(false)
+})
+
 test('ending without an answer leaves nothing behind', async () => {
   open()
   await begin()
@@ -323,8 +345,10 @@ test('asks each follow-up after its question, then shows what a good answer cont
   expect(app.logActivity.mock.calls).toEqual([['mock-interview']])
   // Accepting a challenge here must not throw the only copy of the answers away.
   expect(hasUnsaved()).toBe(true)
+  expect(holdsChallenges()).toBe(true)
   await press('Copy answers')
   expect(hasUnsaved()).toBe(false)
+  expect(holdsChallenges()).toBe(false)
 
   await follow('Choose another round')
   await startFixed('Your projects')

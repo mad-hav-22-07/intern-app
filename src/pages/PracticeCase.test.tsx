@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Suspense } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -6,6 +6,7 @@ import type { CaseFeedback } from '@shared/contracts/feedback'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { CASES, caseTexts } from '@/data/cases'
 import { doneKind } from '@/lib/browserProgress'
+import { useOnClock } from '@/lib/onClock'
 import PracticeCase from './PracticeCase'
 
 const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['consult'] }
@@ -176,7 +177,11 @@ test('a check is sent once, and its feedback survives a reload but is never anot
   cleanup()
   await open()
   expect(await says(/half a minute/)).toBeTruthy()
+  // A challenge waits until the feedback is here.
+  const { result: held } = renderHook(useOnClock)
+  expect(held.current).toBe(true)
   await act(async () => finish())
+  expect(held.current).toBe(false)
   expect(sent).toEqual([{ caseId: ID, answer: ANSWER, solutionOpened: false }])
 
   await userEvent.click(await screen.findByRole('button', { name: 'Read the feedback' }))
