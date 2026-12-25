@@ -4,7 +4,7 @@ import type { Db } from '../db/client'
 import { aiUsage } from '../db/schema'
 
 /** What is counted: a column of `ai_usage`. */
-type Use = 'count' | 'checks' | 'failedChecks'
+type Use = 'count' | 'checks' | 'failedChecks' | 'interviews'
 
 /** Uses up one and says how many are left. Null when none were. */
 export async function claimUse(db: Db, userId: string, day: string, use: Use, limit: number): Promise<number | null> {

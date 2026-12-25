@@ -311,8 +311,39 @@ export const aiUsage = pgTable(
     checks: integer('checks').notNull().default(0),
     /** Checks that failed after the model may have worked on them. They use up nothing the student sees. */
     failedChecks: integer('failed_checks').notNull().default(0),
+    /** Interviews in which Claude has replied. */
+    interviews: integer('interviews').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
+)
+
+/** Where each interview with Claude stands. It holds counts and our own ids, and no word of what was said. */
+export const interviews = pgTable(
+  'interviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    roundId: text('round_id').notNull(),
+    /** The ids of our questions, in the order they are asked. */
+    questionIds: jsonb('question_ids').$type<string[]>().notNull(),
+    /**
+     * One entry for each line of the interviewer: the number of the question it belongs to, from 1. [1, 1, 2] is
+     * question 1, a follow-up to it, and question 2, which waits for an answer.
+     */
+    path: jsonb('path').$type<number[]>().notNull().default([1]),
+    /** Requests to Claude, failed ones included. Each one has its own number, so a late one can't change anything. */
+    calls: integer('calls').notNull().default(0),
+    /** How many of those were for the review. After the first, nothing more is asked. */
+    reviews: integer('reviews').notNull().default(0),
+    /** While Claude works on a request, no other one is let in. */
+    busyUntil: time('busy_until'),
+    /** Whether it has used up one of the day's interviews. */
+    counted: boolean('counted').notNull().default(false),
+    /** Whether the last question is done. */
+    over: boolean('over').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index('interviews_user_idx').on(t.userId, t.createdAt.desc())],
 )
 
 /** Counts one hour of people searches per student, so the limit holds across Lambda copies. */
