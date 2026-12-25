@@ -1,5 +1,6 @@
 import { feedbackInput, feedbackReply, feedbackStatus } from '@shared/contracts/feedback'
 import { claudeKey } from '../../ai/key'
+import { timeLimit } from '../../ai/reply'
 import type { Module } from '../../app'
 import { claudeMarker } from './claude'
 import { giveFeedback, statusFor } from './service'
@@ -15,7 +16,7 @@ export const feedback: Module = (app, db) => {
   )
 
   app.post('/', { schema: { body: feedbackInput, response: { 200: feedbackReply } } }, (request, reply) => {
-    const signal = AbortSignal.timeout(Math.max(0, Math.round(ANSWER_WITHIN_MS - reply.elapsedTime)))
+    const signal = timeLimit(reply, ANSWER_WITHIN_MS)
     reply.header('cache-control', 'no-store')
     return giveFeedback(db, request.user.id, request.body, marker, signal, request.log)
   })

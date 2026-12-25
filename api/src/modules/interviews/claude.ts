@@ -1,5 +1,4 @@
-import { askForJson, checkStop, clientFor, MODEL, usageOf, type Prompt, type Usage } from '../../ai/claude'
-import { toFailure } from '../../ai/failure'
+import { askForJson, checkStop, streamReply, usageOf, type Prompt, type Usage } from '../../ai/claude'
 import { readKey, type ClaudeKey } from '../../ai/key'
 import { reviewShape, type ReviewReply } from './reply'
 
@@ -23,32 +22,19 @@ export function claudeInterviewer(key: ClaudeKey | null): Interviewer {
     ready: async (signal) => Boolean(await readKey(key, signal)),
 
     async *say({ system, user }, signal) {
-      const client = await clientFor(key, signal)
-      let begun = false
-      try {
-        const stream = client.messages.stream(
-          {
-            model: MODEL,
-            max_tokens: MAX_LINE_TOKENS,
-            system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-            messages: [{ role: 'user', content: user }],
-            // The student waits for a sentence, and what is right is in our notes.
-            output_config: { effort: 'low' },
-          },
-          { signal },
-        )
-        for await (const event of stream) {
-          begun = true
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield event.delta.text
-        }
-        const { stop_reason, usage } = await stream.finalMessage()
-        checkStop(stop_reason, 'line')
-        return usageOf(usage)
-      } catch (error) {
-        const failure = toFailure(error, { timedOut: signal.aborted, worked: begun })
-        if (failure.details.status === 401) key?.forget()
-        throw failure
-      }
+      const { stop_reason, usage } = yield* streamReply(
+        key,
+        {
+          max_tokens: MAX_LINE_TOKENS,
+          system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content: user }],
+          // The student waits for a sentence, and what is right is in our notes.
+          output_config: { effort: 'low' },
+        },
+        signal,
+      )
+      checkStop(stop_reason, 'line')
+      return usageOf(usage)
     },
 
     review: (asked, prompt, signal) =>

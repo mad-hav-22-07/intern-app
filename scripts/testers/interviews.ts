@@ -1,9 +1,5 @@
 import { messageOf, type Reply } from '../../api/test/claude'
-
-type Whole = { status?: number; body: object; wait: number }
-
-const STAND_IN = 'This comes from the stand-in on this laptop, which can’t judge an answer.'
-const busy: Whole = { status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }, wait: 500 }
+import { busy, STAND_IN, type Whole } from './standIn'
 
 export const isInterview = (asked: string) => /^The round (?:is|was) “/.test(asked)
 

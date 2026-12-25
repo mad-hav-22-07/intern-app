@@ -9,9 +9,10 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { CASES } from '../src/data/cases'
 import { AiFailure } from '../api/src/ai/failure'
 import { claudeKey } from '../api/src/ai/key'
-import { claudeMarker, type Usage } from '../api/src/modules/feedback/claude'
+import { claudeMarker } from '../api/src/modules/feedback/claude'
 import { replyShape } from '../api/src/modules/feedback/reply'
 import { checkAnswer, DAILY_LIMIT, promptForCase } from '../api/src/modules/feedback/service'
+import { costOf, describeUsage } from './claude-cost'
 
 /** `truth` is what a person says about the answer. It is only printed, never sent. */
 type Answer = { id: string; caseId: string; text: string; truth: unknown }
@@ -37,11 +38,6 @@ if (write) {
   process.exit()
 }
 
-// Claude Haiku 5.5, in US dollars per million tokens, for requests of up to 100,000 tokens.
-const PRICE = { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 }
-const costOf = (used: Usage) =>
-  (used.input * PRICE.input + used.cacheRead * PRICE.cacheRead + used.cacheWrite * PRICE.cacheWrite + used.output * PRICE.output) / 1e6
-
 const key = claudeKey()
 if (!key) throw new Error('Put ANTHROPIC_API_KEY in .env.local first. infra/README.md says how to make a key.')
 const marker = claudeMarker(key)
@@ -61,9 +57,8 @@ for (const answer of answers) {
     for (const { quote, why } of works) console.log(`Works: "${quote}" ${why}`)
     console.log(`Next time: ${next}`)
     costs.push(costOf(usage))
-    const { input, cacheRead, cacheWrite, output } = usage
     console.log(
-      `  ${((performance.now() - started) / 1000).toFixed(1)} s. ${input} tokens in, ${cacheWrite} written to the cache, ${cacheRead} read from it, ${output} out. $${costOf(usage).toFixed(5)}`,
+      `  ${((performance.now() - started) / 1000).toFixed(1)} s. ${describeUsage(usage)}`,
     )
   } catch (error) {
     if (!(error instanceof AiFailure)) throw error

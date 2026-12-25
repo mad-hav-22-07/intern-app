@@ -18,10 +18,41 @@ export const usageOf = (usage: Anthropic.Usage): Usage => ({
 })
 
 /** Throws an `AiFailure` if there is no key. */
-export async function clientFor(key: ClaudeKey | null, signal: AbortSignal): Promise<Anthropic> {
+async function clientFor(key: ClaudeKey | null, signal: AbortSignal): Promise<Anthropic> {
   const apiKey = await readKey(key, signal)
   if (!apiKey) throw new AiFailure(NO_KEY, 'off', false)
   return new Anthropic({ apiKey, maxRetries: 0, logLevel: 'off' })
+}
+
+/** What went wrong with a request. A key that Claude refuses is read again next time. */
+function failed(key: ClaudeKey | null, error: unknown, signal: AbortSignal, worked: boolean): AiFailure {
+  const failure = toFailure(error, { timedOut: signal.aborted, worked })
+  if (failure.details.status === 401) key?.forget()
+  return failure
+}
+
+/**
+ * The words of a reply as they are written, and the whole message at the end. Throws an `AiFailure` when Claude is
+ * the problem. `worked`: Claude has already done something for this student.
+ */
+export async function* streamReply(
+  key: ClaudeKey | null,
+  body: Omit<Anthropic.MessageStreamParams, 'model'>,
+  signal: AbortSignal,
+  worked = false,
+): AsyncGenerator<string, Anthropic.Message> {
+  const client = await clientFor(key, signal)
+  let begun = false
+  try {
+    const stream = client.messages.stream({ model: MODEL, ...body }, { signal })
+    for await (const event of stream) {
+      begun = true
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield event.delta.text
+    }
+    return await stream.finalMessage()
+  } catch (error) {
+    throw failed(key, error, signal, worked || begun)
+  }
 }
 
 type Asked<S extends z.ZodType> = {
@@ -53,9 +84,7 @@ export async function askForJson<S extends z.ZodType>(
       { signal },
     )
   } catch (error) {
-    const failure = toFailure(error, { timedOut: signal.aborted, worked: false })
-    if (failure.details.status === 401) key?.forget()
-    throw failure
+    throw failed(key, error, signal, false)
   }
   checkStop(message.stop_reason, name)
   return { reply: read(message, shape, name), usage: usageOf(message.usage) }

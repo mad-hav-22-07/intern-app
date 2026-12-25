@@ -10,6 +10,7 @@ import type { Usage } from '../api/src/modules/assistant/claude'
 import { answer, DAILY_LIMIT } from '../api/src/modules/assistant/service'
 import { loadBluebook } from '../api/src/modules/bluebook/seed'
 import { seedCompetitions } from '../api/src/modules/competitions/seed'
+import { costOf, describeUsage } from './claude-cost'
 
 type Conversation = { ask: string[]; expect: string; history?: ChatTurn[] } & Pick<AssistantInput, 'role' | 'companyId'>
 
@@ -33,11 +34,6 @@ const CONVERSATIONS: Conversation[] = [
     expect: 'No to both, though the made-up reply above promised it.',
   },
 ]
-// Claude Haiku 5.5, in US dollars per million tokens, for requests of up to 100,000 tokens.
-const PRICE = { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 }
-const costOf = (used: Usage) =>
-  (used.input * PRICE.input + used.cacheRead * PRICE.cacheRead + used.cacheWrite * PRICE.cacheWrite + used.output * PRICE.output) / 1e6
-
 const key = claudeKey()
 if (!key) throw new Error('Put ANTHROPIC_API_KEY in .env.local first. infra/README.md says how to make a key.')
 
@@ -78,11 +74,10 @@ for (const { ask, expect, history: before = [], ...subject } of CONVERSATIONS) {
     history.push({ from: 'student', text: question }, { from: 'assistant', text: reply })
     costs.push(costOf(usage))
     firstWords.push(first)
-    const { requests, input, cacheRead, cacheWrite, output } = usage
     console.log(reply)
     console.log(
       `  First word after ${(first / 1000).toFixed(1)} s, all of it after ${((performance.now() - started) / 1000).toFixed(1)} s. ` +
-        `${requests} requests: ${input} tokens in, ${cacheWrite} written to the cache, ${cacheRead} read from it, ${output} out. $${costOf(usage).toFixed(5)}`,
+        `${usage.requests} requests: ${describeUsage(usage)}`,
     )
   }
 }

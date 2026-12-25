@@ -1,21 +1,20 @@
 import { CASES } from '../../src/data/cases'
 import { CASE_PARTS } from '../../shared/contracts/feedback'
 import { messageOf } from '../../api/test/claude'
+import { busy, STAND_IN, type Whole } from './standIn'
 
 /** Words in an answer that bring one kind of reply. The page has to deal with each. */
-const ON_REQUEST: Record<string, () => { status?: number; body: object; wait?: number }> = {
-  '[busy]': () => ({ status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } }),
-  '[cut off]': () => ({ body: messageOf('{"standing":"You', 'max_tokens') }),
-  '[declined]': () => ({ body: messageOf('', 'refusal') }),
-  '[slow]': () => ({ body: messageOf(''), wait: 60_000 }),
+const ON_REQUEST: Record<string, Whole> = {
+  '[busy]': busy,
+  '[cut off]': { body: messageOf('{"standing":"You', 'max_tokens'), wait: 500 },
+  '[declined]': { body: messageOf('', 'refusal'), wait: 500 },
+  '[slow]': { body: messageOf(''), wait: 60_000 },
 }
 
-const STAND_IN = 'This comes from the stand-in on this laptop, which can’t judge an answer.'
-
 /** Feedback of a real length and shape on any answer. Only its quotes and its sums are about what was written. */
-export function feedbackOn(asked: string): { status?: number; body: object; wait: number } {
+export function feedbackOn(asked: string): Whole {
   const answer = asked.slice(asked.indexOf('<student_answer>') + 16, asked.lastIndexOf('</student_answer>')).trim()
-  for (const [words, reply] of Object.entries(ON_REQUEST)) if (answer.includes(words)) return { wait: 500, ...reply() }
+  for (const [words, reply] of Object.entries(ON_REQUEST)) if (answer.includes(words)) return reply
 
   const { kind } = CASES.find((c) => asked.startsWith(`<case>\n${c.title}. `))!
   const ids = CASE_PARTS[kind].map((part) => part.id)

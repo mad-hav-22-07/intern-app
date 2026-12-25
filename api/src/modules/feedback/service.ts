@@ -1,6 +1,6 @@
 import type { CaseFeedback, FeedbackInput, FeedbackReply, FeedbackStatus } from '@shared/contracts/feedback'
 import { CASES, caseTexts } from '@/data/cases'
-import { AiFailure, type Why } from '../../ai/failure'
+import { AiFailure, refusal, type Log, type Voice, type Why } from '../../ai/failure'
 import { claimUse, returnUse, usesLeft } from '../../ai/usage'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
@@ -9,15 +9,11 @@ import { toFeedback } from './check'
 import type { Marker, Usage } from './claude'
 import { caseAsShown, promptFor, type Prompt } from './instructions'
 
-type LogLine = (details: object, message: string) => void
-type Log = { info: LogLine; error: LogLine }
-
 export const DAILY_LIMIT = 10
 /** A failed check gives the student theirs back, but may have cost us, so these run out as well. */
 export const MAX_FAILED = 10
 
 const CASE_STILL_WORKS = 'You can still work through the case and compare with our solution.'
-/** What the student reads. Each says what happened and what to do next. */
 export const TO_STUDENT: Record<Why, string> = {
   off: `Checking answers isn’t switched on yet. ${CASE_STILL_WORKS}`,
   broken: `Checking answers isn’t working because of a mistake on our side, and trying again won’t help until we fix it. ${CASE_STILL_WORKS}`,
@@ -29,6 +25,7 @@ export const TO_STUDENT: Record<Why, string> = {
   long: 'The feedback got too long and was cut off. Shorten your answer, then press Check my answer again. It doesn’t count toward today’s limit.',
   halfway: 'The feedback came back incomplete, so we don’t show it. Press Check my answer again. It doesn’t count toward today’s limit.',
 }
+const VOICE: Voice = { code: 'feedback', inLog: 'No feedback on a case.', toStudent: TO_STUDENT }
 
 async function findCase(caseId: string) {
   const item = CASES.find((c) => c.id === caseId)
@@ -54,11 +51,6 @@ export async function checkAnswer(
   return { feedback, usage }
 }
 
-function refusal(error: AiFailure, log: Log): AppError {
-  log.error(error.details, `No feedback on a case. ${error.message}`)
-  return new AppError(503, `feedback_${error.why}`, TO_STUDENT[error.why])
-}
-
 export async function statusFor(db: Db, userId: string, marker: Marker, log: Log): Promise<FeedbackStatus> {
   try {
     return {
@@ -66,7 +58,7 @@ export async function statusFor(db: Db, userId: string, marker: Marker, log: Log
       checksLeftToday: await usesLeft(db, userId, 'checks', DAILY_LIMIT),
     }
   } catch (error) {
-    throw error instanceof AiFailure ? refusal(error, log) : error
+    throw refusal(error, log, VOICE)
   }
 }
 
@@ -93,8 +85,7 @@ export async function giveFeedback(
     return { feedback, checksLeftToday }
   } catch (error) {
     await returnUse(db, userId, day, 'checks', DAILY_LIMIT)
-    if (!(error instanceof AiFailure)) throw error
-    if (error.mayHaveCost) await claimUse(db, userId, day, 'failedChecks', MAX_FAILED)
-    throw refusal(error, log)
+    if (error instanceof AiFailure && error.mayHaveCost) await claimUse(db, userId, day, 'failedChecks', MAX_FAILED)
+    throw refusal(error, log, VOICE)
   }
 }

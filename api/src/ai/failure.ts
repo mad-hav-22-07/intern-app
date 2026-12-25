@@ -1,4 +1,5 @@
 import { APIConnectionError, APIError } from '@anthropic-ai/sdk'
+import { AppError } from '../errors'
 
 /** What went wrong. Each feature has its own sentence for the student for each of these. */
 export type Why = 'off' | 'broken' | 'spent' | 'busy' | 'unreachable' | 'slow' | 'declined' | 'long' | 'halfway'
@@ -40,6 +41,28 @@ function reasonFor({ status, type, message, errorCode }: APIError): [forLog: str
     'Claude had an error of its own. It passes by itself. See status.claude.com.',
     status ? 'unreachable' : 'halfway',
   ]
+}
+
+type LogLine = (details: object, message: string) => void
+export type Log = { info: LogLine; error: LogLine }
+
+/** How one feature speaks of a failure. */
+export type Voice = {
+  /** The start of its error codes, such as `feedback` for `feedback_busy`. */
+  code: string
+  /** The start of the line in the log. */
+  inLog: string
+  /** What the student reads. Each says what happened and what to do next. */
+  toStudent: Record<Why, string>
+}
+
+export const logFailure = ({ message, details }: AiFailure, log: Log, { inLog }: Voice) => log.error(details, `${inLog} ${message}`)
+
+/** Logs why there is no reply, and gives the error for the student. Anything that isn't Claude's fault stays as it is. */
+export function refusal(error: unknown, log: Log, voice: Voice): unknown {
+  if (!(error instanceof AiFailure)) return error
+  logFailure(error, log, voice)
+  return new AppError(503, `${voice.code}_${error.why}`, voice.toStudent[error.why])
 }
 
 /** `worked`: Claude had already done something for this student when it failed. */

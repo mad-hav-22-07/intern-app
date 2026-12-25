@@ -1,7 +1,7 @@
 import type { AssistantEvent, AssistantInput, AssistantStatus, ChatTurn } from '@shared/contracts/assistant'
 import { ROLE_MAP } from '@/data/roles'
 import { COMPANIES } from '../../../data/bluebook'
-import { AiFailure, NO_KEY, type Why } from '../../ai/failure'
+import { AiFailure, NO_KEY, logFailure, refusal, type Log, type Voice, type Why } from '../../ai/failure'
 import { readKey, type ClaudeKey } from '../../ai/key'
 import { claimUse, returnUse, usesLeft } from '../../ai/usage'
 import { indiaDay } from '../../day'
@@ -10,10 +10,7 @@ import { AppError, notFound } from '../../errors'
 import { converse } from './claude'
 import { lookUp } from './tools'
 
-type LogLine = (details: object, message: string) => void
-type Log = { info: LogLine; error: LogLine }
-
-/** 20 students using all of it every day cost under $30 a month. The sum is in infra/README.md. */
+/** 20 students using all of it every day cost about $30 a month at most. The sum is in infra/README.md. */
 export const DAILY_LIMIT = 12
 /** Bytes, since text in other scripts takes more tokens for each character. */
 const MAX_HISTORY = 4500
@@ -21,7 +18,6 @@ const MAX_OLD_TURN = 1500
 
 const SEE_BOOK = 'The Blue Book page still has every entry.'
 
-/** What the student reads. Each says what happened and what to do next. */
 export const TO_STUDENT: Record<Why, string> = {
   off: `The assistant isn’t switched on yet. ${SEE_BOOK}`,
   broken: `The assistant isn’t working because of a mistake on our side, and trying again won’t help until we fix it. ${SEE_BOOK}`,
@@ -33,24 +29,18 @@ export const TO_STUDENT: Record<Why, string> = {
   long: 'The reply got too long and stops here. Ask for one part of it.',
   halfway: 'The reply stopped before it was finished. Send your question again.',
 }
+const VOICE: Voice = { code: 'assistant', inLog: 'No answer from the assistant.', toStudent: TO_STUDENT }
 /** The other messages ask for something else, or say that it won't help. */
 const CAN_RETRY: Why[] = ['busy', 'unreachable', 'halfway']
 
-/** Null while there is no key. */
-async function keyOrRefusal(key: ClaudeKey | null, signal: AbortSignal, log: Log): Promise<string | null> {
-  try {
-    return await readKey(key, signal)
-  } catch (error) {
-    if (!(error instanceof AiFailure)) throw error
-    log.error(error.details, `No answer from the assistant. ${error.message}`)
-    throw new AppError(503, `assistant_${error.why}`, TO_STUDENT[error.why])
-  }
-}
-
 export async function statusFor(db: Db, userId: string, key: ClaudeKey | null, log: Log): Promise<AssistantStatus> {
-  return {
-    on: Boolean(await keyOrRefusal(key, AbortSignal.timeout(10_000), log)),
-    questionsLeftToday: await usesLeft(db, userId, 'count', DAILY_LIMIT),
+  try {
+    return {
+      on: Boolean(await readKey(key, AbortSignal.timeout(10_000))),
+      questionsLeftToday: await usesLeft(db, userId, 'count', DAILY_LIMIT),
+    }
+  } catch (error) {
+    throw refusal(error, log, VOICE)
   }
 }
 
@@ -96,10 +86,10 @@ export async function answer(
   log: Log,
 ): Promise<AsyncGenerator<AssistantEvent>> {
   const context = contextFor(input)
-  const apiKey = await keyOrRefusal(key, signal, log)
-  if (!apiKey) {
-    log.error({}, `No answer from the assistant. ${NO_KEY}`)
-    throw new AppError(503, 'assistant_off', TO_STUDENT.off)
+  try {
+    if (!(await readKey(key, signal))) throw new AiFailure(NO_KEY, 'off', false)
+  } catch (error) {
+    throw refusal(error, log, VOICE)
   }
   const day = indiaDay()
   const left = await claimUse(db, userId, day, 'count', DAILY_LIMIT)
@@ -116,7 +106,7 @@ export async function answer(
     yield { type: 'doing', text: 'Thinking' }
     try {
       const look = (name: string, input: unknown) => lookUp(db, name, input)
-      const usage = yield* converse({ apiKey: apiKey!, context, messages, look, signal })
+      const usage = yield* converse({ key, context, messages, look, signal })
       log.info({ usage }, 'The assistant answered a question')
       yield { type: 'done', questionsLeftToday: left! }
     } catch (error) {
@@ -130,8 +120,7 @@ export async function answer(
         }
         return
       }
-      if (error.details.status === 401) key?.forget()
-      log.error(error.details, `No answer from the assistant. ${error.message}`)
+      logFailure(error, log, VOICE)
       // One that may have cost money still counts, or a student could send questions that fail without end.
       const questionsLeftToday = error.mayHaveCost ? left! : await returnUse(db, userId, day, 'count', DAILY_LIMIT)
       yield { type: 'failed', message: TO_STUDENT[error.why], canRetry: CAN_RETRY.includes(error.why), questionsLeftToday }

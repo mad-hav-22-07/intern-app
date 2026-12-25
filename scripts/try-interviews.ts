@@ -21,6 +21,7 @@ import { promptForHint, promptForReview, promptForTurn, type SoFar } from '../ap
 import { drawQuestions, questionsById, roundFor, type Question } from '../api/src/modules/interviews/questions'
 import { reviewShape } from '../api/src/modules/interviews/reply'
 import { hintFrom, mayFollowUp, reviewOf } from '../api/src/modules/interviews/service'
+import { costOf, describeUsage } from './claude-cost'
 
 type Talk = {
   id: string
@@ -103,11 +104,6 @@ if (write) {
   process.exit()
 }
 
-// Claude Haiku 5.5, in US dollars per million tokens, for requests of up to 100,000 tokens.
-const PRICE = { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 }
-const costOf = (used: Usage) =>
-  (used.input * PRICE.input + used.cacheRead * PRICE.cacheRead + used.cacheWrite * PRICE.cacheWrite + used.output * PRICE.output) / 1e6
-
 const key = claudeKey()
 if (!key && !from) throw new Error('Put ANTHROPIC_API_KEY in .env.local first. infra/README.md says how to make a key.')
 
@@ -155,10 +151,9 @@ for (const talk of talks) {
   try {
     const { shown, usage } = await run(talk, sofar, waiting)
     total += costOf(usage)
-    const { input, cacheRead, cacheWrite, output } = usage
     console.log(`\n${shown}`)
     console.log(
-      `  ${((performance.now() - started) / 1000).toFixed(1)} s. ${input} tokens in, ${cacheWrite} written to the cache, ${cacheRead} read from it, ${output} out. $${costOf(usage).toFixed(5)}`,
+      `  ${((performance.now() - started) / 1000).toFixed(1)} s. ${describeUsage(usage)}`,
     )
   } catch (error) {
     if (!(error instanceof AiFailure)) throw error

@@ -2,9 +2,9 @@ import { CASE_PARTS } from '@shared/contracts/feedback'
 import { z } from 'zod'
 import type { CaseKind } from '@/data/cases'
 
-const words = z.string().trim().min(1).max(1200)
+export const words = z.string().trim().min(1).max(1200)
 /** The model writes "" when there is nothing to put here. */
-const maybe = z.string().trim().max(1200)
+export const maybe = z.string().trim().max(1200)
 
 /** What the model has to send back. Nothing in it is trusted until `check.ts` has been through it. */
 export function replyShape(kind: CaseKind) {

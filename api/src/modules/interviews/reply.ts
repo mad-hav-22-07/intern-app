@@ -1,8 +1,5 @@
 import { z } from 'zod'
-
-const words = z.string().trim().min(1).max(1200)
-/** The model writes "" when there is nothing to put here. */
-const maybe = z.string().trim().max(1200)
+import { maybe, words } from '../feedback/reply'
 
 const reviewed = z.object({
   /** Has the model read to the last answer before it judges. Nobody sees it. */

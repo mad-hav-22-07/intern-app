@@ -14,7 +14,7 @@ import {
   type StartedInterview,
 } from '@shared/contracts/interviews'
 import type { Usage } from '../../ai/claude'
-import { AiFailure, NO_KEY, type Why } from '../../ai/failure'
+import { AiFailure, NO_KEY, logFailure, refusal, type Log, type Voice, type Why } from '../../ai/failure'
 import { claimUse, returnUse, usesLeft } from '../../ai/usage'
 import { indiaDay } from '../../day'
 import type { Db } from '../../db/client'
@@ -25,9 +25,6 @@ import type { Interviewer } from './claude'
 import { promptForHint, promptForReview, promptForTurn, type SoFar } from './instructions'
 import { drawQuestions, questionsById, roundFor } from './questions'
 
-type LogLine = (details: object, message: string) => void
-type Log = { info: LogLine; error: LogLine }
-
 /** Turns, hints and those sent again. A full round has at most 15 turns. infra/README.md has what this costs. */
 export const MAX_CALLS = 36
 export const MAX_REVIEWS = 4
@@ -36,7 +33,6 @@ export const BUSY_MS = 50_000
 const CLOSING = 'That’s all my questions. Your review is next.'
 
 const FIXED = 'You can still take the round with its fixed questions.'
-/** What the student reads. Each says what happened and what to do next. */
 export const TO_STUDENT: Record<Why, string> = {
   off: `The interviewer isn’t switched on yet. ${FIXED}`,
   broken: `The interviewer isn’t working because of a mistake on our side, and trying again won’t help until we fix it. ${FIXED}`,
@@ -48,7 +44,7 @@ export const TO_STUDENT: Record<Why, string> = {
   long: 'The reply got too long and was cut off. Send this again. It doesn’t count as a turn.',
   halfway: 'The reply broke off, so we don’t use it. Send this again. It doesn’t count as a turn.',
 }
-const codeOf = (why: Why): InterviewErrorCode => `interview_${why}`
+const VOICE: Voice = { code: 'interview', inLog: 'No reply in an interview.', toStudent: TO_STUDENT }
 
 const refuse = (status: number, code: InterviewErrorCode, message: string) => new AppError(status, code, message)
 const inProgress = () => refuse(409, 'interview_in_progress', 'Your last message is still being read. Wait a few seconds, then send this again.')
@@ -57,11 +53,6 @@ const outOfStep = () =>
 const dayIsUsed = () =>
   refuse(429, 'daily_limit', `You’ve had all ${INTERVIEWS_A_DAY} interviews with Claude for today. You get ${INTERVIEWS_A_DAY} more after midnight. ${FIXED}`)
 
-function refusal(error: AiFailure, log: Log): AppError {
-  log.error(error.details, `No reply in an interview. ${error.message}`)
-  return refuse(503, codeOf(error.why), TO_STUDENT[error.why])
-}
-
 export async function statusFor(db: Db, userId: string, interviewer: Interviewer, log: Log): Promise<InterviewStatus> {
   try {
     return {
@@ -69,7 +60,7 @@ export async function statusFor(db: Db, userId: string, interviewer: Interviewer
       interviewsLeftToday: await usesLeft(db, userId, 'interviews', INTERVIEWS_A_DAY),
     }
   } catch (error) {
-    throw error instanceof AiFailure ? refusal(error, log) : error
+    throw refusal(error, log, VOICE)
   }
 }
 
@@ -78,7 +69,7 @@ async function needInterviewer(interviewer: Interviewer, signal: AbortSignal, lo
   try {
     if (!(await interviewer.ready(signal))) throw new AiFailure(NO_KEY, 'off', false)
   } catch (error) {
-    throw error instanceof AiFailure ? refusal(error, log) : error
+    throw refusal(error, log, VOICE)
   }
 }
 
@@ -253,8 +244,8 @@ export async function turn(
       if (!settled) await settle(claimed, error)
       settled = true
       if (error instanceof AiFailure) {
-        const { code, message } = refusal(error, log)
-        yield { type: 'failed', code: code as InterviewErrorCode, message }
+        logFailure(error, log, VOICE)
+        yield { type: 'failed', code: `interview_${error.why}`, message: TO_STUDENT[error.why] }
       } else {
         log.error({ err: error }, 'An interview failed on our side')
         yield { type: 'failed', code: 'interview_halfway', message: TO_STUDENT.halfway }
@@ -275,7 +266,7 @@ async function ask<T>(claimed: Claim, log: Log, work: () => Promise<{ value: T; 
     return value
   } catch (error) {
     await settle(claimed, error)
-    throw error instanceof AiFailure ? refusal(error, log) : error
+    throw refusal(error, log, VOICE)
   }
 }
 
