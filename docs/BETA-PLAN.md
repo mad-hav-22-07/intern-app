@@ -8,6 +8,7 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 - Forum, friends (requests, leaderboard, challenges) and competitions with real listings.
 - Blue Book: browse and compare its 182 entries.
 - Assistant: a chat that answers from the Blue Book, our competitions and our study material.
+- Feedback on what a student writes for a practice case.
 - Question bank page and checked resources for every role.
 - Practice, SQL, the daily challenge and the mock interview questions.
 - Mock papers: eight multiple-choice papers marked on the server, and timed coding rounds scored in the
@@ -30,10 +31,11 @@ acceptable for practice, not for real exams.
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
-| Assistant | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
+| Assistant, and feedback on cases | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
 
 Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. What students
 ask the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
+So does an answer to a practice case, when the student asks to have it checked.
 
 The live database sleeps when idle, and the first request then takes 15 to 30 seconds. Pages must show
 a loading state and not give up early. We keep it awake during testing hours.

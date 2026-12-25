@@ -33,10 +33,10 @@ Run every command in a terminal, from the main folder of the project, one at a t
 
 ## The Claude key
 
-The assistant is Claude Haiku 5.5, through the Claude API. It is paid from the owner's own Claude
+The assistant and the feedback on practice cases are Claude Haiku 5.5, through the Claude API. It is paid from the owner's own Claude
 account, not from AWS: the Max plan includes $100 of API credits a month, already linked. The Claude Console
 organization has a limit of $40 a month and no card, so there is no other bill. When the credits or the limit run
-out, the assistant says so to students, and the rest of the site goes on. Leave auto-reload off and don't add a card.
+out, both say so to students, and the rest of the site goes on. Leave auto-reload off and don't add a card.
 
 1. Open [API keys](https://platform.claude.com/keys/api-keys) in Claude Console and click **Create key**. If it first
    offers other ways to connect, click **Somewhere else**.
@@ -52,7 +52,8 @@ Never paste the key into a chat, not even with Claude, or into a message or a fi
 leaked, delete it on the API keys page, make a new one and paste that into the same secret.
 
 **What leaves AWS:** the question, the chat so far, the role the student is preparing for and what the assistant looks
-up go to Anthropic, with no name, email or roll number added. Anthropic normally deletes them
+up go to Anthropic. So does an answer to a case when the student has it checked, with the case and our solution. No name,
+email or roll number is added. Anthropic normally deletes them
 [within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data).
 See what it has cost on the [Cost](https://platform.claude.com/spending/cost) page, and the limit under
 [Spend limits](https://platform.claude.com/spending/spend-limits).
@@ -169,6 +170,21 @@ Claude keeps what it has read for five minutes and then charges a tenth for read
 keeping it. If it kept everything and nothing were ever read again, those 7,200 would cost $28. An ordinary question
 makes two requests and costs about $0.0006, so about $5. These are estimates at 3 characters a token.
 `npm run try:assistant` prints the real numbers, for one to three cents.
+
+A student can also have 10 answers to cases checked a day, so 20 students make 6,000 checks in 30 days:
+
+| | Tokens | Ordinary | Most |
+| --- | --- | --- | --- |
+| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 3,900 | $0.0005 | $0.0005 |
+| The case, our solution and the answer, at $0.10 per million | 900, or 2,900 for the longest | $0.0001 | $0.0003 |
+| Thinking and the feedback, at $0.50 per million | 2,500 as a guess, or 6,000 at most | $0.0013 | $0.0030 |
+| **One check** | | **$0.0019** | **$0.0038** |
+| **6,000 checks** | | **about $11 a month** | **about $23 a month** |
+
+A failed check isn't counted for the student, but Claude may charge for it. After 10 of those in a day the student
+has to wait until midnight, so failures could at worst cost as much again. If all 20 used up everything at the highest
+price, the assistant and the checks together would pass the $40 limit, and both would stop until the next month.
+`npm run try:feedback` prints the real numbers, for about 5 cents.
 
 Each reply also keeps one of the 40 copies busy while it is written, for 45 seconds at most, even if the student closes
 the page. At 8 seconds each, 7,200 replies are under $1 of Lambda.

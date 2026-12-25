@@ -273,13 +273,35 @@ The chat is kept in the browser's memory (`src/hooks/useAssistant.ts`) and sent 
 can change it on the way, including the assistant's side. That gains nothing, because what can be looked up
 doesn't depend on it.
 
-`key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
+`api/src/ai/` is shared with the feedback on cases. `key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
 stay empty: the page then says the assistant isn't switched on. `failure.ts` turns each way Claude can fail into
-a line for the log and one for the student. `npm run try:assistant` has ten conversations with a real key and
+a line for the log and a reason, and each feature has its own words for the student. `usage.ts` counts what each
+student used today. `npm run try:assistant` has ten conversations with a real key and
 prints the replies, how long the first word took, and what they cost.
 
 On Lambda, `api/src/lambda.ts` sends every answer as a stream, pages and files too, because a function's address
 works either one way or the other.
+
+## Feedback on a case
+
+On a written case, Claude Haiku 5.5 checks what the student wrote. It is in `api/src/modules/feedback/`:
+
+1. `service.ts` counts the check, 10 a day for each student, apart from the assistant's questions.
+2. `instructions.ts` writes the two texts that the model gets: the rules for that kind of case, and then the case, our
+   solution, its common mistakes and the answer. Nothing about who is asking. If the student hasn't opened our
+   solution, the model is told not to give it away.
+3. `claude.ts` sends them and checks the shape of the reply against `reply.ts`. It is the only file here that knows
+   about Claude. For a local model, write another `Marker` and pass it in `routes.ts`.
+4. `check.ts` decides what the student sees. A problem or praise about words that aren't in the answer is dropped.
+5. `sums.ts` works out every sum. The model only copies them from the answer, because it is bad at arithmetic. A sum
+   is called wrong only when all its numbers are in the answer, so a copying mistake can't become the student's.
+
+What the code can't check is whether a problem is a real one. That depends on the rules, so after changing them run
+`npm run try:feedback`, which needs a key. It has the answers in `scripts/feedback-answers.json` checked and prints each
+with what to look for. `npm run try:feedback -- --write requests.json` needs no key: it only writes what would be sent.
+
+The answer and the feedback are never saved or logged here. `npm run dev:stand-in` starts the site with a stand-in
+for Claude, to work on the page without a key.
 
 ## The live database is stricter
 
@@ -331,6 +353,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | Blue Book entries | `api/data/bluebook/` |
 | How the assistant answers | `RULES` in `api/src/modules/assistant/claude.ts` |
 | What the assistant can look up | `api/src/modules/assistant/tools.ts` |
+| How answers to cases are checked | `api/src/modules/feedback/instructions.ts` |
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
 | The tour and the site guide | `src/components/tour/steps.ts` and `src/pages/Guide.tsx` |
 | What each role sees in Practice | `FOR_ROLE` in `src/lib/practiceTopics.ts` |
