@@ -21,7 +21,7 @@ Run every command in a terminal, from the main folder of the project, one at a t
 6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
    everything should be new.
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
-8. **Turn on the assistant** with a Claude key, as described below. The rest of the site works without it.
+8. **Turn on the assistant, the feedback on cases and the interviewer** with one Claude key, as described below. The rest of the site works without it.
 9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
    accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed. Don't run it while
    students are using the site: it puts two posts on the forum and deletes them, with any answer someone wrote to them.
@@ -33,10 +33,12 @@ Run every command in a terminal, from the main folder of the project, one at a t
 
 ## The Claude key
 
-The assistant and the feedback on practice cases are Claude Haiku 5.5, through the Claude API. It is paid from the owner's own Claude
-account, not from AWS: the Max plan includes $100 of API credits a month, already linked. The Claude Console
-organization has a limit of $40 a month and no card, so there is no other bill. When the credits or the limit run
-out, both say so to students, and the rest of the site goes on. Leave auto-reload off and don't add a card.
+The assistant, the feedback on practice cases and the interviewer in mock interviews are Claude Haiku 5.5, through the
+Claude API. They share one key. It is paid from the owner's own Claude account, not from AWS: the Max plan includes $100
+of API credits a month, already linked. The Claude Console organization has a limit of $40 a month and no card, so there
+is no other bill. When the credits or the limit run out, all three say so to students, and the rest of the site goes on:
+cases keep their worked solution, and mock interviews their fixed questions. Leave auto-reload off and don't add a card.
+"What Claude costs" below says how far the $40 goes.
 
 1. Open [API keys](https://platform.claude.com/keys/api-keys) in Claude Console and click **Create key**. If it first
    offers other ways to connect, click **Somewhere else**.
@@ -119,7 +121,7 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   Cognito's limits on requests per second are shared by every user pool in the account and region, and the browser
   calls Cognito directly.
 - **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Otherwise
-  each waiting request keeps one of the 40 copies busy, as does each reply the assistant is writing. When all are busy,
+  each waiting request keeps one of the 40 copies busy, as does each reply that Claude is writing. When all are busy,
   pages and files are refused too. Someone who meets that has to reload.
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
@@ -146,68 +148,90 @@ the whole account, so the table counts them only where it says so.
 | [Database backups](https://aws.amazon.com/rds/aurora/pricing/) | $0.023 per GB above the size of the database | $0.02 | $0.05 |
 | [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.24 |
 | [Database password and Claude key](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.80 | $0.80 |
-| [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $0.35 |
+| [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $1.00 |
 | [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.15 |
 | [Data sent out of Lambda](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer), at the EC2 rate | $0.1093 per GB after 100 GB a month free for the whole account. Data coming in is free | $0 | $0 inside the free allowance, or about $0.35 |
 | [Uploaded releases in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
-| **Total** | | **about $0.95** | **about $18 to $30** |
+| **Total** | | **about $0.95** | **about $19 to $30** |
 
-The 20-tester column is a guess, not a measurement: 200 requests a day each, with 5 questions to the database per
-request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit. After each of 5 quiet spells a day it
-also stays awake 25 minutes longer than it did with 5 minutes, at half a unit, which is $5.60 of it. The database
-decides the normal bill.
+The 20-tester column is a guess, not a measurement: 200 requests a day each and normal use of Claude, with 5
+questions to the database per request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit. After
+each of 5 quiet spells a day it also stays awake 25 minutes longer than it did with 5 minutes, at half a unit, which
+is $5.60 of it. The database decides the normal bill.
 
-**Claude** is paid from the API credits, not on the AWS bill.
-[Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) costs $0.10 per million tokens it reads and
-$0.50 per million it writes. A student can ask 12 questions a day, so 20 students who all use all of them for 30 days
-ask 7,200. This is the most one question can cost. The limits are in `api/src/modules/assistant/`:
+### What Claude costs
+
+This comes out of the API credits, not the AWS bill. For 20 students and 30 days, in US dollars:
+
+| | Normal use, as a guess | Every limit used up, at ordinary length | Every limit used up, all as long as it can be |
+| --- | --- | --- | --- |
+| Assistant, 12 questions a day each | $1.45 for 4 a day | $4.50 | $30 |
+| Checks of answers to cases, 10 a day each | $2.40 for 2 a day | $12 | $24 |
+| Mock interviews, 2 a day each | $1.65 for one every other day | $7 | $46 |
+| **Together** | **about $5.50** | **about $23** | **about $100** |
+
+**Against the limit of $40 a month in Claude Console:** normal use takes about a seventh of it, and even 20 students
+who use up every limit each day stay under it. By the same guess, about 145 students fit at normal use. More than 35
+who use up everything don't, so look at the limits below again before the public launch.
+
+The last column doesn't fit: at that rate the $40 is gone after 12 days. Someone can also waste money on purpose,
+with failing checks and the same answer sent again and again. In English that is about 40 cents a day for one
+student, or $240 a month if all 20 do it. An interview in a script such as Tamil can take far more tokens for the
+same number of letters, and a request of over 100,000 tokens costs five times as much for each. One student could
+spend up to about $6.50 a day that way, which is the whole limit in a week.
+
+The limit holds in every case. Once it is reached, all three stop for everyone until the next month, or until you
+raise it. The rest of the site goes on. Look at the [Cost](https://platform.claude.com/spending/cost) page once a
+week. If it is over $10 in a week, lower the limits a day: `DAILY_LIMIT` in `service.ts` of `assistant` and of
+`feedback`, both in `api/src/modules/`, and `INTERVIEWS_A_DAY` in `shared/contracts/interviews.ts`.
+
+All of this is worked out from the longest texts our code allows, and nothing was measured with a real key. It
+counts 2.5 characters a token, [as Anthropic does](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
+and that page's prices: $0.10 per million tokens read and $0.50 per million written, thinking included. Claude keeps
+the rules for five minutes, at a quarter more, and then reads them again for a tenth. `npm run try:assistant` and
+`npm run try:feedback` print the real numbers, for about 3 and 6 cents. `npm run try:interviews` does too, for
+conversations in a file.
+
+**One question to the assistant**, at the most. The limits are in `api/src/modules/assistant/`:
 
 | | Tokens |
 | --- | --- |
-| Request 1 reads the rules and tools (2,500), the chat so far (1,500) and the question (200) | 4,200 |
-| Request 2 reads that again, everything looked up (3,350) and what Claude wrote before (2,000) | 9,550 |
-| Request 3 reads the same | 9,550 |
-| All of it, at $0.10 per million | 23,300, or $0.0023 |
+| Request 1 reads the rules and tools (2,500), the chat so far (1,800) and the question (250) | 4,550 |
+| Request 2 reads that again, everything looked up (4,000) and what Claude wrote before (2,000) | 10,550 |
+| Request 3 reads the same | 10,550 |
+| All of it, if it is all kept and never read again, at $0.125 per million | 25,650, or $0.0032 |
 | Writing and thinking in all three together, at $0.50 per million | 2,000, or $0.0010 |
-| **One question** | **$0.0033, so 7,200 cost about $24 a month** |
+| **One question** | **$0.0042** |
 
-Claude keeps what it has read for five minutes and then charges a tenth for reading it again, but a quarter more for
-keeping it. If it kept everything and nothing were ever read again, those 7,200 would cost $28. An ordinary question
-makes two requests and costs about $0.0006, so about $5. These are estimates at 3 characters a token.
-`npm run try:assistant` prints the real numbers, for one to three cents.
+An ordinary question makes two requests, reads most of the rules from what is kept, and costs about $0.0006.
 
-A student can also have 10 answers to cases checked a day, so 20 students make 6,000 checks in 30 days:
+**One check of an answer to a case.** The limits are in `api/src/modules/feedback/`:
 
 | | Tokens | Ordinary | Most |
 | --- | --- | --- | --- |
-| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 4,200 | $0.0005 | $0.0005 |
-| The case, our solution and the answer, at $0.10 per million | 900, or 2,900 for the longest | $0.0001 | $0.0003 |
+| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 5,100 | $0.0006 | $0.0006 |
+| The case, our solution and the answer, at $0.10 per million | 1,300, or 3,500 for the longest | $0.0001 | $0.0004 |
 | Thinking and the feedback, at $0.50 per million | 2,500 as a guess, or 6,000 at most | $0.0013 | $0.0030 |
-| **One check** | | **$0.0019** | **$0.0038** |
-| **6,000 checks** | | **about $11 a month** | **about $23 a month** |
+| **One check** | | **$0.0020** | **$0.0040** |
 
 A failed check isn't counted for the student, but Claude may charge for it. After 10 of those in a day the student
-has to wait until midnight, so failures could at worst cost as much again. If all 20 used up everything at the highest
-price, the assistant and the checks together would pass the $40 limit, and both would stop until the next month.
-`npm run try:feedback` prints the real numbers, for about 6 cents.
+has to wait until midnight, so failures could at worst cost as much again.
 
-A student can also have 2 mock interviews with Claude a day, so 20 students make 1,200 in 30 days:
+**One mock interview.** The limits are `MAX_CALLS` and `MAX_REVIEWS` in `api/src/modules/interviews/service.ts`, and the
+tokens in `claude.ts` beside it:
 
-| One interview | Turns, hints and reviews | Read | Written | Cost | 1,200 of them |
-| --- | --- | --- | --- | --- | --- |
-| Typical: 3 questions, 6 answers of 70 words | 6, 1 and 1 | 24,000 tokens | 4,600 | $0.005 | $6 |
-| Longest: 5 questions, 14 answers of 500 words | 14, 10 and 1 | 354,000 | 20,400 | $0.046 | $56 |
-| Every request that the limits allow, each at its highest price | 36 and 4 reviews | 677,000 | 78,000 | $0.11 | $130 |
+| | Turns, hints and reviews | Read | Written | Cost |
+| --- | --- | --- | --- | --- |
+| Typical: 3 questions, 6 answers of 70 words | 6, 1 and 1 | 32,000 tokens | 4,600 | $0.0055 |
+| Longest: 5 questions, 14 answers of 500 words | 14, 10 and 1 | 285,000 | 20,400 | $0.039 |
+| Every request the limits allow, each as long as it can be, in English | 36 and 4 reviews | 960,000 | 78,000 | $0.13 |
+| The same in a script with a token for every byte, which is the most there can be | 36 and 4 reviews | 6,300,000 | 78,000 | $3.20 |
 
-Nobody reaches the last line by using the page as it is meant. It is what a student could cost us on purpose: about 22
-cents a day. The limit in Claude Console still stops everything at $40 a month. The limits are `MAX_CALLS` and
-`MAX_REVIEWS` in `api/src/modules/interviews/service.ts` and the tokens in `claude.ts` beside it. These are
-estimates too, and `npm run try:interviews` prints the real numbers.
-
-Each reply also keeps one of the 40 copies busy while it is written, for 45 seconds at most, even if the student closes
-the page. At 8 seconds each, 7,200 replies are under $1 of Lambda.
+On AWS, each reply keeps one of the 40 copies busy while Claude writes, for 45 seconds at most, even if the student
+closes the page. At 8 seconds each, normal use adds about $0.65 a month, which is in the Lambda line above. With every
+limit used up it is about $2.50.
 
 ### If something goes wrong
 

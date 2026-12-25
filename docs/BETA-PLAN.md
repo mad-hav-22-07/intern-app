@@ -32,11 +32,12 @@ acceptable for practice, not for real exams.
 | API | Fastify | The same Fastify app on Lambda |
 | Database | Postgres inside Node (PGlite) | Aurora Serverless Postgres, over its Data API |
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
-| Assistant, and feedback on cases | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
+| Assistant, feedback on cases and the interviewer | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
 
-Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. What students
-ask the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
-So does an answer to a practice case, when the student asks to have it checked.
+Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. What students ask
+the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
+So does an answer to a practice case, when the student asks to have it checked, and what they type in a mock
+interview with Claude.
 
 The live database sleeps after 30 idle minutes, and the first request then takes 15 to 30 seconds. Pages must show
 a loading state and not give up early. We keep it awake during testing hours.

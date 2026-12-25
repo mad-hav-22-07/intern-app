@@ -281,11 +281,28 @@ The chat is kept in the browser's memory (`src/hooks/useAssistant.ts`) and sent 
 can change it on the way, including the assistant's side. That gains nothing, because what can be looked up
 doesn't depend on it.
 
-`api/src/ai/` is shared with the feedback on cases. `key.ts` finds the key. On Lambda it is in Secrets Manager, and on a laptop it is `ANTHROPIC_API_KEY`, which can
-stay empty: the page then says the assistant isn't switched on. `failure.ts` turns each way Claude can fail into
-a line for the log and a reason, and each feature has its own words for the student. `usage.ts` counts what each
-student used today. `npm run try:assistant` has ten conversations with a real key and
-prints the replies, how long the first word took, and what they cost.
+`npm run try:assistant` has ten conversations with a real key and prints the replies, how long the first word took, and
+what they cost.
+
+## What everything with Claude shares
+
+The assistant, the feedback on cases and the interviewer all use `api/src/ai/`:
+
+- `key.ts` finds the key. On Lambda it is in Secrets Manager. On a laptop it is `ANTHROPIC_API_KEY`, which can stay
+  empty: the pages then say that it isn't switched on.
+- `claude.ts` has the model and the two ways to ask it: `streamReply` for words as they are written, `askForJson` for a
+  reply in one piece with a fixed shape.
+- `failure.ts` turns each way Claude can fail into a line for the log and a reason. Each feature has its own words for the
+  student for each reason.
+- `usage.ts` counts what each student used today, in the table `ai_usage`. Each feature has its own limit.
+- `reply.ts` sends a reply line by line and stops the work before Lambda or the browser would.
+
+A new feature with Claude uses these, and its address goes into `CLAUDE_ROUTES` in `shared/contracts/admin.ts`, or the
+Server tab calls it slow. Work out what it costs in `infra/README.md`: all of them share one limit of $40 a month.
+`npm run dev:stand-in` starts the site with a stand-in for Claude, so all three can be worked on without a key.
+
+If a student closes the page during a streamed reply, a laptop stops Claude and writes no request line. Lambda isn't
+told: the reply goes on to its end and counts as a normal request. In neither case is it an error.
 
 On Lambda, `api/src/lambda.ts` sends every answer as a stream, pages and files too, because a function's address
 works either one way or the other.
@@ -317,8 +334,7 @@ case, together with the answer it is about. That is how the page knows that the 
 answer are marked by an invisible copy of its text over the box, in `src/components/feedback/AnswerBox.tsx`, since a
 textarea can't mark words. The two must keep the same font, padding and wrapping.
 
-The answer and the feedback are never saved or logged on the server. `npm run dev:stand-in` starts the site with a stand-in
-for Claude, to work on the page without a key.
+The answer and the feedback are never saved or logged on the server.
 
 ## Mock interviews
 
@@ -337,7 +353,7 @@ Claude Haiku 5.5 plays the interviewer. It is in `api/src/modules/interviews/`:
 
 After changing the rules or the notes, run `npm run try:interviews -- conversations.json`, which needs a key. With
 `--write requests.json` it needs none: it only writes what would be sent, and `--replies replies.json` puts another model's
-answers to those requests through our checks. `npm run dev:stand-in` has an interviewer too.
+answers to those requests through our checks.
 
 ## The live database is stricter
 

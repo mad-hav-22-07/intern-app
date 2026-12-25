@@ -232,8 +232,13 @@ ten minutes. So it can be read while the database is down, but refreshing it now
 awake, at about $0.09 an hour.
 
 - The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
-  `delay` and `database` leave them out, and the assistant's too, which take as long as Claude writes. A new route that
-  waits for Claude goes into `CLAUDE_ROUTES` in the contract.
+  `delay` and `database` leave them out, and so they do with requests that take as long as Claude writes: `POST
+  /assistant`, `POST /feedback`, and the turns, hints and reviews of `/interviews`. A new route that waits for
+  Claude goes into `CLAUDE_ROUTES` in the contract. The log query has room for one more, because a `case` in
+  CloudWatch has ten branches.
+- `errors` counts answers with a 5xx status. When Claude can't be asked, or a check, hint or review fails, that is a
+  503. A streamed reply has begun with 200, so one that then ends in `failed` is only an error in the log. A student
+  who closes the page is neither.
 - It has `wakeFailed` if the request gave up on the wake. `waking.gaveUp` counts those, and a route's `errors` leaves
   them out. `waking.stillAsleep` says that nothing has reached the database since.
 - `databaseFullMinutes` counts the minutes with the database busy at its limit, once there are 5 within any 10. It leaves
