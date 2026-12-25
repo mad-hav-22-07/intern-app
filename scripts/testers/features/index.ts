@@ -9,6 +9,7 @@ import { competitions } from './competitions'
 import { daily } from './daily'
 import { forum } from './forum'
 import { friends } from './friends'
+import { interviewer } from './interviewer'
 import { mockExam } from './mockExam'
 import { mockInterview } from './mockInterview'
 import { practice } from './practice'
@@ -32,6 +33,7 @@ export const features: Feature[] = [
   mockExam,
   codingRound,
   mockInterview,
+  interviewer,
   blueBook,
   assistant,
   competitions,
