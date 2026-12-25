@@ -3,7 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
-import { stepsFor, type Step } from './steps'
+import { useHasClaude } from '@/hooks/useHasClaude'
+import { ALL_TARGETS, stepsFor, type Step } from './steps'
 import { hasSeenTour, onStartTour, rememberTour } from './tour'
 
 type Box = { left: number; top: number; right: number; bottom: number }
@@ -38,21 +39,22 @@ export function Tour() {
   const { profile, dailyGoal } = useApp()
   const { role } = useRole()
   const isHome = useLocation().pathname === '/'
-  const [steps, setSteps] = useState<Step[] | null>(null)
+  /** What the steps point at, as far as the page has it. Null while the tour is closed. */
+  const [targets, setTargets] = useState<string[] | null>(null)
+  const steps = stepsFor(role?.label ?? 'your role', dailyGoal, useHasClaude(targets !== null))
 
   useEffect(() => {
     const start = () => {
       // Without a role it leaves the role out, so it still opens once they have one.
       if (role) rememberTour(profile.rollNo)
-      const all = stepsFor(role?.label ?? 'your role', dailyGoal)
-      setSteps(all.filter((step) => document.querySelector(step.target)))
+      setTargets(ALL_TARGETS.filter((target) => document.querySelector(target)))
     }
     // Something else may be asking the student a question. Then it waits for their next visit to Home.
     if (isHome && role && !hasSeenTour(profile.rollNo) && !document.querySelector('[role="dialog"]')) start()
     return onStartTour(start)
-  }, [isHome, role, profile.rollNo, dailyGoal])
+  }, [isHome, role, profile.rollNo])
 
-  return steps && <Steps steps={steps} onClose={() => setSteps(null)} />
+  return targets && <Steps steps={steps.filter((step) => targets.includes(step.target))} onClose={() => setTargets(null)} />
 }
 
 function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {

@@ -1,7 +1,7 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import Shell from '@/components/layout/Shell'
 import Guide from '@/pages/Guide'
 
@@ -24,8 +24,12 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
   window.scrollTo = () => {}
 })
+const claudeIs = (on: boolean) =>
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ on, questionsLeftToday: 12 }))))
+beforeEach(() => claudeIs(true))
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   localStorage.clear()
   app.profile = { ...app.profile, rollNo: 'ZZ24B101', targetRoles: ['quant'] }
 })
@@ -99,4 +103,20 @@ test('the tour and the guide leave out no page in the sidebar', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Open the site guide' }))
   expect(box()).toBeNull()
   for (const name of sidebar) within(screen.getByRole('main')).getByRole('link', { name: new RegExp(`^${name}`) })
+})
+
+test('without a Claude key neither the tour nor the guide promises anything that needs it', async () => {
+  claudeIs(false)
+  open()
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+  await waitFor(() => expect(box()!.textContent).toContain('answer in writing, against the clock'))
+  expect(box()!.textContent).not.toMatch(/\bAI\b/)
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+  expect(box()!.textContent).toContain('It isn’t switched on yet')
+  cleanup()
+
+  open('/guide')
+  const main = screen.getByRole('main')
+  await within(main).findByText('Will answer your questions. It isn’t switched on yet')
+  expect(main.textContent).not.toMatch(/\bAI\b/)
 })

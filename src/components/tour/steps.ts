@@ -8,7 +8,7 @@ export type Step = {
 const links = (...paths: string[]) => paths.map((path) => `aside a[href="${path}"]`).join(', ')
 
 /** In the order of the sidebar. When a page changes, check that its line here and in `pages/Guide.tsx` still holds. */
-export const stepsFor = (role: string, dailyGoal: number): Step[] => [
+export const stepsFor = (role: string, dailyGoal: number, hasClaude: boolean): Step[] => [
   {
     target: 'aside button[aria-label^="Preparing for"]',
     title: `You’re preparing for ${role}`,
@@ -22,7 +22,9 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
   {
     target: links('/practice', '/mock-interview'),
     title: 'Practice and Mock interviews',
-    text: 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution, where AI can point out what is wrong with your answer. In Mock interviews an AI interviewer asks you questions, follows up on what you type, and reviews your answers at the end.',
+    text: hasClaude
+      ? 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution, where AI can point out what is wrong with your answer. In Mock interviews an AI interviewer asks you questions, follows up on what you type, and reviews your answers at the end.'
+      : 'Practice has problems to solve here: code and SQL that we check, and cases with a worked solution. Mock interviews has rounds of interview questions to answer in writing, against the clock.',
   },
   {
     target: links('/mock-exam', '/attempts'),
@@ -37,7 +39,9 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
   {
     target: links('/assistant'),
     title: 'Assistant',
-    text: 'Ask about a company, a competition or what to study next. It answers from this site’s own data and can be wrong, so check what matters in the Blue Book.',
+    text: hasClaude
+      ? 'Ask about a company, a competition or what to study next. It answers from this site’s own data and can be wrong, so check what matters in the Blue Book.'
+      : 'This will answer questions about companies, competitions and what to study next. It isn’t switched on yet, so use the Blue Book and Study material for now.',
   },
   {
     target: links('/forum', '/friends'),
@@ -50,3 +54,5 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
     text: `Tick an item, solve a problem, answer today’s question, finish a mock exam or interview, or post in Forum under your name, and the day counts towards your streak. Your goal is ${dailyGoal} a day. You can change it in your profile.`,
   },
 ]
+
+export const ALL_TARGETS = stepsFor('', 0, true).map(({ target }) => target)
