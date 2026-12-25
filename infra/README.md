@@ -175,7 +175,7 @@ A student can also have 10 answers to cases checked a day, so 20 students make 6
 
 | | Tokens | Ordinary | Most |
 | --- | --- | --- | --- |
-| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 3,900 | $0.0005 | $0.0005 |
+| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 4,200 | $0.0005 | $0.0005 |
 | The case, our solution and the answer, at $0.10 per million | 900, or 2,900 for the longest | $0.0001 | $0.0003 |
 | Thinking and the feedback, at $0.50 per million | 2,500 as a guess, or 6,000 at most | $0.0013 | $0.0030 |
 | **One check** | | **$0.0019** | **$0.0038** |
