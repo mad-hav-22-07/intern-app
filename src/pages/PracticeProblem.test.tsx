@@ -7,10 +7,13 @@ import PracticeSqlProblem from './PracticeSqlProblem'
 const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['sde'] }
 const app = { profile: student, done: [], toggleDone: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+const live = { waiting: 0 }
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => live }))
 
 beforeEach(() => {
   localStorage.clear()
   app.profile = student
+  live.waiting = 0
 })
 afterEach(() => {
   cleanup()
@@ -86,4 +89,13 @@ test('a query the service never ran is not called wrong', async () => {
   expect(await screen.findByText('Your query was not run')).toBeTruthy()
   expect(screen.getByText(/service that runs code is down \(error 503\).*JavaScript still work/)).toBeTruthy()
   expect(screen.queryByText('Not accepted')).toBeNull()
+})
+
+test('a waiting challenge shows here too, where there is no sidebar', () => {
+  open('/practice/cp-pair-sum')
+  expect(screen.queryByRole('link', { name: /^Friends/ })).toBeNull()
+  cleanup()
+  live.waiting = 1
+  open('/practice/cp-pair-sum')
+  expect(screen.getByRole('link', { name: /^Friends 1/ }).getAttribute('href')).toBe('/friends?tab=challenges')
 })
