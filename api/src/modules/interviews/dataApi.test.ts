@@ -17,7 +17,7 @@ beforeAll(async () => {
     if (url !== 'https://api.anthropic.com/v1/messages') return realFetch(url, init)
     if (busy) return Response.json({ type: 'error', error: { type: 'overloaded_error', message: '' } }, { status: 529 })
     if (JSON.parse(String(init.body)).stream) return streamOf(eventsOf({ text: ['PUSH\nWhy?'] }))
-    return Response.json(messageOf(JSON.stringify({ questions: { question1: { state: 'good', problems: [] } }, works: [], standing: 'x', next: 'x' })))
+    return Response.json(messageOf(JSON.stringify({ questions: { question1: { ended: 'x', state: 'good', problems: [] } }, works: [], standing: 'x', next: 'x' })))
   })
   aurora = await openTestAurora()
   await migrateAurora(aurora.db)

@@ -289,9 +289,10 @@ export async function hint(
   log: Log,
 ): Promise<HintReply> {
   const { row, round, questions } = await find(db, userId, id)
-  const { path } = row
   if (row.reviews || row.over) throw isOver()
-  if (exchanges.length !== path.length - 1) throw outOfStep()
+  // One line back if the reply to the last answer got lost, as for a turn.
+  const path = row.path.slice(0, exchanges.length + 1)
+  if (exchanges.length > row.path.length - 1 || exchanges.length < row.path.length - 2) throw outOfStep()
   const { notes } = questions[path.at(-1)! - 1]
   // Ours is on the question itself. It was checked, and costs nothing.
   if (path.at(-1) !== path.at(-2) && notes.hint) return { hint: notes.hint.slice(0, MAX_HINT) }

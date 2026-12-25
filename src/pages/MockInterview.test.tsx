@@ -141,6 +141,16 @@ test('a reply that breaks off is dropped, the answer is back in the box and can 
   expect(box().value).toBe('My answer')
 })
 
+test('once the interview goes on in another tab, a failure here is gone', async () => {
+  open()
+  await begin()
+  await send('My answer')
+  await say({ type: 'failed', code: 'interview_in_progress', message: 'Still being read.' })
+  await screen.findByText('Still being read.')
+  act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'ipd.interviews.ZZ24B1' })))
+  expect(screen.queryByText('Still being read.')).toBeNull()
+})
+
 test('without credits it offers the fixed questions, and keeps the answer', async () => {
   answers.turns = () => refusal('interview_spent', 'The credits are used up.')
   open()

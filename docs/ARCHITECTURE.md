@@ -322,12 +322,13 @@ Claude Haiku 5.5 plays the interviewer. It is in `api/src/modules/interviews/`:
 3. `instructions.ts` writes what the model gets for a turn, a hint and a review. Nothing about who is asking.
 4. `check.ts` reads the model's reply. A turn starts with PUSH or MOVE, which the student never sees. After MOVE, or
    without either word, our next question follows word for word. In a review, what quotes words that the student never
-   wrote is dropped.
+   wrote is dropped. An answer that it calls good stays good with one small problem, and needs work from two on.
 5. `sums.ts` finds the sums in an answer and has the code for case feedback check them, so the model doesn't have to.
 6. `claude.ts` is the only file that knows about Claude. For a local model, write another `Interviewer` and pass it in `routes.ts`.
 
 After changing the rules or the notes, run `npm run try:interviews -- conversations.json`, which needs a key. With
-`--write requests.json` it needs none: it only writes what would be sent. `npm run dev:stand-in` has an interviewer too.
+`--write requests.json` it needs none: it only writes what would be sent, and `--replies replies.json` puts another model's
+answers to those requests through our checks. `npm run dev:stand-in` has an interviewer too.
 
 ## The live database is stricter
 

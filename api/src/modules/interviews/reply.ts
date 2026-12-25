@@ -5,6 +5,8 @@ const words = z.string().trim().min(1).max(1200)
 const maybe = z.string().trim().max(1200)
 
 const reviewed = z.object({
+  /** Has the model read to the last answer before it judges. Nobody sees it. */
+  ended: maybe,
   state: z.enum(['good', 'weak', 'missing']),
   problems: z.array(z.object({ quote: maybe, wrong: words, why: words, fix: words })),
 })

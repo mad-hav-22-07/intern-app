@@ -5,6 +5,7 @@
 //
 // Several files, or only some of them:  npm run try:interviews -- a.json b.json a-strong-dsa
 // Only write the requests to a file:    npm run try:interviews -- a.json --write requests.json
+// Put replies to them through our checks: npm run try:interviews -- a.json --replies replies.json
 //
 // A conversation is { id, roundId, next, conversation: [{ by, text }], truth }. `next` is `turn`, `hint` or `review`.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -15,7 +16,7 @@ import type { Prompt, Usage } from '../api/src/ai/claude'
 import { AiFailure } from '../api/src/ai/failure'
 import { claudeKey } from '../api/src/ai/key'
 import { readTurn } from '../api/src/modules/interviews/check'
-import { claudeInterviewer } from '../api/src/modules/interviews/claude'
+import { claudeInterviewer, type Interviewer } from '../api/src/modules/interviews/claude'
 import { promptForHint, promptForReview, promptForTurn, type SoFar } from '../api/src/modules/interviews/instructions'
 import { drawQuestions, questionsById, roundFor, type Question } from '../api/src/modules/interviews/questions'
 import { reviewShape } from '../api/src/modules/interviews/reply'
@@ -77,6 +78,7 @@ function promptOf({ next }: Talk, sofar: SoFar, waiting: string): Prompt {
 
 const args = process.argv.slice(2)
 const write = args.includes('--write') ? args.splice(args.indexOf('--write'), 2)[1] : undefined
+const from = args.includes('--replies') ? args.splice(args.indexOf('--replies'), 2)[1] : undefined
 const files = args.filter((arg) => arg.endsWith('.json'))
 const ids = args.filter((arg) => !arg.endsWith('.json'))
 if (!files.length) throw new Error('Name a file with conversations. The top of scripts/try-interviews.ts shows what goes in it.')
@@ -107,10 +109,25 @@ const costOf = (used: Usage) =>
   (used.input * PRICE.input + used.cacheRead * PRICE.cacheRead + used.cacheWrite * PRICE.cacheWrite + used.output * PRICE.output) / 1e6
 
 const key = claudeKey()
-if (!key) throw new Error('Put ANTHROPIC_API_KEY in .env.local first. infra/README.md says how to make a key.')
-const interviewer = claudeInterviewer(key)
+if (!key && !from) throw new Error('Put ANTHROPIC_API_KEY in .env.local first. infra/README.md says how to make a key.')
 
-async function run({ next }: Talk, sofar: SoFar, waiting: string): Promise<{ shown: string; usage: Usage }> {
+/** Another model's answer to one of our requests, instead of Claude's. */
+function answered(reply: unknown): Interviewer {
+  const usage: Usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }
+  return {
+    ready: async () => true,
+    async *say() {
+      yield String(reply)
+      return usage
+    },
+    review: async (asked) => ({ reply: reviewShape(asked).parse(reply), usage }),
+  }
+}
+const replies = from && new Map((JSON.parse(readFileSync(from, 'utf8')) as { id: string; reply: unknown }[]).map(({ id, reply }) => [id, reply]))
+const interviewerFor = (id: string) => (replies ? answered(replies.get(id)) : claudeInterviewer(key))
+
+async function run({ id, next }: Talk, sofar: SoFar, waiting: string): Promise<{ shown: string; usage: Usage }> {
+  const interviewer = interviewerFor(id)
   const signal = AbortSignal.timeout(36_000)
   if (next === 'review') {
     const { value, usage } = await reviewOf(interviewer, sofar, signal)

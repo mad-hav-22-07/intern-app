@@ -50,7 +50,7 @@ export function interviewReviewOn(asked: string): Whole {
         fix: 'One or two sentences here give the step, the number or the fact to say instead.',
       })
       const state = good(answers[0]) ? 'good' : answers[0].length < 25 ? 'missing' : 'weak'
-      return [`question${parseInt(part)}`, { state, problems: state === 'good' ? [] : [problem(shortly(answers.at(-1)!)), problem('')] }]
+      return [`question${parseInt(part)}`, { ended: '', state, problems: state === 'good' ? [] : [problem(shortly(answers.at(-1)!)), problem('')] }]
     }),
   )
   const best = parts.find((part) => good(answersIn(part)[0]))

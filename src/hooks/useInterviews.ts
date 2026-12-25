@@ -58,8 +58,9 @@ const CUT_OFF: Failure = {
   offer: 'send again',
 }
 
+const LIST = 'ipd.interviews.'
 /** By roll number, for a shared laptop. */
-const listKey = (rollNo: string) => `ipd.interviews.${rollNo}`
+const listKey = (rollNo: string) => LIST + rollNo
 /** On its own, so typing doesn't write every review again. */
 const draftKey = (rollNo: string, id: string) => `ipd.draft.${rollNo}.interview.${id}`
 
@@ -67,6 +68,11 @@ const draftKey = (rollNo: string, id: string) => `ipd.draft.${rollNo}.interview.
 const underWay = new Map<string, UnderWay>()
 const listeners = new Set<() => void>()
 const changed = () => listeners.forEach((listener) => listener())
+// The interview went on in another tab, so what failed in this one is about an older line.
+window.addEventListener('storage', ({ key }) => {
+  if (!key?.startsWith(LIST)) return
+  for (const [id, { failure }] of underWay) if (failure) underWay.delete(id)
+})
 function subscribe(listener: () => void) {
   listeners.add(listener)
   window.addEventListener('storage', listener)

@@ -190,6 +190,7 @@ at most two follow-ups a question, and ends the round. The text of our questions
 
 - **Sending again.** The last turn can be sent again as it was, if its reply got lost. A turn counts only once its
   `done` is on the way, so after a `failed`, or no last line at all, drop the text and send the same answer again.
+  A hint can be asked for on the line before as well, for the same reason.
 - **One at a time.** While Claude works on an interview, any other request for it gets 409 `interview_in_progress`.
 - **Two a day.** One is used up when Claude first works on the interview. Rounds opened and left are free, and are
   deleted when the student opens the same round again. A hint on a question itself is written by us, and is free too.

@@ -95,7 +95,7 @@ function Written({ review: { questions, works }, interview: { said, questions: t
               <li key={i} className={`${SIDES} border-t border-line-soft py-4`}>
                 <p><q className={QUOTE}>{quote}</q></p>
                 <p className="max-w-[62ch] wrap-anywhere">
-                  {why} <span className="text-muted">In question {question}.</span>
+                  {why} <span className="text-muted">In question&nbsp;{question}.</span>
                 </p>
               </li>
             ))}

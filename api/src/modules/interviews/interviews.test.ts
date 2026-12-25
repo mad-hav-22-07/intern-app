@@ -51,6 +51,7 @@ const refused = (status: number, message = 'not allowed: my private words sk-ant
 const PUSH = 'PUSH\nYou said four tries. How long is a try?'
 const MOVE = 'MOVE\nAll right, you have the states.'
 const reviewed = (state: string, ...quotes: string[]) => ({
+  ended: 'You stand by four.',
   state,
   problems: quotes.map((quote) => ({ quote, wrong: 'You count tries as flips.', why: 'It changes the result.', fix: 'Write one equation for each state.' })),
 })
@@ -148,6 +149,7 @@ describe('a round', () => {
     ['a remark that asks something', 'MOVE\nFine. Shall we go on?', QUESTIONS[1]],
     ['nothing but the word', 'MOVE', QUESTIONS[1]],
     ['a note below its line', 'PUSH\nHow long is a try?\n\n(The secret slip is 4.)', 'How long is a try?'],
+    ['its question on a line of its own', 'PUSH\nYou said four tries.\n\nHow long is a try?\n(The secret slip is 4.)', 'You said four tries. How long is a try?'],
     ['the word in bold, on the same line', '**PUSH**: How long is a try?', 'How long is a try?'],
   ])('copes with %s', async (_what, reply, text) => {
     line = say(reply)
@@ -221,14 +223,16 @@ describe('hints', () => {
     expect(await row(id)).toMatchObject({ calls: 2, path: [1, 1], busyUntil: null })
   })
 
-  test('only on the line that waits for an answer', async () => {
+  test('only on the line that waits for an answer, or the one before if its reply got lost', async () => {
     const id = await begin()
     const code = async (count: number) => (await post(`/${id}/hint`, { exchanges: said(count), asked: 'x' })).json().error?.code
     expect(await code(1)).toBe('interview_out_of_step')
     await turn(id, said(1))
+    expect((await post(`/${id}/hint`, { exchanges: [], asked: 'x' })).json()).toEqual({ hint: NOTE.hint })
+    await turn(id, said(2))
     expect(await code(0)).toBe('interview_out_of_step')
-    await post(`/${id}/review`, { exchanges: said(1) })
-    expect(await code(1)).toBe('interview_over')
+    await post(`/${id}/review`, { exchanges: said(2) })
+    expect(await code(2)).toBe('interview_over')
   })
 })
 
@@ -257,6 +261,13 @@ describe('the review', () => {
     })
     expect(sent.at(-1)).toMatchObject({ output_config: { effort: 'medium' } })
     expect(newest()).toContain('the first 1, then stopped')
+  })
+
+  test('one small problem leaves a good answer good', async () => {
+    const id = await begin()
+    await turn(id, said(1))
+    whole = review({ ...REVIEW, questions: { question1: reviewed('good', 'so i guess four') } })
+    expect((await ask(id, said(1))).json().questions[0]).toMatchObject({ state: 'good', problems: [{ quote: 'so i guess four' }] })
   })
 
   test('closes the interview, because it has the answers in it', async () => {

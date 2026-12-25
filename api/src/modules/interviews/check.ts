@@ -41,7 +41,7 @@ export async function* readTurn<T>(pieces: AsyncGenerator<string, T>, mayPush: b
         }
       }
       // What the model adds below its line is a note to itself.
-      const line = raw.split('\n', 1)[0].slice(0, MAX_LINE)
+      const line = spoken(raw).slice(0, MAX_LINE)
       if (push && line.length > sent.length) {
         yield line.slice(sent.length)
         sent = line
@@ -51,6 +51,13 @@ export async function* readTurn<T>(pieces: AsyncGenerator<string, T>, mayPush: b
   } finally {
     await pieces.return(undefined as never)
   }
+}
+
+/** The first line, or up to the line with the question if the first has none. */
+function spoken(raw: string) {
+  const all = raw.split('\n')
+  const asks = all.findIndex((line) => line.includes('?'))
+  return asks > 0 ? all.slice(0, asks + 1).filter((line) => line.trim()).join(' ') : all[0]
 }
 
 /** Nothing if it asks something, since our own question comes right after it. */
@@ -78,7 +85,7 @@ export function toReview({ questions, path, exchanges }: SoFar, reply: ReviewRep
     return {
       question: number,
       text,
-      state: state === 'missing' ? ('missing' as const) : state === 'weak' || kept.length ? ('needs work' as const) : ('good' as const),
+      state: state === 'missing' ? ('missing' as const) : state === 'weak' || kept.length > 1 ? ('needs work' as const) : ('good' as const),
       problems: kept.slice(0, MAX_PROBLEMS),
       goodAnswer: notes.answer,
     }
