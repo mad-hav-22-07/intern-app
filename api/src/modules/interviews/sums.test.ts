@@ -14,3 +14,14 @@ test.each(['1/4 + 1/2 = 3/4', '48/52 × 4/51 = 16/221', '2^3 - 2 = 6', 'E = 1 + 
   'leaves “%s” alone, because it can’t read it for sure',
   (answer) => expect(sumsIn(answer)).toEqual([]),
 )
+
+test('a long line of numbers doesn’t hang the server', () => {
+  // Shorter ones first, so that a slow pattern fails here and doesn't run for hours.
+  for (const many of [14, 200]) {
+    const line = Array.from({ length: many }, (_, i) => i + 1).join(' + ')
+    const start = performance.now()
+    expect(sumsIn(line)).toEqual([])
+    expect(performance.now() - start, `${many} numbers`).toBeLessThan(100)
+    expect(sumsIn(`${line} = ${(many * (many + 1)) / 2}`)).toMatchObject([{ result: null }])
+  }
+})

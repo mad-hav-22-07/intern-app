@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -119,4 +119,27 @@ test('both scores are here once both have finished, with the way to the answers'
   screen.getByText('6/8 questions in 1m 0s')
   screen.getByText('4/8 questions in 1m 0s')
   expect(screen.getByRole('link', { name: 'Review your answers' }).getAttribute('href')).toBe('/attempts/c1')
+})
+
+test('a coding score that the release before left in this browser is sent, and forgotten once it is in', async () => {
+  const mine = { score: 4, total: 5, durationSecs: 90 }
+  const key = 'ipd.unsent.ZZ24B101.c1'
+  localStorage.setItem(key, JSON.stringify(mine))
+  let isUp = false
+  const sent = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method !== 'POST') return new Response(JSON.stringify(path === '/api/exams' ? [] : [challenge(accepted)]))
+    if (!isUp) throw new TypeError('offline')
+    sent(path, JSON.parse(init.body as string))
+    return new Response(JSON.stringify(challenge({ ...accepted, examId: 'cr2', mine })))
+  }))
+  show(-60, { ...accepted, examId: 'cr2' })
+  const again = await screen.findByRole('button', { name: 'Send again' })
+  expect(localStorage.getItem(key)).not.toBeNull()
+
+  isUp = true
+  await userEvent.click(again)
+  await screen.findByText('You: 4/5 test cases in 1m 30s')
+  expect(sent).toHaveBeenCalledWith('/api/friends/challenges/c1/result', mine)
+  await waitFor(() => expect(localStorage.getItem(key)).toBeNull())
 })
