@@ -75,7 +75,7 @@ describe('the database', () => {
         StorageEncrypted: true,
         DeletionProtection: true,
         BackupRetentionPeriod: 7,
-        ServerlessV2ScalingConfiguration: { MinCapacity: 0, MaxCapacity: 2, SecondsUntilAutoPause: 1800 },
+        ServerlessV2ScalingConfiguration: { MinCapacity: 0, MaxCapacity: 2, SecondsUntilAutoPause: 300 },
       }),
     })
     expect(stacks.dataStack.terminationProtection).toBe(true)

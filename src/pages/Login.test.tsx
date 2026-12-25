@@ -7,8 +7,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 let calls: { action: string; body: Record<string, unknown> }[]
 let refuse: Record<string, string>
-let woken: number
-let reopen: () => void
 
 const field = (name: string) => screen.queryByLabelText<HTMLInputElement>(name)
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
@@ -18,15 +16,10 @@ const CODE = 'Code from the email'
 beforeEach(async () => {
   calls = []
   refuse = {}
-  woken = 0
   vi.resetModules()
   vi.stubEnv('VITE_COGNITO_REGION', 'ap-south-1')
   vi.stubEnv('VITE_COGNITO_CLIENT_ID', 'client1')
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (url === '/api/wake') {
-      woken++
-      throw new TypeError('network')
-    }
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const action = (init.headers as Record<string, string>)['x-amz-target'].split('.')[1]
     calls.push({ action, body: JSON.parse(String(init.body)) })
     if (refuse[action] === 'Offline') throw new TypeError('network')
@@ -37,17 +30,11 @@ beforeEach(async () => {
   const { signIn } = await import('@/lib/auth')
   vi.doMock('@/context/AppContext', () => ({ useApp: () => ({ signIn }) }))
   const { default: Login } = await import('./Login')
-  const open = () =>
-    render(
-      <MemoryRouter initialEntries={['/login']}>
-        <Login />
-      </MemoryRouter>,
-    )
-  const { unmount } = open()
-  reopen = () => {
-    unmount()
-    open()
-  }
+  render(
+    <MemoryRouter initialEntries={['/login']}>
+      <Login />
+    </MemoryRouter>,
+  )
 })
 afterEach(() => {
   cleanup()
@@ -62,15 +49,6 @@ async function askForCode() {
   await userEvent.type(field(ADDRESS)!, 'zz24b201')
   await press('Send code')
 }
-
-test('opening the page wakes the database once, and nobody notices when that fails', async () => {
-  await vi.waitFor(() => expect(woken).toBe(1))
-  await press('Create an account')
-  reopen()
-  await screen.findByRole('heading', { name: 'Sign in' })
-  expect(woken).toBe(1)
-  expect(screen.queryByRole('alert')).toBeNull()
-})
 
 test('asks for the code first, and for a name and password only once it is right', async () => {
   await askForCode()

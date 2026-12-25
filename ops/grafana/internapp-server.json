@@ -531,7 +531,7 @@
               "name": "$loggroup"
             }
           ],
-          "expression": "filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health', 'POST /api/wake'] and route not like 'unknown address'\n| stats pct(dbMs, 50) as median, pct(dbMs, 95) as slowest by bin(5m)",
+          "expression": "filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health'] and route not like 'unknown address'\n| stats pct(dbMs, 50) as median, pct(dbMs, 95) as slowest by bin(5m)",
           "statsGroups": [
             "bin(5m)"
           ]
@@ -788,7 +788,7 @@
               "name": "$loggroup"
             }
           ],
-          "expression": "fields case(status >= 500, 1, 0) as broke, case(status = 429, 1, 0) as turnedAway\n| filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health', 'POST /api/wake'] and route not like 'unknown address'\n| stats sum(broke) as failed, sum(turnedAway) as refused by bin(5m)",
+          "expression": "fields case(status >= 500, 1, 0) as broke, case(status = 429, 1, 0) as turnedAway\n| filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health'] and route not like 'unknown address'\n| stats sum(broke) as failed, sum(turnedAway) as refused by bin(5m)",
           "statsGroups": [
             "bin(5m)"
           ]
@@ -1448,7 +1448,7 @@
               "name": "$loggroup"
             }
           ],
-          "expression": "fields case(status >= 500, 1, 0) as broke\n| filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health', 'POST /api/wake'] and route not like 'unknown address'\n| stats count(*) as requests, pct(ms, 50) as median, pct(ms, 95) as slowest, sum(broke) as failed by route\n| sort failed desc, slowest desc\n| limit 20",
+          "expression": "fields case(status >= 500, 1, 0) as broke\n| filter ispresent(route) and route not in ['GET /api/admin/server', 'GET /api/health'] and route not like 'unknown address'\n| stats count(*) as requests, pct(ms, 50) as median, pct(ms, 95) as slowest, sum(broke) as failed by route\n| sort failed desc, slowest desc\n| limit 20",
           "statsGroups": [
             "route"
           ]

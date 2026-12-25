@@ -121,7 +121,6 @@ test('the server numbers come from memory here, and leave out looking at them', 
 
   // Anyone can send these without signing in, so they must not move the numbers.
   for (let i = 0; i < 50; i++) await t.app.inject(i % 2 ? '/api/health' : `/api/nowhere/${i}`)
-  for (let i = 0; i < 50; i++) await t.app.inject({ method: 'POST', url: '/api/wake' })
   const after = (await admin('GET', SERVER)).body as ServerStats
   expect(after).toMatchObject({ requests: body.requests, delay: body.delay, routes: body.routes })
 })

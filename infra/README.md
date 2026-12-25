@@ -128,10 +128,8 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
   password, and Cognito sends only 50 emails a day for the whole AWS account. Sign-ups that are started and never
   finished count too.
-- **The database sleeps after 30 minutes without visitors** (`infra/data-stack.ts`), and sleeping costs nothing. Changing
-  that number changes the database in place: AWS doesn't replace or restart it. Every quiet spell costs up to $0.04 more
-  than with 5 minutes, which is the shortest AWS allows. Opening the sign-in page starts waking it, so much of the wait
-  is over by the time someone has typed a password.
+- **The database sleeps after 5 minutes without visitors** (`infra/data-stack.ts`), which is the shortest AWS allows, and
+  sleeping costs nothing. Changing that number changes the database in place: AWS doesn't replace or restart it.
 - **Waiting for the database.** The API waits 35 seconds for it to wake, and Lambda allows 45. After a day or more of sleep, AWS
   says waking can take over 30 seconds, so the first try may fail and the second work.
 - **What a page may load** is in `content-security-policy.ts`. A new outside address has to be added there.
@@ -143,7 +141,7 @@ the whole account, so the table counts them only where it says so.
 
 | Part | Price | Nobody using it | 20 testers |
 | --- | --- | --- | --- |
-| [Database, while awake](https://aws.amazon.com/rds/aurora/pricing/) | $0.18 per unit-hour. Awake it uses 0.5 to 2 units, asleep none | $0 | $23.20 to $34 |
+| [Database, while awake](https://aws.amazon.com/rds/aurora/pricing/) | $0.18 per unit-hour. Awake it uses 0.5 to 2 units, asleep none | $0 | $17.60 to $28.40 |
 | [Database storage](https://aws.amazon.com/rds/aurora/pricing/) | $0.11 per GB, and $0.22 per million reads and writes | $0.11 | $0.33 |
 | [Database backups](https://aws.amazon.com/rds/aurora/pricing/) | $0.023 per GB above the size of the database | $0.02 | $0.05 |
 | [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.45 |
@@ -154,16 +152,15 @@ the whole account, so the table counts them only where it says so.
 | [Uploaded releases in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
-| **Total** | | **about $0.95** | **about $26 to $38** |
+| **Total** | | **about $0.95** | **about $21 to $32** |
 
 The 20-tester column is a guess, not a measurement: 200 requests a day each and normal use of Claude, with 5
 questions to the database per request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit.
 
-- Every open page also asks for new challenges, every 10 seconds in use and every 30 otherwise. That is about 300 more
-  requests a day each, with 3 questions to the database. It goes on until 30 minutes after the page was last used, so a
-  page left open keeps the database awake that much longer. After each of 5 quiet spells a day, at half a unit, that is
-  $6.75.
-- After each of these spells the database also waits 30 minutes before it sleeps, and not 5, which is another $5.60.
+Every open page also asks for new challenges, every 10 seconds in use and every 30 otherwise. That is about 300 more
+requests a day each, with 3 questions to the database. It goes on until 30 minutes after the page was last used, so a
+page left open keeps the database awake that much longer. After each of 5 quiet spells a day, at half a unit, that is
+$6.75.
 
 The database decides the normal bill.
 
@@ -250,7 +247,6 @@ AWS never stops at an amount by itself. Only the first one below has a ceiling. 
 | What happens | Cost |
 | --- | --- |
 | Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
-| Someone without an account opens the sign-in page all month to wake the database | About $95, by waiting each time until it sleeps again, because it works hardest just after waking. Asking more often costs less: it then stays awake at half a unit, and each copy of the API asks it once a minute at most, which adds under $10 |
 | Someone downloads our largest file as fast as our 40 copies allow, 400 times a second | About $540 a day, and about $13,000 if nobody stops it for a month. It also uses up the free 100 GB the other projects share |
 | Someone sends the API 400 requests a second all month | About $2,850: $1,380 for the time, $210 for the requests, $140 for the data and up to about $1,100 for the log. Lambda refuses anything faster, and refusing is free |
 | Someone floods sign-up all month | About $600, mostly for the table that counts sign-ups. No extra accounts are made |

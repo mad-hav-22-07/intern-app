@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { z } from 'zod'
 import { cognitoVerifier, verifyDevToken, type VerifyToken } from './auth'
-import { auroraWaker, openAuroraDb, openLocalDb, type AuroraConfig, type Db } from './db/client'
+import { openAuroraDb, openLocalDb, type Db } from './db/client'
 import { cloudWatch } from './modules/admin/cloudwatch'
 import type { ServerNumbers } from './modules/admin/memory'
 
@@ -21,35 +21,23 @@ const lambda = z.object({
   AWS_LAMBDA_LOG_GROUP_NAME: z.string().min(1).optional(),
 })
 
-export type Services = {
-  db: Db
-  verify: VerifyToken
-  server?: ServerNumbers
-  /** Left out where the database never sleeps. */
-  wake?: () => Promise<void>
-}
-
-function auroraConfig(env: NodeJS.ProcessEnv): AuroraConfig {
-  const c = database.parse(env)
-  return { database: c.DB_NAME, resourceArn: c.DB_CLUSTER_ARN, secretArn: c.DB_SECRET_ARN }
-}
+export type Services = { db: Db; verify: VerifyToken; server?: ServerNumbers }
 
 export function liveDb(env = process.env): Promise<Db> {
-  return openAuroraDb(auroraConfig(env))
+  const c = database.parse(env)
+  return openAuroraDb({ database: c.DB_NAME, resourceArn: c.DB_CLUSTER_ARN, secretArn: c.DB_SECRET_ARN })
 }
 
 export async function awsServices(env = process.env): Promise<Services> {
-  const aurora = auroraConfig(env)
-  const c = cognito.parse(env)
+  const c = { ...database.parse(env), ...cognito.parse(env) }
   const { AWS_LAMBDA_FUNCTION_NAME, AWS_LAMBDA_LOG_GROUP_NAME } = lambda.parse(env)
   return {
-    db: await openAuroraDb(aurora),
-    wake: await auroraWaker(aurora),
+    db: await liveDb(env),
     verify: await cognitoVerifier(c.COGNITO_USER_POOL_ID, c.COGNITO_CLIENT_ID),
     server: cloudWatch({
       functionName: AWS_LAMBDA_FUNCTION_NAME,
       logGroup: AWS_LAMBDA_LOG_GROUP_NAME,
-      cluster: aurora.resourceArn.split(':').at(-1)!,
+      cluster: c.DB_CLUSTER_ARN.split(':').at(-1)!,
     }),
   }
 }
