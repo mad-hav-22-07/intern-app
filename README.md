@@ -39,7 +39,7 @@ local API only knows the sign-in above.
 Two commands use the same four made-up accounts: Asha, Bala and Chitra are students, and Divya is an admin.
 
 **`npm run test:features`** checks that everything still works. The four of them use every feature in a real
-Chrome, side by side, in about half a minute. It prints a line for each check. If one fails, it says what it
+Chrome, side by side, in a little over a minute. It prints a line for each check. If one fails, it says what it
 expected and what it saw, and saves a picture in `tester-pictures/`. It has its own site and database, so
 `npm run dev` can stay open. You need Google Chrome. To run only some, name them:
 `npm run test:features -- forum friends`.
