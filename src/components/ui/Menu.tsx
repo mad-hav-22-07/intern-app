@@ -24,7 +24,7 @@ export function Menu({
 
   useEffect(() => {
     if (!open) return
-    const away = (e: MouseEvent) => {
+    const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false)
     }
     const esc = (e: KeyboardEvent) => {
@@ -32,10 +32,11 @@ export function Menu({
       button.current?.focus()
       setOpen(false)
     }
-    document.addEventListener('mousedown', away)
+    // An iPhone sends no mouse events for a press on plain text.
+    document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', esc)
     return () => {
-      document.removeEventListener('mousedown', away)
+      document.removeEventListener('pointerdown', away)
       document.removeEventListener('keydown', esc)
     }
   }, [open])
@@ -76,4 +77,4 @@ export function Menu({
 }
 
 export const menuItem =
-  'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm outline-offset-[-2px] transition-colors duration-150 hover:bg-surface-2'
+  'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm max-lg:min-h-11 outline-offset-[-2px] transition-colors duration-150 hover:bg-surface-2'

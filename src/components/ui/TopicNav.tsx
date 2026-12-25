@@ -1,5 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Fragment } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { Select } from './Field'
 
 export type TopicGroup = {
   title?: string
@@ -7,8 +10,14 @@ export type TopicGroup = {
   topics: { id: string; title: string; to: string; done: number; total?: number }[]
 }
 
-/** The list of topics beside a long page. It stays in view while the page scrolls. */
+type Topic = TopicGroup['topics'][number]
+
+const countOf = (t: Topic) => (t.done > 0 ? `${t.done}/${t.total}` : t.total)
+
+/** The list of topics beside a long page. It stays in view while the page scrolls. On a phone, a menu above the page. */
 export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: string }) {
+  const wide = useWide()
+  if (!wide) return <TopicSelect groups={groups} current={current} />
   return (
     <nav
       aria-label="Topics"
@@ -32,7 +41,7 @@ export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: s
                 >
                   <span className="min-w-0 wrap-anywhere">{t.title}</span>
                   <span className="shrink-0 text-2xs leading-5 font-normal tabular-nums text-muted">
-                    {t.done > 0 ? `${t.done}/${t.total}` : t.total}
+                    {countOf(t)}
                   </span>
                 </Link>
               </li>
@@ -41,5 +50,31 @@ export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: s
         </div>
       ))}
     </nav>
+  )
+}
+
+function TopicSelect({ groups, current }: { groups: TopicGroup[]; current: string }) {
+  const navigate = useNavigate()
+  const topics = groups.flatMap((g) => g.topics)
+  const options = (list: Topic[]) =>
+    list.map((t) => {
+      const count = countOf(t)
+      return (
+        <option key={t.id} value={t.id}>
+          {count === undefined ? t.title : `${t.title} (${count})`}
+        </option>
+      )
+    })
+
+  return (
+    <div className="mb-6">
+      <p aria-hidden className="mb-1 text-xs text-muted">Topic</p>
+      <Select aria-label="Topic" value={current} onChange={(e) => navigate(topics.find((t) => t.id === e.target.value)!.to)}>
+        {!topics.some((t) => t.id === current) && <option value={current}>Choose a topic</option>}
+        {groups.map(({ title, topics }, i) =>
+          title ? <optgroup key={title} label={title}>{options(topics)}</optgroup> : <Fragment key={i}>{options(topics)}</Fragment>,
+        )}
+      </Select>
+    </div>
   )
 }

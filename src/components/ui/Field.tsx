@@ -32,7 +32,7 @@ export function SearchField({
   className?: string
 }) {
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('relative max-sm:basis-full!', className)}>
       <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <Input
         type="search"
