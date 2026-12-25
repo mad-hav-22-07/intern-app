@@ -119,5 +119,5 @@ our sign-ups and theirs share the 50. That is enough for 20 testers. More needs 
 - The site calls `/api` on its own address, and one Lambda function answers both. Every address outside `/api`
   and `/assets` returns `index.html`, but an error from `/api` stays an error.
 - The database needs its Data API turned on.
-- A sleeping database takes 15 to 30 seconds to wake. The API waits 35 seconds for it and the site 40. Lambda
-  allows 45.
+- A sleeping database takes 15 to 30 seconds to wake. The API says so at once and the site asks
+  again for a minute. The API waits 35 seconds only in the middle of a request, and Lambda allows 45.

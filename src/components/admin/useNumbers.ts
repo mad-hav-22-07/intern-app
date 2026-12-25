@@ -9,25 +9,26 @@ export function useNumbers<T>(path: string) {
   const [loaded, setLoaded] = useState<{ path: string; data: T } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const latest = useRef(0)
+  const latest = useRef(new AbortController())
 
   const reload = useCallback(async () => {
-    const call = ++latest.current
+    latest.current.abort()
+    const { signal } = (latest.current = new AbortController())
     setError(null)
     setLoading(true)
     try {
-      const data = await api.get<T>(path)
-      if (call === latest.current) setLoaded({ path, data })
+      const data = await api.get<T>(path, signal)
+      if (!signal.aborted) setLoaded({ path, data })
     } catch (e) {
-      if (call === latest.current) setError((e as Error).message)
+      if (!signal.aborted) setError((e as Error).message)
     } finally {
-      if (call === latest.current) setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }, [path])
 
   useEffect(() => {
     void reload()
-    return () => void latest.current++
+    return () => latest.current.abort()
   }, [reload])
 
   return { data: loaded?.data, stale: loaded?.path !== path, loading, error, reload }

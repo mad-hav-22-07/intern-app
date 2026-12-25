@@ -35,15 +35,14 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
 
   useEffect(() => {
     if (!loading) return
-    let current = true
+    const leaving = new AbortController()
     setError(null)
-    api.post<StartedExam>(`/exams/${paper.id}/start`, { challengeId }).then(
-      (exam) => current && setStarted(exam),
-      (e: Error) => current && setError(e.message),
+    // Nothing is saved by it, so it can stop with the page.
+    api.post<StartedExam>(`/exams/${paper.id}/start`, { challengeId }, leaving.signal).then(
+      (exam) => !leaving.signal.aborted && setStarted(exam),
+      (e: Error) => !leaving.signal.aborted && setError(e.message),
     )
-    return () => {
-      current = false
-    }
+    return () => leaving.abort()
   }, [paper.id, challengeId, tries, loading])
 
   if (submission) return <McqResult paper={paper} submission={submission} />

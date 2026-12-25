@@ -91,8 +91,8 @@ async function ask(rollNo: string, question: string, subject: Subject) {
   if (stop.signal.aborted) await loadStatus(rollNo).catch(() => undefined)
 }
 
-async function loadStatus(rollNo: string): Promise<AssistantStatus> {
-  const status = await api.get<AssistantStatus>('/assistant')
+async function loadStatus(rollNo: string, stop?: AbortSignal): Promise<AssistantStatus> {
+  const status = await api.get<AssistantStatus>('/assistant', stop)
   save(rollNo, { ...(chats.get(rollNo) ?? EMPTY), questionsLeft: status.questionsLeftToday })
   return status
 }
@@ -106,14 +106,12 @@ export function useAssistant() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    let mounted = true
-    loadStatus(rollNo).then(
-      (status) => mounted && setOn(status.on),
-      (e: Error) => mounted && setError(e.message),
+    const leaving = new AbortController()
+    loadStatus(rollNo, leaving.signal).then(
+      (status) => !leaving.signal.aborted && setOn(status.on),
+      (e: Error) => !leaving.signal.aborted && setError(e.message),
     )
-    return () => {
-      mounted = false
-    }
+    return () => leaving.abort()
   }, [rollNo, attempt])
 
   return {

@@ -19,6 +19,19 @@ message is safe to show. Days are calendar days in India, decided by the server.
 Each student gets 240 requests a minute, and 100 people searches an hour. After that the answer is 429.
 Live, each running copy of the API counts for itself, so the real limit can be higher.
 
+Two refusals come before anything was read or saved, so the site sends the same request again by itself, a save too
+(`src/lib/api.ts`):
+
+- **503 `database_waking`**: the live database was asleep and is starting, which takes 15 to 30 seconds. Any route that needs
+  a login can answer it. The site asks again every 2 to 4 seconds, for a minute.
+- **429 without our `error`**: AWS had no free copy of the API, so our code never ran. The site tries 3 more times, after
+  0.5 to 3 seconds, then up to 6, then up to 9. A 429 with an `error` is a limit of ours, and the site never repeats it.
+
+The waits are random, so that students who were refused together don't come back together. Leaving the page or signing out
+ends them, but a save goes on unless the dialog it was sent from is closed. Nothing else is ever repeated: after another
+failure, or once a reply from Claude has begun, the server may have saved something. A request that has already reached
+the database waits up to 35 seconds for it, and then fails with a 500.
+
 `POST /api/wake` is what the sign-in page calls once when it opens, to start the sleeping live database early. It takes
 nothing, always answers 204, and asks the database at most once a minute from each copy, whoever calls.
 
@@ -251,7 +264,9 @@ reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `log
 ten minutes. So it can be read while the database is down. But an open Server tab asks for challenges like every other
 page, so it keeps the database awake until 30 minutes after you last used it, at about $0.09 an hour.
 
-- The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
+- The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking.waited`.
+- It has `waking` if the answer was 503 `database_waking`. `waking.askedAgain` counts those. The site asks again, so they
+  aren't in `errors`.
   `delay` and `database` leave them out, and so they do with requests that take as long as Claude writes: `POST
   /assistant`, `POST /feedback`, and the turns, hints and reviews of `/interviews`. A new route that waits for
   Claude goes into `CLAUDE_ROUTES` in the contract. The log query has room for one more, because a `case` in

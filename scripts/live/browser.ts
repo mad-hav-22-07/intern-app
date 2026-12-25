@@ -4,8 +4,8 @@ import { Mismatch, PATIENCE_MS, shows } from '../testers/check'
 import { TESTERS, tourSeen, type TesterName } from '../testers/people'
 import { screenOf, waitWhenResized, type Person, type Size } from '../testers/visit'
 
-/** Asleep, the database takes up to 35 seconds, and the site gives up after 40. */
-export const WAKING_MS = 45_000
+/** Asleep, the database takes up to 35 seconds or longer, and the site asks again for 60. */
+export const WAKING_MS = 65_000
 
 const COGNITO = /^cognito-idp\.[\w-]+\.amazonaws\.com$/
 const LOGIN_KEY = 'ipd.login.v1'

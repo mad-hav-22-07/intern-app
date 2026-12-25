@@ -120,16 +120,16 @@ function databaseAtWork(points: (id: string) => Minutes, start: number, end: num
 // Lines from before `wakeMs` was logged can't say that the database woke, so waiting over 3 seconds for it
 // counts as that: nothing else took so long then. `dbMs > 3000` can go a week, the longest range, after
 // `wakeMs` is live.
-const LINES = `fields toMillis(@timestamp) as at, case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as slowedDown,
-  case(status < 500, 0, ispresent(wakeFailed), 1, 0) as gaveUp,
+const LINES = `fields toMillis(@timestamp) as at, case(ispresent(waking), 0, status >= 500, 1, 0) as failed, case(ispresent(waking), 1, 0) as askedAgain, case(status = 429, 1, 0) as slowedDown,
+  case(status < 500, 0, ispresent(wakeFailed), 1, 0) as gaveUp, case(ispresent(waking), at, status < 500, 0, ispresent(wakeFailed), at, 0) as asleepAt,
   case(wakeMs > 0, 'waking', ${CLAUDE_ROUTES.map((route) => `route = '${route}', 'claude'`).join(', ')}, ispresent(wakeMs), 'ours', dbMs > 3000, 'waking', 'ours') as kind
 | filter ispresent(route) and route not in ${JSON.stringify(IGNORED_ROUTES)} and route not like '${UNKNOWN_ADDRESS}'`
 const COMMON =
   'count(*) as requests, sum(failed) as errors, sum(gaveUp) as gaveUps, pct(ms, 50) as median, pct(ms, 95) as slowest, max(ms) as longest'
 const TOTALS = `${LINES}
-| fields case(gaveUp = 1, at, 0) as gaveUpAt, case(failed = 1, 0, ispresent(wakeFailed), 0, ispresent(dbMs), at, 0) as reachedAt
-| stats ${COMMON}, max(gaveUpAt) as lastGaveUp, max(reachedAt) as lastReached, sum(slowedDown) as refused, count(dbMs) as dbRequests, pct(dbMs, 50) as dbMedian,
-  pct(dbMs, 95) as dbSlowest, max(dbMs) as dbLongest by kind`
+| fields case(asleepAt > 0, 0, failed = 1, 0, ispresent(wakeFailed), 0, ispresent(dbMs), at, 0) as reachedAt
+| stats ${COMMON}, max(asleepAt) as lastAsleep, max(reachedAt) as lastReached, sum(slowedDown) as refused, count(dbMs) as dbRequests, pct(dbMs, 50) as dbMedian,
+  pct(dbMs, 95) as dbSlowest, max(dbMs) as dbLongest by kind, askedAgain`
 const ROUTES = `${LINES}
 | stats ${COMMON} by route, kind`
 
@@ -246,13 +246,13 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
       const highest = (id: string) => inRange(id).reduce<number | null>((most, n) => Math.max(most ?? 0, n), null)
       const counted = metrics && source.functionName
       const totals = log?.totals
-      const ofKind = (kind: string) => totals?.find((r) => r.kind === kind)
-      const ours = ofKind('ours')
-      const woke = ofKind('waking')
-      const wait = delayOf(woke)
+      const ours = totals?.find((r) => r.kind === 'ours')
+      const met = totals?.filter((r) => r.kind === 'waking') ?? []
+      const askedAgain = met.find((r) => whole(r.askedAgain))
+      const waited = met.find((r) => !whole(r.askedAgain))
       const last = (field: string) => Math.max(0, ...(totals ?? []).map((r) => whole(r[field])))
-      const gaveUpAt = last('lastGaveUp')
-      const stillAsleep = gaveUpAt > last('lastReached') && ![...points('units')].some(([at, size]) => at > gaveUpAt && size > 0)
+      const asleepAt = last('lastAsleep')
+      const stillAsleep = asleepAt > last('lastReached') && ![...points('units')].some(([at, size]) => at > asleepAt && size > 0)
       const atWork = databaseAtWork(points, start.getTime(), end.getTime())
 
       return {
@@ -265,14 +265,16 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
         errors: counted || totals ? total(totals ?? [], 'errors') + (counted ? sum('crashes') : 0) : null,
         refused: totals ? total(totals, 'refused') : null,
         database: delay(ours?.dbRequests, ours?.dbMedian, ours?.dbSlowest, ours?.dbLongest),
-        waking: wait && { ...wait, gaveUp: whole(woke?.gaveUps), stillAsleep },
+        waking: met.length
+          ? { askedAgain: whole(askedAgain?.requests), waited: delayOf(waited), gaveUp: whole(waited?.gaveUps), stillAsleep }
+          : null,
         routes: log ? worthALook(byRoute(log.routes)) : null,
         live: metrics
           ? {
               copies: counted ? (highest('copies') ?? 0) : null,
               turnedAway: counted ? sum('throttles') : null,
               // A request that waited can be in the log minutes before the wake is in the metrics.
-              databaseWakes: highest('units') === null ? null : atWork.wakes || (wait && !stillAsleep ? 1 : 0),
+              databaseWakes: highest('units') === null ? null : atWork.wakes || (met.length && !stillAsleep ? 1 : 0),
               databaseUnits: highest('units'),
               databasePercent: highest('percent'),
               databaseFullMinutes: counted ? atWork.fullMinutes : null,

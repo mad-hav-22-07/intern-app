@@ -1,6 +1,8 @@
 import type { ApiErrorBody } from '@shared/contracts/common'
+import { DATABASE_WAKING } from '@shared/contracts/waking'
 import { restore } from '@/lib/auth'
-import { getToken } from '@/lib/session'
+import { getToken, untilSignOut } from '@/lib/session'
+import { startWaiting } from '@/lib/waiting'
 
 export class ApiError extends Error {
   constructor(
@@ -12,17 +14,24 @@ export class ApiError extends Error {
   }
 }
 
-// The database sleeps when nobody is using it and can take 15 to 30 seconds to wake.
+/** For one try. Longer than the server ever works on anything but a streamed reply. */
 const TIMEOUT_MS = 40_000
 /** For a whole reply that arrives in pieces. The server ends one after 45 seconds at most. */
 const STREAM_TIMEOUT_MS = 50_000
+
+/** How often a request that Lambda had no room for is sent again. */
+const TRIES_AGAIN = 3
+/** Waking takes 15 to 30 seconds, and longer after a day or more of sleep. */
+const WAKING_MS = 60_000
+/** Random, so that many students who were refused together don't come back together. */
+const between = (from: number, to: number) => from + Math.random() * (to - from)
 
 async function sha256(text: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function send(method: string, path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+async function sendOnce(method: string, path: string, payload: string | undefined, signal: AbortSignal): Promise<Response> {
   // Renews an expired login first. If that fails, the server's own answer says what is wrong.
   await restore().catch(() => false)
   const token = getToken()
@@ -30,7 +39,6 @@ async function send(method: string, path: string, body: unknown, signal: AbortSi
   // For CloudFront, once it is in front of the live site: its signature will take the place of `authorization`,
   // and Lambda will refuse a change whose body doesn't match this hash.
   if (token) headers['x-login'] = `Bearer ${token}`
-  const payload = body === undefined ? undefined : JSON.stringify(body)
   if (payload !== undefined) headers['content-type'] = 'application/json'
   if (method !== 'GET') headers['x-amz-content-sha256'] = await sha256(payload ?? '')
 
@@ -47,19 +55,112 @@ async function send(method: string, path: string, body: unknown, signal: AbortSi
   }
 
   if (res.ok) return res
-  const error = ((await res.json().catch(() => null)) as ApiErrorBody | null)?.error
+  const text = await res.text().catch(() => null)
+  const error = errorIn(text)
+  // Every refusal of ours has an `error`. Without one, Lambda refused it before our code ran.
+  if (res.status === 429 && text !== null && !error) {
+    throw new ApiError(429, SITE_BUSY, 'Too many students are using the site right now. Wait a minute and try again.')
+  }
   throw new ApiError(res.status, error?.code ?? 'unknown', error?.message ?? 'Something broke on our side. Try again.')
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await send(method, path, body, AbortSignal.timeout(TIMEOUT_MS))
+function errorIn(text: string | null): ApiErrorBody['error'] | undefined {
+  try {
+    return (JSON.parse(text ?? '') as Partial<ApiErrorBody> | null)?.error
+  } catch {
+    return undefined
+  }
+}
+
+const SITE_BUSY = 'site_busy'
+
+/** Ends with the first of them. `AbortSignal.any` does the same, but Safari has it only since 17.4. */
+function firstOf(signals: AbortSignal[]): AbortSignal {
+  const first = new AbortController()
+  for (const signal of signals) {
+    if (signal.aborted) first.abort(signal.reason)
+    else signal.addEventListener('abort', () => first.abort(signal.reason), { signal: first.signal })
+  }
+  return first.signal
+}
+
+/** Resolves after a while, or rejects as soon as one of `stops` says that nobody needs the answer any more. */
+const pause = (ms: number, stops: AbortSignal[]) =>
+  new Promise<void>((resolve, reject) => {
+    const over = new AbortController()
+    const giveUp = () => {
+      over.abort()
+      clearTimeout(timer)
+      reject(new ApiError(0, 'stopped', 'This was stopped before it reached the server.'))
+    }
+    const timer = setTimeout(() => {
+      over.abort()
+      resolve()
+    }, ms)
+    for (const stop of stops) {
+      if (stop.aborted) giveUp()
+      else stop.addEventListener('abort', giveUp, { signal: over.signal })
+    }
+  })
+
+/**
+ * Sends a request again only after the two refusals that come before anything was read or saved, so it is safe for
+ * a save too. After any other failure the server may have saved it. `stop` ends the asking, and `cutOff` also a try
+ * that is on its way.
+ */
+async function send(
+  method: string,
+  path: string,
+  body: unknown,
+  limitMs: number,
+  stop: AbortSignal | undefined,
+  cutOff: AbortSignal | undefined,
+): Promise<Response> {
+  const payload = body === undefined ? undefined : JSON.stringify(body)
+  const stops = [untilSignOut(), ...(stop ? [stop] : [])]
+  let waiting: ReturnType<typeof startWaiting> | undefined
+  let refusals = 0
+  let wakingSince: number | undefined
+  try {
+    for (;;) {
+      try {
+        const signals = [AbortSignal.timeout(limitMs), ...(cutOff ? [cutOff] : [])]
+        return await sendOnce(method, path, payload, firstOf(signals))
+      } catch (error) {
+        const { code } = error as ApiError
+        let wait: number
+        if (code === SITE_BUSY && refusals < TRIES_AGAIN) {
+          refusals++
+          wait = between(500, 3000) * refusals
+        } else if (code === DATABASE_WAKING) {
+          wakingSince ??= Date.now()
+          wait = between(2000, 4000)
+          if (Date.now() + wait > wakingSince + WAKING_MS) throw error
+          // It got through, so what comes next is a new crowd.
+          refusals = 0
+        } else throw error
+        const why = code === SITE_BUSY ? 'busy' : 'waking'
+        if (waiting) waiting.now(why)
+        else waiting = startWaiting(why)
+        await pause(wait, stops)
+      }
+    }
+  } finally {
+    waiting?.end()
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown, stop?: AbortSignal): Promise<T> {
+  // A save that is on its way may arrive all the same, so it is left to finish.
+  const res = await send(method, path, body, TIMEOUT_MS, stop, method === 'GET' ? stop : undefined)
   if (res.status === 204) return undefined as T
   return (await res.json().catch(() => null)) as T
 }
 
 /** Gives each line of a reply as soon as it has arrived. */
 async function* stream<T>(path: string, body: unknown, stop: AbortSignal): AsyncGenerator<T> {
-  const res = await send('POST', path, body, AbortSignal.any([stop, AbortSignal.timeout(STREAM_TIMEOUT_MS)]))
+  // Once the reply has begun, nothing sends the question again.
+  const res = await send('POST', path, body, STREAM_TIMEOUT_MS, stop, stop)
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
   let rest = ''
   for (;;) {
@@ -75,8 +176,9 @@ async function* stream<T>(path: string, body: unknown, stop: AbortSignal): Async
 
 /** Paths start after `/api`: `api.get<Me>('/me')`. Response types live in `shared/contracts`. */
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T = void>(path: string, body?: unknown) => request<T>('POST', path, body),
+  /** `stop` is for when the student has left the page that needs it. */
+  get: <T>(path: string, stop?: AbortSignal) => request<T>('GET', path, undefined, stop),
+  post: <T = void>(path: string, body?: unknown, stop?: AbortSignal) => request<T>('POST', path, body, stop),
   put: <T = void>(path: string, body?: unknown) => request<T>('PUT', path, body),
   patch: <T = void>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   delete: <T = void>(path: string) => request<T>('DELETE', path),

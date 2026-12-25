@@ -61,10 +61,12 @@ export function watchChallenges(
     if (wait < MAX_WAIT_MS) timer = setTimeout(update, wait)
   }
 
+  let leaving = new AbortController()
   const tabs = joinTabs<Reply>(`ipd.challenges.${id}`)
   const { sign, refresh, recheck, stop } = createAsker<Reply>({
     async ask() {
-      const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates')
+      leaving = new AbortController()
+      const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates', leaving.signal)
       return { offset: Date.parse(now) - Date.now(), challenges }
     },
     onReply({ offset, challenges }) {
@@ -105,6 +107,7 @@ export function watchChallenges(
     },
     stop() {
       stop()
+      leaving.abort()
       clearTimeout(timer)
       tabs.leave()
       for (const event of SIGNS) window.removeEventListener(event, sign, { capture: true })

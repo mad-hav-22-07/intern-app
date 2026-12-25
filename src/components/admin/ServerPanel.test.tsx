@@ -14,7 +14,7 @@ const stats: ServerStats = {
   errors: 0,
   refused: 0,
   database: { requests: 1100, median: 40, slowest: 310, longest: 2500 },
-  waking: { requests: 3, median: 9000, slowest: 19_000, longest: 19_000, gaveUp: 0, stillAsleep: false },
+  waking: { askedAgain: 0, waited: { requests: 3, median: 9000, slowest: 19_000, longest: 19_000 }, gaveUp: 0, stillAsleep: false },
   routes: [
     { route: 'GET /api/forum/posts/:id', requests: 60, errors: 2, delay: { requests: 58, median: 90, slowest: 1240, longest: 2900 } },
     { route: 'GET /api/friends', requests: 3, errors: 0, delay: { requests: 3, median: 71, slowest: 71, longest: 438 } },
@@ -43,7 +43,7 @@ test('says how the server is doing, where the numbers came from and when', async
   expect((await row('Database size')).getByText('38% of its limit')).toBeTruthy()
   expect(screen.getByText(/Read at 5:30 pm from CloudWatch/)).toBeTruthy()
   expect(screen.queryByText('Look at this')).toBeNull()
-  expect(get).toHaveBeenCalledWith('/admin/server?range=hour')
+  expect(get.mock.calls[0][0]).toBe('/admin/server?range=hour')
 })
 
 /** The hour the owner asked about: a wake, four requests, and nothing wrong. `cloudwatch.test.ts` works it out. */
@@ -52,7 +52,7 @@ const quietHour: ServerStats = {
   requests: 4,
   delay: { requests: 3, median: 96, slowest: 438, longest: 438 },
   database: { requests: 3, median: 41, slowest: 328, longest: 328 },
-  waking: { requests: 1, median: 15_200, slowest: 15_200, longest: 15_200, gaveUp: 0, stillAsleep: false },
+  waking: { askedAgain: 0, waited: { requests: 1, median: 15_200, slowest: 15_200, longest: 15_200 }, gaveUp: 0, stillAsleep: false },
   routes: [],
   live: { copies: 2, turnedAway: 0, databaseWakes: 1, databaseUnits: 2, databasePercent: 100, databaseFullMinutes: 0 },
 }
@@ -74,7 +74,7 @@ const marked = () =>
     .queryAllByText('Look at this')
     .map((mark) => (within(mark.closest('tr')!).queryByRole('rowheader') ?? mark.previousElementSibling!).textContent)
 
-const gaveUp = { requests: 2, median: 35_100, slowest: 35_118, longest: 35_118, gaveUp: 2, stillAsleep: true }
+const gaveUp = { askedAgain: 0, waited: { requests: 2, median: 35_100, slowest: 35_118, longest: 35_118 }, gaveUp: 2, stillAsleep: true }
 const failing = (errors: number, route = 'GET /api/me') => ({ route, requests: 30, errors, delay: null })
 
 test.each<[string, Partial<ServerStats>, string[], RegExp]>([
@@ -118,7 +118,7 @@ test('what needs nothing done is never marked: a student told to slow down, a lo
   vi.spyOn(api, 'get').mockResolvedValue({
     ...stats,
     refused: 40,
-    waking: { requests: 30, median: 19_000, slowest: 34_000, longest: 34_000, gaveUp: 0, stillAsleep: false },
+    waking: { askedAgain: 40, waited: { requests: 30, median: 19_000, slowest: 34_000, longest: 34_000 }, gaveUp: 0, stillAsleep: false },
     delay: { requests: 19, median: 900, slowest: 9000, longest: 9000 },
     live: { ...stats.live!, databasePercent: 100 },
   })
@@ -133,6 +133,14 @@ test('requests that gave up on a wake are explained, and nothing is blamed once 
   expect((await row('Errors')).getByText('2 gave up while the database was waking')).toBeTruthy()
   expect((await row('Database woke up')).getByText(/2 of these gave up/)).toBeTruthy()
   expect((await row('Database woke up')).getByText(/nothing to do/)).toBeTruthy()
+  expect(marked()).toEqual([])
+})
+
+test('answers that said only that the database is waking are shown with the wake, and not as errors', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ ...stats, errors: 0, waking: { askedAgain: 14, waited: null, gaveUp: 0, stillAsleep: false } })
+  render(<ServerPanel />)
+  expect((await row('Database woke up')).getByText('the site asked again 14 times')).toBeTruthy()
+  expect((await row('Errors')).getByText('0')).toBeTruthy()
   expect(marked()).toEqual([])
 })
 

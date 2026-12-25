@@ -1,7 +1,8 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { AwsDataApiPgDatabase } from 'drizzle-orm/aws-data-api/pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
-import { gaveUpOnWake, timeDatabase, waitedForWake } from '../traffic'
+import { databaseWaking } from '../errors'
+import { gaveUpOnWake, reachedDatabase, timeDatabase, turnedBackByWake, waitedForWake } from '../traffic'
 import type * as schema from './schema'
 
 /** The part of Drizzle that behaves the same on a laptop, in tests and on Aurora. */
@@ -24,8 +25,8 @@ export async function openLocalDb(dataDir?: string): Promise<{ db: Db; close: ()
 export type AuroraConfig = { database: string; resourceArn: string; secretArn: string }
 
 /**
- * How long a request waits for a paused Aurora, which takes 15 to 30 seconds to start. The site gives
- * up after 40, and Lambda and whatever sits in front of it must allow at least that long.
+ * How long a script waits for a paused Aurora, which takes 15 to 30 seconds to start. So does a request that has
+ * reached the database before. Any other is told at once, so that it doesn't keep a copy of the API busy.
  */
 const WAKE_MS = 35_000
 
@@ -40,10 +41,16 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
       const from = Date.now()
       for (;;) {
         try {
-          return await send(command)
+          const reply = await send(command)
+          reachedDatabase()
+          return reply
         } catch (error) {
           // A refused statement never ran, so sending it again can't save anything twice.
-          if (!(error instanceof DatabaseResumingException)) throw error
+          if (!(error instanceof DatabaseResumingException)) {
+            reachedDatabase()
+            throw error
+          }
+          if (turnedBackByWake(Date.now() - from)) throw databaseWaking()
           if (Date.now() - from > WAKE_MS) {
             gaveUpOnWake()
             throw error

@@ -138,9 +138,9 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   functions that can run at once, and Lambda takes at most 10 requests a second for each. This holds for Lambda only.
   Cognito's limits on requests per second are shared by every user pool in the account and region, and the browser
   calls Cognito directly.
-- **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Otherwise
-  each waiting request keeps one of the 40 copies busy, as does each reply that Claude is writing. When all are busy,
-  pages and files are refused too. Someone who meets that has to reload.
+- **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Each reply
+  that Claude is writing keeps one of the 40 copies busy. When all are busy, pages and files are refused too. The site
+  repeats its own requests up to 3 times, but someone whose page or files were refused has to reload.
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
@@ -150,8 +150,8 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   that number changes the database in place: AWS doesn't replace or restart it. Every quiet spell costs up to $0.04 more
   than with 5 minutes, which is the shortest AWS allows. Opening the sign-in page starts waking it, so much of the wait
   is over by the time someone has typed a password.
-- **Waiting for the database.** The API waits 35 seconds for it to wake, and Lambda allows 45. After a day or more of sleep, AWS
-  says waking can take over 30 seconds, so the first try may fail and the second work.
+- **Waiting for the database.** The API says at once that it is waking, and the site asks again for a minute. After a day or
+  more of sleep, AWS says waking can take over 30 seconds. A release waits 35 seconds for each statement.
 - **What a page may load** is in `content-security-policy.ts`. A new outside address has to be added there.
 
 ## What it costs

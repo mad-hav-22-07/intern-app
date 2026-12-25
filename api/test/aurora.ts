@@ -34,6 +34,7 @@ function toField(value: unknown): Field {
 export async function openTestAurora() {
   const pg = await PGlite.create()
   let refusals = 0
+  let awakeFor = 0
   let lastTurn = Promise.resolve()
   let endTransaction = () => {}
 
@@ -87,7 +88,8 @@ export async function openTestAurora() {
     const body = JSON.parse(Buffer.concat(await request.toArray()).toString())
     const refuse = (type: string, message: string) =>
       response.writeHead(400, { 'x-amzn-errortype': type }).end(JSON.stringify({ message }))
-    if (refusals > 0) {
+    if (awakeFor > 0) awakeFor--
+    else if (refusals > 0) {
       refusals--
       return refuse('DatabaseResumingException', 'The Aurora DB instance is resuming after being auto-paused.')
     }
@@ -108,9 +110,10 @@ export async function openTestAurora() {
   const db = await openAuroraDb({ database: 'd', resourceArn: 'r', secretArn: 's' })
   return {
     db,
-    /** Refuses the next few calls, as Aurora does while it wakes up. */
-    sleep: (calls: number) => {
+    /** Refuses the next few calls, as Aurora does while it wakes up, or those that come `after` some more. */
+    sleep: (calls: number, after = 0) => {
       refusals = calls
+      awakeFor = after
     },
     refusalsLeft: () => refusals,
     close: async () => {

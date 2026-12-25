@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
 import { useApp } from '@/context/AppContext'
 import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource } from '@/data/roles'
+import { useLeaving } from '@/hooks/useLeaving'
 import { api } from '@/lib/api'
 import { browserNotices } from '@/lib/browserNotices'
 import { useWide } from '@/hooks/useWide'
@@ -85,10 +86,12 @@ function StudyProgress() {
 function ForumNumbers() {
   const [stats, setStats] = useState<ForumStats | null>(null)
   const [failed, setFailed] = useState(false)
+  const leaving = useLeaving()
   const load = useCallback(() => {
+    const { signal } = leaving.current
     setFailed(false)
-    api.get<ForumStats>('/forum/stats').then(setStats, () => setFailed(true))
-  }, [])
+    api.get<ForumStats>('/forum/stats', signal).then(setStats, () => !signal.aborted && setFailed(true))
+  }, [leaving])
   useEffect(load, [load])
 
   if (failed) {

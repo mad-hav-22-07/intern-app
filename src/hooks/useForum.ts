@@ -12,21 +12,23 @@ const INPUT_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel']
 
 /**
  * Loads data, then refreshes it on window focus, every 30 seconds while the student is active in a
- * visible tab, and as soon as they come back from a break. `get` must keep its identity between renders; a new one means a new load. `merge` limits
+ * visible tab, and as soon as they come back from a break. `get` must keep its identity between renders; a new one means a new load.
+ * It gets a signal that ends when its answer is no longer wanted. `merge` limits
  * what a background refresh may change on screen.
  */
-export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) => T) {
+export function useLive<T>(get: (stop: AbortSignal) => Promise<T>, merge?: (shown: T, fresh: T) => T) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [busy, setBusy] = useState(true)
-  const latest = useRef(0)
+  const latest = useRef(new AbortController())
   const loading = useRef(false)
   const writes = useRef(0)
 
   const load = useCallback(
     async (background: boolean) => {
       if (background && loading.current) return
-      const ticket = ++latest.current
+      latest.current.abort()
+      const { signal } = (latest.current = new AbortController())
       if (!background) {
         loading.current = true
         setBusy(true)
@@ -37,18 +39,18 @@ export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) =
         // A response from before your own write would undo it on screen, so ask again.
         do {
           before = writes.current
-          fresh = await get()
-          if (ticket !== latest.current) return
+          fresh = await get(signal)
+          if (signal.aborted) return
         } while (before !== writes.current)
         setData((shown) => (background && shown && merge ? merge(shown, fresh) : fresh))
         setError(null)
       } catch (e) {
-        if (ticket !== latest.current) return
+        if (signal.aborted) return
         if (!(e instanceof ApiError)) throw e
         setError(e)
         if (!background || e.status === 404) setData(null)
       } finally {
-        if (ticket === latest.current && !background) {
+        if (!signal.aborted && !background) {
           loading.current = false
           setBusy(false)
         }
@@ -81,7 +83,7 @@ export function useLive<T>(get: () => Promise<T>, merge?: (shown: T, fresh: T) =
     window.addEventListener('focus', onFocus)
     for (const event of INPUT_EVENTS) window.addEventListener(event, onInput, { capture: true, passive: true })
     return () => {
-      latest.current++
+      latest.current.abort()
       clearInterval(timer)
       window.removeEventListener('focus', onFocus)
       for (const event of INPUT_EVENTS) window.removeEventListener(event, onInput, { capture: true })
@@ -171,10 +173,10 @@ const applyToList = (list: PostList, change: Votable): PostList => ({
 })
 
 export function useForumList({ topic, range, sort, q, limit }: PostQuery) {
-  const get = useCallback(async (): Promise<PostList> => {
+  const get = useCallback(async (stop: AbortSignal): Promise<PostList> => {
     const [posts, counts] = await Promise.all([
-      forumApi.listPosts({ topic, range, sort, q, limit }),
-      forumApi.topicCounts(),
+      forumApi.listPosts({ topic, range, sort, q, limit }, stop),
+      forumApi.topicCounts(stop),
     ])
     return { posts, counts, newPosts: 0, hasMore: posts.length === limit }
   }, [topic, range, sort, q, limit])
@@ -192,7 +194,7 @@ const applyToThread = (thread: Thread, change: { id: string } & Partial<Votable 
 })
 
 export function useForumThread(postId: string) {
-  const live = useLive(useCallback(() => forumApi.getThread(postId), [postId]))
+  const live = useLive(useCallback((stop: AbortSignal) => forumApi.getThread(postId, stop), [postId]))
   const { data, write } = live
 
   const [sort, setSort] = useState<CommentSort>('best')

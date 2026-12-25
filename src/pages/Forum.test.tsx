@@ -48,6 +48,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   logActivity.mockClear()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -88,4 +89,28 @@ test.each([
   await waitFor(() => expect(sent).toMatchObject([{ isAnonymous: anonymous }]))
   await screen.findByText(comment.body, { selector: ':not(textarea)' })
   expect(logActivity).toHaveBeenCalledTimes(counted)
+})
+
+test('closing the dialog of a post that is still waiting to be sent stops it, since its draft stays', async () => {
+  let refusals = 0
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (init.method !== 'POST') return answer(url, init)
+    refusals++
+    return new Response('{"message":"Rate Exceeded."}', { status: 429 })
+  })
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  open('/forum')
+  await userEvent.click(screen.getByRole('button', { name: 'New post' }))
+  await userEvent.type(screen.getByLabelText('Title'), post.title)
+  await userEvent.type(screen.getByLabelText('Body'), post.body)
+  await userEvent.click(screen.getByRole('button', { name: 'Post' }))
+  await waitFor(() => expect(refusals).toBe(1))
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  // The second try would have come after half a second.
+  await new Promise((resolve) => setTimeout(resolve, 800))
+  expect(refusals).toBe(1)
+
+  await userEvent.click(screen.getByRole('button', { name: 'New post' }))
+  expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe(post.title)
 })

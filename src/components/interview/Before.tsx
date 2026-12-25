@@ -4,6 +4,7 @@ import { LoadError } from '@/components/friends/Status'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { BackLink, PageHeader, SectionTitle, Skeleton } from '@/components/ui/Page'
 import { useInterviews, useInterviewStatus } from '@/hooks/useInterviews'
+import { useLeaving } from '@/hooks/useLeaving'
 import type { RoleId } from '@/data/roles'
 
 type Props = {
@@ -16,6 +17,7 @@ export function Before({ round, role }: Props) {
   const navigate = useNavigate()
   const { start } = useInterviews()
   const { status, error, reload } = useInterviewStatus()
+  const leaving = useLeaving()
   const [starting, setStarting] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
   const canStart = Boolean(status?.on && status.interviewsLeftToday > 0)
@@ -24,7 +26,7 @@ export function Before({ round, role }: Props) {
     setStarting(true)
     setRefused(null)
     try {
-      navigate(`?interview=${await start({ roundId: round.id, role })}`, { replace: true })
+      navigate(`?interview=${await start({ roundId: round.id, role }, leaving.current.signal)}`, { replace: true })
     } catch (e) {
       setRefused((e as Error).message)
       setStarting(false)

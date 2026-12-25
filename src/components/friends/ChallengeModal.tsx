@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useChallenges } from '@/context/ChallengesContext'
 import { useRole } from '@/context/useRole'
 import { ROLES } from '@/data/roles'
+import { useLeaving } from '@/hooks/useLeaving'
 import { api } from '@/lib/api'
 import { findPaper, ROUNDS } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
@@ -42,6 +43,7 @@ export default function ChallengeModal({
   const [first] = [...byRole[0].exams, ...byRole[0].rounds]
   const paper = exams && choice && findPaper(exams, choice) ? choice : first?.id
   const [startsInMins, setStartsInMins] = useState<ChallengeInput['startsInMins']>(START_DELAYS[0])
+  const leaving = useLeaving()
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -51,7 +53,7 @@ export default function ChallengeModal({
     setError(null)
     const input: ChallengeInput = { opponentId: opponent, examId: paper, startsInMins }
     try {
-      const { id } = await api.post<Challenge>('/friends/challenges', input)
+      const { id } = await api.post<Challenge>('/friends/challenges', input, leaving.current.signal)
       void refresh()
       // Going back leads to Mock exams, and not to this form again.
       await navigate(`/mock-exam?challenge=${id}`, { replace: examId !== undefined })

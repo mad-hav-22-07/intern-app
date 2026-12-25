@@ -40,8 +40,8 @@ the assistant, and what it looks up for them, goes to Anthropic, outside AWS, wi
 So does an answer to a practice case, when the student asks to have it checked, and what they type in a mock
 interview with Claude.
 
-The live database sleeps after 30 idle minutes, and the first request then takes 15 to 30 seconds. Pages must show
-a loading state and not give up early. We keep it awake during testing hours.
+The live database sleeps after 30 idle minutes, and the first request then takes 15 to 30 seconds. Pages show
+a loading state and ask again for a minute. We keep it awake during testing hours.
 
 ## Dates
 

@@ -57,8 +57,8 @@ export default function Forum() {
   const { data, error, busy, reload, refresh, vote } = useForumList({ topic: topic?.id ?? 'all', range, sort, q, limit })
   const [composing, setComposing] = useState(false)
 
-  const createPost = async (input: PostInput) => {
-    const post = await forumApi.createPost(input)
+  const createPost = async (input: PostInput, stop: AbortSignal) => {
+    const post = await forumApi.createPost(input, stop)
     // Friends would see this count go up just as an anonymous post appears.
     if (!input.isAnonymous) logActivity('forum')
     nav(`/forum/${post.id}`)
