@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ROLES } from '@/data/roles'
+import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 
 const INSIDE = [
@@ -60,8 +61,14 @@ export function AuthPage({ children }: { children: ReactNode }) {
 }
 
 export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
+  const heading = useRef<HTMLDivElement>(null)
+  // With a phone on its side, the button of the step before was so far down that this would be above the screen.
+  useEffect(() => {
+    if (!isWide()) heading.current!.scrollIntoView({ block: 'nearest' })
+  }, [])
+
   return (
-    <div className="pb-2">
+    <div ref={heading} className="pb-2">
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="mt-1 text-sm text-muted">{children}</p>
     </div>

@@ -1,15 +1,19 @@
 import { Suspense, useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { TourOpener } from '@/components/tour/TourOpener'
 import { useChallenges } from '@/context/ChallengesContext'
-import { useWide } from '@/hooks/useWide'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Loading } from './Loading'
 import { PhoneBar, Sidebar, titleFor, usePlace } from './Nav'
 
+/** What a list opens at its own address. */
+const OPENS = ['paper', 'challenge', 'round', 'fixed', 'interview']
+
 export default function Shell() {
   const { setPopupSlot } = useChallenges()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const isGoingBack = useNavigationType() === 'POP'
   const place = usePlace()
   const wide = useWide()
 
@@ -17,6 +21,13 @@ export default function Shell() {
     window.scrollTo(0, 0)
     document.title = `${titleFor(place)} · Internship Prep`
   }, [pathname, place])
+
+  const params = new URLSearchParams(search)
+  const opened = OPENS.map((name) => params.get(name)).join()
+  // Going back, the browser finds their place in the list again.
+  useEffect(() => {
+    if (!isGoingBack) phoneToTop()
+  }, [opened])
 
   return (
     <div className="min-h-dvh">

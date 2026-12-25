@@ -1,6 +1,6 @@
 import type { FriendsOverview } from '@shared/contracts/friends'
 import { lacks, same, shows } from '../check'
-import { fitsEverySize } from '../fits'
+import { fitsEverySize, opensAtTop } from '../fits'
 import { TESTERS } from '../people'
 import { PHONE, type Feature } from '../visit'
 import { isTold, popup } from './challengeStart'
@@ -143,11 +143,14 @@ export const interviewer: Feature = {
       await tap('End interview')
       await tap('End and get my review')
       await shows(said, 'Practise next')
+      await opensAtTop(phone, 'Market making')
       await phone.getByText('What was said').first().tap()
       await fitsEverySize(phone, 'the review')
       await go('/mock-interview')
       await shows(said, 'Your reviews')
       await fitsEverySize(phone, 'the list with a review')
+      await said.getByRole('link', { name: 'Market making', exact: true }).tap()
+      await opensAtTop(phone, 'Market making')
     })
     await check('Bala signs in on the same laptop and sees none of it', async () => {
       await page.evaluate((login) => localStorage.setItem('ipd.login.v1', login), `dev.${TESTERS.bala.roll}`)

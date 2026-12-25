@@ -5,6 +5,7 @@ import type { InterviewProblem, InterviewReview, ReviewedQuestion } from '@share
 import { Button, buttonClass } from '@/components/ui/Button'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useInterview, type Interview, type Said } from '@/hooks/useInterviews'
+import { isWide, phoneToTop } from '@/hooks/useWide'
 import { useNoInterruptions } from '@/lib/onClock'
 
 /** The student's side on the left, what the interviewer makes of it on the right. */
@@ -118,9 +119,10 @@ export function Review({ interview, label }: { interview: Interview; label: stri
   useNoInterruptions(waiting === 'review')
   const verdict = useRef<HTMLHeadingElement>(null)
   const wasMissing = useRef(!review)
-  // Someone who waited for it is taken to its first line.
+  // Someone who waited for it is taken to its first line. On a phone that would push the title off the screen.
   useEffect(() => {
-    if (review && wasMissing.current) verdict.current?.focus()
+    if (review && wasMissing.current) verdict.current?.focus({ preventScroll: !isWide() })
+    phoneToTop()
   }, [review])
 
   const day = new Date(startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })

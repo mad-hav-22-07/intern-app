@@ -12,7 +12,7 @@ import { dayKey, daysUntil, istDate, istTime, relativeLabel } from '@/data/compe
 import { KIND_LABEL } from '@/data/daily'
 import { ROLES, type Resource, type Role, type RoleId } from '@/data/roles'
 import { useContests } from '@/hooks/useContests'
-import { useWide } from '@/hooks/useWide'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { dailyFor, solveKey } from '@/lib/daily'
 import { KIND, useResourceState, type ResourceState } from '@/lib/useResourceState'
@@ -242,6 +242,7 @@ function ChooseRoles() {
     setError(null)
     try {
       await setProfile({ targetRoles: roles })
+      phoneToTop()
     } catch (e) {
       setError((e as Error).message)
       setSaving(false)

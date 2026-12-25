@@ -1,6 +1,6 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
 import Shell from './Shell'
 
@@ -62,4 +62,21 @@ test('Escape closes the menu and gives the focus back to its button', async () =
   await userEvent.keyboard('{Escape}')
   expect(menu()).toBeNull()
   expect(document.activeElement).toBe(button())
+})
+
+test('a paper opened from far down its list starts at the top, and a filter or going back moves nothing', async () => {
+  const toTop = vi.spyOn(window, 'scrollTo')
+  const router = createMemoryRouter(
+    [{ element: <Shell />, children: [{ path: '*', element: <p>The page</p> }] }],
+    { initialEntries: ['/mock-exam'] },
+  )
+  render(<RouterProvider router={router} />)
+  toTop.mockClear()
+
+  await act(() => router.navigate('/mock-exam?q=dp'))
+  expect(toTop).not.toHaveBeenCalled()
+  await act(() => router.navigate('/mock-exam?paper=cr9'))
+  expect(toTop).toHaveBeenCalledExactlyOnceWith(0, 0)
+  await act(() => router.navigate(-1))
+  expect(toTop).toHaveBeenCalledOnce()
 })

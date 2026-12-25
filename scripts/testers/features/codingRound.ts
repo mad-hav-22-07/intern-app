@@ -1,6 +1,6 @@
 import { SOLUTIONS } from '../../solutions'
 import { same, shows } from '../check'
-import { fitsEverySize } from '../fits'
+import { fitsEverySize, opensAtTop } from '../fits'
 import { PHONE, type Feature } from '../visit'
 
 const ROUND = 'One string problem'
@@ -55,6 +55,23 @@ export const codingRound: Feature = {
       await page.getByRole('link', { name: 'Open One array problem' }).click()
       await main.getByText('Your submission, not judged').click()
       await shows(main, '# my own try')
+    })
+
+    await check('On a phone she starts the last round in the list, and first sees that a laptop is better', async () => {
+      const { page: small, go: openOnPhone } = await open('asha', PHONE)
+      const round = small.getByRole('link', { name: 'Start: Hard prefix sums and DP' })
+      for (const size of [PHONE, { width: 740, height: 360 }]) {
+        await small.setViewportSize(size)
+        await openOnPhone('/mock-exam?role=quant')
+        await round.tap()
+        await opensAtTop(small, 'Hard prefix sums and DP')
+        const warning = (await small.getByText('A laptop is better for this round.').boundingBox())!
+        same(warning.y + warning.height < size.height, true, `the warning on the screen, ${size.width} wide:`)
+        await small.goBack()
+        await round.waitFor()
+        await small.waitForLoadState('networkidle')
+        same((await round.boundingBox())!.y < size.height, true, 'going back, her place in the list:')
+      }
     })
 
     const { page: phone, go } = await open('chitra', PHONE)

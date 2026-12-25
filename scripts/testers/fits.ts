@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
 import type { Page } from 'playwright-core'
-import { same } from './check'
+import { same, shows } from './check'
 import { PHONE } from './visit'
 
 /** Upright, on its side, and a tablet. */
@@ -65,6 +65,13 @@ export async function misfits(page: Page, within = 'body'): Promise<string[]> {
     window.scrollTo(0, 0)
     return found
   }, within)
+}
+
+/** A press on something far down one page must not leave the next one, at the same address, scrolled as far. */
+export async function opensAtTop(page: Page, title: string) {
+  await shows(page.getByRole('heading', { level: 1 }), title)
+  await page.waitForLoadState('networkidle')
+  same(await page.evaluate('scrollY'), 0, `how many pixels down "${title}" opens:`)
 }
 
 /** For what is behind a press, such as a paper: checks it at every size, and leaves the phone upright. */

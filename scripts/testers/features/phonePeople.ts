@@ -1,7 +1,7 @@
 import type { Page } from 'playwright-core'
 import type { Challenge, FriendsOverview } from '@shared/contracts/friends'
 import { gone, lacks, same, shows, textOf } from '../check'
-import { misfits } from '../fits'
+import { misfits, opensAtTop } from '../fits'
 import { PHONE, type Feature } from '../visit'
 
 const ON_ITS_SIDE = { width: 740, height: 360 }
@@ -25,9 +25,12 @@ export const phonePeople: Feature = {
       await page.goto('/login')
       await press(page, 'Create an account')
       await typeInto(page, 'Roll number or institute email', 'zz24b105')
+      await page.setViewportSize(ON_ITS_SIDE)
       await press(page, 'Send code')
       const note = page.getByText('Your code is')
       await note.waitFor()
+      const { y } = (await page.getByRole('heading', { name: 'Check your email' }).boundingBox())!
+      same(y >= 0 && y < ON_ITS_SIDE.height, true, 'with the phone on its side, the title of the next step in sight:')
       await fits(page, 'the page with the code')
       await typeInto(page, 'Code from the email', /\d{6}/.exec(await textOf(note))![0])
       await press(page, 'Continue')
@@ -37,8 +40,10 @@ export const phonePeople: Feature = {
       await press(page, 'Create account')
       await shows(page.getByRole('heading', { level: 1 }), 'Which roles are you preparing for?')
       await fits(page, 'the choice of roles')
-      await page.goto('/profile')
       await page.getByRole('checkbox', { name: /^Quant/ }).tap()
+      await press(page, 'Save and continue')
+      await page.getByRole('dialog').getByRole('button', { name: 'Skip' }).tap()
+      await opensAtTop(page, new Date().toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }))
       await page.getByRole('button', { name: /^Preparing for Quant/ }).waitFor()
     })
 

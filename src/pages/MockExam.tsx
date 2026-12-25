@@ -22,6 +22,7 @@ import { TEST_ADVICE } from '@/data/advice'
 import { PROBLEM_MAP } from '@/data/coding'
 import { BORROWED_PAPERS } from '@/data/examTemplates'
 import { ROLE_MAP, type Role } from '@/data/roles'
+import { phoneToTop } from '@/hooks/useWide'
 
 /** The list, one paper (`?paper=`), or a friend's challenge (`?challenge=`), which opens whatever the role. */
 export default function MockExam() {
@@ -39,7 +40,13 @@ function ChallengePaper({ id }: { id: string }) {
   const { rollNo } = useApp().profile
   const [isEnded] = useState(() => keptRound(rollNo, id) !== null)
   if (isEnded) return <Navigate to={`/attempts/${id}`} replace />
-  if (!started) return <ChallengeLobby id={id} onStart={(challenge, paper) => setStarted({ challenge, paper })} />
+  if (!started) {
+    const start = (challenge: Challenge, paper: Paper) => {
+      setStarted({ challenge, paper })
+      phoneToTop()
+    }
+    return <ChallengeLobby id={id} onStart={start} />
+  }
   return <Sitting {...started} />
 }
 

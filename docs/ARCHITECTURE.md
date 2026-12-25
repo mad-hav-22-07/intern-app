@@ -431,6 +431,7 @@ things a phone gets instead of something else. Use the class when you can: it ca
 - **Code.** A problem shows its text or the editor, one at a time, and goes to the result after a run. `straightQuotes` turns
   the curly quotes an iPhone types back into ones that code accepts. Put it on any new field for code.
 - **When a press swaps the page** for another at the same address, such as a paper for its result, call `phoneToTop()`.
+  `Shell` does it when a list opens something with `?paper=`, `?round=` and the like: add a new one to `OPENS` there.
 - **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
 ## Where to change what
