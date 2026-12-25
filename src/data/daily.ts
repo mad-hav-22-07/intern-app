@@ -224,7 +224,7 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
       kind: 'puzzle',
       title: 'The 100 prisoners and the boxes',
       prompt:
-        '100 prisoners, 100 boxes containing their numbers in random order. Each may open 50 boxes. All must find their own number or everyone loses. Random guessing gives 2^-100. Find a strategy that wins about 31% of the time.',
+        '100 prisoners, 100 boxes containing their numbers in random order. Each may open 50 boxes. All must find their own number or everyone loses. Random guessing gives 2⁻¹⁰⁰. Find a strategy that wins about 31% of the time.',
       difficulty: 'Hard',
       hint: 'The arrangement is a permutation. Permutations decompose into something.',
       approach: [

@@ -158,3 +158,16 @@ test('a wrong result in the model’s own text is put right, and the rest is lef
 test('amounts are written the Indian way', () => {
   expect([950, 14000, 530400, 139500000, 0.1366, -425000].map(amount)).toEqual(['950', '14,000', '5.3 lakh', '13.95 crore', '0.137', '−4.25 lakh'])
 })
+
+test.each([
+  ['plainlyWrong', (text: string) => plainlyWrong(text, '')],
+  ['correctSums', correctSums],
+])('a long line of numbers doesn’t hang the server in %s', (_name, read) => {
+  // Shorter ones first, so that a slow pattern fails here and doesn't run for hours.
+  for (const many of [24, 200]) {
+    const line = Array.from({ length: many }, (_, i) => i + 1).join(' + ')
+    const start = performance.now()
+    read(`${line} items = 300`)
+    expect(performance.now() - start, `${many} numbers`).toBeLessThan(100)
+  }
+})

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
+import { useHasClaude } from '@/hooks/useHasClaude'
 import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { stepsFor, type Step } from './steps'
@@ -71,15 +72,16 @@ const ARROW = { right: ['-left-1.5', 'top'], below: ['-top-1.5', 'left'], above:
 export default function TourSteps({ onClose }: { onClose: () => void }) {
   const { dailyGoal } = useApp()
   const { role } = useRole()
-  const [steps, setSteps] = useState<Step[]>()
+  const all = stepsFor(role?.label ?? 'your role', dailyGoal, useHasClaude(), isWide())
+  /** What the steps point at, as far as the page has it. */
+  const [targets, setTargets] = useState<string[]>()
 
   // On a phone the menu they point at opens together with the tour, so it isn't on the page any earlier.
   useLayoutEffect(() => {
-    const all = stepsFor(role?.label ?? 'your role', dailyGoal, isWide())
-    setSteps(all.filter((step) => document.querySelector(step.target)))
+    setTargets(all.map((step) => step.target).filter((target) => document.querySelector(target)))
   }, [])
 
-  return steps && <Steps steps={steps} onClose={onClose} />
+  return targets && <Steps steps={all.filter((step) => targets.includes(step.target))} onClose={onClose} />
 }
 
 function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
