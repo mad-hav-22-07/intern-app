@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isWide } from '@/hooks/useWide'
 
 // A browser can't say what is in the other tab. It can say that this one was hidden or left fullscreen,
-// so those are what we count and show the student.
+// so those are what we count and show the student. On a phone, another app or a locked screen hides it too.
 
 export type ProctorState = {
   supported: boolean
   fullscreen: boolean
-  /** Times the tab was hidden while the clock ran. */
+  /** Times the page was hidden while the clock ran. */
   tabSwitches: number
   /** Times fullscreen was left while the clock ran. */
   fullscreenExits: number
@@ -19,14 +20,29 @@ export type ProctorState = {
   reset: () => void
 }
 
-function isFullscreen() {
-  return typeof document !== 'undefined' && !!document.fullscreenElement
+const isFullscreen = () => !!document.fullscreenElement
+
+/** A phone locks itself within a minute of someone only reading, and that would count as leaving the round. */
+function useScreenOn(active: boolean) {
+  useEffect(() => {
+    if (!active || isWide() || !('wakeLock' in navigator)) return
+    let lock: Promise<WakeLockSentinel | undefined> | undefined
+    // The phone takes it back whenever the page is hidden, and may refuse when its battery is low.
+    const ask = () => {
+      if (document.visibilityState === 'visible') lock = navigator.wakeLock.request('screen').catch(() => undefined)
+    }
+    ask()
+    document.addEventListener('visibilitychange', ask)
+    return () => {
+      document.removeEventListener('visibilitychange', ask)
+      void lock?.then((held) => held?.release())
+    }
+  }, [active])
 }
 
 export function useProctor(active: boolean): ProctorState {
-  const supported =
-    typeof document !== 'undefined' &&
-    typeof document.documentElement.requestFullscreen === 'function'
+  // An iPhone has neither. The browser inside another app, such as WhatsApp, can have the function and not allow it.
+  const supported = document.fullscreenEnabled === true && typeof document.documentElement.requestFullscreen === 'function'
 
   const [fullscreen, setFullscreen] = useState(isFullscreen)
   const [tabSwitches, setTabSwitches] = useState(0)
@@ -78,6 +94,8 @@ export function useProctor(active: boolean): ProctorState {
   }, [])
 
   const countBlockedPaste = useCallback(() => setBlockedPastes((n) => n + 1), [])
+
+  useScreenOn(active)
 
   // Leaving the round by any route also leaves fullscreen.
   useEffect(() => () => { if (isFullscreen()) document.exitFullscreen().catch(() => {}) }, [])
