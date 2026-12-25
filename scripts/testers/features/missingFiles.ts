@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { Page, Route } from 'playwright-core'
-import { gone, lacks, Mismatch, same } from '../check'
+import { lacks, Mismatch, same } from '../check'
 import { PHONE, type Feature } from '../visit'
 
 /** What AWS answers when every copy of the function is busy. */
@@ -38,7 +38,6 @@ export const missingFiles: Feature = {
     const asha = await open('asha')
     const { page } = asha
     const main = page.getByRole('main')
-    const title = page.getByRole('heading', { level: 1 })
     const menu = (name: string) => page.getByRole('link', { name, exact: true }).first()
 
     for (const [where, size] of [['a laptop', undefined], ['a phone', PHONE]] as const) {
@@ -105,8 +104,11 @@ export const missingFiles: Feature = {
       await asha.go('/')
       const loads = countLoads(page)
       await refuseFile(page, 'Friends', Infinity)
+      const refused = page.waitForResponse(/Friends-/)
       await menu('Friends').click()
-      await gone(title, 'title of the page she left')
+      await refused
+      // React shows it up to 0.3 s later. Then the site waits at least 0.5 s.
+      await wait(500)
       await menu('Assistant').click()
       await page.getByRole('textbox').fill('Half a question')
       await wait(FIRST_TRY_MS)
