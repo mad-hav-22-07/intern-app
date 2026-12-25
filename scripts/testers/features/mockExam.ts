@@ -81,11 +81,10 @@ export const mockExam: Feature = {
       await shows(main, 'Not attempted 8')
     })
 
-    const chitra = await open('chitra', PHONE)
-    const phone = chitra.page
+    const { page: phone, go } = await open('bala', PHONE)
     const tap = (name: string) => phone.getByRole('button', { name, exact: true }).tap()
-    await check('On a phone Chitra always sees the clock and the buttons, and each question starts at the same place', async () => {
-      await chitra.go('/mock-exam?paper=e1')
+    await check('On a phone he always sees the clock and the buttons, and each question starts at the same place', async () => {
+      await go('/mock-exam?paper=e1')
       await fitsEverySize(phone, 'the rules')
       await tap('Start')
       await shows(phone.getByRole('main'), 'Question 1 of 20')
@@ -100,7 +99,7 @@ export const mockExam: Feature = {
       }
       same(heights.size, 1, 'places where a question started:')
     })
-    await check('All questions open in a dialog, where she goes to the last one and submits', async () => {
+    await check('All questions open in a dialog, where he goes to the last one and submits', async () => {
       await tap('All questions')
       const dialog = phone.getByRole('dialog')
       await shows(dialog, '4 answered')
@@ -111,7 +110,7 @@ export const mockExam: Feature = {
       await shows(dialog, '4 of 20 answered')
       await tap('Submit')
     })
-    await check('Her score comes before the questions, at the top of the screen', async () => {
+    await check('His score comes before the questions, at the top of the screen', async () => {
       const questions = phone.getByRole('heading', { name: 'Question review' })
       await questions.waitFor()
       same(await phone.evaluate(() => window.scrollY), 0, 'the page is scrolled down by')

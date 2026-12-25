@@ -47,7 +47,7 @@ export type Person = {
   api: (method: Method, path: string, body?: object) => Promise<Reply>
 }
 
-type Size = { width: number; height: number }
+export type Size = { width: number; height: number }
 
 /** The smallest phone we build for. */
 export const PHONE: Size = { width: 360, height: 740 }
@@ -63,6 +63,18 @@ const phone = (viewport: Size): BrowserContextOptions => ({
   userAgent:
     'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
 })
+
+/** The size of the window, and what else makes it a phone. */
+export const screenOf = (on?: Size) => (on ? phone(on) : LAPTOP)
+
+/** The page hears of its new size in its next frame, and moves what depends on it in the one after. */
+export function waitWhenResized(page: Page) {
+  const resize = page.setViewportSize.bind(page)
+  page.setViewportSize = async (size) => {
+    await resize(size)
+    await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
+  }
+}
 
 /** What a feature's checks get: its own site, and windows to open on it. */
 export type Visit = {
@@ -86,7 +98,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
   async function openPage(who: string, on?: Size, localStorage: { name: string; value: string }[] = []) {
     const context = await browser.newContext({
       baseURL: site,
-      ...(on ? phone(on) : LAPTOP),
+      ...screenOf(on),
       timezoneId: 'Asia/Kolkata',
       locale: 'en-IN',
       storageState: {
@@ -104,12 +116,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
           : route.abort(),
     )
     const page = await context.newPage()
-    // The page hears of its new size in its next frame, and moves what depends on it in the one after.
-    const resize = page.setViewportSize.bind(page)
-    page.setViewportSize = async (size) => {
-      await resize(size)
-      await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
-    }
+    waitWhenResized(page)
     page.on('pageerror', (error) => crashes.push(error.message))
     // The live site's list of what a page may load, in infra/content-security-policy.ts.
     page.on('console', (line) => {

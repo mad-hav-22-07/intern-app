@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
 import { Mismatch, PATIENCE_MS, shows } from '../testers/check'
 import { TESTERS, tourSeen, type TesterName } from '../testers/people'
-import type { Person } from '../testers/visit'
+import { screenOf, waitWhenResized, type Person, type Size } from '../testers/visit'
 
 /** Asleep, the database takes up to 35 seconds, and the site gives up after 40. */
 export const WAKING_MS = 45_000
@@ -34,11 +34,11 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
   let errorsSeen = 0
   let pagesOpened = 0
 
-  async function openPage(who: string, report: (error: string) => void, login?: string) {
+  async function openPage(who: string, report: (error: string) => void, login?: string, on?: Size) {
     const localStorage = [...(login ? [{ name: LOGIN_KEY, value: login }] : []), ...(who in TESTERS ? [tourSeen(who as TesterName)] : [])]
     const context = await browser.newContext({
       baseURL: site,
-      viewport: { width: 1280, height: 800 },
+      ...screenOf(on),
       timezoneId: 'Asia/Kolkata',
       locale: 'en-IN',
       storageState: {
@@ -50,6 +50,7 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
     await outside?.(context)
     const page = await context.newPage()
     pagesOpened++
+    waitWhenResized(page)
     page.on('pageerror', (error) => report(error.message))
     page.on('console', (line) => {
       const from = line.location().url
@@ -85,12 +86,12 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
   function group() {
     const pages: { who: string; page: Page }[] = []
     const errors: string[] = []
-    const add = async (who: string, login?: string) => {
+    const add = async (who: string, login?: string, on?: Size) => {
       const report = (error: string) => {
         errorsSeen++
         errors.push(error)
       }
-      const page = await openPage(who, report, login)
+      const page = await openPage(who, report, login, on)
       pages.push({ who, page })
       return page
     }
@@ -100,7 +101,7 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
         const [error] = errors.splice(0)
         if (error) throw new Mismatch('no error in the browser console', error)
       },
-      openSignedOut: () => add('visitor'),
+      openSignedOut: (on?: Size) => add('visitor', undefined, on),
       /** A new browser that signs in with the form. */
       async signInOn(who: TesterName, path = '/') {
         const page = await add(who)
@@ -110,8 +111,8 @@ export function liveWindows(browser: Browser, { url: site, outside }: Site, pass
         return page
       },
       /** A new window of the browser this tester signed in on. */
-      async open(who: TesterName): Promise<Person> {
-        const page = await add(who, saved[who])
+      async open(who: TesterName, on?: Size): Promise<Person> {
+        const page = await add(who, saved[who], on)
         return {
           page,
           go: async (path) => void (await page.goto(path)),
