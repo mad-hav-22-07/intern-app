@@ -15,7 +15,7 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: { name: 'web', environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+        test: { name: 'web', environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], setupFiles: ['src/testWindow.ts'] },
       },
     ],
   },

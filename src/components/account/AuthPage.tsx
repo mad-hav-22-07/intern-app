@@ -14,12 +14,12 @@ const INSIDE = [
 export function AuthPage({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 flex w-60 flex-col gap-6 bg-nav p-3">
+      <aside className="fixed inset-y-0 left-0 flex w-60 flex-col gap-6 bg-nav p-3 max-lg:static max-lg:w-auto max-lg:px-[calc(var(--edge)-0.625rem)] max-lg:pb-2 max-lg:pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <div className="px-2.5 py-1.5">
           <p className="text-base font-bold text-nav-ink">Internship Prep</p>
           <p className="text-2xs text-nav-muted">IIT Madras</p>
         </div>
-        <div className="-mx-1.5 rounded-xl bg-nav-2 px-4 py-3">
+        <div className="-mx-1.5 rounded-xl bg-nav-2 px-4 py-3 max-lg:hidden">
           <p className="text-2xs text-nav-muted">Roles you can prepare for</p>
           <ul className="mt-1.5 space-y-1.5 text-sm font-medium text-nav-ink">
             {ROLES.map((r) => (
@@ -29,16 +29,16 @@ export function AuthPage({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="pl-60">
-        <div className="mx-auto max-w-[90rem] px-12 py-10">
-          <p className="max-w-[30ch] text-4xl font-semibold leading-tight text-balance">
+      <main className="lg:pl-60">
+        <div className="mx-auto max-w-[90rem] px-12 py-10 max-lg:px-(--edge) max-lg:pt-6 max-lg:pb-[calc(2.5rem+var(--safe-bottom))]">
+          <p className="max-w-[30ch] text-4xl font-semibold leading-tight text-balance max-lg:text-2xl">
             Practice, mock exams and past interview notes for internship season at IIT Madras
           </p>
-          <div className="mt-10 grid grid-cols-[24rem_minmax(0,1fr)] gap-x-20 border-t border-line pt-8">
+          <div className="mt-10 grid gap-x-20 border-t border-line pt-8 max-lg:mt-6 max-lg:grid-cols-1 max-lg:gap-y-10 max-lg:pt-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
             {children}
             <dl className="max-w-xl divide-y divide-line-soft text-sm">
               {INSIDE.map(([name, what]) => (
-                <div key={name} className="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5 first:pt-0">
+                <div key={name} className="grid grid-cols-[8.5rem_1fr] gap-4 max-sm:grid-cols-[7rem_1fr] py-3.5 first:pt-0">
                   <dt className="font-medium">{name}</dt>
                   <dd className="text-muted">{what}</dd>
                 </div>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppProvider } from '@/context/AppContext'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
+import { watchKeyboard } from '@/lib/keyboard'
 import App from './App'
 import './index.css'
 
@@ -19,6 +20,8 @@ const router = createBrowserRouter([
     ),
   },
 ])
+
+watchKeyboard()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
