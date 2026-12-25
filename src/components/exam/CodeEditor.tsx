@@ -245,7 +245,8 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-xs leading-5',
+        // 1rem on a phone, like every field there: the two layers must have the same size.
+        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-xs leading-5 max-lg:text-[1rem] max-lg:leading-6',
         'transition-colors duration-150 focus-within:bg-surface',
         className,
       )}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Sideways } from '@/components/ui/Sideways'
 import type { SqlProblem } from '@/data/sql'
 import { cn } from '@/lib/cn'
 import { runSql, submitSql, type SqlCheck, type SqlOutcome, type SqlVerdict } from '@/lib/sqlJudge'
@@ -30,7 +31,7 @@ function VerdictIcon({ v }: { v: SqlVerdict }) {
 function RowsTable({ cols, rows }: { cols: string[]; rows: string[][] }) {
   if (!rows.length) return <p className="text-xs text-muted">No rows.</p>
   return (
-    <div className="scroll-thin max-h-64 overflow-auto rounded-lg border border-line">
+    <Sideways className="max-h-64 overflow-auto rounded-lg border border-line">
       <table className="w-full font-mono text-2xs">
         <thead className="sticky top-0 bg-surface-2">
           <tr>
@@ -53,7 +54,7 @@ function RowsTable({ cols, rows }: { cols: string[]; rows: string[][] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Sideways>
   )
 }
 
@@ -146,15 +147,15 @@ export function SqlSolverPane({
   const down = check?.visible.judgeDown ?? check?.hidden?.judgeDown
 
   return (
-    <section className={cn('min-h-0 flex-col', className)}>
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
+    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto', className)}>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:h-auto max-lg:flex-wrap max-lg:px-(--edge) max-lg:py-1.5">
         <span className="text-sm text-muted">SQLite</span>
         {queryFor(problem) !== problem.starter && <ResetButton what="query" onReset={() => resetQuery(problem)} />}
         <span className="flex-1" />
-        <Button disabled={busy} onClick={() => run(problem)} className="w-24">
+        <Button disabled={busy} onClick={() => run(problem)} className="w-24 max-sm:w-20">
           {busy && mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button variant="primary" disabled={busy} onClick={() => submit(problem)} className="w-24">
+        <Button variant="primary" disabled={busy} onClick={() => submit(problem)} className="w-24 max-sm:w-20">
           {busy && mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
@@ -166,10 +167,10 @@ export function SqlSolverPane({
         autoCapitalize="off"
         autoCorrect="off"
         aria-label="SQL query"
-        className="scroll-thin min-h-40 flex-1 resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
+        className="scroll-thin min-h-40 flex-1 max-lg:min-h-56 max-lg:shrink-0 resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
       />
 
-      <div className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4">
+      <div className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 max-lg:shrink-0 max-lg:overflow-visible">
         {busy ? (
           <p role="status" className="text-sm text-muted">
             Running your query on the judge. This can take a few seconds.

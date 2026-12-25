@@ -353,8 +353,8 @@ export function SolverPane({
   }, [problem.id, myEdits.length, openCase])
 
   return (
-    <section className={cn('min-h-0 flex-col', className)}>
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
+    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto', className)}>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:h-auto max-lg:flex-wrap max-lg:px-(--edge) max-lg:py-1.5">
         <div className="w-36">
           <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
             {LANGS.map((l) => (
@@ -381,10 +381,10 @@ export function SolverPane({
 
         <span className="flex-1" />
 
-        <Button disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-24">
+        <Button disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-24 max-sm:w-20">
           {busy && panel?.mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
         </Button>
-        <Button variant="primary" disabled={busy !== null} onClick={() => execute(problem, 'submit')} className="w-24">
+        <Button variant="primary" disabled={busy !== null} onClick={() => execute(problem, 'submit')} className="w-24 max-sm:w-20">
           {busy && panel?.mode === 'submit' ? <Loader2 aria-label="Submitting" className="size-4 animate-spin" /> : 'Submit'}
         </Button>
       </div>
@@ -395,10 +395,10 @@ export function SolverPane({
         lang={lang}
         blockPaste={blockPaste}
         onBlockedPaste={onBlockedPaste}
-        className="min-h-0 flex-1"
+        className="min-h-0 flex-1 max-lg:min-h-72 max-lg:shrink-0"
       />
 
-      <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line">
+      <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto">
         <div className="shrink-0 px-4 pt-3">
           <Tabs
             size="sm"
