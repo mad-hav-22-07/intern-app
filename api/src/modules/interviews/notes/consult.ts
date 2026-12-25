@@ -4,7 +4,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'c-case': [
     {
       answer:
-        'Profit = visitors × (ticket + concession + other money per visitor) − costs. Visitors are flat, so either money per visitor fell or costs rose. Compare both with two years ago, cinema by cinema. Costs: film hire is a share of ticket sales and concession supplies follow concession sales, so with flat sales they move only if the rate did. Rent, staff, electricity and maintenance are fixed. Size each as monthly cost × 12 properties × 12 months, for both years. At a 20% margin, a 7.5% rise in total costs alone gives the 30% fall. The question gives no other data: if asked, say so and ask what they would expect.',
+        'Profit = visitors × (ticket + concession + other money per visitor) − costs. Visitors are flat, so either money per visitor fell or costs rose. Compare both with two years ago, cinema by cinema. Costs: film hire is a share of ticket sales and concession supplies follow concession sales, so with flat sales they move only if the rate did. Rent, staff, electricity and maintenance are fixed. Size each as monthly cost × 12 properties × 12 months, for both years. At a 20% margin, a 7.5% rise in total costs alone gives the 30% fall.',
+      judge: 'The question gives no other data. If asked for some, say so and ask what they would expect.',
       strong: [
         'Uses “footfall is flat” to rule out a loss of visitors',
         'Splits revenue and costs, and says what to look at first and why',
@@ -115,7 +116,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'c-pei': [
     {
       answer:
-        'An open question: any real team counts, from a course, a club or home. In two minutes: what was at stake, who disagreed and why, what “I” did in order, the result, and what it cost. The disagreement must be real, over a decision that mattered. Best is a student who can put the other side fairly, looked for evidence or a small test, and either won people over or changed their own mind. On the follow-up: what the person really said or did next, even if they were still unhappy. An honest “we never talked about it” beats a neat ending, if the student says what they make of it. Judge only what is told. Ask for missing facts, never supply them.',
+        'An open question: any real team counts, from a course, a club or home. In two minutes: what was at stake, who disagreed and why, what “I” did in order, the result, and what it cost. The disagreement must be real, over a decision that mattered. Best is a student who can put the other side fairly, looked for evidence or a small test, and either won people over or changed their own mind. On the follow-up: what the person really said or did next, even if they were still unhappy. An honest “we never talked about it” beats a neat ending, if the student says what they make of it.',
+      judge: 'Judge only what is told. Ask for missing facts, never supply them.',
       strong: [
         'Says “I” for their own actions and “we” for the team’s',
         'Gives the other person’s reason so that it sounds sensible',

@@ -104,8 +104,8 @@ export async function start(
     .orderBy(desc(interviews.createdAt))
     .limit(10)
   const questions = drawQuestions(roundId, role, before.flatMap(({ ids }) => ids))
-  // Rounds that were opened and left without an answer.
-  await db.delete(interviews).where(and(mine, eq(interviews.counted, false)))
+  // This round, opened before and left without an answer. Another one may have an answer half typed in the browser.
+  await db.delete(interviews).where(and(mine, eq(interviews.roundId, roundId), eq(interviews.counted, false)))
   const [{ id }] = await db
     .insert(interviews)
     .values({ userId, roundId, questionIds: questions.map((question) => question.id) })

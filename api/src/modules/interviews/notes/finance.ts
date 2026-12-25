@@ -25,7 +25,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'There is no table: they describe the method. 1. Compare each quarter with the same quarter last year, since sales can be seasonal, or with the plan. 2. For each segment take the change in rupees, not only in percent. The largest fall in rupees is what drags. 3. “By how much” = its change ÷ last year’s total, in percentage points. These add up to the total’s growth. Example: A 500 → 460, B 300 → 310, C 150 → 140, D 50 → 40. Total 1,000 → 950, down 5%. A takes 4 of those points, though D has the worst percentage (−20%) and takes only 1. If all are growing, look for the one that lowers the total’s growth: large, and growing slower than the rest.',
+        'There is no table, so the method is the answer. 1. Compare each quarter with the same quarter last year, since sales can be seasonal, or with the plan. 2. For each segment take the change in rupees, not only in percent. The largest fall in rupees is what drags. 3. “By how much” = its change ÷ last year’s total, in percentage points. These add up to the total’s growth. Example: A 500 → 460, B 300 → 310, C 150 → 140, D 50 → 40. Total 1,000 → 950, down 5%. A takes 4 of those points, though D has the worst percentage (−20%) and takes only 1. If all are growing, look for the one that lowers the total’s growth: large, and growing slower than the rest.',
       strong: [
         'Weighs each segment’s fall by its size',
         'Shows it with a small made-up table',
@@ -70,7 +70,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'An open question: no view is right or wrong, only well or badly argued. Four parts: the claim, with what will move, which way and by when; the cause, as a chain without gaps; why the price doesn’t show it already; and one event or number that would prove it wrong, chosen beforehand. Example: “I expect Indian long-term bond yields to fall over six months, because inflation is easing and the central bank has room to cut. If core inflation rises two months in a row, I’m wrong.” Check directions: when yields fall, bond prices rise; a weaker rupee helps exporters and makes imports dearer. You don’t know this week’s news, so never call a figure or an event false. Ask where it comes from.',
+        'An open question: no view is right or wrong, only well or badly argued. Four parts: the claim, with what will move, which way and by when; the cause, as a chain without gaps; why the price doesn’t show it already; and one event or number that would prove it wrong, chosen beforehand. Example: “I expect Indian long-term bond yields to fall over six months, because inflation is easing and the central bank has room to cut. If core inflation rises two months in a row, I’m wrong.” Check directions: when yields fall, bond prices rise; a weaker rupee helps exporters and makes imports dearer.',
+      judge: 'You don’t know this week’s news, so never call a figure or an event false. Ask where it comes from.',
       strong: [
         'A claim that could turn out wrong, with a date',
         'A cause, not only “it has been rising”',
@@ -93,7 +94,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'f-hr': [
     {
       answer:
-        'An open question. A strong answer has a real reason that finance fits, shown by something the student did: a course, a project, a competition, a company they followed, a talk with someone in the job. It names what the work is day to day and which part they want. It treats engineering fairly: what they take from it, such as working with models and data, and what they missed there. It says what they still don’t know. Pay may be mentioned honestly, but not as the only reason. It must fit the rest of the conversation: somebody who says that they love markets should be able to name one thing they follow. Judge the reasons, not the choice, and don’t ask about family, health or money at home.',
+        'An open question. A strong answer has a real reason that finance fits, shown by something the student did: a course, a project, a competition, a company they followed, a talk with someone in the job. It names what the work is day to day and which part they want. It treats engineering fairly: what they take from it, such as working with models and data, and what they missed there. It says what they still don’t know. Pay may be mentioned honestly, but not as the only reason. It must fit the rest of the conversation: somebody who says that they love markets should be able to name one thing they follow.',
+      judge: 'Judge the reasons, not the choice. Don’t ask about family, health or money at home.',
       strong: [
         'Evidence from the past year, not a lifelong passion',
         'Names the actual work in this role',
@@ -114,7 +116,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'An open question that tests a habit and honesty. A strong answer names one thing, where they read it, what happened in two sentences, why it matters to a company, a market or a client, and what they think about it or want to know. A good link: “Oil rose, so airlines’ fuel costs go up and paint makers’ too.” If they read nothing today, the honest answer is to say so and give the last thing they did read. It needn’t be finance news, but in this interview they should be able to say what it means for money. You don’t know today’s news: never say that an item is false or out of date. Ask for a detail or a consequence.',
+        'An open question that tests a habit and honesty. A strong answer names one thing, where they read it, what happened in two sentences, why it matters to a company, a market or a client, and what they think about it or want to know. A good link: “Oil rose, so airlines’ fuel costs go up and paint makers’ too.” If they read nothing today, the honest answer is to say so and give the last thing they did read. It needn’t be finance news, but in this interview they should be able to say what it means for money.',
+      judge: 'You don’t know today’s news, so never say that an item is false or out of date. Ask for a detail or a consequence.',
       strong: [
         'One story, told in two sentences, with its source',
         'Says who gains and who loses',

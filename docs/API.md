@@ -192,7 +192,7 @@ at most two follow-ups a question, and ends the round. The text of our questions
   `done` is on the way, so after a `failed`, or no last line at all, drop the text and send the same answer again.
 - **One at a time.** While Claude works on an interview, any other request for it gets 409 `interview_in_progress`.
 - **Two a day.** One is used up when Claude first works on the interview. Rounds opened and left are free, and are
-  deleted when the student opens the next one. A hint on a question itself is written by us, and is free too.
+  deleted when the student opens the same round again. A hint on a question itself is written by us, and is free too.
 - **The ceiling.** 36 turns and hints in one interview, failed ones that may have cost us included, and 4 reviews.
 - **After the review** was asked for, the round takes no more answers, because the review has the right ones in it.
 

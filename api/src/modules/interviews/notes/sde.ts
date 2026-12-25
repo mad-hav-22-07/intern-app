@@ -72,7 +72,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'sde-tech': [
     {
       answer:
-        'Judge their own design. A full path: email and password over HTTPS, a load balancer or proxy, input checks and a limit on attempts, look up the user by indexed email, compare with a slow salted hash (bcrypt or Argon2), create a session or signed token, return it in an HttpOnly, Secure cookie. Later requests carry it. Two instances: if sessions are in one server’s memory, a request that lands on the other looks signed out. Keep sessions in a shared store such as Redis or the database. Signed tokens need no store, but both servers need the same key, and signing out early is hard.',
+        'A full path: email and password over HTTPS, a load balancer or proxy, input checks and a limit on attempts, look up the user by indexed email, compare with a slow salted hash (bcrypt or Argon2), create a session or signed token, return it in an HttpOnly, Secure cookie. Later requests carry it. Two instances: if sessions are in one server’s memory, a request that lands on the other looks signed out. Keep sessions in a shared store such as Redis or the database. Signed tokens need no store, but both servers need the same key, and signing out early is hard.',
+      judge: 'Judge the design they describe, not this one.',
       strong: [
         'Follows one request in order and says what fails at each step',
         'Knows why the password hash is slow',
@@ -141,7 +142,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'sde-hr': [
     {
       answer:
-        'Open question. A strong answer is about 200 words, or 90 seconds aloud: who they are now, one or two things they built or did with a detail that proves it, and why this role is next. For the follow-up: a real problem, what this student did about it, how it ended and what they do differently now. We can’t check their facts, so ask for detail and never call them untrue. If they mentioned no team project, ask them to pick one.',
+        'A strong answer is about 200 words, or 90 seconds aloud: who they are now, one or two things they built or did with a detail that proves it, and why this role is next. For the follow-up: a real problem, what this student did about it, how it ended and what they do differently now.',
+      judge: 'We can’t check their facts, so ask for detail and never call them untrue. If they mentioned no team project, ask them to pick one.',
       strong: [
         'One thread that leads to this role',
         'A concrete detail: what they built, for whom, what changed',
@@ -164,7 +166,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'Open question. No company is given, so the student should name one. If they don’t, ask which. A strong answer names something particular about its product, engineering or users, how they came to know it, and links the daily work of this role to something they have done and liked. It would not still be true with another company’s name in it. We can’t check claims about a company, so ask how they know and don’t confirm or deny them.',
+        'No company is given, so name one. A strong answer names something particular about its product, engineering or users, how they came to know it, and links the daily work of this role to something they have done and liked. It would not still be true with another company’s name in it.',
+      judge: 'If they name no company, ask which one. We can’t check claims about a company, so ask how they know and don’t confirm or deny them.',
       strong: [
         'One specific fact, and why it matters to this student',
         'Answers both halves: the company and the role',
@@ -186,7 +189,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'Open question. A strong answer names one or two real gaps that matter for this role, such as never having run code for real users, no tests, or little system design. It says how they know, what they are doing about it now and how far they have got. It is honest without saying that they can’t do the job.',
+        'A strong answer names one or two real gaps that matter for this role, such as never having run code for real users, no tests, or little system design. It says how they know, what they are doing about it now and how far they have got. It is honest without saying that they can’t do the job.',
       strong: [
         'A specific gap that this role would really test',
         'How they found out: a project, a review, a failed attempt',

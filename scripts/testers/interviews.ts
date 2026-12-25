@@ -7,6 +7,9 @@ const busy: Whole = { status: 529, body: { type: 'error', error: { type: 'overlo
 
 export const isInterview = (asked: string) => /^The round (?:is|was) “/.test(asked)
 
+/** A review is refused once, so that asking again brings it. */
+const refusedOnce = new Set<string>()
+
 const answersIn = (asked: string) => [...asked.matchAll(/<candidate>([^]*?)<\/candidate>/g)].map(([, text]) => text)
 const shortly = (text: string) => text.split('\n').find((line) => line.trim())!.trim().slice(0, 60).trim()
 
@@ -30,7 +33,10 @@ export function interviewLine(asked: string): { reply?: Reply; refused?: Whole; 
 /** A review of a real length and shape. Only its quotes are about what was written. */
 export function interviewReviewOn(asked: string): Whole {
   const all = answersIn(asked).join('\n')
-  if (all.includes('[busy review]')) return busy
+  if (all.includes('[busy review]') && !refusedOnce.has(asked)) {
+    refusedOnce.add(asked)
+    return busy
+  }
   if (all.includes('[slow review]')) return { body: messageOf(''), wait: 60_000 }
   const parts = asked.split(/^QUESTION (?=\d+$)/m).slice(1)
   const good = (answer: string) => answer.includes('[good]')

@@ -49,7 +49,8 @@ export type Person = {
 
 /** What a feature's checks get: its own site, and windows to open on it. */
 export type Visit = {
-  check: (what: string, work: () => Promise<void>) => Promise<void>
+  /** `logs` is what the API logs as an error in this one, where a failure is part of it. */
+  check: (what: string, work: () => Promise<void>, logs?: string) => Promise<void>
   /** A new window with that tester signed in. */
   open: (who: TesterName) => Promise<Person>
   /** A new window with nobody signed in. */
@@ -98,10 +99,10 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
   return {
     pages,
     /** Fails the check during which a page crashed or the API broke, even if nothing looked wrong. */
-    noCrash() {
+    noCrash(logs?: string) {
       const [crash] = crashes.splice(0)
       if (crash) throw new Mismatch('no crash in the page', crash)
-      const [broken] = apiErrors.splice(0)
+      const [broken] = apiErrors.splice(0).filter((line) => !logs || !line.includes(logs))
       if (broken) throw new Mismatch('no error in the API', broken)
     },
 

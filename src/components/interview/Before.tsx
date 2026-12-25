@@ -93,8 +93,8 @@ export function Before({ round, role }: Props) {
             </div>
             {refused && <p role="alert" className="mt-3 text-sm text-danger">{refused}</p>}
             <p className="mt-3 text-xs text-muted">
-              {left === 1 ? '1 interview' : `${left} interviews`} left today. Your first answer or hint uses one up. With the
-              fixed questions, nobody follows up on your answers or marks them.
+              {left === 1 ? '1 interview' : `${left} interviews`} left today. Claude’s first reply uses one up. With the fixed
+              questions, nobody follows up on your answers or marks them.
             </p>
           </section>
           <section>

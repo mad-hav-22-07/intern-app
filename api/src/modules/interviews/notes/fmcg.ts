@@ -48,7 +48,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'm-pi': [
     {
       answer:
-        'An open question. The point is influence without power: a senior, a professor, a shopkeeper, a parent, another team. In two minutes: who it was, why they had no reason to listen, what they wanted, what the student said or did, and what the person did then. Best is a student who first found out what the other one cared about, and changed the offer, not only the volume. On the follow-up: the actual sentence, or something close to it, and why it worked on this person. “I told the shopkeeper that he could return whatever he hadn’t sold in a week” is an answer; “I explained the benefits” is not. A small result is fine. Judge only what is told. Ask for missing facts, never supply them.',
+        'An open question. The point is influence without power: a senior, a professor, a shopkeeper, a parent, another team. In two minutes: who it was, why they had no reason to listen, what they wanted, what the student said or did, and what the person did then. Best is a student who first found out what the other one cared about, and changed the offer, not only the volume. On the follow-up: the actual sentence, or something close to it, and why it worked on this person. “I told the shopkeeper that he could return whatever he hadn’t sold in a week” is an answer; “I explained the benefits” is not. A small result is fine.',
+      judge: 'Judge only what is told. Ask for missing facts, never supply them.',
       strong: [
         'It is clear why the person could have said no',
         'Knows what the other person wanted',
@@ -92,7 +93,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'm-case': [
     {
       answer:
-        'First pin it down: share of value or of volume, since when, in all tier-2 towns or some? Did our sales fall, or did the market grow faster? If sales go from 100 to 105 and the market from 1,000 to 1,150, share still drops from 10% to 9.1%. Then split share: in how many shops are we stocked, and how much do we sell where we are? Stocked in shops with 70% of sales, taking 20% there, gives 14%; at 50% it is 10%. Causes to test: weak distributor, empty shelves, no small sachet, a regional brand, advertising moved to metros. Growth in metros suggests that the product works, but may come from online sales or big bottles. If asked for data, say there is none here and ask what they’d expect.',
+        'First pin it down: share of value or of volume, since when, in all tier-2 towns or some? Did our sales fall, or did the market grow faster? If sales go from 100 to 105 and the market from 1,000 to 1,150, share still drops from 10% to 9.1%. Then split share: in how many shops are we stocked, and how much do we sell where we are? Stocked in shops with 70% of sales, taking 20% there, gives 14%; at 50% it is 10%. Causes to test: weak distributor, empty shelves, no small sachet, a regional brand, advertising moved to metros. Growth in metros suggests that the product works, but may come from online sales or big bottles.',
+      judge: 'If asked for data, say that there is none here and ask what they would expect.',
       strong: [
         'Asks whether sales fell or the market grew faster',
         'Separates “not in the shop” from “in the shop, not chosen”',

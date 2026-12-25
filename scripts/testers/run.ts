@@ -16,7 +16,7 @@ const PICTURES = resolve('tester-pictures')
 
 const NOT_CHECKED = [
   'SQL, and coding in any language except JavaScript. Their pages open, but the code runs on a public server we leave alone.',
-  'Real emails and AWS. The assistant answers from a stand-in for Claude: npm run try:assistant asks the real one.',
+  'Real emails and AWS. The assistant, the feedback on cases and the interviewer answer from a stand-in for Claude: npm run try:assistant, try:feedback and try:interviews ask the real one.',
   'The live contest lists and company logos. Other sites are blocked here.',
 ]
 
@@ -31,10 +31,10 @@ async function runFeature(browser: Browser, folder: string, feature: Feature) {
   const servers = await startServers(folder, slug)
   const { pages, noCrash, ...open } = windows(browser, servers)
 
-  async function check(what: string, work: () => Promise<void>) {
+  async function check(what: string, work: () => Promise<void>, logs?: string) {
     try {
       await work()
-      noCrash()
+      noCrash(logs)
       passed++
       lines.push(`  ${what} ... works`)
     } catch (error) {

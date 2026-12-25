@@ -26,7 +26,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'The question does not say how many cards each player draws, so there are two right answers. If they take turns until an ace shows, player 2 wins when the first ace is card 2, 5, 8 and so on up to 47. The first ace is card n with probability C(52−n, 3)/C(52, 4). The sum is 90,100/270,725 = 212/637, about 0.333. Player 1 has 0.360 and player 3 has 0.307. If they draw one card each, it is 48/52 × 4/51 = 16/221, about 0.072. Accept either if the student says which one they mean.',
+        'The question does not say how many cards each player draws, so there are two right answers. If they take turns until an ace shows, player 2 wins when the first ace is card 2, 5, 8 and so on up to 47. The first ace is card n with probability C(52−n, 3)/C(52, 4). The sum is 90,100/270,725 = 212/637, about 0.333. Player 1 has 0.360 and player 3 has 0.307. If they draw one card each, it is 48/52 × 4/51 = 16/221, about 0.072. Either is right if you say which one you mean.',
       strong: [
         'Asks or states how many cards each player draws',
         'Says that player 1 must miss first',
@@ -47,7 +47,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        '1/4. Each piece must be shorter than half the stick. The first piece is longer than half when both breaks fall in the right half: probability 1/4. The same holds for the other two pieces, and two pieces can’t both be longer than half. So 1 − 3/4 = 1/4. By area: with breaks x < y you need x < 1/2, y > 1/2 and y − x < 1/2, an area of 1/8, doubled for y < x. If pushed: breaking once and then breaking the longer piece gives 2 ln 2 − 1, about 0.386.',
+        '1/4. Each piece must be shorter than half the stick. The first piece is longer than half when both breaks fall in the right half: probability 1/4. The same holds for the other two pieces, and two pieces can’t both be longer than half. So 1 − 3/4 = 1/4. By area: with breaks x < y you need x < 1/2, y > 1/2 and y − x < 1/2, an area of 1/8, doubled for y < x. Breaking once and then breaking the longer piece is another question, and gives 2 ln 2 − 1, about 0.386.',
       strong: [
         'Turns "triangle" into "no piece reaches half"',
         'Draws or describes the unit square, or subtracts three events that can’t overlap',

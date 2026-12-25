@@ -121,8 +121,9 @@ Question 1 was: two dice are thrown, what is the chance that they add up to 7? T
 const quoted = (text: string) => text.replace(/<(?=\s*\/?\s*(?:interviewer|candidate|hint|question|notes|later|calculator))/gi, '‹')
 const list = (lines: string[]) => lines.map((line) => `- ${line}`).join('\n')
 
-function notesOf({ notes: { answer, strong, mistakes, pushOn } }: Question, withPushes: boolean): string {
+function notesOf({ notes: { answer, judge, strong, mistakes, pushOn } }: Question, withPushes: boolean): string {
   const parts: [string, string[]][] = [
+    ['HOW TO JUDGE IT', judge ? [judge] : []],
     ['A STRONG ANSWER ALSO', strong],
     ['COMMON MISTAKES', mistakes],
     ...(withPushes ? [['PUSH ON', pushOn] as [string, string[]]] : []),

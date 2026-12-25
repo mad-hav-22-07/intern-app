@@ -309,7 +309,7 @@ describe('who can ask, and how often', () => {
     expect((await post(`/${id}/review`, { exchanges: said(1) }, OTHER)).statusCode).toBe(404)
     // Starting one clears only the student's own unused rounds.
     const unused = await begin('c-case')
-    await begin('q-prob', OTHER)
+    await begin('c-case', OTHER)
     expect(await row(unused)).toBeDefined()
     expect(sent).toEqual([])
     expect(await row(id)).toEqual(before)
@@ -321,6 +321,10 @@ describe('who can ask, and how often', () => {
     for (let i = 0; i < 4; i++) await begin()
     expect(await left()).toBe(INTERVIEWS_A_DAY)
     expect(await database.db.select().from(interviews)).toHaveLength(1)
+    // An answer may be half typed in another round, so that one can still go on.
+    const other = await begin('q-market')
+    await begin()
+    expect((await post(`/${other}/hint`, { exchanges: [], asked: 'x' })).statusCode).toBe(200)
     for (let i = 0; i < INTERVIEWS_A_DAY; i++) {
       const id = await begin()
       await turn(id, said(1))

@@ -123,7 +123,7 @@ async function start(rollNo: string, input: InterviewStart): Promise<string> {
     now: { asked: opening, hint: null, question: 1, followUp: 0 },
     review: null,
   }
-  // The server forgets a round that was opened and left without a word.
+  // Rounds that were opened and left without a word.
   const isUntouched = (one: Interview) => one.now && !one.now.hint && !one.said.length && !draftOf(rollNo, one.id)
   write(rollNo, [fresh, ...read(rollNo).filter((one) => !isUntouched(one))])
   return interviewId

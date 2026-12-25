@@ -47,7 +47,8 @@ export const PROJECT_NOTES: Record<string, QuestionNotes> = {
   },
   'Work out the main load, flow or current in your design by hand, and take me through the steps.': {
     answer:
-      'A sketch in words, assumptions, the balance, numbers with units, and whether the size makes sense. Judge their method; do not claim a sum is wrong unless you are sure. Follow-up: trust neither yet. A factor of two often has a simple cause: radius for diameter, half the load in a symmetric model, peak for average (laminar pipe flow is twice as fast at the centre as on average), or supports (a central load on a beam gives a moment WL/4 if simply supported, WL/8 in the middle if both ends are fixed). A local peak can be real: a small round hole gives about 3 times the plain stress in a wide plate under tension. Check units, total load in against reactions out, then a simple case with a known answer.',
+      'A sketch in words, assumptions, the balance, numbers with units, and whether the size makes sense. Follow-up: trust neither yet. A factor of two often has a simple cause: radius for diameter, half the load in a symmetric model, peak for average (laminar pipe flow is twice as fast at the centre as on average), or supports (a central load on a beam gives a moment WL/4 if simply supported, WL/8 in the middle if both ends are fixed). A local peak can be real: a small round hole gives about 3 times the plain stress in a wide plate under tension. Check units, total load in against reactions out, then a simple case with a known answer.',
+    judge: 'Judge their method. Don’t claim that a sum is wrong unless you are sure.',
     strong: ['Compares the same quantity at the same place'],
     mistakes: ['Trusting the software because it is detailed', 'Changing the hand sum until it fits', 'No units'],
     pushOn: ['Your simulation gives twice that value. Which one do you trust, and why?', 'Which assumption changes your answer most?'],

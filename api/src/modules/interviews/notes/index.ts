@@ -8,7 +8,7 @@ import { NOTES as quant } from './quant'
 import { NOTES as sde } from './sde'
 import type { QuestionNotes } from './types'
 
-const ROUND_NOTES: Record<string, QuestionNotes[]> = { ...sde, ...quant, ...consult, ...finance, ...aiml, ...fmcg, ...core }
+export const ROUND_NOTES: Record<string, QuestionNotes[]> = { ...sde, ...quant, ...consult, ...finance, ...aiml, ...fmcg, ...core }
 
 type Asked = { q: string; followUp?: string; listeningFor?: string }
 
