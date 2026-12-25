@@ -17,7 +17,7 @@ const PREPARE: Part[] = [
   { to: '/practice', name: 'Practice', line: 'Code, SQL and cases to work through on this site' },
   { to: '/questions', name: 'Question bank', line: 'Questions on other sites, by topic, to tick once solved' },
   { to: '/mock-exam', name: 'Mock exams', line: 'Timed papers and coding rounds, alone or against a friend' },
-  { to: '/mock-interview', name: 'Mock interviews', line: 'Questions to answer against the clock. Nobody marks them' },
+  { to: '/mock-interview', name: 'Mock interviews', line: 'An AI interviewer asks, follows up and reviews your answers' },
   { to: '/attempts', name: 'My attempts', line: 'Papers you finished: the questions and your answers' },
 ]
 const COMPANIES: Part[] = [

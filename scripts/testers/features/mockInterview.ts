@@ -2,7 +2,7 @@ import { lacks, Mismatch, same, shows, textOf } from '../check'
 import type { Feature } from '../visit'
 
 export const mockInterview: Feature = {
-  name: 'Mock interviews',
+  name: 'Mock interviews with fixed questions',
   async run({ check, open }) {
     const asha = await open('asha')
     const { page } = asha
@@ -12,9 +12,15 @@ export const mockInterview: Feature = {
     const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
     const follow = (name: string) => main.getByRole('link', { name, exact: true }).click()
 
-    await check('Asha starts the DSA round', async () => {
+    /** Works the same whether or not there is an interviewer. */
+    const startFixed = async (name: string) => {
+      await follow(`Open ${name}`)
+      await follow('Use the fixed questions')
+    }
+
+    await check('Asha starts the DSA round with its fixed questions', async () => {
       await asha.go('/mock-interview')
-      await follow('Start DSA round')
+      await startFixed('DSA round')
       await shows(main, /Question 1 of \d+ \d+:\d\d left/)
     })
     await check('Leaving with something written asks first', async () => {
@@ -48,7 +54,7 @@ export const mockInterview: Feature = {
     let first: string[] = []
     await check('She starts the round on her own projects, and sees what to cover only when she asks', async () => {
       await follow('Choose another round')
-      await follow('Start Your projects')
+      await startFixed('Your projects')
       await shows(main, 'Question 1 of 10')
       const show = page.getByRole('button', { name: 'Show what to cover' })
       await show.click()
@@ -74,7 +80,7 @@ export const mockInterview: Feature = {
     })
     await check('The next round asks different questions', async () => {
       await follow('Choose another round')
-      await follow('Start Your projects')
+      await startFixed('Your projects')
       const repeated = (await finish()).filter((q) => first.includes(q))
       same(repeated, [], 'repeated questions:')
     })
@@ -86,8 +92,18 @@ export const mockInterview: Feature = {
       await shows(rows.nth(1), 'What were the target numbers for this design')
       await lacks(page.getByRole('table'), first[0])
     })
+    await check('Mental maths marks its three sums', async () => {
+      await asha.go('/mock-interview?role=quant')
+      await follow('Start Mental maths')
+      for (const sum of ['2,961', '440', '53']) {
+        await page.getByRole('textbox').fill(sum)
+        await page.keyboard.press('Enter')
+      }
+      await shows(main, '2 of 3 right.')
+      await shows(main, 'Wrong, it’s 441')
+      await asha.go('/mock-interview')
+    })
     await check('The advice says who it comes from, and links to them', async () => {
-      await page.getByRole('tab', { name: 'Rounds' }).click()
       const line = main.getByRole('listitem').filter({ hasText: 'off an IIT Madras resume' })
       const link = await line.getByRole('link').getAttribute('href')
       same(new URL(link!).hostname, 'internship.iitm.ac.in', 'a link to')

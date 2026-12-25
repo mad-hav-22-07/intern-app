@@ -1,0 +1,257 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Check } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { LeaveGuard } from '@/components/exam/LeaveGuard'
+import { TimeLeft } from '@/components/exam/TimeLeft'
+import { useTimeLeft } from '@/components/exam/useTimeLeft'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { Input, Textarea } from '@/components/ui/Field'
+import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
+import { useApp } from '@/context/AppContext'
+import type { Round } from '@/data/interviews'
+import type { ProjectQuestion } from '@/data/projectQuestions'
+import type { RoleId } from '@/data/roles'
+import { drawProjectRound, swapQuestion, type ProjectRound } from '@/lib/projectRound'
+import { clock } from '@/lib/time'
+
+type Answer = { question: string; answer: string }
+
+/** Follow-ups count as questions of their own. `at` is the place in the script. */
+const questionsOf = (round: Round) =>
+  round.script.flatMap(({ q, followUp, listeningFor, result }, at) => [
+    { text: q, listeningFor, result, at },
+    ...(followUp ? [{ text: followUp, listeningFor: undefined, result: undefined, at }] : []),
+  ])
+
+function Answers({ answers }: { answers: Answer[] }) {
+  return (
+    <div className="divide-y divide-line-soft border-t border-line">
+      {answers.map((a, i) => (
+        <div key={i} className="py-5 text-sm">
+          <p className="font-medium">{a.question}</p>
+          <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{a.answer}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Each question with its follow-up, beside what a good answer contains. */
+function AnswersToCompare({ script, answers }: { script: Round['script']; answers: Answer[] }) {
+  return (
+    <div className="divide-y divide-line-soft border-t border-line">
+      {script.map(({ q, listeningFor }, i) => (
+        <div key={q} className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14 py-6 text-sm">
+          <div className="min-w-0 max-w-[70ch] space-y-5">
+            {answers.slice(2 * i, 2 * i + 2).map((a) => (
+              <div key={a.question}>
+                <p className="font-medium">{a.question}</p>
+                <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{a.answer}</p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="font-medium">What a good answer contains</p>
+            <p className="mt-2 text-muted">{listeningFor}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** "₹2,961" and "2961.0" are the same number. */
+const numberIn = (text: string) => Number(text.replace(/[₹,\s]/g, '') || NaN)
+
+/** The sums, marked here. */
+function Sums({ script, answers }: { script: Round['script']; answers: Answer[] }) {
+  return (
+    <ol className="max-w-3xl divide-y divide-line-soft border-t border-line text-sm">
+      {script.map(({ q, result }, i) => {
+        const isRight = numberIn(answers[i].answer) === result
+        return (
+          <li key={q} className="grid grid-cols-[minmax(0,1fr)_10rem_12rem] gap-x-8 py-4 tabular-nums">
+            <span className="font-medium">{q}</span>
+            <span className="wrap-anywhere">
+              <span className="sr-only">You said </span>
+              {answers[i].answer}
+            </span>
+            {isRight ? (
+              <span className="flex items-center gap-1.5 text-correct">
+                <Check className="size-4 shrink-0" /> Right
+              </span>
+            ) : (
+              <span className="text-danger">Wrong, it’s {result?.toLocaleString('en-IN')}</span>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+type SessionProps = {
+  round: Round
+  /** Only the project round has this. It replaces the question at that place in the script. */
+  onSwap?: (at: number) => void
+}
+
+/** A round with the same questions for everyone, which nobody follows up or marks. Sums are the exception. */
+export function FixedRound({ round, onSwap }: SessionProps) {
+  const { logActivity } = useApp()
+  const questions = questionsOf(round)
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [draft, setDraft] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [showing, setShowing] = useState(false)
+  const current = questions[answers.length]
+  const finished = current === undefined
+  const seconds = useTimeLeft(round.minutes, !finished)
+  const started = answers.length > 0 || draft.trim() !== ''
+  const back = <BackLink to="/mock-interview">Mock interviews</BackLink>
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!draft.trim()) return
+    if (answers.length === questions.length - 1) logActivity('mock-interview')
+    setAnswers((prev) => [...prev, { question: current.text, answer: draft.trim() }])
+    setDraft('')
+    setShowing(false)
+  }
+
+  async function copy() {
+    await navigator.clipboard.writeText(answers.map((a) => `${a.question}\n${a.answer}`).join('\n\n'))
+    setCopied(true)
+  }
+
+  const isSums = round.script.every(({ result }) => result !== undefined)
+
+  if (finished) {
+    const right = round.script.filter(({ result }, i) => isSums && numberIn(answers[i].answer) === result).length
+    return (
+      <>
+        {back}
+        <PageHeader
+          title="Round finished"
+          sub={`${round.label}, ${clock(round.minutes * 60 - seconds)} used. ${
+            isSums
+              ? `${right} of ${round.script.length} right.`
+              : onSwap
+                ? 'Nobody marks this. Compare your answers with the notes beside them.'
+                : 'Nobody marks this. Read your answers back and ask a friend what they would push on.'
+          }`}
+        />
+        <div className="mb-8 flex items-center gap-4">
+          <Button variant="primary" onClick={copy} className="w-36">
+            {copied ? 'Copied' : 'Copy answers'}
+          </Button>
+          <Link to="/mock-interview" className={buttonClass()}>
+            Choose another round
+          </Link>
+          <p className="text-sm text-muted">Answers aren’t saved. Copy them if you want to keep them.</p>
+        </div>
+        {isSums ? (
+          <Sums script={round.script} answers={answers} />
+        ) : onSwap ? (
+          <AnswersToCompare script={round.script} answers={answers} />
+        ) : (
+          <div className="max-w-3xl">
+            <Answers answers={answers} />
+          </div>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <>
+      {started && <LeaveGuard title="Leave this interview?" sub="Your answers will be lost." />}
+      {back}
+      <PageHeader
+        title={round.label}
+        sub={`Question ${answers.length + 1} of ${questions.length}`}
+        actions={<TimeLeft seconds={seconds} />}
+      />
+
+      <form onSubmit={submit} className="max-w-3xl">
+        <h2 id="question" className="text-xl font-semibold text-pretty">
+          {current.text}
+        </h2>
+        {isSums ? (
+          <Input
+            key={current.text}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            autoFocus
+            aria-labelledby="question"
+            className="mt-4 max-w-60 tabular-nums"
+          />
+        ) : (
+          <Textarea
+            key={current.text}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(e)
+            }}
+            rows={9}
+            autoFocus
+            aria-labelledby="question"
+            placeholder="Answer the way you would say it out loud."
+            className="mt-4"
+          />
+        )}
+        <div className="mt-3 flex items-center gap-3">
+          <Button type="submit" variant="primary" disabled={!draft.trim()}>
+            {answers.length === questions.length - 1 ? 'Finish round' : 'Next question'}
+          </Button>
+          <p className="text-xs text-muted">{isSums ? 'Enter also works.' : 'Ctrl or Cmd with Enter also works.'}</p>
+          {onSwap && current.listeningFor && (
+            <div className="ml-auto flex gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={!!draft.trim()}
+                onClick={() => {
+                  onSwap(current.at)
+                  setShowing(false)
+                }}
+              >
+                Ask something else
+              </Button>
+              <Button type="button" variant="ghost" aria-expanded={showing} onClick={() => setShowing(!showing)}>
+                {showing ? 'Hide' : 'Show'} what to cover
+              </Button>
+            </div>
+          )}
+        </div>
+        {showing && <p className="anim-in mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{current.listeningFor}</p>}
+      </form>
+
+      {answers.length > 0 && (
+        <section className="mt-12 max-w-3xl">
+          <SectionTitle>Earlier answers</SectionTitle>
+          <Answers answers={answers} />
+        </section>
+      )}
+    </>
+  )
+}
+
+/** Drawn when it opens. It keeps the role it was drawn for, because the sidebar can change the role during a round. */
+export function FixedProjectRound({
+  role: current,
+  asked,
+  onAsk,
+}: {
+  role: RoleId
+  asked: ProjectQuestion[]
+  onAsk: (script: ProjectQuestion[]) => void
+}) {
+  const [role] = useState(current)
+  const [round, setRound] = useState<ProjectRound>(() => drawProjectRound(role, asked))
+  useEffect(() => onAsk(round.script), [round, onAsk])
+  return <FixedRound round={round} onSwap={(at) => setRound(swapQuestion(round, role, at, asked))} />
+}
