@@ -138,10 +138,9 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   functions that can run at once, and Lambda takes at most 10 requests a second for each. This holds for Lambda only.
   Cognito's limits on requests per second are shared by every user pool in the account and region, and the browser
   calls Cognito directly.
-- **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Each
-  reply that Claude is writing keeps one of the 40 copies busy. When all are busy,
-  pages and files are refused too. The site repeats its
-  own requests up to 3 times, but someone whose page or files were refused has to reload.
+- **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Each reply
+  that Claude is writing keeps one of the 40 copies busy. When all are busy, pages and files are refused too. The site
+  repeats its own requests up to 3 times, but someone whose page or files were refused has to reload.
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten

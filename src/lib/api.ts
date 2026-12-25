@@ -1,4 +1,5 @@
-import { DATABASE_WAKING, type ApiErrorBody } from '@shared/contracts/common'
+import type { ApiErrorBody } from '@shared/contracts/common'
+import { DATABASE_WAKING } from '@shared/contracts/waking'
 import { restore } from '@/lib/auth'
 import { getToken, untilSignOut } from '@/lib/session'
 import { startWaiting } from '@/lib/waiting'
@@ -73,19 +74,33 @@ function errorIn(text: string | null): ApiErrorBody['error'] | undefined {
 
 const SITE_BUSY = 'site_busy'
 
-/** Resolves after a while, or rejects as soon as `stop` says that nobody needs the answer any more. */
-const pause = (ms: number, stop: AbortSignal) =>
+/** Ends with the first of them. `AbortSignal.any` does the same, but Safari has it only since 17.4. */
+function firstOf(signals: AbortSignal[]): AbortSignal {
+  const first = new AbortController()
+  for (const signal of signals) {
+    if (signal.aborted) first.abort(signal.reason)
+    else signal.addEventListener('abort', () => first.abort(signal.reason), { signal: first.signal })
+  }
+  return first.signal
+}
+
+/** Resolves after a while, or rejects as soon as one of `stops` says that nobody needs the answer any more. */
+const pause = (ms: number, stops: AbortSignal[]) =>
   new Promise<void>((resolve, reject) => {
+    const over = new AbortController()
     const giveUp = () => {
+      over.abort()
       clearTimeout(timer)
       reject(new ApiError(0, 'stopped', 'This was stopped before it reached the server.'))
     }
     const timer = setTimeout(() => {
-      stop.removeEventListener('abort', giveUp)
+      over.abort()
       resolve()
     }, ms)
-    if (stop.aborted) giveUp()
-    else stop.addEventListener('abort', giveUp, { once: true })
+    for (const stop of stops) {
+      if (stop.aborted) giveUp()
+      else stop.addEventListener('abort', giveUp, { signal: over.signal })
+    }
   })
 
 /**
@@ -102,7 +117,7 @@ async function send(
   cutOff: AbortSignal | undefined,
 ): Promise<Response> {
   const payload = body === undefined ? undefined : JSON.stringify(body)
-  const stops = AbortSignal.any([untilSignOut(), ...(stop ? [stop] : [])])
+  const stops = [untilSignOut(), ...(stop ? [stop] : [])]
   let waiting: ReturnType<typeof startWaiting> | undefined
   let refusals = 0
   let wakingSince: number | undefined
@@ -110,7 +125,7 @@ async function send(
     for (;;) {
       try {
         const signals = [AbortSignal.timeout(limitMs), ...(cutOff ? [cutOff] : [])]
-        return await sendOnce(method, path, payload, AbortSignal.any(signals))
+        return await sendOnce(method, path, payload, firstOf(signals))
       } catch (error) {
         const { code } = error as ApiError
         let wait: number

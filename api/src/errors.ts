@@ -1,4 +1,4 @@
-import { DATABASE_WAKING } from '@shared/contracts/common'
+import { DATABASE_WAKING } from '@shared/contracts/waking'
 
 /** An error the student is allowed to read. Anything else becomes a plain 500. */
 export class AppError extends Error {
