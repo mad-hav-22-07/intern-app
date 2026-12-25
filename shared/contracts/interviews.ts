@@ -15,7 +15,7 @@ export const MAX_HINT = 600
 export const interviewStatus = z.object({
   /** False until there is a model to ask. */
   on: z.boolean(),
-  /** One is used up by the first reply or hint, not by opening a round. */
+  /** One is used up by Claude's first reply, not by opening a round. */
   interviewsLeftToday: z.number().int(),
 })
 export type InterviewStatus = z.infer<typeof interviewStatus>

@@ -190,6 +190,9 @@ const settle = async ({ finish, giveBack }: Claim, error: unknown) => {
 
 const isOver = () => refuse(409, 'interview_over', 'This round is finished. Only its review is left.')
 
+/** Whether the question that was asked last can have another follow-up. */
+export const mayFollowUp = (path: number[]) => path.filter((question) => question === path.at(-1)).length <= MAX_FOLLOW_UPS
+
 /** The interviewer's next line. Refuses with an error before anything is sent, or gives the events of the reply. */
 export async function turn(
   db: Db,
@@ -209,7 +212,7 @@ export async function turn(
 
   const path = row.path.slice(0, answers)
   const question = path[answers - 1]
-  const mayPush = path.filter((number) => number === question).length <= MAX_FOLLOW_UPS
+  const mayPush = mayFollowUp(path)
   const isLast = question === questions.length
 
   if (isLast && !mayPush) {

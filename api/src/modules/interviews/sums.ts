@@ -1,9 +1,9 @@
 import { amount, checkSum } from '../feedback/sums'
 
-const AMOUNT = String.raw`₹?\s*\d[\d,]*(?:\.\d+)?\s*(?:%|(?:k|thousand|lakhs?|crores?|cr|million)\b)?`
+const AMOUNT = String.raw`₹?\s*\d+(?:,\d+)*(?:\.\d+)?\s*(?:%|(?:k|thousand|lakhs?|crores?|cr|million)\b)?`
 // Not inside a fraction, a power or a longer sum, where the numbers mean something else.
 const SUM = new RegExp(
-  String.raw`(?<![\d.,])(?<![\^(/*×÷+−-]\s*)(${AMOUNT}(?:\s*[-+*/×÷x−]\s*${AMOUNT})+)\s*=\s*(${AMOUNT})(?!\s*[/^*×÷\d])`,
+  String.raw`(?<![\d.,])(?<![\^(/*×÷+−-]\s*)(${AMOUNT}(?:\s*[-+*/×÷x−]\s*${AMOUNT})+)\s*=\s*(${AMOUNT})(?![\d.,]*\d|\s*(?:[/^*×÷%]|x\s*\d|(?:k|thousand|lakhs?|crores?|cr|million)\b))`,
   'gi',
 )
 
