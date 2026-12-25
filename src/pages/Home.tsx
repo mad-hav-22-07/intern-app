@@ -12,6 +12,7 @@ import { dayKey, daysUntil, istDate, istTime, relativeLabel } from '@/data/compe
 import { KIND_LABEL } from '@/data/daily'
 import { ROLES, type Resource, type Role, type RoleId } from '@/data/roles'
 import { useContests } from '@/hooks/useContests'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { dailyFor, solveKey } from '@/lib/daily'
 import { KIND, useResourceState, type ResourceState } from '@/lib/useResourceState'
@@ -228,6 +229,7 @@ function LoadingRows({ count }: { count: number }) {
 
 function ChooseRoles() {
   const { setProfile } = useApp()
+  const wide = useWide()
   const [roles, setRoles] = useState<RoleId[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -247,7 +249,7 @@ function ChooseRoles() {
     <div className="max-w-xl">
       <PageHeader
         title="Which roles are you preparing for?"
-        sub="Your daily question, material and deadlines come from these. You see one role at a time and can switch in the sidebar."
+        sub={`Your daily question, material and deadlines come from these. You see one role at a time and can switch ${wide ? 'in the sidebar' : 'at the top of the page'}.`}
       />
       <div className="space-y-2">
         {ROLES.map((r) => (

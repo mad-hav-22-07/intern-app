@@ -179,7 +179,10 @@ export default function Login() {
         <PasswordField
           label="Password"
           hint={
-            <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
+            // On a phone it is 44 px high, and mustn't push the field away from its name.
+            <span className="max-lg:-mb-1.5 max-lg:-mt-4 max-lg:block">
+              <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
+            </span>
           }
           value={password}
           onChange={setPassword}

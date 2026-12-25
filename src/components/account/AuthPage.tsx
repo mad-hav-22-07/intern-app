@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ROLES } from '@/data/roles'
+import { cn } from '@/lib/cn'
 
 const INSIDE = [
   ['Study material', 'What to study for each role, in the order to study it.'],
@@ -9,6 +10,8 @@ const INSIDE = [
   ['Assistant', 'Answers questions about companies and topics from all of this.'],
   ['Friends', 'Challenge a batchmate to the same paper and compare scores.'],
 ]
+
+const ROW = 'grid grid-cols-[8.5rem_1fr] gap-4 max-sm:grid-cols-[7rem_1fr] py-3.5 first:pt-0'
 
 /** Signed out, the site already has its sidebar and its left edge, so signing in only fills them. */
 export function AuthPage({ children }: { children: ReactNode }) {
@@ -34,11 +37,16 @@ export function AuthPage({ children }: { children: ReactNode }) {
           <p className="max-w-[30ch] text-4xl font-semibold leading-tight text-balance max-lg:text-2xl">
             Practice, mock exams and past interview notes for internship season at IIT Madras
           </p>
-          <div className="mt-10 grid gap-x-20 border-t border-line pt-8 max-lg:mt-6 max-lg:grid-cols-1 max-lg:gap-y-10 max-lg:pt-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+          <div className="mt-10 grid gap-x-20 border-t border-line pt-8 max-lg:mt-6 max-lg:grid-cols-1 max-lg:gap-y-10 max-lg:pt-6 max-lg:*:max-w-xl lg:grid-cols-[24rem_minmax(0,1fr)]">
             {children}
             <dl className="max-w-xl divide-y divide-line-soft text-sm">
+              {/* On a laptop these are in the panel on the left. */}
+              <div className={cn(ROW, 'lg:hidden')}>
+                <dt className="font-medium">Roles</dt>
+                <dd className="text-muted">{ROLES.map((r) => r.label).join(', ')}</dd>
+              </div>
               {INSIDE.map(([name, what]) => (
-                <div key={name} className="grid grid-cols-[8.5rem_1fr] gap-4 max-sm:grid-cols-[7rem_1fr] py-3.5 first:pt-0">
+                <div key={name} className={cn(ROW, 'lg:nth-2:pt-0')}>
                   <dt className="font-medium">{name}</dt>
                   <dd className="text-muted">{what}</dd>
                 </div>
