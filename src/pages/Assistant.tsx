@@ -204,7 +204,7 @@ export default function Assistant() {
         <div className="self-start text-xs text-muted max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-4 max-lg:empty:hidden lg:space-y-1">
           {company ? (
             <>
-              <p className="line-clamp-2 wrap-anywhere">
+              <p className="line-clamp-2 wrap-anywhere max-lg:line-clamp-3">
                 About {company.name}, {company.role} ({company.edition})
               </p>
               <button

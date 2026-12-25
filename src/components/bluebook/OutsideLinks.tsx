@@ -59,7 +59,7 @@ function Sources({ writeUps: [first, ...others] }: { writeUps: WriteUp[] }) {
   return (
     <details className="mt-0.5 text-xs">
       <summary className="w-fit cursor-pointer text-muted hover:text-ink">{others.length + 1} sources</summary>
-      <ul className="mt-1.5 space-y-1 pl-3.5">
+      <ul className="mt-1.5 space-y-1 pl-3.5 max-lg:mt-3 max-lg:space-y-2">
         {[first, ...others].map((w) => (
           <li key={w.url}>
             <PageLink writeUp={w} />

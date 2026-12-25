@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { indiaDay } from '../../../api/src/day'
 import { DAY_MS } from '../../../api/src/limits'
-import { gone, lacks, Mismatch, shows } from '../check'
-import { OUTSIDE_CONTEST, type Feature } from '../visit'
+import { gone, lacks, Mismatch, same, shows } from '../check'
+import { misfits } from '../fits'
+import { OUTSIDE_CONTEST, PHONE, type Feature } from '../visit'
 
 const TITLE = 'Tester case competition'
 const EDITED = 'Tester case competition, round two'
@@ -82,6 +83,24 @@ export const competitions: Feature = {
       await asha.go('/competitions')
       await shows(main, OUTSIDE_CONTEST)
       await lacks(main, TITLE)
+    })
+    await check('On a phone the calendar has a tab, and picking a day there shows that day in the list', async () => {
+      const { page: phone, go, save } = await open('bala', PHONE)
+      const list = phone.getByRole('main').getByRole('link', { name: OUTSIDE_CONTEST, exact: true })
+      await go('/competitions?profile=all')
+      await save('/me/items', () => phone.getByRole('button', { name: `Add ${OUTSIDE_CONTEST} to my calendar` }).tap())
+      await phone.getByRole('tab', { name: /^My calendar ?1$/ }).tap()
+      const mine = phone.getByRole('region', { name: 'My calendar' })
+      await shows(mine, OUTSIDE_CONTEST)
+      same(await misfits(phone), [], 'what is wrong with the calendar:')
+      const inMonth = mine.getByRole('button', { name: /[1-9] on your calendar$/ })
+      if (!(await inMonth.count())) await mine.getByRole('button', { name: 'Next month' }).tap()
+      await inMonth.tap()
+      await list.waitFor()
+      await phone.getByRole('button', { name: / only$/ }).tap()
+      await phone.getByRole('tab', { name: /^My calendar ?1$/ }).tap()
+      await mine.getByRole('button', { name: `Remove ${OUTSIDE_CONTEST} from my calendar` }).tap()
+      await shows(mine, 'Press Add next to a competition')
     })
   },
 }

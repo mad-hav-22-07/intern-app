@@ -1,6 +1,7 @@
 import type { Company } from '@shared/contracts/bluebook'
-import { gone, lacks, same, shows, textOf } from '../check'
-import type { Feature } from '../visit'
+import { gone, lacks, Mismatch, same, shows, textOf } from '../check'
+import { misfits } from '../fits'
+import { PHONE, type Feature } from '../visit'
 
 export const blueBook: Feature = {
   name: 'Blue Book',
@@ -128,6 +129,30 @@ export const blueBook: Feature = {
       await pages.getByRole('link').and(page.locator('[href*="/blue-book?"]')).first().click()
       const name = await page.getByLabel('Search companies or topics').inputValue()
       await shows(cells(1), name)
+    })
+
+    const bala = await open('bala', PHONE)
+    const phone = bala.page
+    const rows = phone.locator('tbody tr')
+    await check('On a phone a field sorts the entries, and each has its name, season and facts', async () => {
+      await bala.go('/blue-book?profile=quant')
+      await phone.getByLabel('Sort by').selectOption('Highest stipend')
+      const best = await textOf(rows.first())
+      await phone.getByLabel('Sort by').selectOption('Lowest stipend')
+      await gone(rows.first().filter({ hasText: best }), 'the highest stipend at the top')
+      same(await rows.locator('a > span:first-child').filter({ hasText: /\S/ }).count(), ofRole('quant').length, 'rows with a name:')
+      same(await rows.filter({ hasText: /20\d\d-\d\d/ }).count(), ofRole('quant').length, 'rows with a season:')
+      await phone.getByLabel('Season').selectOption('2025-26')
+      await gone(rows.filter({ hasNotText: '2025-26' }), 'other seasons')
+    })
+    await check('A press anywhere on an entry opens it, with the cutoff and pay before the rounds', async () => {
+      await bala.go('/blue-book?profile=quant&q=Optiver')
+      await rows.first().tap({ position: { x: 200, y: 90 } })
+      const top = async (name: string) => (await phone.getByRole('heading', { name, exact: true }).boundingBox())!.y
+      await phone.getByRole('heading', { name: 'Selection rounds' }).waitFor()
+      if ((await top('Cutoff and pay')) > (await top('Selection rounds'))) throw new Mismatch('cutoff and pay first', 'the rounds are above them', phone)
+      await phone.getByText(/^\d+ sources$/).first().tap()
+      same(await misfits(phone), [], 'what is wrong with the page:')
     })
   },
 }
