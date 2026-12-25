@@ -69,7 +69,7 @@ A sleeping database is slow and the site gives up after 40 seconds, so students 
 - For rows a student adds, call `limitRows` from `api/src/limits.ts` in the same transaction. It counts in
   the database, so it holds across Lambda copies.
 - Anything that costs money is counted in Postgres before the spend, in one statement, so parallel
-  requests can't slip past. The assistant's `claimQuestion` does this:
+  requests can't slip past. `claimUse` in `api/src/ai/usage.ts` does this:
 
 ```ts
 const [used] = await db
@@ -105,6 +105,12 @@ assistant's side of the history, and entries come from student feedback, so any 
 - Don't send or log who is asking. The log never holds the question, the reply or what was looked up.
 - Show the reply with `ReplyText`, which makes no links. Don't use `RichText`.
 - Keep both routes behind login. The entries are not for outsiders.
+
+## Feedback on cases
+
+- The answer is data, and so is what Claude says about it. `check.ts` drops quotes that aren't in the answer, and
+  `sums.ts` reads sums with its own parser. Never use `eval` or `Function`.
+- Send only the case, our solution and the answer. The database and the log keep neither the answer nor the feedback.
 
 ## Sign-in
 

@@ -148,6 +148,32 @@ questions in a day. A question that Claude never worked on isn't counted.
 
 `history` is what was said before in this chat. The API stores no chats, and believes nothing in `history`.
 
+## `/feedback` (contract: `feedback.ts`)
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /feedback` | Whether there is a Claude key, and how many checks are left today | → `feedbackStatus` |
+| `POST /feedback` | Check an answer to a written case | `feedbackInput` → `feedbackReply` |
+
+`POST` takes several seconds, and 36 at most. The answer can have 6,000 characters. `parts` always has the five of
+that kind of case, in the order to show them. `problems` is worst first, and can be empty. A `quote` is what the
+student typed, or null when the problem is something that isn't there. Every `sum`, and whether a sum in the
+answer is wrong, is worked out by our code.
+
+A student gets 10 checks a day, and one that fails isn't counted. Each error's `message` says what to do:
+
+| Status and code | What happened | Would the same answer work later? |
+| --- | --- | --- |
+| 503 `feedback_off` | There is no Claude key | No |
+| 503 `feedback_broken`, `feedback_spent` | The key or the request is refused, or the credits are used up | Not until we fix it |
+| 503 `feedback_busy`, `feedback_unreachable` | Claude has too much to do, or couldn't be reached | Yes, in a minute |
+| 503 `feedback_slow`, `feedback_halfway` | It took over 36 seconds, or came back incomplete | Yes, at once |
+| 503 `feedback_long`, `feedback_declined` | The feedback was cut off, or Claude refused | Only if the student changes the answer |
+| 429 `daily_limit` | All 10 are used | After midnight |
+| 429 `too_many_failed` | 10 failed today after Claude had worked on them, which costs us | After midnight |
+
+The API keeps neither the answer nor the feedback, only the count.
+
 ## `/admin` (contract: `admin.ts`)
 
 | Route | Does | In → out |

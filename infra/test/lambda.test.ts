@@ -9,7 +9,7 @@ import { Writable } from 'node:stream'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { openTestAurora } from '../../api/test/aurora'
-import { eventsOf, streamOf } from '../../api/test/claude'
+import { eventsOf, messageOf, streamOf } from '../../api/test/claude'
 import { migrateAurora } from '../../api/src/db/client'
 import { CONTENT_SECURITY_POLICY } from '../content-security-policy'
 
@@ -284,6 +284,20 @@ test('the assistant looks something up and answers with the key from the secret,
     expect(without.statusCode).toBe(200)
     expect(eventsIn(without).at(-1)).toMatchObject({ type: 'failed', message: expect.stringContaining('used up its credits') })
     expect(usedKeys).toEqual(Array(3).fill('Bearer sk-ant-live'))
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test('an answer to a case is checked in the released code', async () => {
+  const realFetch = globalThis.fetch
+  const parts = { split: 'weak', assumptions: 'good', sums: 'good', answer: 'good', check: 'missing' }
+  const said = { attempt: 'real', sums: [{ quote: '7 x 8 = 65', sum: '7 * 8', says: '65', leadsTo: '' }], problems: [], works: [], parts, standing: 'It stops early.', next: 'Split first.' }
+  globalThis.fetch = async () => Response.json(messageOf(JSON.stringify(said)))
+  try {
+    const body = { caseId: 'pc-chai-on-campus', answer: 'Cups: 7 x 8 = 65', solutionOpened: false }
+    const reply = await ask('POST', '/api/feedback', { token: login('zz24b108'), body })
+    expect(reply).toMatchObject({ status: 200, body: { feedback: { problems: [{ quote: '7 x 8 = 65', sum: '7 × 8 = 56' }] } } })
   } finally {
     globalThis.fetch = realFetch
   }

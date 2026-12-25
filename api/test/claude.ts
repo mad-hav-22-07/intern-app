@@ -1,4 +1,4 @@
-/* A stand-in for Claude that writes its replies in the stream format of the Messages API. */
+/* A stand-in for Claude that writes its replies in the formats of the Messages API. */
 
 export type Reply = {
   text?: string[]
@@ -49,3 +49,15 @@ export function streamOf(events: Iterable<string> | AsyncIterable<string>): Resp
   }).pipeThrough(new TextEncoderStream())
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'request-id': 'req_1' } })
 }
+
+/** A reply that comes all at once. */
+export const messageOf = (text: string, stop_reason = 'end_turn') => ({
+  id: 'msg_1',
+  type: 'message',
+  role: 'assistant',
+  model: 'claude-haiku-5-5',
+  content: [{ type: 'thinking', thinking: '', signature: 'signed-by-claude' }, { type: 'text', text }],
+  stop_reason,
+  stop_sequence: null,
+  usage: { input_tokens: 1200, cache_read_input_tokens: 900, cache_creation_input_tokens: 0, output_tokens: 800 },
+})
