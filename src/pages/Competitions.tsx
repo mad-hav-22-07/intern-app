@@ -171,7 +171,7 @@ export default function Competitions() {
         sub="Contests, hackathons and case competitions you can still enter. Times are in IST."
       />
       {!wide && (
-        <div className="mb-6">
+        <div className="mb-8">
           <Tabs
             label="View"
             value={inCalendar ? 'calendar' : 'list'}

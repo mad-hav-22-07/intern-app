@@ -162,7 +162,7 @@ export function ChallengeTable({
                   <p className="text-xs text-muted">Them: {scoreLine(c.examId, c.theirs)}</p>
                 )}
               </Td>
-              {actions && <Td className="whitespace-nowrap text-right max-sm:mt-1 max-sm:basis-full">{actions(c)}</Td>}
+              {actions && <Td className="whitespace-nowrap text-right">{actions(c)}</Td>}
             </tr>
           ))}
         </tbody>

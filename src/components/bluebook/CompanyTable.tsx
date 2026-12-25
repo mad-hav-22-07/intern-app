@@ -100,7 +100,7 @@ export function CompanyTable({
                     <span className={isRepeat ? 'sr-only' : 'line-clamp-2 font-medium'}>{c.name}</span>{' '}
                     <span className="line-clamp-2 text-xs text-muted max-lg:line-clamp-none">
                       {c.role}
-                      {!wide && <> <span className="whitespace-nowrap">· {c.edition}</span></>}
+                      {!wide && <>{'\u00a0'}· <span className="whitespace-nowrap">{c.edition}</span></>}
                     </span>
                   </Link>
                 </div>

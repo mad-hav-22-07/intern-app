@@ -5,13 +5,13 @@ import { cn } from '@/lib/cn'
  * For facts to compare down a column. It has no box, so its lines start and end where the page does.
  *
  * On a phone each row becomes a few lines of text without the column headings: the `main` cell on its own line, then
- * the others, each after its `label`. An empty one is left out.
+ * the others, each after its `label`. An empty one is left out. The line under the headings stays, as in other lists.
  */
 export function Table({ className, ...rest }: TableHTMLAttributes<HTMLTableElement>) {
   return (
     <table
       className={cn(
-        'w-full table-fixed text-left text-sm max-lg:block max-lg:[&>tbody]:block max-lg:[&>thead]:hidden',
+        'w-full table-fixed text-left text-sm max-lg:block max-lg:border-t max-lg:border-line max-lg:[&>tbody]:block max-lg:[&>thead]:hidden',
         'max-lg:[&>tbody>tr]:flex max-lg:[&>tbody>tr]:flex-wrap max-lg:[&>tbody>tr]:items-baseline',
         'max-lg:[&>tbody>tr]:gap-x-4 max-lg:[&>tbody>tr]:gap-y-1 max-lg:[&>tbody>tr]:py-3.5',
         'max-lg:[&>tbody>tr]:border-b max-lg:[&>tbody>tr]:border-line-soft max-lg:[&>tbody>tr:last-child]:border-b-0',
