@@ -38,7 +38,7 @@ Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for 
 ask the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
 So does an answer to a practice case, when the student asks to have it checked.
 
-The live database sleeps when idle, and the first request then takes 15 to 30 seconds. Pages must show
+The live database sleeps after 30 idle minutes, and the first request then takes 15 to 30 seconds. Pages must show
 a loading state and not give up early. We keep it awake during testing hours.
 
 ## Dates

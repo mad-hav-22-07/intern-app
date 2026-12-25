@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AddressField,
@@ -22,6 +22,7 @@ import {
   toEmail,
   type PendingSignUp,
 } from '@/lib/auth'
+import { wakeDatabase } from '@/lib/wake'
 
 type Step = 'signin' | 'address' | 'code' | 'details'
 
@@ -41,6 +42,8 @@ export default function Login() {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(wakeDatabase, [])
 
   function goTo(next: Step) {
     setStep(next)

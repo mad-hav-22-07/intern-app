@@ -404,6 +404,15 @@ test('every answer has the security headers, each of them once', async () => {
   }
 })
 
+test('the sign-in page can wake the database without a login, and gets no word on it', async () => {
+  aurora.sleep(1)
+  expect(await send('POST', '/api/wake')).toMatchObject({ statusCode: 204, body: '' })
+  // The one refusal was spent on it, so it did reach the database.
+  const from = performance.now()
+  expect((await ask('GET', '/api/me', { token: login('zz24b101') })).status).toBe(200)
+  expect(performance.now() - from).toBeLessThan(1000)
+})
+
 test('the site answers while the database sleeps, and writes nothing to the log', async () => {
   // Lines from the tests above are still on their way for a moment.
   await new Promise((resolve) => setTimeout(resolve, 100))

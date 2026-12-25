@@ -9,7 +9,7 @@ import type {
   StartQueryCommandInput,
   StartQueryCommandOutput,
 } from '@aws-sdk/client-cloudwatch-logs'
-import type { Delay, ServerRange } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, type Delay, type ServerRange } from '@shared/contracts/admin'
 import { UNKNOWN_ADDRESS } from '../../traffic'
 import { IGNORED_ROUTES, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
 
@@ -45,15 +45,14 @@ async function connect(): Promise<Aws> {
 const reason = (error: unknown) => (error instanceof Error ? error.name : 'unknown error')
 const refused = (error: unknown) => reason(error).startsWith('AccessDenied')
 
-// Points AWS adds up for us are small enough not to lose much at the edges of the range.
-const STEP_SECONDS: Record<ServerRange, number> = { hour: 60, day: 300, week: 3600 }
+const MINUTE_MS = 60_000
 
-function metricQueries({ functionName, cluster }: Source, range: ServerRange): MetricDataQuery[] {
+function metricQueries({ functionName, cluster }: Source): MetricDataQuery[] {
   const of =
     (Namespace: string, Name: string, Value: string) =>
-    (Id: string, MetricName: string, Stat: string, Period = STEP_SECONDS[range]): MetricDataQuery => ({
+    (Id: string, MetricName: string, Stat: string): MetricDataQuery => ({
       Id,
-      MetricStat: { Metric: { Namespace, MetricName, Dimensions: [{ Name, Value }] }, Stat, Period },
+      MetricStat: { Metric: { Namespace, MetricName, Dimensions: [{ Name, Value }] }, Stat, Period: 60 },
     })
   const database = of('AWS/RDS', 'DBClusterIdentifier', cluster)
   const lambda = functionName && of('AWS/Lambda', 'FunctionName', functionName)
@@ -64,23 +63,75 @@ function metricQueries({ functionName, cluster }: Source, range: ServerRange): M
           lambda('crashes', 'Errors', 'Sum'),
           lambda('throttles', 'Throttles', 'Sum'),
           lambda('copies', 'ConcurrentExecutions', 'Maximum'),
-          // Percentiles can't be added up, so these cover the whole range in one point.
-          lambda('median', 'Duration', 'p50', RANGE_SECONDS[range]),
-          lambda('slowest', 'Duration', 'p95', RANGE_SECONDS[range]),
         ]
       : []),
     database('units', 'ServerlessDatabaseCapacity', 'Maximum'),
     database('percent', 'ACUUtilization', 'Maximum'),
+    // Of the most the database may grow to, not of the size it has.
+    database('processor', 'CPUUtilization', 'Maximum'),
   ]
 }
 
-const LINES = `fields case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as turnedAway
+/** The number for each minute that has one, by when the minute began. */
+type Minutes = Map<number, number>
+
+/**
+ * After every wake Aurora grows to its limit and works flat out for 2 to 5 minutes, measured on the live
+ * site with almost no requests. It is getting itself ready, so twice that long doesn't count.
+ */
+const START_UP_MS = 10 * MINUTE_MS
+const FULL_PERCENT = 80
+
+/** Visitors come unevenly, so a full database has quieter minutes too. */
+const FULL_MINUTES = 5
+const FULL_WITHIN_MS = 10 * MINUTE_MS
+
+/** How many of these minutes lie in a spell of ten with at least five of them. */
+function minutesInSpells(full: number[]) {
+  const inSpell = new Set<number>()
+  full.forEach((from, i) => {
+    const spell = full.slice(i, i + FULL_MINUTES)
+    if (spell.length === FULL_MINUTES && spell.at(-1)! - from < FULL_WITHIN_MS) spell.forEach((at) => inSpell.add(at))
+  })
+  return inSpell.size
+}
+
+/** Reads from `START_UP_MS` before `start`, to know whether the first minutes still belong to a wake. */
+function databaseAtWork(points: (id: string) => Minutes, start: number, end: number) {
+  const [units, percent, processor, requests] = ['units', 'percent', 'processor', 'invocations'].map(points)
+  let wakes = 0
+  let wokeAt = -Infinity
+  let asleep = false
+  const full: number[] = []
+  for (let at = start - START_UP_MS; at < end; at += MINUTE_MS) {
+    const size = units.get(at)
+    if (size === undefined) continue
+    if (size > 0 && asleep) {
+      wokeAt = at
+      if (at >= start) wakes++
+    }
+    asleep = size === 0
+    const busy = percent.get(at)! > FULL_PERCENT && processor.get(at)! > FULL_PERCENT && requests.has(at)
+    if (busy && at >= start && at - wokeAt >= START_UP_MS) full.push(at)
+  }
+  return { wakes, fullMinutes: minutesInSpells(full) }
+}
+
+// Lines from before `wakeMs` was logged can't say that the database woke, so waiting over 3 seconds for it
+// counts as that: nothing else took so long then. `dbMs > 3000` can go a week, the longest range, after
+// `wakeMs` is live.
+const LINES = `fields toMillis(@timestamp) as at, case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as slowedDown,
+  case(status < 500, 0, ispresent(wakeFailed), 1, 0) as gaveUp,
+  case(wakeMs > 0, 'waking', ${CLAUDE_ROUTES.map((route) => `route = '${route}', 'claude'`).join(', ')}, ispresent(wakeMs), 'ours', dbMs > 3000, 'waking', 'ours') as kind
 | filter ispresent(route) and route not in ${JSON.stringify(IGNORED_ROUTES)} and route not like '${UNKNOWN_ADDRESS}'`
-const COMMON = 'count(*) as requests, sum(failed) as errors, pct(ms, 50) as median, pct(ms, 95) as slowest'
+const COMMON =
+  'count(*) as requests, sum(failed) as errors, sum(gaveUp) as gaveUps, pct(ms, 50) as median, pct(ms, 95) as slowest, max(ms) as longest'
 const TOTALS = `${LINES}
-| stats ${COMMON}, sum(turnedAway) as refused, pct(dbMs, 50) as dbMedian, pct(dbMs, 95) as dbSlowest`
+| fields case(gaveUp = 1, at, 0) as gaveUpAt, case(failed = 1, 0, ispresent(wakeFailed), 0, ispresent(dbMs), at, 0) as reachedAt
+| stats ${COMMON}, max(gaveUpAt) as lastGaveUp, max(reachedAt) as lastReached, sum(slowedDown) as refused, count(dbMs) as dbRequests, pct(dbMs, 50) as dbMedian,
+  pct(dbMs, 95) as dbSlowest, max(dbMs) as dbLongest by kind`
 const ROUTES = `${LINES}
-| stats ${COMMON} by route`
+| stats ${COMMON} by route, kind`
 
 type LogRow = Record<string, string | undefined>
 
@@ -99,8 +150,25 @@ async function runLogQuery(aws: Aws, input: StartQueryCommandInput): Promise<Log
 }
 
 const whole = (value: string | number | undefined) => Math.round(Number(value ?? 0))
-const delay = (median?: string | number, slowest?: string | number): Delay | null =>
-  median === undefined || slowest === undefined ? null : { median: whole(median), slowest: whole(slowest) }
+const delay = (requests?: string, median?: string, slowest?: string, longest?: string): Delay | null =>
+  median === undefined
+    ? null
+    : { requests: whole(requests), median: whole(median), slowest: whole(slowest), longest: whole(longest) }
+const delayOf = (row?: LogRow) => delay(row?.requests, row?.median, row?.slowest, row?.longest)
+const total = (rows: LogRow[], field: string) => rows.reduce((sum, row) => sum + whole(row[field]), 0)
+
+/** A route has two rows if some of its requests waited for the database to wake. */
+function byRoute(rows: LogRow[]) {
+  return [...new Set(rows.map((r) => r.route!))].map((route) => {
+    const own = rows.filter((r) => r.route === route)
+    return {
+      route,
+      requests: total(own, 'requests'),
+      errors: total(own, 'errors') - total(own, 'gaveUps'),
+      delay: delayOf(own.find((r) => r.kind !== 'waking')),
+    }
+  })
+}
 
 /**
  * Reads the free Lambda and Aurora metrics, and the line `measureRequests` logs for each request.
@@ -109,13 +177,18 @@ const delay = (median?: string | number, slowest?: string | number): Delay | nul
 export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
   let connection: Promise<Aws> | undefined
 
-  async function readMetrics(aws: Aws, range: ServerRange, StartTime: Date, EndTime: Date) {
+  async function readMetrics(aws: Aws, start: Date, EndTime: Date) {
     const { MetricDataResults = [] } = await aws.metrics({
-      StartTime,
+      StartTime: new Date(start.getTime() - START_UP_MS),
       EndTime,
-      MetricDataQueries: metricQueries(source, range),
+      MetricDataQueries: metricQueries(source),
     })
-    return new Map(MetricDataResults.map((r) => [r.Id!, r.Values ?? []]))
+    return new Map(
+      MetricDataResults.map((r): [string, Minutes] => [
+        r.Id!,
+        new Map((r.Timestamps ?? []).map((at, i) => [at.getTime(), r.Values![i]])),
+      ]),
+    )
   }
 
   async function readLog(aws: Aws, start: Date, end: Date) {
@@ -124,11 +197,11 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
       startTime: start.getTime() / 1000,
       endTime: end.getTime() / 1000,
     }
-    const [[totals], routes] = await Promise.all([
+    const [totals, routes] = await Promise.all([
       runLogQuery(aws, { ...range, queryString: TOTALS }),
       runLogQuery(aws, { ...range, queryString: ROUTES }),
     ])
-    return { totals: totals ?? {}, routes }
+    return { totals, routes }
   }
 
   return {
@@ -149,11 +222,11 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
         notes.push('Failed and slow addresses, and time spent on the database, can’t be shown, because AWS_LAMBDA_LOG_GROUP_NAME isn’t set.')
       }
       const [metrics, log] = await Promise.all([
-        readMetrics(aws, range, start, end).catch((error: unknown) => {
+        readMetrics(aws, start, end).catch((error: unknown) => {
           const why = refused(error)
             ? 'AWS’s own counts can’t be read. Give the API’s role cloudwatch:GetMetricData.'
             : `AWS’s own counts couldn’t be read just now (${reason(error)}). Try again in a minute.`
-          notes.push(`${why} Until then, crashes, timeouts and requests AWS turned away are missing below.`)
+          notes.push(`${why} Until then, crashes and timeouts are missing from the errors below.`)
         }),
         source.logGroup
           ? readLog(aws, start, end).catch((error: unknown) => {
@@ -162,45 +235,47 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
                 : reason(error) === 'QueryTimeout'
                   ? 'The request log took too long to search. Try a shorter range.'
                   : `The request log couldn’t be read just now (${reason(error)}). Try again in a minute.`
-              notes.push(`${why} Until then, errors counts only crashes and timeouts, and refused only what AWS turned away.`)
+              notes.push(`${why} Until then, errors counts only crashes and timeouts.`)
             })
           : undefined,
       ])
 
-      const points = (id: string) => metrics?.get(id) ?? []
-      const sum = (id: string) => points(id).reduce((total, n) => total + n, 0)
-      const highest = (id: string) => (points(id).length ? Math.max(...points(id)) : undefined)
+      const points = (id: string): Minutes => metrics?.get(id) ?? new Map()
+      const inRange = (id: string) => [...points(id)].filter(([at]) => at >= start.getTime()).map(([, n]) => n)
+      const sum = (id: string) => inRange(id).reduce((sum, n) => sum + n, 0)
+      const highest = (id: string) => inRange(id).reduce<number | null>((most, n) => Math.max(most ?? 0, n), null)
       const counted = metrics && source.functionName
       const totals = log?.totals
-      /** Our own count plus AWS's. If one of them is missing, the other is still worth showing. */
-      const both = (ours: string | undefined, theirs: string) =>
-        counted || totals ? whole(ours) + (counted ? sum(theirs) : 0) : null
+      const ofKind = (kind: string) => totals?.find((r) => r.kind === kind)
+      const ours = ofKind('ours')
+      const woke = ofKind('waking')
+      const wait = delayOf(woke)
+      const last = (field: string) => Math.max(0, ...(totals ?? []).map((r) => whole(r[field])))
+      const gaveUpAt = last('lastGaveUp')
+      const stillAsleep = gaveUpAt > last('lastReached') && ![...points('units')].some(([at, size]) => at > gaveUpAt && size > 0)
+      const atWork = databaseAtWork(points, start.getTime(), end.getTime())
 
       return {
         source: 'cloudwatch',
         readAt: readAt.toISOString(),
         since: start.toISOString(),
-        requests: totals ? whole(totals.requests) : counted ? sum('invocations') : null,
-        delay: totals ? delay(totals.median, totals.slowest) : delay(highest('median'), highest('slowest')),
-        errors: both(totals?.errors, 'crashes'),
-        refused: both(totals?.refused, 'throttles'),
-        database: delay(totals?.dbMedian, totals?.dbSlowest),
-        routes: log
-          ? worthALook(
-              log.routes.map((r) => ({
-                route: r.route ?? 'unknown address',
-                requests: whole(r.requests),
-                errors: whole(r.errors),
-                median: whole(r.median),
-                slowest: whole(r.slowest),
-              })),
-            )
-          : null,
+        requests: totals ? total(totals, 'requests') : counted ? sum('invocations') : null,
+        delay: delayOf(ours),
+        // Our own count plus AWS's. If one of them is missing, the other is still worth showing.
+        errors: counted || totals ? total(totals ?? [], 'errors') + (counted ? sum('crashes') : 0) : null,
+        refused: totals ? total(totals, 'refused') : null,
+        database: delay(ours?.dbRequests, ours?.dbMedian, ours?.dbSlowest, ours?.dbLongest),
+        waking: wait && { ...wait, gaveUp: whole(woke?.gaveUps), stillAsleep },
+        routes: log ? worthALook(byRoute(log.routes)) : null,
         live: metrics
           ? {
               copies: counted ? (highest('copies') ?? 0) : null,
-              databaseUnits: highest('units') ?? null,
-              databasePercent: highest('percent') ?? null,
+              turnedAway: counted ? sum('throttles') : null,
+              // A request that waited can be in the log minutes before the wake is in the metrics.
+              databaseWakes: highest('units') === null ? null : atWork.wakes || (wait && !stillAsleep ? 1 : 0),
+              databaseUnits: highest('units'),
+              databasePercent: highest('percent'),
+              databaseFullMinutes: counted ? atWork.fullMinutes : null,
             }
           : null,
         notes,

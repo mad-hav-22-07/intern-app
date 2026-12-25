@@ -1,7 +1,7 @@
 # API
 
 Every path starts with `/api`. Request and response shapes are the Zod schemas in `shared/contracts/`,
-named in the last column. Every route except `GET /api/health` needs `Authorization: Bearer <token>`,
+named in the last column. Every route except `GET /api/health` and `POST /api/wake` needs `Authorization: Bearer <token>`,
 or the same value as `x-login`, which the site uses because CloudFront, planned for the public launch, replaces `Authorization`.
 
 On your laptop, `dev.me23b000` is a valid token for that roll number, and any other works the same way:
@@ -18,6 +18,9 @@ message is safe to show. Days are calendar days in India, decided by the server.
 
 Each student gets 240 requests a minute, and 100 people searches an hour. After that the answer is 429.
 Live, each running copy of the API counts for itself, so the real limit can be higher.
+
+`POST /api/wake` is what the sign-in page calls once when it opens, to start the sleeping live database early. It takes
+nothing, always answers 204, and asks the database at most once a minute from each copy, whoever calls.
 
 ## `/me` (contract: `me.ts`)
 
@@ -224,5 +227,16 @@ During a turn, the 503 codes can also come as the `failed` line of a reply that 
 Every request writes one log line with its route pattern, status and time: `api/src/traffic.ts`. It never
 holds the address, the body or who asked. On a laptop the Server tab adds those up in memory. On Lambda it
 reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `logs:StartQuery` and
-`logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, once every
-ten minutes, so looking at it doesn't keep the database awake.
+`logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, at most once every
+ten minutes. So it can be read while the database is down, but refreshing it now and then for hours keeps the database
+awake, at about $0.09 an hour.
+
+- The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
+  `delay` and `database` leave them out, and the assistant's too, which take as long as Claude writes. A new route that
+  waits for Claude goes into `CLAUDE_ROUTES` in the contract.
+- It has `wakeFailed` if the request gave up on the wake. `waking.gaveUp` counts those, and a route's `errors` leaves
+  them out. `waking.stillAsleep` says that nothing has reached the database since.
+- `databaseFullMinutes` counts the minutes with the database busy at its limit, once there are 5 within any 10. It leaves
+  out the 10 minutes after each wake, because Aurora then goes to its limit by itself.
+- The page marks a number only when something should be done, and says what. It judges the slowest 5% from 20 requests
+  up. With 5 to 19 it marks only a typical time over 2 seconds.

@@ -343,8 +343,9 @@ answers to those requests through our checks. `npm run dev:stand-in` has an inte
 
 PGlite on a laptop allows things that Aurora's Data API refuses: answers over 1 MB, rows and statements over
 64 KB, and lists as values. That is why the forum list cuts long posts, big saves go 500 rows at a time, and
-target roles are stored as JSON. The `drizzle-postgres` skill has the full list. Aurora also sleeps when
-nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40 seconds.
+target roles are stored as JSON. The `drizzle-postgres` skill has the full list. Aurora also sleeps after
+30 minutes without use and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40 seconds. The sign-in page
+starts waking it as soon as it opens (`src/lib/wake.ts`).
 
 ## Styling
 

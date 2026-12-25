@@ -28,8 +28,11 @@ export type App = FastifyInstance<
 /** What each feature folder exports: it adds its own routes under its own prefix. */
 export type Module = (app: App, db: Db) => void | Promise<void>
 
+/** Each copy of the API asks this often at most, however many people open the sign-in page. */
+const WAKE_AGAIN_MS = 60_000
+
 export async function buildApp(
-  { db, verify, server = inMemory() }: Services,
+  { db, verify, server = inMemory(), wake }: Services,
   logger: boolean | { write: (line: string) => void } = false,
 ) {
   const app = Fastify({
@@ -72,6 +75,16 @@ export async function buildApp(
   )
 
   app.get('/api/health', async () => ({ ok: true }))
+
+  // Open to anyone, so the limit is on what we do and not on who asks, and the answer never says how it went.
+  let wokenAt = -Infinity
+  app.post('/api/wake', { bodyLimit: 1 }, async (request, reply) => {
+    if (wake && Date.now() - wokenAt >= WAKE_AGAIN_MS) {
+      wokenAt = Date.now()
+      await wake().catch((err: unknown) => request.log.warn({ err }, 'The database could not be woken early'))
+    }
+    return reply.code(204).send()
+  })
 
   await app.register(async (signedIn) => {
     requireLogin(signedIn, db, verify)

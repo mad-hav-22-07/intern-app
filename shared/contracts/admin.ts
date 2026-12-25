@@ -25,9 +25,27 @@ export const SERVER_RANGES = ['hour', 'day', 'week'] as const
 export const serverQuery = z.object({ range: z.enum(SERVER_RANGES) })
 export type ServerRange = z.infer<typeof serverQuery>['range']
 
-/** Milliseconds. Half the requests beat `median`, and 5% take longer than `slowest`. */
-const delay = z.object({ median: amount, slowest: amount })
+/**
+ * How long `requests` of them took, in milliseconds. Half beat `median`, 5% take longer than `slowest`, and
+ * one took `longest`.
+ */
+const delay = z.object({ requests: amount, median: amount, slowest: amount, longest: amount })
 export type Delay = z.infer<typeof delay>
+
+/** They take as long as Claude writes, which says nothing about our server. */
+export const CLAUDE_ROUTES = ['POST /api/assistant']
+
+/** Milliseconds. More than this is slow. */
+export const SLOW = { median: 300, slowest: 2000, database: 200 }
+/** With fewer, the slowest 5% is one unlucky request. */
+export const ENOUGH_REQUESTS = 20
+
+/** An address slow for enough people that someone should look into it. */
+export const isSlowRoute = ({ route, delay }: { route: string; delay: Delay | null }) =>
+  delay !== null &&
+  !CLAUDE_ROUTES.includes(route) &&
+  delay.requests >= ENOUGH_REQUESTS &&
+  (delay.median > SLOW.median || delay.slowest > SLOW.slowest)
 
 /** Null means there was nothing to measure, or it could not be read. `notes` says which. */
 export const serverStats = z.object({
@@ -35,21 +53,50 @@ export const serverStats = z.object({
   readAt: isoTime,
   since: isoTime,
   requests: amount.nullable(),
+  /** Without requests that waited for the database to wake, or for Claude to write. */
   delay: delay.nullable(),
   /** Answers with a 5xx status, crashes and timeouts. */
   errors: amount.nullable(),
-  /** Stopped by our own rate limit, or turned away by AWS. */
+  /** Told by our own limits to slow down. */
   refused: amount.nullable(),
-  /** Time one request spends waiting for the database. */
+  /** Time the requests in `delay` spent waiting for the database. */
   database: delay.nullable(),
+  /** Requests that waited for the database to wake, from start to end. */
+  waking: delay
+    .extend({
+      /** Those that failed because it took too long. They are in `errors` too. */
+      gaveUp: amount,
+      /** Nothing has reached the database since the last one gave up. */
+      stillAsleep: z.boolean(),
+    })
+    .nullable(),
   /** Slowest first. A route is a pattern such as `GET /api/forum/posts/:id`, never a real address. */
-  routes: z.array(delay.extend({ route: z.string(), requests: amount, errors: amount })).nullable(),
-  /** Known only on AWS: the most copies of the API at once, and the most database it used. */
+  routes: z
+    .array(
+      z.object({
+        route: z.string(),
+        requests: amount,
+        /** Without those that gave up on a sleeping database, which is no fault of the route. */
+        errors: amount,
+        /** Null if all of them waited for the database to wake. */
+        delay: delay.nullable(),
+      }),
+    )
+    .nullable(),
+  /** Known only on AWS. */
   live: z
     .object({
+      /** The most copies of the API at once. */
       copies: amount.nullable(),
+      /** Refused by AWS because every copy was busy. */
+      turnedAway: amount.nullable(),
+      /** Times the database went from asleep to awake. */
+      databaseWakes: amount.nullable(),
+      /** The most database it used. */
       databaseUnits: z.number().nullable(),
       databasePercent: z.number().nullable(),
+      /** Minutes that requests kept it busy at its limit, once it did so for 5 of any 10. Not its start-up work. */
+      databaseFullMinutes: amount.nullable(),
     })
     .nullable(),
   notes: z.array(z.string()),
