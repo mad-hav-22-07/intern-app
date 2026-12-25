@@ -10,7 +10,7 @@ const FIRST_ROWS = 4
 function PageLink({ writeUp, children }: { writeUp: WriteUp; children?: ReactNode }) {
   return (
     <>
-      <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link">
+      <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link tap">
         {children ?? writeUp.title}
       </a>
       <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />

@@ -70,7 +70,7 @@ export function Before({ round, role }: Props) {
           <div className="mt-6">{fixed('primary')}</div>
         </div>
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+        <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section>
             <SectionTitle>What will happen</SectionTitle>
             <ul className="divide-y divide-line-soft border-y border-line text-sm *:py-3.5 *:pr-12">

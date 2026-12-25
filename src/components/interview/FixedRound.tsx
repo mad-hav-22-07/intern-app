@@ -43,7 +43,7 @@ function AnswersToCompare({ script, answers }: { script: Round['script']; answer
   return (
     <div className="divide-y divide-line-soft border-t border-line">
       {script.map(({ q, listeningFor }, i) => (
-        <div key={q} className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14 py-6 text-sm">
+        <div key={q} className="grid gap-x-14 py-6 max-lg:grid-cols-1 max-lg:gap-y-5 lg:grid-cols-[minmax(0,1fr)_20rem] text-sm">
           <div className="min-w-0 max-w-[70ch] space-y-5">
             {answers.slice(2 * i, 2 * i + 2).map((a) => (
               <div key={a.question}>
@@ -72,7 +72,7 @@ function Sums({ script, answers }: { script: Round['script']; answers: Answer[] 
       {script.map(({ q, result }, i) => {
         const isRight = numberIn(answers[i].answer) === result
         return (
-          <li key={q} className="grid grid-cols-[minmax(0,1fr)_10rem_12rem] gap-x-8 py-4 tabular-nums">
+          <li key={q} className="grid gap-x-8 py-4 max-lg:grid-cols-1 max-lg:gap-y-1 lg:grid-cols-[minmax(0,1fr)_10rem_12rem] tabular-nums">
             <span className="font-medium">{q}</span>
             <span className="wrap-anywhere">
               <span className="sr-only">You said </span>

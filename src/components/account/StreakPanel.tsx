@@ -60,7 +60,7 @@ export function StreakPanel() {
   )
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14">
+    <div className="grid gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div>
         <p className="text-2xl font-semibold tabular-nums">
           {streak.current} <span className="text-base font-medium">day streak</span>

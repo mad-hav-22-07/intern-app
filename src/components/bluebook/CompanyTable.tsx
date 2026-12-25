@@ -10,7 +10,8 @@ import { cn } from '@/lib/cn'
 export type Sort = { key: SortKey; descending: boolean }
 
 function Fact({ text }: { text: string | null }) {
-  const [value, note] = splitNote(text ?? '')
+  if (!text) return null
+  const [value, note] = splitNote(text)
   return (
     <div title={note && `${value} ${note}`}>
       <p className="line-clamp-3 wrap-anywhere tabular-nums">{value}</p>
@@ -71,6 +72,7 @@ export function CompanyTable({
           return (
             <tr key={c.id} className="group relative isolate align-top">
               <Td
+                main
                 className={cn(
                   'before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg group-hover:before:bg-surface-2',
                   companies[i + 1]?.name === c.name && 'border-b-transparent',
@@ -92,11 +94,11 @@ export function CompanyTable({
                   </Link>
                 </div>
               </Td>
-              <Td><Fact text={cutoffLabel(c)} /></Td>
-              <Td><Fact text={stipendLabel(c)} /></Td>
-              <Td className="text-muted">{c.allBranches ? 'All' : c.depts.join(', ')}</Td>
-              <Td className="tabular-nums">{c.offers}</Td>
-              <Td className="text-xs text-muted">{c.edition}</Td>
+              <Td label="CGPA cutoff"><Fact text={cutoffLabel(c)} /></Td>
+              <Td label="Stipend"><Fact text={stipendLabel(c)} /></Td>
+              <Td label="Branches" className="text-muted">{c.allBranches ? 'All' : c.depts.join(', ')}</Td>
+              <Td label="Offers" className="tabular-nums">{c.offers}</Td>
+              <Td label="Season" className="text-xs text-muted">{c.edition}</Td>
             </tr>
           )
         })}

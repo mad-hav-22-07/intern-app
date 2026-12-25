@@ -25,14 +25,14 @@ const searchText = new Map(QUESTION_BANK.map((q) => [q.id, plain(`${q.title} ${q
 /** Memoised, because one tick would otherwise draw every row again. The list hears the tick. */
 const Row = memo(function Row({ q, isDone, showDifficulty }: { q: BankItem; isDone: boolean; showDifficulty: boolean }) {
   return (
-    <li className="flex min-h-11 items-center gap-4 py-2.5">
+    <li className="stack-row flex min-h-11 items-center gap-4 py-2.5">
       <Tick tone="correct" readOnly checked={isDone} data-id={q.id} aria-label={`Done: ${q.title}`} />
-      <p className="min-w-0 flex-1 wrap-anywhere text-sm">
+      <p className="stack-main min-w-0 flex-1 wrap-anywhere text-sm">
         <a
           href={q.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn('font-medium hover:underline', isDone && 'text-muted')}
+          className={cn('tap font-medium hover:underline', isDone && 'text-muted')}
         >
           {q.title}
         </a>
@@ -155,7 +155,7 @@ function Bank({ role }: { role: Role }) {
         </label>
       </FilterBar>
 
-      <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10">
         <TopicNav groups={groups} current={open?.id ?? ''} />
         <div
           onChange={(e) => {
@@ -185,7 +185,7 @@ function Bank({ role }: { role: Role }) {
             <Link
               to={addressOf(next.id)}
               onClick={() => window.scrollTo(0, 0)}
-              className="mt-10 inline-flex items-center gap-2 text-sm"
+              className="mt-10 inline-flex items-center gap-2 text-sm max-lg:min-h-11"
             >
               <span className="link">Next: {next.title}</span>
               <ArrowRight className="size-4 text-muted" />

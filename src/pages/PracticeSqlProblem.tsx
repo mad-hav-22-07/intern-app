@@ -21,7 +21,7 @@ export default function PracticeSqlProblem() {
   }, profile.rollNo)
 
   const problem = problemId ? SQL_PROBLEM_MAP[problemId] : undefined
-  if (!problem) return <main className="px-12 py-10"><NoProblem /></main>
+  if (!problem) return <main className="px-12 py-10 max-lg:px-(--edge)"><NoProblem /></main>
 
   return (
     <ProblemShell
@@ -31,7 +31,7 @@ export default function PracticeSqlProblem() {
       solved={done.includes(problem.id)}
       justSolved={justSolved === problem.id}
       onDismiss={() => setJustSolved(null)}
-      statement={<SqlStatement key={problem.id} problem={problem} className="border-r border-line" />}
+      statement={<SqlStatement key={problem.id} problem={problem} className="border-line lg:border-r" />}
       solver={<SqlSolverPane problem={problem} solver={solver} className="flex" />}
     />
   )

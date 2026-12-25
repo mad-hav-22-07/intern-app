@@ -54,7 +54,7 @@ export function WriteUps({ filters: { params, set } }: { filters: ReturnType<typ
       ) : !found ? (
         <RowSkeletons rows={8} />
       ) : (
-        <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+        <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10">
           <TopicNav
             current={open ?? ''}
             groups={[

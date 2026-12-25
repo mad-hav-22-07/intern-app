@@ -117,7 +117,7 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form onSubmit={submit}>
           <h2 id="asked" className="min-h-17 max-w-[46ch] text-2xl font-medium text-pretty wrap-anywhere">
             {speaking ? heard : now.asked}

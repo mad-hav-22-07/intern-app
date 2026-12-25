@@ -110,7 +110,7 @@ function Study({ role }: { role: Role }) {
     { title: started.length ? 'Start next' : 'Start here', rows: fresh },
   ].filter((g) => g.rows.length)
   const all = (
-    <Link to="/material" className="link text-xs">
+    <Link to="/material" className="link tap text-xs">
       All {role.label} material
     </Link>
   )
@@ -157,7 +157,7 @@ function DueSoon({ role }: { role: Role }) {
     <section>
       <SectionTitle
         right={
-          <Link to="/competitions" className="link text-xs">
+          <Link to="/competitions" className="link tap text-xs">
             All competitions
           </Link>
         }
@@ -277,7 +277,7 @@ export default function Home() {
   return (
     <>
       <PageHeader title={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-10">
           <TodaysQuestion role={role} />
           <Study role={role} />

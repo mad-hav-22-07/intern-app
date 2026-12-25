@@ -11,17 +11,18 @@ import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useRole } from '@/context/useRole'
 import { useCompanies } from '@/data/bluebook'
 import { STOPPED, useAssistant, type Exchange } from '@/hooks/useAssistant'
+import { useWide } from '@/hooks/useWide'
 import { useUnsaved } from '@/lib/unsaved'
 
 /** Questions stand in the margin and replies beside them, like an interview in print. The box lines up with the replies. */
-const COLUMNS = 'grid grid-cols-[13rem_minmax(0,44rem)] gap-x-10'
+const COLUMNS = 'grid gap-x-10 max-lg:grid-cols-1 max-lg:gap-y-2 lg:grid-cols-[13rem_minmax(0,44rem)]'
 /** How close to the end of the page still counts as reading along, in pixels. */
 const NEAR_END = 160
 
 function Turn({ exchange: { question, reply, doing, problem, canRetry }, onRetry }: { exchange: Exchange; onRetry?: () => void }) {
   return (
     <li className={`${COLUMNS} border-t border-line py-7`}>
-      <div className="sticky top-7 self-start">
+      <div className="self-start max-lg:mb-4 lg:sticky lg:top-7">
         <h2 className="sr-only">You asked</h2>
         <p className="whitespace-pre-wrap text-sm font-semibold wrap-anywhere">{question}</p>
       </div>
@@ -52,6 +53,7 @@ export default function Assistant() {
   const [question, setQuestion] = useState('')
   useUnsaved(question.trim() !== '')
   const box = useRef<HTMLTextAreaElement>(null)
+  const wide = useWide()
   const readingAlong = useRef(true)
 
   const company = companies?.find((c) => c.id === params.get('company'))
@@ -163,7 +165,7 @@ export default function Assistant() {
         </ol>
       </div>
 
-      <form onSubmit={submit} className={`${COLUMNS} sticky bottom-0 mt-auto border-t border-line bg-bg pb-5 pt-4`}>
+      <form onSubmit={submit} className={`${COLUMNS} sticky bottom-0 mt-auto border-t border-line bg-bg pb-5 pt-4 max-lg:pb-[max(1.25rem,var(--safe-bottom))] low:static`}>
         <div className="space-y-1 self-start text-xs text-muted">
           {company ? (
             <>
@@ -204,7 +206,7 @@ export default function Assistant() {
                 aria-label="Your question"
                 ref={box}
                 rows={2}
-                autoFocus
+                autoFocus={wide}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {

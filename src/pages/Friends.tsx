@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useChallenges } from '@/context/ChallengesContext'
+import { useWide } from '@/hooks/useWide'
 
 const Challenges = lazy(() => import('@/components/friends/Challenges'))
 const ChallengeModal = lazy(() => import('@/components/friends/ChallengeModal'))
@@ -28,6 +29,7 @@ export default function Friends() {
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useChallengeList()
   const { waiting } = useChallenges()
+  const wide = useWide()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
@@ -72,7 +74,7 @@ export default function Friends() {
             per day and problems solved, and can challenge each other to mock exams.
           </p>
         )}
-        <AddFriend onChange={overview.reload} autoFocus={!friends.length} />
+        <AddFriend onChange={overview.reload} autoFocus={wide && !friends.length} />
       </section>
       {outgoing.length > 0 && (
         <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
@@ -105,7 +107,7 @@ export default function Friends() {
 
       {view === 'friends' && !friends.length && <div className="max-w-xl">{people}</div>}
       {view === 'friends' && friends.length > 0 && (
-        <div className="grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-x-14">
+        <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
           {people}
         </div>

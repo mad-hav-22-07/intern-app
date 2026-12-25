@@ -94,8 +94,8 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
   const missing = kept && isJudged(kept) ? 'Not sent yet' : 'Not judged yet'
 
   return (
-    <li className="flex items-center gap-4 py-3.5 first:pt-0">
-      <div className="min-w-0 flex-1">
+    <li className="stack-row flex items-center gap-4 py-3.5 first:pt-0">
+      <div className="stack-main min-w-0 flex-1">
         <p className="text-sm font-medium">{title}</p>
         <p className="mt-0.5 text-xs text-muted">{contentsOf(paper, borrowed)}</p>
       </div>
@@ -103,16 +103,16 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
       <span className="w-16 shrink-0 text-xs tabular-nums text-muted">{minutes} min</span>
       <span className="w-28 shrink-0 text-xs tabular-nums">
         {kept ? (
-          <Link to={`/attempts/${kept.id}`} aria-label={`${missing}: open your last try at ${title}`} className="link">
+          <Link to={`/attempts/${kept.id}`} aria-label={`${missing}: open your last try at ${title}`} className="link tap">
             {missing}
           </Link>
         ) : last && (
-          <Link to={`/attempts/${last.id}`} aria-label={`Review your last try at ${title}, ${last.score} of ${last.total}`} className="link">
+          <Link to={`/attempts/${last.id}`} aria-label={`Review your last try at ${title}, ${last.score} of ${last.total}`} className="link tap">
             Last try {last.score}/{last.total}
           </Link>
         )}
       </span>
-      <span className="flex w-44 shrink-0 justify-end gap-3">
+      <span className="flex w-44 shrink-0 justify-end gap-3 max-sm:-ml-3 max-sm:w-full max-sm:justify-start">
         {isUnsent ? (
           <Link to={`?paper=${id}`} aria-label={`Send your answers: ${title}`} className={buttonClass('primary', 'sm')}>
             Send your answers
@@ -138,8 +138,8 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
 
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-7">
-      <div className="sticky top-7 self-start">
+    <section className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10 border-t border-line py-7">
+      <div className="self-start max-lg:mb-4 lg:sticky lg:top-7">
         <h2 className="text-base font-semibold text-balance">{title}</h2>
         {note && <p className="mt-0.5 text-xs tabular-nums text-muted">{note}</p>}
       </div>

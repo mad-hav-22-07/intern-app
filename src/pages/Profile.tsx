@@ -13,8 +13,8 @@ import { useTrackProgress } from '@/lib/useTrackProgress'
 
 function Section({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-8">
-      <div>
+    <section className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10 border-t border-line py-8">
+      <div className="max-lg:mb-4">
         <h2 className="text-base font-semibold text-balance">{title}</h2>
         <p className="mt-1 text-xs text-muted">{sub}</p>
       </div>

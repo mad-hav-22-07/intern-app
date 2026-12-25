@@ -29,12 +29,12 @@ function namesOf(topics: PracticeTopic[]) {
 function Row({ item, isDone }: { item: PracticeItem; isDone: boolean }) {
   const { title, type, topics, minutes, difficulty, href } = item
   return (
-    <li className="group relative flex min-h-11 items-center gap-4 py-2.5">
+    <li className="group stack-row relative flex min-h-11 items-center gap-4 py-2.5">
       {/* The link covers the whole row. */}
       <Link
         to={href}
         className={cn(
-          'min-w-0 flex-1 wrap-anywhere text-sm font-medium after:absolute after:inset-0 group-hover:underline',
+          'stack-main min-w-0 flex-1 wrap-anywhere text-sm font-medium after:absolute after:inset-0 group-hover:underline',
           'focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-mark',
           isDone && 'text-muted',
         )}
@@ -151,7 +151,7 @@ export default function Practice() {
         </label>
       </FilterBar>
 
-      <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10">
         <TopicNav
           groups={[
             { topics: [link('', filtered ? 'All matches' : 'All topics', foundIn(wide))] },

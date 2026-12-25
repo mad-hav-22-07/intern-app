@@ -8,7 +8,7 @@ import { useInterview, type Interview, type Said } from '@/hooks/useInterviews'
 import { useNoInterruptions } from '@/lib/onClock'
 
 /** The student's side on the left, what the interviewer makes of it on the right. */
-const SIDES = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-12'
+const SIDES = 'grid gap-x-12 max-lg:grid-cols-1 max-lg:gap-y-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
 /** The student's words, marked as with a pen. The feedback on written cases marks them the same way. */
 const QUOTE = '-mx-0.5 box-decoration-clone rounded-xs bg-accent-soft px-0.5 font-medium wrap-anywhere'
 
@@ -137,7 +137,7 @@ export function Review({ interview, label }: { interview: Interview; label: stri
       />
       {review ? (
         <>
-          <div className="mb-10 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+          <div className="mb-10 grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <h2 ref={verdict} tabIndex={-1} className="max-w-[50ch] text-xl font-medium text-pretty outline-none wrap-anywhere">
               {review.standing}
             </h2>

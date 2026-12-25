@@ -137,7 +137,7 @@ function Live({
         actions={<TimeLeft seconds={seconds} />}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_15rem] items-start gap-x-14 border-t border-line pt-6">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_15rem] border-t border-line pt-6">
         <div className="max-w-3xl">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">

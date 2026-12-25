@@ -115,7 +115,7 @@ function Rounds({ role, interviews }: { role: Role; interviews: Saved[] }) {
   const rounds = [projects(role), ...ROUNDS[role.id].map((round) => ({ ...round, count: round.script.length }))]
   const over = interviews.filter((one) => !one.now)
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+    <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-10">
         <section>
           <SectionTitle right={<Interviewer />}>Rounds for {role.label}</SectionTitle>

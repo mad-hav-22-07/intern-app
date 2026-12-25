@@ -30,7 +30,7 @@ export function VoteControl({
         aria-label="Upvote"
         aria-pressed={myVote === 1}
         className={cn(
-          'rounded-md p-0.5 transition-colors duration-150 hover:bg-mark-soft',
+          'grid place-items-center rounded-md p-0.5 transition-colors duration-150 hover:bg-mark-soft',
           myVote === 1 ? 'text-mark' : 'text-muted hover:text-mark',
         )}
       >
@@ -51,7 +51,7 @@ export function VoteControl({
         aria-label="Downvote"
         aria-pressed={myVote === -1}
         className={cn(
-          'rounded-md p-0.5 transition-colors duration-150 hover:bg-danger/8',
+          'grid place-items-center rounded-md p-0.5 transition-colors duration-150 hover:bg-danger/8',
           myVote === -1 ? 'text-danger' : 'text-muted hover:text-danger',
         )}
       >

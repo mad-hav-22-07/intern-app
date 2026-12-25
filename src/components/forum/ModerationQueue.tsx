@@ -59,11 +59,11 @@ function QueueRow({
   const { error, run } = useAction()
   return (
     <li className="py-5">
-      <div className="flex items-start gap-6">
-        <div className="min-w-0 flex-1">
+      <div className="stack-row flex items-start gap-6">
+        <div className="stack-main min-w-0 flex-1">
           <Link
             to={`/forum/${post.id}`}
-            className="block wrap-anywhere text-base font-medium hover:underline"
+            className="tap block wrap-anywhere text-base font-medium hover:underline"
           >
             {post.title}
           </Link>
@@ -80,8 +80,8 @@ function QueueRow({
       {comments.length > 0 && (
         <ul className="mt-4 space-y-4 border-l border-line pl-5">
           {comments.map(({ comment, reasons }) => (
-            <li key={comment.id} className="flex items-start gap-6">
-              <div className="min-w-0 flex-1">
+            <li key={comment.id} className="stack-row flex items-start gap-6">
+              <div className="stack-main min-w-0 flex-1">
                 <Reported item={comment} reasons={reasons} />
               </div>
               <DeleteButton label="Delete comment" onDelete={() => run(() => onDeleteComment(comment.id))} />

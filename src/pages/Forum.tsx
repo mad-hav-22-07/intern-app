@@ -114,7 +114,7 @@ export default function Forum() {
         </div>
       </FilterBar>
 
-      <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10">
         <TopicNav groups={groups} current={topic?.id ?? ''} />
         <div>
           <h2 className="border-b border-line pb-3 text-xl font-semibold">{topic?.label ?? 'All topics'}</h2>
@@ -139,7 +139,7 @@ export default function Forum() {
           {posts.length > 0 && (
             <>
               {data && data.newPosts > 0 && (
-                <div className="sticky top-6 z-10 flex h-0 justify-center">
+                <div className="sticky top-[calc(var(--bar)+1.5rem)] z-10 flex h-0 justify-center">
                   <Button size="sm" className="-translate-y-1/2 shadow-raised" onClick={showNewPosts}>
                     <ArrowUp className="size-3.5" />
                     {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}

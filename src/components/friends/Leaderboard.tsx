@@ -47,10 +47,10 @@ export function Leaderboard() {
                     {r.isMe && <span className="absolute -inset-x-3 inset-y-0 -z-10 rounded-lg bg-accent-soft" />}
                     {r.rank}
                   </Td>
-                  <Td><PersonName person={r} linked note={r.isMe ? '(you)' : undefined} /></Td>
-                  <Td className={ranked(range === 'week')}>{r.weekCount}</Td>
-                  <Td className={ranked(range === 'all')}>{r.solved}</Td>
-                  <Td className={ranked(false)}>{r.streak} {r.streak === 1 ? 'day' : 'days'}</Td>
+                  <Td main><PersonName person={r} linked note={r.isMe ? '(you)' : undefined} /></Td>
+                  <Td label="Last 7 days" className={ranked(range === 'week')}>{r.weekCount}</Td>
+                  <Td label="Problems solved" className={ranked(range === 'all')}>{r.solved}</Td>
+                  <Td label="Streak" className={ranked(false)}>{r.streak} {r.streak === 1 ? 'day' : 'days'}</Td>
                 </tr>
               ))}
             </tbody>

@@ -154,7 +154,7 @@ export function MyCalendar({
   return (
     <section
       aria-label="My calendar"
-      className="scroll-thin sticky top-6 max-h-[calc(100dvh-3rem)] space-y-5 overflow-y-auto p-0.5"
+      className="scroll-thin space-y-5 p-0.5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
     >
       <SectionTitle right={mine.length > 0 && !waiting && <p className="text-xs tabular-nums text-muted">{mine.length} saved</p>}>
         My calendar

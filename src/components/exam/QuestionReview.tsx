@@ -53,7 +53,7 @@ export function QuestionReview({ questions, score }: { questions: ReviewedQuesti
       aside={
         <>
           {score}
-          <nav aria-label="Questions" className="grid grid-cols-8 gap-1">
+          <nav aria-label="Questions" className="grid grid-cols-8 gap-1 max-lg:grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))]">
             {results.map((result, i) => (
               <a
                 key={i}

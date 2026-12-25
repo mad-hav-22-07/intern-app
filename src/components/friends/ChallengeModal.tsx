@@ -108,7 +108,7 @@ export default function ChallengeModal({
               {START_DELAYS.map((mins) => (
                 <label
                   key={mins}
-                  className="grid h-10 cursor-pointer place-items-center rounded-xl border border-line text-sm transition-colors duration-150 hover:border-control has-checked:border-mark has-checked:bg-mark-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark"
+                  className="grid h-10 cursor-pointer max-lg:h-11 place-items-center rounded-xl border border-line text-sm transition-colors duration-150 hover:border-control has-checked:border-mark has-checked:bg-mark-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark"
                 >
                   <input
                     type="radio"

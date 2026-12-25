@@ -37,12 +37,12 @@ function ItemRow({
 }) {
   const { label, title = label, url, topic, difficulty } = item
   return (
-    <li className="flex min-h-11 items-center gap-4 py-2.5">
+    <li className={cn('stack-row flex min-h-11 items-center gap-4 py-2.5', title !== label && '[--before:4.375rem]')}>
       <Tick tone="correct" checked={isDone} onChange={onToggle} aria-label={`Done: ${title}`} />
       {title !== label && <span className="-mr-2 w-7 shrink-0 text-xs tabular-nums text-muted">{label}</span>}
-      <span className={cn('min-w-0 flex-1 wrap-anywhere text-sm font-medium', isDone && 'text-muted')}>
+      <span className={cn('stack-main min-w-0 flex-1 wrap-anywhere text-sm font-medium', isDone && 'text-muted')}>
         {url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="hover:underline">
+          <a href={url} target="_blank" rel="noreferrer" className="tap hover:underline">
             {title}
           </a>
         ) : (
@@ -132,12 +132,12 @@ function Group({
 /** What it is for, beside where to read, buy or open it. */
 function About({ track }: { track: StudyTrack }) {
   return (
-    <div className="mb-8 grid grid-cols-2 gap-x-14 text-sm">
+    <div className="mb-8 grid gap-x-14 text-sm max-lg:grid-cols-1 max-lg:gap-y-5 lg:grid-cols-2">
       <p>{track.blurb}</p>
       <ul className="flex flex-wrap gap-x-10 gap-y-3">
         {track.links.map(({ url, label, kind, note }) => (
           <li key={url} className="max-w-80">
-            <a href={url} target="_blank" rel="noreferrer" className="link">
+            <a href={url} target="_blank" rel="noreferrer" className="link tap">
               {label}
             </a>
             <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
@@ -212,7 +212,7 @@ function Tracker({ track }: { track: StudyTrack }) {
         </label>
       </FilterBar>
 
-      <div className={cn(hasNav && 'grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10')}>
+      <div className={cn(hasNav && 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10')}>
         {hasNav && (
           <TopicNav
             groups={[

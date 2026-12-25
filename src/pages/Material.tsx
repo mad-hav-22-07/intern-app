@@ -18,8 +18,8 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
   const { isDone, items, effort } = state
 
   return (
-    <li className="flex items-start gap-4 py-3.5 first:pt-0">
-      <ResourceLink resource={resource} className="group min-w-0 flex-1">
+    <li className="stack-row flex items-start gap-4 py-3.5 first:pt-0">
+      <ResourceLink resource={resource} className="stack-main group min-w-0 flex-1">
         <span className="text-sm">
           <span
             className={cn(
@@ -106,9 +106,9 @@ export default function Material() {
         <section
           key={section.id}
           aria-labelledby={section.id}
-          className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-7"
+          className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10 border-t border-line py-7"
         >
-          <div className="sticky top-7 self-start">
+          <div className="self-start max-lg:mb-4 lg:sticky lg:top-7">
             <h2 id={section.id} className="text-base font-semibold text-balance">
               {section.title}
             </h2>

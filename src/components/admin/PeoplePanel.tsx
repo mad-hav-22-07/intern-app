@@ -48,7 +48,7 @@ export default function PeoplePanel() {
       {failed && <div className="mb-8">{failed}</div>}
 
       <div className="space-y-10">
-        <dl className="grid grid-cols-5 gap-x-5">
+        <dl className="grid grid-cols-5 gap-x-5 max-lg:grid-cols-2 max-lg:gap-y-5">
           <Stat label="Students" value={joined.total} detail={`${count(active.total)} have been active`} />
           <Stat label="Joined today" value={joined.today} />
           <Stat label="Joined in the last 7 days" value={joined.week} />
@@ -57,7 +57,7 @@ export default function PeoplePanel() {
         </dl>
 
         <section>
-          <div className="grid grid-cols-2 gap-14">
+          <div className="grid grid-cols-2 gap-14 max-lg:grid-cols-1">
             <DayChart title="Joined each day" days={days.map((d) => ({ day: d.day, value: d.joined }))} />
             <DayChart title="Active each day" days={days.map((d) => ({ day: d.day, value: d.active }))} />
           </div>
@@ -74,9 +74,9 @@ export default function PeoplePanel() {
               <tbody className="tabular-nums">
                 {[...days].reverse().map((d) => (
                   <tr key={d.day}>
-                    <Td>{istDate(d.day)}</Td>
-                    <Td className="text-right">{d.joined}</Td>
-                    <Td className="text-right">{d.active}</Td>
+                    <Td main>{istDate(d.day)}</Td>
+                    <Td label="Joined" className="text-right">{d.joined}</Td>
+                    <Td label="Active" className="text-right">{d.active}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -98,10 +98,10 @@ export default function PeoplePanel() {
             <tbody>
               {FEATURES.map(([label, key]) => (
                 <tr key={key}>
-                  <Td>{label}</Td>
-                  <Td className={right}>{count(stats[key].today)}</Td>
-                  <Td className={right}>{count(stats[key].week)}</Td>
-                  <Td className={right}>{count(stats[key].total)}</Td>
+                  <Td main>{label}</Td>
+                  <Td label="Today" className={right}>{count(stats[key].today)}</Td>
+                  <Td label="Last 7 days" className={right}>{count(stats[key].week)}</Td>
+                  <Td label="All time" className={right}>{count(stats[key].total)}</Td>
                 </tr>
               ))}
             </tbody>

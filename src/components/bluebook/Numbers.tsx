@@ -33,16 +33,18 @@ function RangeCell({
   of,
   axis,
   show,
+  label,
 }: {
   spread: Spread | null
   of: number
   axis: Axis
   show: (n: number) => string
+  label: string
 }) {
-  if (!s) return <Td className="text-muted">None of {of} say</Td>
+  if (!s) return <Td label={label} className="text-muted">None of {of} say</Td>
   const at = (n: number) => `${((n - axis.from) / (axis.to - axis.from)) * 100}%`
   return (
-    <Td>
+    <Td label={label} className="max-lg:basis-full max-lg:*:grow">
       <p>
         <span className="font-medium">{show(s.median)}</span>
         <span className="ml-2 text-xs text-muted">
@@ -65,9 +67,9 @@ function RangeCell({
   )
 }
 
-function Share({ entries, test }: { entries: Company[]; test: (c: Company) => boolean }) {
+function Share({ entries, test, label }: { entries: Company[]; test: (c: Company) => boolean; label: string }) {
   return (
-    <Td className="tabular-nums">
+    <Td label={label} className="tabular-nums">
       {entries.filter(test).length}
       <span className="text-muted"> of {entries.length}</span>
     </Td>
@@ -114,6 +116,7 @@ export function Numbers({ shown, list, inEveryRole }: { shown?: Role; list: Comp
             {rows.map(({ role, entries }) => (
               <tr key={role.id} className="relative isolate align-top">
                 <Td
+                  main
                   className={cn(
                     role === shown &&
                       'before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg before:bg-accent-soft',
@@ -124,12 +127,12 @@ export function Numbers({ shown, list, inEveryRole }: { shown?: Role; list: Comp
                     {entries.length === 1 ? '1 entry' : `${entries.length} entries`}
                   </span>
                 </Td>
-                <RangeCell spread={spread(entries, cutoffOf)} of={entries.length} axis={CGPA_AXIS} show={String} />
-                <RangeCell spread={spread(entries, monthlyStipendOf)} of={entries.length} axis={stipendAxis} show={rupees} />
-                <Td className="tabular-nums">{spread(entries, roundsOf)?.median}</Td>
-                <Share entries={entries} test={(c) => hasRound(c, 'test')} />
-                <Share entries={entries} test={(c) => hasRound(c, 'discussion')} />
-                <Share entries={entries} test={(c) => !!c.allBranches} />
+                <RangeCell spread={spread(entries, cutoffOf)} of={entries.length} axis={CGPA_AXIS} show={String} label="Median CGPA cutoff" />
+                <RangeCell spread={spread(entries, monthlyStipendOf)} of={entries.length} axis={stipendAxis} show={rupees} label="Median monthly stipend" />
+                <Td label="Median rounds" className="tabular-nums">{spread(entries, roundsOf)?.median}</Td>
+                <Share entries={entries} test={(c) => hasRound(c, 'test')} label="With a test" />
+                <Share entries={entries} test={(c) => hasRound(c, 'discussion')} label="With a group discussion" />
+                <Share entries={entries} test={(c) => !!c.allBranches} label="Open to all branches" />
               </tr>
             ))}
           </tbody>

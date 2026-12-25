@@ -108,7 +108,7 @@ export default function BlueBookCompany() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-x-14">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-10 text-sm leading-relaxed">
           {c.rounds.length > 0 && (
             <Section title="Selection rounds">
@@ -147,15 +147,15 @@ export default function BlueBookCompany() {
           )}
           <OutsideLinks key={c.name} company={c.name} />
 
-          <nav aria-label={`Other ${label} entries`} className="flex justify-between gap-10 border-t border-line pt-6">
+          <nav aria-label={`Other ${label} entries`} className="flex justify-between gap-10 max-sm:flex-col max-sm:gap-2 border-t border-line pt-6">
             {before && (
-              <Link to={`/blue-book/${before.id}`} state={state} className="inline-flex min-w-0 items-center gap-2">
+              <Link to={`/blue-book/${before.id}`} state={state} className="inline-flex min-w-0 max-lg:min-h-11 items-center gap-2">
                 <ArrowLeft className="size-4 shrink-0 text-muted" />
                 <span className="link min-w-0 truncate">Previous: {before.name}, {before.role}</span>
               </Link>
             )}
             {after && (
-              <Link to={`/blue-book/${after.id}`} state={state} className="ml-auto inline-flex min-w-0 items-center gap-2">
+              <Link to={`/blue-book/${after.id}`} state={state} className="ml-auto inline-flex min-w-0 max-lg:min-h-11 items-center gap-2">
                 <span className="link min-w-0 truncate">Next: {after.name}, {after.role}</span>
                 <ArrowRight className="size-4 shrink-0 text-muted" />
               </Link>
@@ -172,7 +172,7 @@ export default function BlueBookCompany() {
               <ul className="divide-y divide-line-soft border-t border-line text-sm">
                 {others.map((o) => (
                   <li key={o.id} className="py-2.5">
-                    <Link to={`/blue-book/${o.id}`} state={state} className="font-medium hover:underline">
+                    <Link to={`/blue-book/${o.id}`} state={state} className="tap font-medium hover:underline">
                       {o.role}
                     </Link>
                     <p className="text-xs text-muted">
@@ -189,10 +189,10 @@ export default function BlueBookCompany() {
                 <CompanyLogo name={c.name} domain={meta.domain} size={28} />
                 <div className="min-w-0">
                   <p>{meta.about}</p>
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-2 space-y-1.5 max-lg:space-y-6">
                     {meta.links?.map((l) => (
                       <li key={l.url}>
-                        <a href={l.url} target="_blank" rel="noreferrer" className="link">
+                        <a href={l.url} target="_blank" rel="noreferrer" className="link tap">
                           {l.label}
                         </a>
                         <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />

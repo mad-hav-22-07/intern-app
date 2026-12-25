@@ -20,7 +20,7 @@ import { timeAgo } from '@/lib/time'
 import { useAction, useForumThread } from '@/hooks/useForum'
 import { useApp } from '@/context/AppContext'
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_16rem] grid-rows-[auto_1fr] items-start gap-x-14'
+const COLUMNS = 'grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:grid-rows-[auto_1fr]'
 
 export default function ForumThread() {
   const { postId = '' } = useParams<{ postId: string }>()
@@ -141,7 +141,7 @@ function Thread({ postId }: { postId: string }) {
               />
             </Fact>
             <Fact label="Topic">
-              <Link to={`/forum?topic=${post.topic}`} className="link">{TOPIC_LABEL[post.topic]}</Link>
+              <Link to={`/forum?topic=${post.topic}`} className="link tap">{TOPIC_LABEL[post.topic]}</Link>
             </Fact>
             <Fact label="Type">{flairLabel(post.flair)}</Fact>
             {post.pinned && <Fact label="Pinned">To the top of the list</Fact>}

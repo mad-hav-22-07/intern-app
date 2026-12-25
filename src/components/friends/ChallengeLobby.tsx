@@ -83,7 +83,7 @@ export function ChallengeLobby({
         </div>
       ) : (
         <div className="space-y-8">
-          <Card className="grid min-h-44 grid-cols-[minmax(0,1fr)_20rem_minmax(0,1fr)] items-center gap-6 p-6">
+          <Card className="grid min-h-44 items-center gap-6 p-6 max-lg:grid-cols-1 max-sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem_minmax(0,1fr)]">
             <Side name="You" note={mine ? scoreLine(examId, mine) : roleOf(challenge, sentByMe)} />
             <div className="flex flex-col items-center gap-2 text-center">
               <Middle challenge={challenge} now={now} start={paper.kind === 'mcq' ? 'Start' : 'Go to the round'} onStart={start} />
@@ -132,7 +132,7 @@ function roleOf({ status, startsAt, startsInMins }: Challenge, isSender: boolean
 
 function Side({ name, note, isRight }: { name: string; note: string; isRight?: boolean }) {
   return (
-    <div className={cn('min-w-0', isRight && 'text-right')}>
+    <div className={cn('min-w-0', isRight && 'lg:text-right')}>
       <p className="line-clamp-3 wrap-anywhere text-xl font-semibold">{name}</p>
       <p className="mt-1 text-sm tabular-nums text-muted">{note}</p>
     </div>

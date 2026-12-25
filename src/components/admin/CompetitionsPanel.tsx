@@ -131,7 +131,7 @@ function CompetitionForm({
         <Field label="Official page" error={errors.url}>
           <Input type="url" placeholder="https://" {...field('url')} />
         </Field>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Organiser" error={errors.org}>
             <Input {...field('org')} />
           </Field>
@@ -241,23 +241,23 @@ export default function CompetitionsPanel() {
         <tbody>
           {list.map((c) => (
             <tr key={c.id}>
-              <Td>
+              <Td main>
                 <a
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={c.title}
-                  className="block truncate font-medium hover:underline"
+                  className="tap block truncate font-medium hover:underline"
                 >
                   {c.title}
                 </a>
                 <p className="truncate text-xs text-muted">{c.org}</p>
               </Td>
-              <Td className="tabular-nums">
+              <Td label="Date (IST)" className="tabular-nums">
                 {istDate(c.startsAt)}, {istTime(c.startsAt)}
                 <p className="truncate text-xs text-muted">{c.timeLabel}</p>
               </Td>
-              <Td className="text-muted">{c.source}</Td>
+              <Td label="Listed on" className="text-muted">{c.source}</Td>
               <Td className="whitespace-nowrap text-right">
                 <Button size="sm" variant="ghost" aria-label={`Edit ${c.title}`} onClick={() => setForm({ editing: c })}>
                   Edit

@@ -28,8 +28,8 @@ export function PostRow({
   ]
 
   return (
-    <li className="flex items-start gap-8 py-4">
-      <div className="min-w-0 flex-1">
+    <li className="stack-row flex items-start gap-8 py-4">
+      <div className="stack-main min-w-0 flex-1">
         <Link to={`/forum/${post.id}`} className="group block">
           <h3 className="wrap-anywhere text-base font-medium group-hover:underline">
             {post.pinned && <Badge tone="accent" className="mr-2 align-[2px]">Pinned</Badge>}

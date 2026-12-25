@@ -40,16 +40,16 @@ function Row({
     showRoles && c.roles.map((r) => ROLE_MAP[r].label).join(', '),
   ]
   return (
-    <li className="flex items-start gap-6 py-3">
-      <div className="w-40 shrink-0 text-xs tabular-nums">
+    <li className="stack-row flex items-start gap-6 py-3">
+      <div className="w-40 shrink-0 text-xs tabular-nums max-sm:w-full">
         <p className="text-sm">{istDate(c.startsAt)}, {istTime(c.startsAt)}</p>
         <p className={cn('mt-0.5', soon ? 'font-medium text-warn' : 'text-muted')}>
           {running ? 'Running now' : soon ? `${c.timeLabel} ${relativeLabel(c.startsAt).toLowerCase()}` : c.timeLabel}
         </p>
       </div>
-      <div className="min-w-0 flex-1 wrap-anywhere">
+      <div className="stack-main min-w-0 flex-1 wrap-anywhere">
         <p className="text-sm">
-          <a href={c.url} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
+          <a href={c.url} target="_blank" rel="noopener noreferrer" className="tap font-medium hover:underline">
             {c.title}
           </a>
           {c.projected && <span className="ml-2 text-xs text-muted">Expected, not announced yet</span>}
@@ -179,7 +179,7 @@ export default function Competitions() {
         )}
       </FilterBar>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-x-14">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
           {problem && !loading && (
             <div className="mb-6">
