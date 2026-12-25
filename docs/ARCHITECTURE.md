@@ -424,6 +424,8 @@ things a phone gets instead of something else. Use the class when you can: it ca
   without moving anything. Text in fields is 16 px, or an iPhone zooms in.
 - **The phone's own parts.** Something sticky starts at `top-(--bar)`. Something fixed at the bottom stays above
   `--safe-bottom` and `--keyboard`, which `src/lib/keyboard.ts` keeps for iPhones.
+- **Code.** A problem shows its text or the editor, one at a time, and goes to the result after a run. `straightQuotes` turns
+  the curly quotes an iPhone types back into ones that code accepts. Put it on any new field for code.
 - **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
 ## Where to change what

@@ -37,7 +37,7 @@ function ItemRow({
 }) {
   const { label, title = label, url, topic, difficulty } = item
   return (
-    <li className={cn('stack-row flex min-h-11 items-center gap-4 py-2.5', title !== label && '[--before:4.375rem]')}>
+    <li className={cn('flex min-h-11 items-center gap-4 py-2.5', showTopic && 'stack-row', title !== label && '[--before:4.375rem]')}>
       <Tick tone="correct" checked={isDone} onChange={onToggle} aria-label={`Done: ${title}`} />
       {title !== label && <span className="-mr-2 w-7 shrink-0 text-xs tabular-nums text-muted">{label}</span>}
       <span className={cn('stack-main min-w-0 flex-1 wrap-anywhere text-sm font-medium', isDone && 'text-muted')}>
@@ -49,9 +49,9 @@ function ItemRow({
           title
         )}
       </span>
-      {showTopic && <span className="w-36 shrink-0 truncate text-xs text-muted">{topic}</span>}
+      {showTopic && <span className="w-36 shrink-0 truncate text-xs text-muted max-sm:w-auto">{topic}</span>}
       {showDifficulty && difficulty && (
-        <span className="w-16 shrink-0">
+        <span className="w-16 shrink-0 max-sm:w-auto">
           <Difficulty level={difficulty} />
         </span>
       )}
@@ -83,7 +83,7 @@ function Group({
       right={
         <>
           {counted.filter((i) => ticked.has(i.id)).length} of {counted.length} done
-          <button type="button" onClick={() => setMany(shown.map((i) => i.id), !allShownDone)} className="link text-ink">
+          <button type="button" onClick={() => setMany(shown.map((i) => i.id), !allShownDone)} className="link tap text-ink max-lg:min-h-0">
             {allShownDone ? 'Clear all' : 'Mark all done'}
           </button>
         </>

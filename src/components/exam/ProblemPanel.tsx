@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
 import { Tabs } from '@/components/ui/Tabs'
 import type { CodingProblem } from '@/data/coding'
+import { useWide } from '@/hooks/useWide'
 import {
   CPP_STANDARDS,
   DEFAULT_CPP_STANDARD,
@@ -21,6 +22,7 @@ import { cn } from '@/lib/cn'
 import { CodeEditor } from './CodeEditor'
 import { Statement } from './Statement'
 import { ResetButton, useDrafts } from './useDrafts'
+import { useShowBelow } from './useShowBelow'
 
 // Shared by practice and the proctored round, which differ only in the frame around this.
 
@@ -346,16 +348,38 @@ export function SolverPane({
   const [openCase, setOpenCase] = useState(0)
   const sig = problem.signature
   const code = codeFor(problem)
+  const wide = useWide()
+  const below = useShowBelow(problem.id, editError ?? panel)
 
   // The next problem may have fewer cases than the one that was open.
   useEffect(() => {
     if (openCase >= myEdits.length) setOpenCase(0)
   }, [problem.id, myEdits.length, openCase])
 
+  const hasOptions = lang === 'cpp' || code !== starterFor(problem, lang)
+  const options = (
+    <>
+      {lang === 'cpp' && (
+        <div className="w-28">
+          <Select
+            value={cppStandard}
+            onChange={(e) => setCppStandard(e.target.value as CppStandard)}
+            aria-label="C++ standard"
+          >
+            {CPP_STANDARDS.map((c) => (
+              <option key={c.id} value={c.id}>{c.label}</option>
+            ))}
+          </Select>
+        </div>
+      )}
+      {code !== starterFor(problem, lang) && <ResetButton what="code" onReset={() => resetCode(problem)} />}
+    </>
+  )
+
   return (
-    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto', className)}>
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:h-auto max-lg:flex-wrap max-lg:px-(--edge) max-lg:py-1.5">
-        <div className="w-36">
+    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto max-lg:pb-(--safe-bottom)', className)}>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-surface max-lg:px-(--edge) low:static">
+        <div className="w-36 max-sm:w-auto max-sm:flex-1">
           <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
             {LANGS.map((l) => (
               <option key={l.id} value={l.id}>{l.label}</option>
@@ -363,23 +387,8 @@ export function SolverPane({
           </Select>
         </div>
 
-        {lang === 'cpp' && (
-          <div className="w-28">
-            <Select
-              value={cppStandard}
-              onChange={(e) => setCppStandard(e.target.value as CppStandard)}
-              aria-label="C++ standard"
-            >
-              {CPP_STANDARDS.map((c) => (
-                <option key={c.id} value={c.id}>{c.label}</option>
-              ))}
-            </Select>
-          </div>
-        )}
-
-        {code !== starterFor(problem, lang) && <ResetButton what="code" onReset={() => resetCode(problem)} />}
-
-        <span className="flex-1" />
+        {wide && options}
+        <span className="flex-1 max-sm:hidden" />
 
         <Button disabled={busy !== null} onClick={() => execute(problem, 'run')} className="w-24 max-sm:w-20">
           {busy && panel?.mode === 'run' ? <Loader2 aria-label="Running" className="size-4 animate-spin" /> : 'Run'}
@@ -395,10 +404,14 @@ export function SolverPane({
         lang={lang}
         blockPaste={blockPaste}
         onBlockedPaste={onBlockedPaste}
-        className="min-h-0 flex-1 max-lg:min-h-72 max-lg:shrink-0"
+        className="min-h-0 flex-1 max-lg:min-h-72 max-lg:shrink-0 low:h-44 low:min-h-0 low:flex-none"
       />
+      {/* Above the code there is no room for these on a phone, and appearing there would move it under their finger. */}
+      {!wide && hasOptions && (
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-(--edge) py-1.5">{options}</div>
+      )}
 
-      <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto">
+      <div ref={below} className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto max-lg:scroll-mt-14 low:scroll-mt-0">
         <div className="shrink-0 px-4 pt-3">
           <Tabs
             size="sm"

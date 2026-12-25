@@ -29,25 +29,30 @@ function namesOf(topics: PracticeTopic[]) {
 function Row({ item, isDone }: { item: PracticeItem; isDone: boolean }) {
   const { title, type, topics, minutes, difficulty, href } = item
   return (
-    <li className="group stack-row relative flex min-h-11 items-center gap-4 py-2.5">
+    <li className="group relative flex min-h-11 items-center gap-4 py-2.5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-1">
       {/* The link covers the whole row. */}
       <Link
         to={href}
         className={cn(
-          'stack-main min-w-0 flex-1 wrap-anywhere text-sm font-medium after:absolute after:inset-0 group-hover:underline',
+          'min-w-0 flex-1 wrap-anywhere text-sm font-medium after:absolute after:inset-0 group-hover:underline',
           'focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-mark',
           isDone && 'text-muted',
         )}
       >
         {title}
       </Link>
-      <span className={cn('shrink-0 truncate text-xs tabular-nums text-muted', type === 'cases' ? 'w-20' : 'w-52')}>
+      <span
+        className={cn(
+          'shrink-0 truncate text-xs tabular-nums text-muted max-sm:row-start-2 max-sm:w-auto max-sm:whitespace-normal',
+          type === 'cases' ? 'w-20' : 'w-52',
+        )}
+      >
         {minutes ? `${minutes} min` : topics.join(', ')}
       </span>
-      <span className="w-16 shrink-0">
+      <span className="w-16 shrink-0 max-sm:w-auto max-sm:text-right">
         <Difficulty level={difficulty} />
       </span>
-      <span className="flex w-18 shrink-0 items-center justify-end gap-1.5 text-xs text-correct">
+      <span className="flex w-18 shrink-0 items-center justify-end gap-1.5 text-xs text-correct max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto">
         {isDone && (
           <>
             <Check className="size-4" /> {type === 'cases' ? 'Done' : 'Solved'}

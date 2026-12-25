@@ -3,10 +3,13 @@ import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Sideways } from '@/components/ui/Sideways'
 import type { SqlProblem } from '@/data/sql'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { straightQuotes } from '@/lib/straightQuotes'
 import { runSql, submitSql, type SqlCheck, type SqlOutcome, type SqlVerdict } from '@/lib/sqlJudge'
 import { Statement } from './Statement'
 import { ResetButton, useDrafts } from './useDrafts'
+import { useShowBelow } from './useShowBelow'
 
 function Sql({ children }: { children: string }) {
   return (
@@ -144,11 +147,13 @@ export function SqlSolverPane({
   const { queryFor, setQuery, resetQuery, checks, busy, lastMode, run, submit } = solver
   const check = checks[problem.id]
   const mode = lastMode[problem.id]
+  const wide = useWide()
+  const below = useShowBelow(problem.id, busy || check)
   const down = check?.visible.judgeDown ?? check?.hidden?.judgeDown
 
   return (
-    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto', className)}>
-      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:h-auto max-lg:flex-wrap max-lg:px-(--edge) max-lg:py-1.5">
+    <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto max-lg:pb-(--safe-bottom)', className)}>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-surface max-lg:px-(--edge) low:static">
         <span className="text-sm text-muted">SQLite</span>
         {queryFor(problem) !== problem.starter && <ResetButton what="query" onReset={() => resetQuery(problem)} />}
         <span className="flex-1" />
@@ -163,21 +168,25 @@ export function SqlSolverPane({
       <textarea
         value={queryFor(problem)}
         onChange={(e) => setQuery(problem, e.target.value)}
+        onBeforeInput={straightQuotes}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
         aria-label="SQL query"
-        className="scroll-thin min-h-40 flex-1 max-lg:min-h-56 max-lg:shrink-0 resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
+        className="scroll-thin min-h-40 flex-1 max-lg:min-h-56 max-lg:shrink-0 max-lg:leading-6 low:h-44 low:min-h-0 low:flex-none resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
       />
 
-      <div className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 max-lg:shrink-0 max-lg:overflow-visible">
+      <div
+        ref={below}
+        className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 max-lg:shrink-0 max-lg:scroll-mt-14 low:scroll-mt-0 max-lg:overflow-visible"
+      >
         {busy ? (
           <p role="status" className="text-sm text-muted">
             Running your query on the judge. This can take a few seconds.
           </p>
         ) : !check ? (
           <p className="text-sm text-muted">
-            Run checks the rows on the left. Submit also checks a hidden set of rows.
+            {`Run checks the rows ${wide ? 'on the left' : 'shown under Problem'}. Submit also checks a hidden set of rows.`}
           </p>
         ) : (
           <>

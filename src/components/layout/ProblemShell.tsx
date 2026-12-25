@@ -25,7 +25,7 @@ function StepLink({ to, label, children }: { to?: string; label: string; childre
 
 /**
  * The full-window frame around one practice problem: statement on the left, editor on the right. On a phone, one of
- * them at a time.
+ * them at a time, and in a low window the page scrolls, since the two bars would leave no room to type.
  */
 export function ProblemShell({
   title,
@@ -60,7 +60,7 @@ export function ProblemShell({
   const basedOn = origin && <>Based on {origin.title}, {origin.source}</>
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col max-lg:h-[calc(100dvh-var(--keyboard))] low:h-auto low:min-h-dvh">
       <header
         data-bar
         className="flex h-12 shrink-0 items-center gap-3 bg-nav px-4 text-nav-ink max-lg:h-(--bar) max-lg:gap-1 max-lg:px-[calc(var(--edge)-0.625rem)] max-lg:pt-[env(safe-area-inset-top)]"
@@ -100,7 +100,7 @@ export function ProblemShell({
         </nav>
       </header>
 
-      <main className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <main className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] low:block low:flex-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {!wide && (
           <div className="flex items-center gap-4 border-b border-line px-(--edge) py-1.5">
             <Tabs
