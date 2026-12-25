@@ -18,9 +18,9 @@ function Problem({
   onFind?: () => void
 }) {
   return (
-    <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-y-4 py-6">
+    <li className="grid grid-cols-[2.25rem_minmax(0,38rem)] gap-y-4 py-6">
       <span aria-hidden className="text-base font-semibold tabular-nums">{n}</span>
-      <div className="max-w-prose">
+      <div>
         <h3 className="text-base font-semibold">
           <span className="sr-only">Problem {n}: </span>
           {part}
@@ -41,7 +41,7 @@ function Problem({
         </p>
       </div>
       <h4 className="text-base font-semibold">Fix</h4>
-      <div className="max-w-prose text-base font-medium wrap-anywhere">
+      <div className="text-base font-medium wrap-anywhere">
         <p>{fix}</p>
         {sum && <p className="mt-1">{sum}</p>}
       </div>

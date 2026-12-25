@@ -5,6 +5,8 @@ import { piecesOf, type Mark } from './marks'
 
 export type AnswerBoxHandle = { focus: () => void; select: (mark: Mark) => void }
 
+const FIRST_WORD = /^(?:[\p{L}\p{M}\p{N}]+|.)/su
+
 /** Numbers on the same line of the answer stand side by side instead of on top of each other. */
 function spread(copy: HTMLElement) {
   let line = NaN
@@ -67,18 +69,21 @@ export function AnswerBox({
           className="pointer-events-none absolute inset-y-0 -left-10 right-0 overflow-hidden border border-transparent mix-blend-multiply [scrollbar-gutter:stable]"
         >
           <div className="relative ml-10 whitespace-pre-wrap break-words px-3.5 py-2 text-sm leading-relaxed text-transparent">
-            {piecesOf(value, marks).map(({ text, marked, starts }, i) => (
-              <span key={i} className={cn(marked && 'box-decoration-clone rounded-xs bg-accent-soft')}>
-                {/* After the first letter: before it, a number could stay on the line above. */}
-                {text.slice(0, 1)}
-                {starts.map((n) => (
-                  <span key={n} data-problem={n} className="absolute text-xs font-semibold leading-6 text-ink">
-                    {n}
-                  </span>
-                ))}
-                {text.slice(1)}
-              </span>
-            ))}
+            {piecesOf(value, marks).map(({ text, marked, starts }, i) => {
+              // The numbers stand after the first word: before it, they could stay on the line above.
+              const word = starts.length ? FIRST_WORD.exec(text)![0] : ''
+              return (
+                <span key={i} className={cn(marked && 'box-decoration-clone rounded-xs bg-accent-soft')}>
+                  {word}
+                  {starts.map((n) => (
+                    <span key={n} data-problem={n} className="absolute text-xs font-semibold leading-6 text-ink">
+                      {n}
+                    </span>
+                  ))}
+                  {text.slice(word.length)}
+                </span>
+              )
+            })}
             {/* A last empty line would otherwise take no height here. */}
             {'\n '}
           </div>

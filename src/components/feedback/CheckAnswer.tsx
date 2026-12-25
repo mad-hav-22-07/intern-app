@@ -81,7 +81,7 @@ export function CheckAnswer({
           <p role="status" className="text-xs text-muted">{line}</p>
         </div>
       )}
-      <ActionError message={problem ?? (isOver ? null : (failure?.message ?? null))} />
+      <ActionError message={problem ?? (isOver || isReady ? null : (failure?.message ?? null))} />
       {isOver && !checking && (
         <p className="text-sm">You’ve had all of today’s answers checked. You get more after midnight.</p>
       )}
