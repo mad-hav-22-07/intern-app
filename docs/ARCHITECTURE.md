@@ -140,10 +140,18 @@ Loading never overwrites one an admin has edited or removed.
 **Pages outside Prepare.** The Blue Book and Competitions open on the current role, and one select widens them.
 `src/hooks/useShownRole.ts` reads it from `?profile=`, where `all` means every role.
 
-**Mock interviews.** `src/data/interviews.ts` has the rounds with fixed questions. "Your projects" is drawn from
-`src/data/projectQuestions.ts` each time, and `src/lib/projectRound.ts` says which groups suit a role. Answers
-stay in the page and aren't saved. `?round=` in the address opens a round. The advice on this page and on Mock
-exams is in `src/data/advice.ts`.
+**Mock interviews.** Claude plays the interviewer. `shared/contracts/interviews.ts` says what the page and the API
+send each other. The conversation, what is in the box and the last ten reviews are only in the student's browser,
+under their roll number, and `src/hooks/useInterviews.ts` is the one file that reads and writes them. An answer
+leaves the box only once the whole reply has arrived, so a failed turn loses nothing. `INTERVIEW_ERRORS` in the
+contract says what the page offers after each failure.
+
+`?round=` opens a round before it starts, `?interview=` one that is going on or its review. `&fixed=1` is the round
+without an interviewer, for when there is no key, no credit or none left today. Its questions are in
+`src/data/interviews.ts`. "Your projects" is drawn from `src/data/projectQuestions.ts` each time, and
+`src/lib/projectRound.ts` says which groups suit a role. Those answers stay in the page and aren't saved. Mental
+maths never has an interviewer: the page marks its three sums. The advice on this page and on Mock exams is in
+`src/data/advice.ts`.
 
 **Practice.** `FOR_ROLE` in `src/lib/practiceTopics.ts` says which coding topics, SQL and cases each role is asked
 for, in order. The page shows those, and everything else sits under "For other roles" in the topic list. The

@@ -6,8 +6,8 @@ export type Round = {
   /** What this round really asks. Nothing we don't have. */
   desc: string
   minutes: number
-  /** What the interviewer asks, in order. */
-  script: { q: string; followUp?: string; listeningFor?: string }[]
+  /** What the interviewer asks, in order. Only a sum has a `result`. */
+  script: { q: string; followUp?: string; listeningFor?: string; result?: number }[]
 }
 
 export const ROUNDS: Record<RoleId, Round[]> = {
@@ -48,7 +48,7 @@ export const ROUNDS: Record<RoleId, Round[]> = {
   ],
   quant: [
     { id: 'q-prob', label: 'Probability round', desc: 'Expected flips, drawing the first ace, and a broken stick.', minutes: 40, script: [ { q: 'You flip a fair coin until you see two heads in a row. What is the expected number of flips?', followUp: 'Now generalise it to k heads in a row.' }, { q: 'Three players draw from a shuffled deck without replacement. What is the probability the second player draws the first ace?' }, { q: 'A stick is broken at two uniformly random points. What is the probability the three pieces form a triangle?' } ] },
-    { id: 'q-mental', label: 'Mental maths', desc: 'Three sums in your head. The full test of 80 questions is under Mock exams.', minutes: 1, script: [ { q: 'Ready? 47 × 63.' }, { q: '18% of 2,450.' }, { q: '√2809.' } ] },
+    { id: 'q-mental', label: 'Mental maths', desc: 'Three sums in your head. The full test of 80 questions is under Mock exams.', minutes: 1, script: [ { q: 'Ready? 47 × 63.', result: 2961 }, { q: '18% of 2,450.', result: 441 }, { q: '√2809.', result: 53 } ] },
     { id: 'q-market', label: 'Market making', desc: 'Give a bid and an ask, then decide whether to move them after a trade.', minutes: 30, script: [ { q: 'I want a market on the number of countries in Africa. Give me a bid and an ask.', followUp: 'I lift your offer. Do you want to update your market?' }, { q: 'Now make me a market on the sum of the digits of my phone number.' } ] },
   ],
   consult: [

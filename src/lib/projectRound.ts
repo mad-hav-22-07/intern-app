@@ -7,7 +7,7 @@ export type ProjectRound = Omit<Round, 'script'> & { script: ProjectQuestion[] }
 export const PROJECT_ROUND = {
   id: 'projects',
   label: 'Your projects',
-  desc: 'Pick a project from your resume. Four questions on it and one on teamwork or motivation, each with a harder follow-up. Different ones each time.',
+  desc: 'Pick a project from your resume. Four questions on it and one on teamwork or motivation. Different ones each time.',
   minutes: 30,
 }
 

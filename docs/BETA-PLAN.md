@@ -10,7 +10,8 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 - Assistant: a chat that answers from the Blue Book, our competitions and our study material.
 - Feedback on what a student writes for a practice case.
 - Question bank page and checked resources for every role.
-- Practice, SQL, the daily challenge and the mock interview questions.
+- Practice, SQL and the daily challenge.
+- Mock interviews by typing: Claude asks, follows up and reviews the answers.
 - Mock papers: eight multiple-choice papers marked on the server, and timed coding rounds scored in the
   browser. Each multiple-choice attempt draws random questions from `api/data/questions/`, except mental
   maths, which makes up its sums.
@@ -18,7 +19,7 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 
 ## Out
 
-AI resume review, camera proctoring, AI mock interviewer, direct messages, phone layouts, contest
+AI resume review, camera proctoring, spoken mock interviews, direct messages, phone layouts, contest
 reminder emails, and our own code judge. Coding problems keep using the public Judge0 server. This repo is
 public, so a determined student can find the hidden tests and the mock paper answers in it. That is
 acceptable for practice, not for real exams.
