@@ -111,6 +111,11 @@ export function FixedRound({ round, onSwap }: SessionProps) {
   const wide = useWide()
   const form = useRef<HTMLFormElement>(null)
   const answerBox = useAboveKeyboard()
+  const toCover = useRef<HTMLParagraphElement>(null)
+  // On a phone it opens below the screen.
+  useEffect(() => {
+    if (showing && !wide) toCover.current!.scrollIntoView({ block: 'nearest' })
+  }, [showing])
   const current = questions[answers.length]
   const finished = current === undefined
   const seconds = useTimeLeft(round.minutes, !finished)
@@ -243,7 +248,7 @@ export function FixedRound({ round, onSwap }: SessionProps) {
             )}
           </div>
         </div>
-        {showing && <p className="anim-in mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{current.listeningFor}</p>}
+        {showing && <p ref={toCover} className="anim-in mt-4 max-lg:scroll-mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">{current.listeningFor}</p>}
       </form>
 
       {answers.length > 0 && (

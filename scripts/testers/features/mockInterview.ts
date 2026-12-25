@@ -113,6 +113,9 @@ export const mockInterview: Feature = {
       const { page: phone, go } = await open('bala', PHONE)
       await go('/mock-interview?round=projects&fixed=1')
       await fitsEverySize(phone, 'a question')
+      await phone.getByRole('button', { name: 'Show what to cover' }).tap()
+      const { bottom, height: screen } = await phone.locator('form > p').evaluate((el) => ({ bottom: el.getBoundingClientRect().bottom, height: window.innerHeight }))
+      same(bottom <= screen, true, 'what to cover on the screen:')
       const next = phone.getByRole('button', { name: /^(Next question|Finish round)$/ })
       for (let n = 1; n <= 10; n++) {
         await shows(phone.getByRole('main'), `Question ${n} of 10`)
