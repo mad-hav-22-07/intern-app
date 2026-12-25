@@ -142,11 +142,11 @@ export function ChallengeTable({
           {rows.map((c) => (
             <tr key={c.id}>
               {!oneFriend && <Td main><PersonName person={c.opponent} linked /></Td>}
-              <Td main={oneFriend} label={oneFriend ? undefined : 'Paper'}>
+              <Td main={oneFriend} label={oneFriend ? undefined : 'Paper'} className="max-sm:basis-full">
                 <p className="wrap-anywhere">{titleOf(findPaper(exams, c.examId))}</p>
                 <p className="text-xs tabular-nums text-muted">{paperNote(c)}</p>
               </Td>
-              <Td label={outcome} className="tabular-nums">
+              <Td label={outcome} className="tabular-nums max-sm:basis-full">
                 {!c.mine && keptRound(rollNo, c.id) ? (
                   <p>Your score hasn’t been sent yet</p>
                 ) : (
@@ -162,7 +162,7 @@ export function ChallengeTable({
                   <p className="text-xs text-muted">Them: {scoreLine(c.examId, c.theirs)}</p>
                 )}
               </Td>
-              {actions && <Td className="whitespace-nowrap text-right">{actions(c)}</Td>}
+              {actions && <Td className="whitespace-nowrap text-right max-sm:mt-1 max-sm:basis-full">{actions(c)}</Td>}
             </tr>
           ))}
         </tbody>

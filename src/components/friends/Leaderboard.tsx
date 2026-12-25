@@ -18,7 +18,7 @@ export function Leaderboard() {
   return (
     <>
       <FilterBar count={me && !stale ? `You’re ranked ${me.rank} of ${rows?.length}` : undefined}>
-        <div className="w-64">
+        <div className="w-64 max-sm:basis-full!">
           <Select aria-label="Rank by" value={range} onChange={(e) => setRange(e.target.value as typeof range)}>
             <option value="week">Most done in the last 7 days</option>
             <option value="all">Most problems solved</option>

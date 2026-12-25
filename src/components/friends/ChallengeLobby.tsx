@@ -136,7 +136,7 @@ function roleOf({ status, startsAt, startsInMins }: Challenge, isSender: boolean
 
 function Side({ name, note, isRight }: { name: string; note: string; isRight?: boolean }) {
   return (
-    <div className={cn('min-w-0', isRight && 'lg:text-right')}>
+    <div className={cn('min-w-0 max-lg:text-center', isRight && 'lg:text-right')}>
       <p className="line-clamp-3 wrap-anywhere text-xl font-semibold">{name}</p>
       <p className="mt-1 text-sm tabular-nums text-muted">{note}</p>
     </div>
@@ -179,7 +179,7 @@ function Middle({
   return (
     <>
       {stage === 'ready' ? (
-        <Button variant="primary" size="lg" onClick={onStart}>{start}</Button>
+        <Button variant="primary" size="lg" className="max-sm:w-full" onClick={onStart}>{start}</Button>
       ) : (
         <p className="wrap-anywhere text-xl font-semibold text-balance">{statusLine(challenge, now)}</p>
       )}

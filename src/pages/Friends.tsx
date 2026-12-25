@@ -61,8 +61,8 @@ export default function Friends() {
   // Someone with no friends yet gets just the search box, unless they have old challenges to see.
   const hasTabs = friends.length > 0 || Boolean(challenges.data?.length)
   const view = hasTabs ? tab : 'friends'
-  const people = (
-    <div className="space-y-10">
+  const add = (
+    <>
       {incoming.length > 0 && (
         <Requests title="Requests for you" requests={incoming} canAccept onChange={overview.reload} />
       )}
@@ -76,11 +76,12 @@ export default function Friends() {
         )}
         <AddFriend onChange={overview.reload} autoFocus={wide && !friends.length} />
       </section>
-      {outgoing.length > 0 && (
-        <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
-      )}
-    </div>
+    </>
   )
+  const sent = outgoing.length > 0 && (
+    <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
+  )
+  const list = <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
 
   return (
     <>
@@ -105,11 +106,22 @@ export default function Friends() {
         </div>
       )}
 
-      {view === 'friends' && !friends.length && <div className="max-w-xl">{people}</div>}
-      {view === 'friends' && friends.length > 0 && (
-        <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
-          {people}
+      {view === 'friends' && !friends.length && <div className="max-w-xl space-y-10">{add}{sent}</div>}
+      {view === 'friends' && friends.length > 0 && wide && (
+        <div className="grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-x-14">
+          {list}
+          <div className="space-y-10">{add}{sent}</div>
+        </div>
+      )}
+      {/* Below a long list nobody would see that someone is waiting for them. */}
+      {view === 'friends' && friends.length > 0 && !wide && (
+        <div className="space-y-10">
+          {add}
+          <section>
+            <SectionTitle>Your friends</SectionTitle>
+            {list}
+          </section>
+          {sent}
         </div>
       )}
 

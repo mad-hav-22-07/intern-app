@@ -104,7 +104,7 @@ export default function ChallengeModal({
           </label>
           <fieldset>
             <legend className="mb-1.5 text-xs font-medium">Starts</legend>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
               {START_DELAYS.map((mins) => (
                 <label
                   key={mins}

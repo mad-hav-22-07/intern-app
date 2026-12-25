@@ -19,7 +19,7 @@ export function FriendList({ friends, onChallenge }: { friends: Friend[]; onChal
         {friends.map((f) => (
           <tr key={f.id}>
             <Td main><PersonName person={f} linked /></Td>
-            <Td label="Preparing for" className="text-xs text-muted">{f.targetRoles.map((r) => ROLE_MAP[r].label).join(', ')}</Td>
+            <Td label="Preparing for" className="text-xs text-muted max-sm:basis-full">{f.targetRoles.map((r) => ROLE_MAP[r].label).join(', ')}</Td>
             <Td label="Streak" className="text-right tabular-nums">
               {f.streak} {f.streak === 1 ? 'day' : 'days'}
             </Td>
