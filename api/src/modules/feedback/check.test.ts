@@ -3,7 +3,7 @@ import { toFeedback, wordsIn } from './check'
 import type { Reply } from './reply'
 
 const ANSWER = `Split into students, staff & visitors.
-Students: 10,000 x 40% x 1.5 = 8,000 cups
+Students: 10,000 x 40% x 1.5 = 6,000 cups
 Staff: 2000 x 60% x 2 = 2400 cups
 Total is about 11,400 cups — the 40% matters most`
 
@@ -35,12 +35,12 @@ describe('words from the answer', () => {
   test.each([
     ['split into students, staff and visitors', null],
     ['Split into students staff & visitors', 'Split into students, staff & visitors'],
-    ['10,000 × 40% × 1.5 = 8,000', '10,000 x 40% x 1.5 = 8,000'],
+    ['10,000 × 40% × 1.5 = 6,000', '10,000 x 40% x 1.5 = 6,000'],
     ['10000*40%*1.5', '10,000 x 40% x 1.5'],
     ['11,400 cups - the 40%', '11,400 cups — the 40%'],
     ['cups Staff: 2000', 'cups\nStaff: 2000'],
     ['400', null],
-    ['1.5 = 8', null],
+    ['1.5 = 6', null],
     ['everyone buys two cups', null],
     ['…', null],
     ['', null],
@@ -88,10 +88,11 @@ test('quotation marks go when the student did not write the words, and stay for 
 })
 
 describe('sums', () => {
+  const SLIP = ANSWER.replace('6,000', '8,000')
   const WRONG = { quote: 'Students: 10,000 x 40% x 1.5 = 8,000 cups', sum: '10000 * 40% * 1.5', says: '8,000', leadsTo: 'Total is about 11,400 cups' }
 
   test('a wrong one becomes a problem that our code words, and the standing says so', () => {
-    const { problems, standing } = check({ sums: [WRONG] })
+    const { problems, standing, parts } = checked(SLIP, { sums: [WRONG] })
     expect(problems).toEqual([
       {
         part: 'sums',
@@ -103,12 +104,12 @@ describe('sums', () => {
       },
     ])
     expect(standing).toBe('The split is sound. One of your sums is wrong, and later lines change with it.')
-    expect(stateOf({ sums: [WRONG] }, 'sums')).toBe('needs work')
+    expect(parts.find((part) => part.id === 'sums')!.state).toBe('needs work')
   })
 
   test('a big slip comes first, a small one last', () => {
     const problems = [problem({})]
-    expect(check({ sums: [WRONG], problems }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
+    expect(checked(SLIP, { sums: [WRONG], problems }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
     const small = checked('7 x 8 = 60. No reason given.', {
       sums: [{ quote: '7 x 8 = 60', sum: '7 * 8', says: '60', leadsTo: '' }],
       problems: [problem({ quote: 'No reason given' })],
@@ -161,7 +162,29 @@ describe('sums', () => {
 
   test('the model does not tell a wrong one again as another problem', () => {
     const again = problem({ part: 'answer', quote: 'Total is about 11,400 cups', wrong: 'It rests on a step that is not shown.', sum: '10000 * 1.5 * 40%' })
-    expect(check({ sums: [WRONG], problems: [again, problem({})] }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
+    expect(checked(SLIP, { sums: [WRONG], problems: [again, problem({})] }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
+  })
+
+  test('a part is not marked down for a wrong one that has its own problem, and it is told only once', () => {
+    const again = problem({ part: 'split', quote: '10,000 x 40% x 1.5', wrong: 'That is 6,000 cups, not 8,000.' })
+    const feedback = checked(SLIP, {
+      sums: [WRONG],
+      problems: [again],
+      parts: { ...reply().parts, split: 'weak' },
+      standing: 'The method works, but the students drink 6,000 cups, not 8,000.',
+    })
+    expect(feedback.problems.map((p) => p.part)).toEqual(['sums'])
+    expect(feedback.parts[0]).toMatchObject({ id: 'split', state: 'good' })
+    expect(feedback.standing).toBe('The method works, but the students drink 6,000 cups, not 8,000.')
+  })
+
+  test('one that the model did not list is still found, and only once if it did', () => {
+    const answer = 'Own: 30 x 9L = 2.7 cr\nFranchise: 30 x 3.8L = 114L = 11.4 cr'
+    const missed = checked(answer, { sums: [{ quote: '30 x 9L = 2.7 cr', sum: '30 * 9 lakh', says: '2.7 crore', leadsTo: '' }] })
+    expect(missed.problems).toMatchObject([{ part: 'sums', quote: '114L = 11.4 cr', wrong: '114 lakh comes to 1.14 crore, not 11.4 crore.' }])
+    expect(missed.standing).toContain('One of your sums is wrong.')
+    const listed = checked(answer, { sums: [{ quote: '30 x 3.8L = 114L = 11.4 cr', sum: '30 * 3.8 lakh', says: '11.4 crore', leadsTo: '' }] })
+    expect(listed.problems.map((p) => p.wrong)).toEqual(['30 × 3.8 lakh comes to 1.14 crore, not 11.4 crore.'])
   })
 
   test('one that is mostly made of numbers the student does not have is not done for them, unless our solution is open', () => {

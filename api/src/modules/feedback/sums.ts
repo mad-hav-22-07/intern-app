@@ -195,6 +195,8 @@ const unitsIn = (tokens: Token[]) => tokens.flatMap((token) => ('unit' in token 
 function isRight(value: number, tokens: Token[], said: Said): boolean | null {
   const { digits, unit, scale } = said
   if (standsFor(value, digits, scale)) return true
+  // "Shop fell 15k x 195 = -29 lakh" or "income - costs = 2 lakh loss": the words around it say which way it goes.
+  if (standsFor(-value, digits, scale)) return null
   const units = unitsIn(tokens)
   const bothHaveUnits = units.some((one) => one !== '%') && unit && unit !== '%'
   const isPower = (powers: number[]) =>
@@ -246,7 +248,7 @@ export type CheckedSum = { right: boolean; shown: string; value: number; stated:
 export function checkSum(sum: string, says: string, answer: string): CheckedSum | null {
   const tokens = tokensOf(sum)
   // "114 lakh = 11.4 crore" has nothing to work out, but it can be wrong.
-  const isChangeOfUnit = tokens?.length === 1 && /lakh|crore/i.test(sum) && /lakh|crore/i.test(says)
+  const isChangeOfUnit = tokens?.length === 1 && [sum, says].every((text) => /lakh|lac|cr/i.test(text))
   if (!tokens || !(isSum(tokens) || isChangeOfUnit)) return null
   const theirs = workOut(tokens)
   const said = theirs && readResult(says, theirs.value)
@@ -272,6 +274,41 @@ export function checkSum(sum: string, says: string, answer: string): CheckedSum 
   const { value, shown } = reading
   const asText = said.unit === '%' ? asPercent : amount
   return { right, value, shown, stated: said.value, result: asText(value), said: asText(said.value) }
+}
+
+const PLAIN = String.raw`₹?\s*${NUMBER}(?:\s*(?:${UNIT}|l(?![a-z])))?`
+const PLAIN_SUM = new RegExp(String.raw`(?<![\d.,])${PLAIN}(?:\s*(?:of(?![a-z])|[-+−–×x*÷/])\s*${PLAIN})+\s*$`, 'i')
+const PLAIN_RESULT = new RegExp(String.raw`^\s*(?:~|about|approx\.?)?\s*${PLAIN}`, 'i')
+const ONLY_AN_AMOUNT = new RegExp(String.raw`^\s*${PLAIN}\s*$`, 'i')
+const LAKH = /(\d)\s*l(?![a-z])/gi
+
+/**
+ * Wrong sums that stand in the answer as plainly as "30 x 40 = 1,400" or "= 114 lakh = 11.4 crore". The model copies
+ * only the first dozen sums, so it can miss one. A sum that could be read in two ways is left to the model.
+ */
+export function plainlyWrong(answer: string, caseText: string): { quote: string; result: CheckedSum }[] {
+  const mayBeLitres = /\blit(?:re|er)|\bml\b/i.test(`${caseText} ${answer}`)
+  return answer.split('\n').flatMap((line) => {
+    const steps = line.replace(/^\s*[-*•]\s/, '').split(/=(?!>)/)
+    return steps.slice(1).flatMap((after, i) => {
+      const before = steps[i]
+      const [says] = PLAIN_RESULT.exec(after) ?? []
+      if (!says) return []
+      const rest = after.slice(says.length)
+      const sum = i > 0 && ONLY_AN_AMOUNT.test(before) ? (/^\s*(?:$|[.,;(])/.test(rest) ? before : undefined) : PLAIN_SUM.exec(before)?.[0]
+      if (!sum) return []
+      const quote = `${sum.trim()} =${says}`
+      const isPartOfMore = /(?:[-+−–×*÷/(]|\b(?:x|of|by|per|times|plus|minus|less))\s*$/i.test(before.slice(0, before.length - sum.length))
+      const goesOn = /^\s*(?:[-+−–×x*÷/]\s*₹?\s*[\d.]|(?:to|or|hundred)\b)/i.test(rest)
+      const isMixed = /[-+−–]/.test(sum) && /[×x*÷/%]|of/i.test(sum)
+      if (isPartOfMore || goesOn || isMixed || /[÷/].*(?:[×x*]|of)/i.test(sum)) return []
+      if (mayBeLitres && quote.search(LAKH) >= 0) return []
+      const result = checkSum(sum.replace(LAKH, '$1 lakh'), says.replace(LAKH, '$1 lakh'), answer)
+      // "10 - 12 = 11" is a range and its middle, and "9 - 5 = 8" may be hours.
+      const least = /[-−–]/.test(sum) ? 24 : 0
+      return result && !result.right && result.value > least ? [{ quote, result }] : []
+    })
+  })
 }
 
 /**

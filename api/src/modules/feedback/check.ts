@@ -1,7 +1,7 @@
 import { CASE_PARTS, type CaseFeedback, type FeedbackInput, type FeedbackProblem } from '@shared/contracts/feedback'
 import type { CaseKind } from '@/data/cases'
 import type { Reply } from './reply'
-import { carriedOn, checkSum, correctSums, isNumberIn, numbersNotIn, solve, workedSum, type CheckedSum } from './sums'
+import { carriedOn, checkSum, correctSums, isNumberIn, numbersNotIn, plainlyWrong, solve, workedSum, type CheckedSum } from './sums'
 
 /* Turns what the model sent into what the student sees. Words and sums the model got wrong stop here. */
 
@@ -68,6 +68,11 @@ function wrongSums(reply: Reply, caseText: string, answer: string): WrongSum[] {
     const conclusion = wordsIn(answer, leadsTo)
     found.set(result.shown, { at, quote: words, sum: result, leadsTo: conclusion && !words.includes(conclusion) ? conclusion : null, then: [], replaced: false })
   })
+  for (const { quote, result } of plainlyWrong(answer, caseText)) {
+    const words = wordsIn(answer, quote)
+    const isKnown = checked.some((one) => one.result?.value === result.value && one.result.stated === result.stated)
+    if (words && !isKnown) found.set(result.shown, { at: checked.length, quote: words, sum: result, leadsTo: null, then: [], replaced: false })
+  }
   const wrong = [...found.values()]
   // With two wrong sums, a line could need both. A small or earlier number may only happen to look like the result.
   if (wrong.length === 1) {
@@ -88,6 +93,10 @@ const timesOff = ({ value, stated }: CheckedSum) => {
   const ratio = Math.abs(stated / value)
   return ratio === 0 || value === 0 || stated * value < 0 ? Infinity : Math.max(ratio, 1 / ratio)
 }
+
+/** Whether a text of the model says that this sum is wrong, by giving both results. */
+const tells = (text: string, { value, stated, result }: CheckedSum) =>
+  isNumberIn(text, Math.abs(stated)) && (isNumberIn(text, Math.abs(value)) || text.includes(result))
 
 /** Whether anything we know of comes after it. */
 const isUsed = ({ leadsTo, then }: WrongSum) => Boolean(leadsTo || then.length)
@@ -122,6 +131,8 @@ export function toFeedback(
   const wrongOnes = wrongSums(reply, caseText, answer).sort((a, b) => timesOff(b.sum) - timesOff(a.sum))
 
   const kept: FeedbackProblem[] = []
+  /** Parts that the model marked down for a wrong sum, which is a problem of its own already. */
+  const forASum = new Set<string>()
   for (const { part, quote, wrong, why, fix, sum } of reply.problems) {
     const words = quote ? wordsIn(answer, quote) : null
     // A sum that is there is for `checkSum` to judge, not for the model.
@@ -129,7 +140,10 @@ export function toFeedback(
     if (kept.some((problem) => problem.part === part && problem.quote === words)) continue
     const corrected = solve(sum)
     // The model may tell a wrong sum again as another problem.
-    if (corrected && wrongOnes.some((one) => one.sum.value === corrected.value)) continue
+    if (wrongOnes.some((one) => one.sum.value === corrected?.value || tells(wrong, one.sum))) {
+      forASum.add(part)
+      continue
+    }
     const givesAway = corrected && !solutionOpened && numbersNotIn(answer, corrected) > MAX_NEW_NUMBERS
     kept.push({ part, quote: words, wrong: honest(wrong), why: honest(why), fix: correctSums(fix), sum: givesAway ? null : workedSum(sum) })
   }
@@ -156,7 +170,7 @@ export function toFeedback(
   const count = wrongOnes.length
   const anyRight = reply.sums.some(({ sum, says }) => checkSum(sum, says, answer)?.right)
   const stateOf = (id: string): CaseFeedback['parts'][number]['state'] => {
-    const said = reply.parts[id]
+    const said = forASum.has(id) ? 'good' : reply.parts[id]
     if (id === 'sums' && !reply.sums.length) return 'missing'
     if (id === 'sums' && count) return 'needs work'
     const about = problems.filter(({ part }) => part === id)
@@ -169,7 +183,8 @@ export function toFeedback(
   }
 
   const changes = wrongOnes.some((one) => isBig(one) && isUsed(one)) ? ', and later lines change with it' : ''
-  const sumsWrong = count === 0 ? '' : count === 1 ? ` One of your sums is wrong${changes}.` : ` ${count} of your sums are wrong.`
+  const isTold = count === 1 && tells(standing, wrongOnes[0].sum)
+  const sumsWrong = count === 0 || isTold ? '' : count === 1 ? ` One of your sums is wrong${changes}.` : ` ${count} of your sums are wrong.`
   return {
     standing: `${honest(standing)}${sumsWrong}`,
     parts: labels.map((part) => ({ ...part, state: stateOf(part.id) })),
