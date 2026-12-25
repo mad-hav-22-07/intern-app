@@ -55,7 +55,7 @@ const open = (path = `/practice/case/${ID}`) =>
     )
   })
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
-const shows = (text: string) => screen.queryByText(text) !== null
+const shows = (text: string | RegExp) => screen.queryByText(text) !== null
 const says = (text: string | RegExp) => screen.findByText(text)
 const box = () => screen.findByLabelText<HTMLTextAreaElement>('Your answer')
 
@@ -241,9 +241,10 @@ test('once today’s checks are used up it says when more come, also if another 
 
 test('without a key the page says so and offers no check', async () => {
   as('ZZ24B116')
-  status = { on: false, checksLeftToday: 10 }
+  status = { on: false, checksLeftToday: 0 }
   await open()
   expect(await says(/isn’t switched on yet, so yours isn’t sent to us/)).toBeTruthy()
+  expect(shows(/after midnight/)).toBe(false)
   expect(screen.queryByRole('button', { name: 'Check my answer' })).toBeNull()
   expect(screen.getByRole('button', { name: /^Open question 1/ })).toBeTruthy()
 })

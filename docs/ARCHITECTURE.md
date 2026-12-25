@@ -297,7 +297,8 @@ On a written case, Claude Haiku 5.5 checks what the student wrote. It is in `api
    opens our solution, a corrected sum that is mostly made of numbers they don't have is left out.
 5. `sums.ts` works out every sum. The model only copies them from the answer, because it is bad at arithmetic. A sum
    is called wrong only when all its numbers are in the answer, so a copying mistake can't become the student's. When
-   one sum is wrong, the later sums that use its result are worked out again, down to the last one.
+   one sum is wrong, the later sums that use its result are worked out again, down to the last one. The model copies
+   12 sums at most, so `plainlyWrong` looks for the ones it left out, but only where they can be read in one way.
 
 What the code can't check is whether a problem is a real one. That depends on the rules, so after changing them run
 `npm run try:feedback`, which needs a key. It has the answers in `scripts/feedback-answers.json` checked and prints each

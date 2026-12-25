@@ -44,7 +44,7 @@ export const caseFeedback: Feature = {
       await page.getByRole('button', { name: 'Read the feedback' }).click()
       const first = feedback.getByRole('list', { name: 'Problems, worst first' }).getByRole('listitem').first()
       await shows(first, '10,000 × 40% × 1.5 comes to 6,000, not 8,000.')
-      await shows(first, '10,000 × 40% × 1.5 = 6,000')
+      await shows(first, 'Write 6,000 here.')
       await shows(feedback, 'Missing Cross-check')
       same(await left(), 9, 'checks left:')
     })

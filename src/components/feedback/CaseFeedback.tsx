@@ -95,12 +95,15 @@ export function CaseFeedback({
       <h2 id="feedback" ref={heading} tabIndex={-1} className="scroll-mt-8 text-xl font-semibold">
         Feedback on your answer
       </h2>
+      <p className="mt-1 text-xs text-muted">
+        Claude, an AI model, wrote this and can misread the case. Our own code checked your sums.
+      </p>
       {isOld && (
         <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
           You’ve changed your answer since. This is about how it was before.
         </p>
       )}
-      <p className="mt-2 max-w-prose text-base wrap-anywhere">{standing}</p>
+      <p className="mt-3 max-w-prose text-base wrap-anywhere">{standing}</p>
       {!nothingToJudge && <Parts parts={parts} />}
 
       {problems.length > 0 ? (
@@ -136,9 +139,6 @@ export function CaseFeedback({
         <h3 className="text-base font-semibold">First thing next time</h3>
         <p className="mt-1 text-sm leading-relaxed wrap-anywhere">{next}</p>
       </div>
-      <p className="mt-5 max-w-prose text-xs text-muted">
-        Claude, an AI model, wrote this and can be wrong. Whether a sum is right was worked out by our own code.
-      </p>
     </section>
   )
 }

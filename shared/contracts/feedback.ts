@@ -59,7 +59,7 @@ export const feedbackProblem = z.object({
   wrong: z.string(),
   why: z.string(),
   fix: z.string(),
-  /** The corrected calculation with its result, worked out by our code. Null when the fix needs none. */
+  /** The corrected calculation with its result, worked out by our code. Null when the fix needs none or has it in its words. */
   sum: z.string().nullable(),
 })
 export type FeedbackProblem = z.infer<typeof feedbackProblem>

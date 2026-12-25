@@ -56,10 +56,10 @@ export function CheckAnswer({
     onRefuse()
   }
 
-  const isOver = status?.checksLeftToday === 0
+  const isOver = status?.on && status.checksLeftToday === 0
   const isReady = upToDate && !checking
   const [button, line] = checking
-    ? ['Checking', 'This can take half a minute. Carry on with the case meanwhile.']
+    ? ['Checking', 'This can take half a minute. Carry on, but don’t reload the page.']
     : isReady
       ? ['Read the feedback', `It’s ready.${canCheck ? ' To check again, change your answer first.' : ''}`]
       : [checked ? 'Check my answer again' : 'Check my answer', status && checksLeft(status.checksLeftToday)]

@@ -100,7 +100,7 @@ describe('sums', () => {
         wrong: '10,000 × 40% × 1.5 comes to 6,000, not 8,000.',
         why: expect.stringContaining('what you build on this one is off too'),
         fix: 'Write 6,000 here. Redo any line that uses it. Then see whether “Total is about 11,400 cups” still holds.',
-        sum: '10,000 × 40% × 1.5 = 6,000',
+        sum: null,
       },
     ])
     expect(standing).toBe('The split is sound. One of your sums is wrong, and later lines change with it.')

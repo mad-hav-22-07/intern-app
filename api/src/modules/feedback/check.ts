@@ -110,7 +110,8 @@ function asProblem(one: WrongSum): FeedbackProblem {
     wrong: `${sum.shown} comes to ${sum.result}, not ${sum.said}.`,
     why: `An interviewer works the sums out along with you, and ${isUsed(one) ? 'what you build on this one is off too' : 'one wrong result makes them doubt the others'}.`,
     fix: `Write ${sum.result} here. ${redo}${leadsTo && !replaced ? ` Then see whether “${leadsTo}” still holds.` : ''}`,
-    sum: workedSum(sum.shown),
+    // `wrong` shows it already.
+    sum: null,
   }
 }
 
