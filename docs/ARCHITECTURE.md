@@ -427,6 +427,7 @@ things a phone gets instead of something else. Use the class when you can: it ca
   without moving anything. Text in fields is 16 px, or an iPhone zooms in.
 - **The phone's own parts.** Something sticky starts at `top-(--bar)`. Something fixed at the bottom stays above
   `--safe-bottom` and `--keyboard`, which `src/lib/keyboard.ts` keeps for iPhones.
+  `useAboveKeyboard()`, on the box around a field and its button, keeps both in sight while they type.
 - **Code.** A problem shows its text or the editor, one at a time, and goes to the result after a run. `straightQuotes` turns
   the curly quotes an iPhone types back into ones that code accepts. Put it on any new field for code.
 - **When a press swaps the page** for another at the same address, such as a paper for its result, call `phoneToTop()`.
