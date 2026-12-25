@@ -1,6 +1,5 @@
 import { Suspense, lazy, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { LaptopOnly } from '@/components/layout/LaptopOnly'
 import { Loading } from '@/components/layout/Loading'
 import Shell from '@/components/layout/Shell'
 import { useApp } from '@/context/AppContext'
@@ -52,43 +51,41 @@ function SignedOutOnly({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <LaptopOnly>
-      <Suspense fallback={<Loading />}>
-        <Routes>
-          <Route path="/login" element={<SignedOutOnly><Login /></SignedOutOnly>} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route element={<RequireAuth />}>
-            {/* The editor fills the window, so these two have no sidebar. */}
-            <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
-            <Route path="/practice/:problemId" element={<PracticeProblem />} />
-            <Route element={<Shell />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/daily" element={<Daily />} />
-              <Route path="/practice" element={<Practice />} />
-              <Route path="/practice/case/:caseId" element={<PracticeCase />} />
-              <Route path="/questions" element={<QuestionBank />} />
-              <Route path="/mock-exam" element={<MockExam />} />
-              <Route path="/mock-interview" element={<MockInterview />} />
-              <Route path="/material" element={<Material />} />
-              <Route path="/attempts" element={<Attempts />} />
-              <Route path="/attempts/:id" element={<Attempt />} />
-              <Route path="/study/:trackId" element={<StudyTrack />} />
-              <Route path="/blue-book" element={<BlueBook />} />
-              <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />
-              <Route path="/assistant" element={<Assistant />} />
-              <Route path="/competitions" element={<Competitions />} />
-              <Route path="/forum" element={<Forum />} />
-              <Route path="/forum/:postId" element={<ForumThread />} />
-              <Route path="/friends" element={<Friends />} />
-              <Route path="/friends/:userId" element={<FriendProfile />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/guide" element={<Guide />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route path="/login" element={<SignedOutOnly><Login /></SignedOutOnly>} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route element={<RequireAuth />}>
+          {/* The editor fills the window, so these two have no sidebar and no bar of the frame. */}
+          <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
+          <Route path="/practice/:problemId" element={<PracticeProblem />} />
+          <Route element={<Shell />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/daily" element={<Daily />} />
+            <Route path="/practice" element={<Practice />} />
+            <Route path="/practice/case/:caseId" element={<PracticeCase />} />
+            <Route path="/questions" element={<QuestionBank />} />
+            <Route path="/mock-exam" element={<MockExam />} />
+            <Route path="/mock-interview" element={<MockInterview />} />
+            <Route path="/material" element={<Material />} />
+            <Route path="/attempts" element={<Attempts />} />
+            <Route path="/attempts/:id" element={<Attempt />} />
+            <Route path="/study/:trackId" element={<StudyTrack />} />
+            <Route path="/blue-book" element={<BlueBook />} />
+            <Route path="/blue-book/:companyId" element={<BlueBookCompany />} />
+            <Route path="/assistant" element={<Assistant />} />
+            <Route path="/competitions" element={<Competitions />} />
+            <Route path="/forum" element={<Forum />} />
+            <Route path="/forum/:postId" element={<ForumThread />} />
+            <Route path="/friends" element={<Friends />} />
+            <Route path="/friends/:userId" element={<FriendProfile />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/guide" element={<Guide />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
-        </Routes>
-      </Suspense>
-    </LaptopOnly>
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }

@@ -27,6 +27,12 @@ From top to bottom, always in this order. Leave out a row the page doesn't need;
 - Progress is always "3 of 21 done". The checkbox that hides what is done says "Not done yet", and the first option
   of a select is "Any type", "Any source" and so on.
 
+## On a phone
+
+The same rows in the same order, one below the other. The main action goes under the title, search gets a line of its own,
+the topic index becomes a select, and a side panel goes after the content. A table becomes rows with the same facts.
+Don't hide a fact because there is no room for it.
+
 ## Is it a table?
 
 Use a table when students compare the same facts down a column, such as cutoffs or stipends. If each item
@@ -53,7 +59,7 @@ belongs on its own page.
 
 ## Check it
 
-Photograph every page as the same student at 1280 and 1920 px and put them side by side. The title, the
+Photograph every page as the same student at 360, 1280 and 1920 px and put them side by side. The title, the
 filters and the first row should start at the same place on each. Then blur your eyes: you should still see
 one main thing and the groups under it.
 

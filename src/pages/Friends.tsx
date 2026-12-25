@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
 import { useChallenges } from '@/context/ChallengesContext'
+import { useWide } from '@/hooks/useWide'
 
 const Challenges = lazy(() => import('@/components/friends/Challenges'))
 const ChallengeModal = lazy(() => import('@/components/friends/ChallengeModal'))
@@ -28,6 +29,7 @@ export default function Friends() {
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useChallengeList()
   const { waiting } = useChallenges()
+  const wide = useWide()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
@@ -59,8 +61,8 @@ export default function Friends() {
   // Someone with no friends yet gets just the search box, unless they have old challenges to see.
   const hasTabs = friends.length > 0 || Boolean(challenges.data?.length)
   const view = hasTabs ? tab : 'friends'
-  const people = (
-    <div className="space-y-10">
+  const add = (
+    <>
       {incoming.length > 0 && (
         <Requests title="Requests for you" requests={incoming} canAccept onChange={overview.reload} />
       )}
@@ -72,13 +74,14 @@ export default function Friends() {
             per day and problems solved, and can challenge each other to mock exams.
           </p>
         )}
-        <AddFriend onChange={overview.reload} autoFocus={!friends.length} />
+        <AddFriend onChange={overview.reload} autoFocus={wide && !friends.length} />
       </section>
-      {outgoing.length > 0 && (
-        <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
-      )}
-    </div>
+    </>
   )
+  const sent = outgoing.length > 0 && (
+    <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
+  )
+  const list = <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
 
   return (
     <>
@@ -103,11 +106,22 @@ export default function Friends() {
         </div>
       )}
 
-      {view === 'friends' && !friends.length && <div className="max-w-xl">{people}</div>}
-      {view === 'friends' && friends.length > 0 && (
+      {view === 'friends' && !friends.length && <div className="max-w-xl space-y-10">{add}{sent}</div>}
+      {view === 'friends' && friends.length > 0 && wide && (
         <div className="grid grid-cols-[minmax(0,1fr)_16rem] items-start gap-x-14">
-          <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
-          {people}
+          {list}
+          <div className="space-y-10">{add}{sent}</div>
+        </div>
+      )}
+      {/* Below a long list nobody would see that someone is waiting for them. */}
+      {view === 'friends' && friends.length > 0 && !wide && (
+        <div className="space-y-10">
+          {add}
+          <section>
+            <SectionTitle>Your friends</SectionTitle>
+            {list}
+          </section>
+          {sent}
         </div>
       )}
 

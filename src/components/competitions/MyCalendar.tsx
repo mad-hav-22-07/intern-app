@@ -101,6 +101,9 @@ function Saved({ mine, waiting, onRemove }: { mine: Competition[]; waiting: bool
               <p className="text-xs tabular-nums text-muted">
                 {istDate(c.startsAt)}, {istTime(c.startsAt)}
               </p>
+              <a href={googleCalendarUrl(c)} target="_blank" rel="noopener noreferrer" className="link tap text-xs lg:hidden">
+                Add to Google Calendar
+              </a>
             </div>
             <a
               href={googleCalendarUrl(c)}
@@ -108,7 +111,7 @@ function Saved({ mine, waiting, onRemove }: { mine: Competition[]; waiting: bool
               rel="noopener noreferrer"
               title="Add to Google Calendar"
               aria-label={`Add ${c.title} to Google Calendar`}
-              className="grid size-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
+              className="grid size-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink max-lg:hidden"
             >
               <CalendarDays className="size-4" />
             </a>
@@ -134,7 +137,7 @@ function Saved({ mine, waiting, onRemove }: { mine: Competition[]; waiting: bool
   )
 }
 
-/** The month, and what the student has saved in it. Stays in view beside the list. */
+/** The month, and what the student has saved in it. Stays in view beside the list, or takes its place on a phone. */
 export function MyCalendar({
   open,
   mine,
@@ -154,11 +157,14 @@ export function MyCalendar({
   return (
     <section
       aria-label="My calendar"
-      className="scroll-thin sticky top-6 max-h-[calc(100dvh-3rem)] space-y-5 overflow-y-auto p-0.5"
+      className="scroll-thin space-y-5 lg:sticky lg:p-0.5 lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
     >
-      <SectionTitle right={mine.length > 0 && !waiting && <p className="text-xs tabular-nums text-muted">{mine.length} saved</p>}>
-        My calendar
-      </SectionTitle>
+      {/* A phone has this in the tab. */}
+      <div className="mb-3 max-lg:hidden">
+        <SectionTitle right={mine.length > 0 && !waiting && <p className="text-xs tabular-nums text-muted">{mine.length} saved</p>}>
+          My calendar
+        </SectionTitle>
+      </div>
       <Month open={open} mine={mine} selected={day} onSelect={onDay} />
       <Saved mine={mine} waiting={waiting} onRemove={onRemove} />
     </section>

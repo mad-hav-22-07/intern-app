@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Tick } from '@/components/ui/Field'
 import { BackLink, PageHeader } from '@/components/ui/Page'
+import { Sideways } from '@/components/ui/Sideways'
 import { Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
@@ -30,27 +31,29 @@ const isNumeric = (table: CaseTable) =>
 const keepTogether = (text: string) => text.replace(/([=≈]) | (?=lakh|crore)/g, '$1\u00a0')
 
 function DataTable({ table }: { table: CaseTable }) {
-  const value = cn('pl-6', isNumeric(table) && 'text-right tabular-nums')
+  const value = cn('pl-6 max-sm:pl-4', isNumeric(table) && 'text-right tabular-nums')
   return (
-    <table className={cn('w-full text-left text-sm', !table.head && 'border-t border-line')}>
-      {table.head && (
-        <thead>
-          <tr>
-            {table.head.map((label, i) =>
-              label ? <Th key={i} className={cn(i > 0 && value)}>{label}</Th> : <td key={i} className="border-b border-line" />,
-            )}
-          </tr>
-        </thead>
-      )}
-      <tbody>
-        {table.rows.map(([label, ...values]) => (
-          <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap')}>
-            <th scope="row" className="border-b border-line-soft py-3 font-normal [tr:last-child>&]:border-b-0">{label}</th>
-            {values.map((text, i) => <Td key={i} className={value}>{text}</Td>)}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Sideways>
+      <table className={cn('w-full text-left text-sm', !table.head && 'border-t border-line')}>
+        {table.head && (
+          <thead>
+            <tr>
+              {table.head.map((label, i) =>
+                label ? <Th key={i} className={cn(i > 0 && value)}>{label}</Th> : <td key={i} className="border-b border-line" />,
+              )}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {table.rows.map(([label, ...values]) => (
+            <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap max-sm:[&>th]:whitespace-normal')}>
+              <th scope="row" className="border-b border-line-soft py-3 font-normal [tr:last-child>&]:border-b-0">{label}</th>
+              {values.map((text, i) => <Td key={i} className={value}>{text}</Td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Sideways>
   )
 }
 
@@ -116,7 +119,7 @@ function CasePage({ item }: { item: Case }) {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] grid-rows-[auto_1fr] items-start gap-x-10 gap-y-10">
+      <div className="grid items-start gap-x-10 gap-y-10 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
         <section>
           <p className="text-base leading-relaxed">{keepTogether(prompt)}</p>
           {tables && (
@@ -126,8 +129,8 @@ function CasePage({ item }: { item: Case }) {
           )}
         </section>
 
-        <section className="sticky top-8 row-span-2">
-          <div className="mb-2 flex h-8 items-center gap-3">
+        <section className="lg:sticky lg:top-8 lg:row-span-2">
+          <div className="mb-2 flex h-8 items-center gap-3 max-lg:h-11">
             <h2 id="answer" className="flex-1 text-base font-semibold">Your answer</h2>
             {timing && <TimeLeft minutes={minutes} />}
             <Button size="sm" onClick={() => setTiming((on) => !on)}>

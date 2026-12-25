@@ -1,6 +1,6 @@
 let listener: (() => void) | null = null
 
-/** Starts the tour from its first step. Does nothing on the two editor pages, which have no sidebar to show. */
+/** Starts the tour from its first step. Does nothing on the two editor pages on a laptop, which have no sidebar to show. */
 export function startTour() {
   listener?.()
 }

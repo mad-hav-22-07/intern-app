@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export function RowGroup({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
     <section>
-      <h3 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-line bg-surface pb-2 pt-6 text-xs font-medium">
+      <h3 className="sticky top-(--bar) z-10 flex items-baseline gap-2 border-b border-line bg-surface pb-2 pt-6 text-xs font-medium">
         {title}
         <span className="font-normal tabular-nums text-muted">{count}</span>
       </h3>

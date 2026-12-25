@@ -18,7 +18,7 @@ export function Leaderboard() {
   return (
     <>
       <FilterBar count={me && !stale ? `You’re ranked ${me.rank} of ${rows?.length}` : undefined}>
-        <div className="w-64">
+        <div className="w-64 max-sm:basis-full!">
           <Select aria-label="Rank by" value={range} onChange={(e) => setRange(e.target.value as typeof range)}>
             <option value="week">Most done in the last 7 days</option>
             <option value="all">Most problems solved</option>
@@ -47,10 +47,10 @@ export function Leaderboard() {
                     {r.isMe && <span className="absolute -inset-x-3 inset-y-0 -z-10 rounded-lg bg-accent-soft" />}
                     {r.rank}
                   </Td>
-                  <Td><PersonName person={r} linked note={r.isMe ? '(you)' : undefined} /></Td>
-                  <Td className={ranked(range === 'week')}>{r.weekCount}</Td>
-                  <Td className={ranked(range === 'all')}>{r.solved}</Td>
-                  <Td className={ranked(false)}>{r.streak} {r.streak === 1 ? 'day' : 'days'}</Td>
+                  <Td main><PersonName person={r} linked note={r.isMe ? '(you)' : undefined} /></Td>
+                  <Td label="Last 7 days" className={ranked(range === 'week')}>{r.weekCount}</Td>
+                  <Td label="Problems solved" className={ranked(range === 'all')}>{r.solved}</Td>
+                  <Td label="Streak" className={ranked(false)}>{r.streak} {r.streak === 1 ? 'day' : 'days'}</Td>
                 </tr>
               ))}
             </tbody>

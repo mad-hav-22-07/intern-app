@@ -229,8 +229,8 @@ export default function ServerPanel() {
             <tbody>
               {rowsOf(stats).map((row) => (
                 <tr key={row.name} className="align-top">
-                  <Td role="rowheader" className="font-medium">{row.name}</Td>
-                  <Td>
+                  <Td main role="rowheader" className="font-medium">{row.name}</Td>
+                  <Td className="max-lg:basis-full">
                     <p className="flex items-center gap-2">
                       {row.value === null ? (
                         <span className="text-muted">Not read</span>
@@ -241,7 +241,7 @@ export default function ServerPanel() {
                     </p>
                     {row.detail && <p className="mt-0.5 text-xs tabular-nums text-muted">{row.detail}</p>}
                   </Td>
-                  <Td className="text-muted">
+                  <Td className="text-muted max-lg:basis-full">
                     {row.todo && <p className="mb-1 max-w-[80ch] font-medium text-ink">{row.todo}</p>}
                     <p className="max-w-[80ch]">{row.meaning}</p>
                   </Td>
@@ -272,7 +272,7 @@ export default function ServerPanel() {
                 <tbody>
                   {stats.routes.map((r) => (
                     <tr key={r.route} className="align-top">
-                      <Td>
+                      <Td main>
                         <p className="flex items-center gap-2">
                           <span className="truncate font-mono text-xs" title={r.route}>{r.route}</span>
                           {isSlowRoute(r) && <Badge tone="warn" className="shrink-0">Look at this</Badge>}
@@ -287,10 +287,10 @@ export default function ServerPanel() {
                           </p>
                         )}
                       </Td>
-                      <Td className={number}>{count(r.requests)}</Td>
-                      <Td className={number}>{r.delay ? time(r.delay.median) : '–'}</Td>
-                      <Td className={number}>{r.delay ? tail(r.delay) : '–'}</Td>
-                      <Td className={cn(number, r.errors > 0 && 'font-semibold text-danger')}>{count(r.errors)}</Td>
+                      <Td label="Requests" className={number}>{count(r.requests)}</Td>
+                      <Td label="Typical" className={number}>{r.delay ? time(r.delay.median) : '–'}</Td>
+                      <Td label="Slowest 5%" className={number}>{r.delay ? tail(r.delay) : '–'}</Td>
+                      <Td label="Errors" className={cn(number, r.errors > 0 && 'font-semibold text-danger')}>{count(r.errors)}</Td>
                     </tr>
                   ))}
                 </tbody>

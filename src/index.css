@@ -2,9 +2,16 @@
 @import "@fontsource-variable/anek-latin/wght.css";
 @import "tailwindcss";
 
+/*
+ * One switch between phone and laptop: `lg`, 64rem. Below it, `max-lg:`. `useWide()` asks the same in code.
+ * `sm`, 40rem, tells an upright phone from one on its side or a tablet.
+ */
+
 /* The sidebar tightens so that every link fits. */
-@custom-variant short (@media (max-height: 53rem));
-@custom-variant shorter (@media (max-height: 49rem));
+@custom-variant short (@media (width >= 64rem) and (max-height: 53rem));
+@custom-variant shorter (@media (width >= 64rem) and (max-height: 49rem));
+/* A phone on its side, or with its keyboard open. */
+@custom-variant low (@media (width < 64rem) and (max-height: 30rem));
 
 @theme inline {
   --color-bg: var(--bg);
@@ -110,7 +117,31 @@
   --shadow-md: 0 2px 4px rgba(42, 28, 34, 0.05), 0 8px 20px rgba(42, 28, 34, 0.08);
   --shadow-lg: 0 16px 44px rgba(42, 28, 34, 0.2);
 
+  /* On a phone: the bar at the top, the space beside the page, and what the phone's own bar and keyboard cover. */
+  --bar: 0px;
+  --edge: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-bottom: env(safe-area-inset-bottom);
+  /* Kept up to date by lib/keyboard.ts. */
+  --keyboard: 0px;
+
   color-scheme: light;
+}
+
+@media (width < 64rem) {
+  :root {
+    --bar: calc(3.5rem + env(safe-area-inset-top));
+    scroll-padding-block: var(--bar) var(--keyboard);
+  }
+  /* iPhones zoom in on a field with smaller text. Outside the layers, so it wins over `text-sm`. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+  /* The page behind the menu stays where it is. */
+  body:has(#menu) {
+    overflow: hidden;
+  }
 }
 
 @layer base {
@@ -141,6 +172,58 @@
   summary {
     cursor: pointer;
   }
+
+  /* 44 px, for a finger. Links get it from `buttonClass`, `menuItem` or `tap`. */
+  @media (width < 64rem) {
+    button,
+    select,
+    summary,
+    input:not([type='checkbox'], [type='radio']),
+    label:has(> .tick) {
+      min-height: 2.75rem;
+    }
+    button {
+      min-width: 2.75rem;
+    }
+    summary {
+      align-content: center;
+    }
+  }
+}
+
+/*
+ * Lets a finger press 44 px around a small link without moving anything. It sets the margin, so it can't be on
+ * something with one of its own. Not for links inside a sentence.
+ */
+@utility tap {
+  @media (width < 64rem) {
+    position: relative;
+    padding-block: 0.9rem;
+    margin-block: -0.9rem;
+  }
+}
+
+/*
+ * A row of a list on an upright phone: what is in `stack-main` gets a line of its own, and the rest goes below it.
+ * A checkbox before it stays on its line, and what is below starts under the name. A row with more than a checkbox
+ * there gives the width of all of it, with the gaps, as `[--before:4rem]`.
+ */
+@utility stack-row {
+  @media (width < 40rem) {
+    flex-wrap: wrap;
+    align-content: center;
+    /* Over `gap-4`. */
+    row-gap: 0.25rem !important;
+    & > .stack-main {
+      flex-basis: 100%;
+    }
+    &:has(> .tick) > .stack-main {
+      flex-basis: calc(100% - var(--before, 2.125rem));
+    }
+    &:has(> .tick) > .stack-main + * {
+      margin-inline-start: var(--before, 2.125rem);
+    }
+  }
 }
 
 @layer components {
@@ -169,6 +252,16 @@
   }
   .tick:hover {
     border-color: var(--mark);
+  }
+  @media (width < 64rem) {
+    .tick {
+      position: relative;
+    }
+    .tick::after {
+      content: '';
+      position: absolute;
+      inset: -0.9rem;
+    }
   }
   .tick:checked {
     border-color: var(--mark);
@@ -232,13 +325,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-
-/* The app stays mounted, so narrowing the window mid-problem loses nothing. */
-@media (width < 1024px) {
-  body > :not([data-small-screen]) {
-    display: none;
   }
 }
 

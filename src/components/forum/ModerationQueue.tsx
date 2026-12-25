@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/Page'
 import { byline } from '@/components/forum/byline'
 import { RichText } from '@/components/forum/RichText'
 import { useAction, useLive } from '@/hooks/useForum'
+import { isWide } from '@/hooks/useWide'
 import * as forumApi from '@/lib/forumApi'
 import { timeAgo } from '@/lib/time'
 
@@ -25,7 +26,12 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => Prom
       size="sm"
       variant={confirming ? 'danger' : 'secondary'}
       onBlur={() => setConfirming(false)}
-      onClick={() => (confirming ? void onDelete() : setConfirming(true))}
+      onClick={(e) => {
+        // The second tap of a double tap mustn't delete.
+        if (e.detail > 1 && !isWide()) return
+        if (confirming) void onDelete()
+        else setConfirming(true)
+      }}
     >
       {confirming ? 'Delete for good?' : label}
     </Button>
@@ -59,11 +65,11 @@ function QueueRow({
   const { error, run } = useAction()
   return (
     <li className="py-5">
-      <div className="flex items-start gap-6">
-        <div className="min-w-0 flex-1">
+      <div className="stack-row flex items-start gap-6">
+        <div className="stack-main min-w-0 flex-1">
           <Link
             to={`/forum/${post.id}`}
-            className="block wrap-anywhere text-base font-medium hover:underline"
+            className="tap block wrap-anywhere text-base font-medium hover:underline"
           >
             {post.title}
           </Link>
@@ -80,8 +86,8 @@ function QueueRow({
       {comments.length > 0 && (
         <ul className="mt-4 space-y-4 border-l border-line pl-5">
           {comments.map(({ comment, reasons }) => (
-            <li key={comment.id} className="flex items-start gap-6">
-              <div className="min-w-0 flex-1">
+            <li key={comment.id} className="stack-row flex items-start gap-6">
+              <div className="stack-main min-w-0 flex-1">
                 <Reported item={comment} reasons={reasons} />
               </div>
               <DeleteButton label="Delete comment" onDelete={() => run(() => onDeleteComment(comment.id))} />

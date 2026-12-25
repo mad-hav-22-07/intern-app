@@ -10,9 +10,10 @@ const FIRST_ROWS = 4
 function PageLink({ writeUp, children }: { writeUp: WriteUp; children?: ReactNode }) {
   return (
     <>
-      <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link">
+      <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link tap">
         {children ?? writeUp.title}
       </a>
+      {'\u2060'}
       <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
     </>
   )
@@ -58,11 +59,11 @@ function Sources({ writeUps: [first, ...others] }: { writeUps: WriteUp[] }) {
   return (
     <details className="mt-0.5 text-xs">
       <summary className="w-fit cursor-pointer text-muted hover:text-ink">{others.length + 1} sources</summary>
-      <ul className="mt-1.5 space-y-1 pl-3.5">
+      <ul className="mt-1.5 space-y-1 pl-3.5 max-lg:mt-3 max-lg:space-y-2">
         {[first, ...others].map((w) => (
           <li key={w.url}>
             <PageLink writeUp={w} />
-            <span className="ml-1.5 text-muted">
+            <span className="ml-1.5 text-muted max-sm:ml-0 max-sm:block">
               {w.source} · <PageDate writeUp={w} />
             </span>
           </li>

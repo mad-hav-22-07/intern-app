@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
 import { ROLES, type RoleId } from '@/data/roles'
+import { isWide } from '@/hooks/useWide'
 import { api, type ApiError } from '@/lib/api'
 
 const HINTS: Partial<Record<keyof CompetitionInput, string>> = {
@@ -126,12 +127,12 @@ function CompetitionForm({
     >
       <form id="competition-form" noValidate onSubmit={save} className="space-y-4">
         <Field label="Name" error={errors.title}>
-          <Input autoFocus {...field('title')} />
+          <Input autoFocus={isWide()} {...field('title')} />
         </Field>
         <Field label="Official page" error={errors.url}>
           <Input type="url" placeholder="https://" {...field('url')} />
         </Field>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Organiser" error={errors.org}>
             <Input {...field('org')} />
           </Field>
@@ -241,23 +242,23 @@ export default function CompetitionsPanel() {
         <tbody>
           {list.map((c) => (
             <tr key={c.id}>
-              <Td>
+              <Td main>
                 <a
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={c.title}
-                  className="block truncate font-medium hover:underline"
+                  className="tap block truncate font-medium hover:underline"
                 >
                   {c.title}
                 </a>
                 <p className="truncate text-xs text-muted">{c.org}</p>
               </Td>
-              <Td className="tabular-nums">
+              <Td label="Date (IST)" className="tabular-nums">
                 {istDate(c.startsAt)}, {istTime(c.startsAt)}
                 <p className="truncate text-xs text-muted">{c.timeLabel}</p>
               </Td>
-              <Td className="text-muted">{c.source}</Td>
+              <Td label="Listed on" className="text-muted">{c.source}</Td>
               <Td className="whitespace-nowrap text-right">
                 <Button size="sm" variant="ghost" aria-label={`Edit ${c.title}`} onClick={() => setForm({ editing: c })}>
                   Edit
@@ -284,7 +285,7 @@ export default function CompetitionsPanel() {
 
   return (
     <section>
-      <div className="mb-8 flex items-center justify-between gap-6">
+      <div className="mb-8 flex items-center justify-between gap-6 max-sm:flex-col max-sm:items-start max-sm:gap-4">
         <p className="text-sm text-muted">
           Closed listings disappear by themselves. Codeforces and LeetCode contests are added automatically.
         </p>

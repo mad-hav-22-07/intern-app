@@ -238,7 +238,10 @@ that it is down and that JavaScript still works, and nothing counts against them
 - **SQL rows are sorted before comparing**, because SQLite promises no order. They aren't de-duplicated, so
   a join that repeats rows still fails.
 - **Fullscreen can only start from a click**, which is why a round opens on a start screen. Some browsers
-  offer it and then refuse, so the round asks for it back only if it was really given.
+  offer it and then refuse, so the round asks for it back only if it was really given. iPhones have none: the round
+  runs without it and says so before it starts.
+- **On a phone,** opening another app or locking the screen counts like switching tabs, because the browser reports
+  them the same way. So the round keeps the screen on, or reading for a minute would count (`src/lib/proctor.ts`).
 - **The editor** (`CodeEditor.tsx`) is an invisible textarea over a coloured copy of the same text. Both
   need the same font, line height, padding and wrapping, or the cursor drifts. Edits go through
   `execCommand`, which is the only way to keep Ctrl+Z working. Escape leaves the editor, since Tab indents.
@@ -408,7 +411,29 @@ starts waking it as soon as it opens (`src/lib/wake.ts`).
   Escape.
 - Put `tabular-nums` on numbers that change or line up, never on the whole page.
 - A grid or flex child that holds long text needs `min-w-0`, or it pushes the page sideways.
-- Below 1024 px wide, `LaptopOnly` hides the site but keeps it running, so nobody loses work by resizing.
+
+### Phones
+
+One site, with the same addresses and components, from 360 px up. There is one switch: Tailwind's `lg`, 1024 px.
+From there up it is the laptop's site. Below it, `max-lg:` changes sizes and places, and `useWide()` is false for the few
+things a phone gets instead of something else. Use the class when you can: it can't be wrong on the first paint.
+
+- **Menu.** `Nav.tsx` draws the sidebar, and on a phone the bar at the top: "Menu" opens every page, and the role
+  they prepare for is always beside it. The tour opens the menu, because what it points at is in there.
+- **Shared parts.** Each decides once how it becomes narrow. `Table` turns into rows, so give each `Td` its `label`, and
+  `main` to the one that names the row. `TopicNav` becomes a select, `FilterBar` puts two controls on a line, and
+  `Sideways` holds what has to stay wide and says that it scrolls.
+- **Lists.** Give the row `stack-row` and the part with the name `stack-main`: on an upright phone the rest goes below it.
+- **Fingers.** `src/index.css` makes buttons and fields 44 px high there. A small link gets `tap`, which adds the room
+  without moving anything. Text in fields is 16 px, or an iPhone zooms in.
+- **The phone's own parts.** Something sticky starts at `top-(--bar)`. Something fixed at the bottom stays above
+  `--safe-bottom` and `--keyboard`, which `src/lib/keyboard.ts` keeps for iPhones.
+  `useAboveKeyboard()`, on the box around a field and its button, keeps both in sight while they type.
+- **Code.** A problem shows its text or the editor, one at a time, and goes to the result after a run. `straightQuotes` turns
+  the curly quotes an iPhone types back into ones that code accepts. Put it on any new field for code.
+- **When a press swaps the page** for another at the same address, such as a paper for its result, call `phoneToTop()`.
+  `Shell` does it when a list opens something with `?paper=`, `?round=` and the like: add a new one to `OPENS` there.
+- **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
 ## Where to change what
 
@@ -416,7 +441,7 @@ starts waking it as soon as it opens (`src/lib/wake.ts`).
 | --- | --- |
 | What the API accepts or returns | `shared/contracts/` first, then both sides |
 | A table | `api/src/db/schema.ts`, then `npm run db:generate` |
-| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and its group or `TITLES` in `src/components/layout/Shell.tsx` |
+| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and its group or `TITLES` in `src/components/layout/Nav.tsx` |
 | Add an API feature | A folder in `api/src/modules/`, and a line in its `index.ts` |
 | Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
 | Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |

@@ -14,7 +14,7 @@ import { ROLE_MAP } from '@/data/roles'
 const ChallengeModal = lazy(() => import('@/components/friends/ChallengeModal'))
 const FinishedChallenges = lazy(() => import('@/components/friends/FinishedChallenges'))
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14'
+const COLUMNS = 'grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]'
 
 function Numbers({ streak, bestStreak, activity, weekCount, solved }: FriendProfile) {
   const rows: [string, string][] = [

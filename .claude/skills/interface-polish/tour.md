@@ -37,7 +37,9 @@ opened by themselves (69% against 23%), partly because those people were already
 - Each step is a dialog with a name, as in `Modal`. Focus moves into it, and returns on close to whatever
   started the tour. The step text is read out when it changes.
 - If a step's target isn't on the page, leave the step out and correct the count.
-- The box stays inside the window at 1280 by 640 px, where the sidebar hides some of its parts.
+- The box stays inside the window at 1280 by 640 px, where the sidebar hides some of its parts, and on a phone at 360 by
+  740 px and on its side.
+- On a phone the sidebar is behind "Menu". The tour opens the menu, points at the same links, and closes it at the end.
 - Nothing slides between steps. The outline and the text change at once.
 - Use the accent token for the outline and `--scrim` if the rest is dimmed. No glow, no pulsing dot.
 

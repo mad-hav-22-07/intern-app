@@ -1,7 +1,8 @@
 import type { AttemptSummary } from '@shared/contracts/attempts'
 import { Mismatch, same, shows } from '../check'
+import { fitsEverySize } from '../fits'
 import { answerPaper, PAPER, QUESTIONS, submitPaper } from '../paper'
-import type { Feature } from '../visit'
+import { PHONE, type Feature } from '../visit'
 
 export const mockExam: Feature = {
   name: 'Mock exams',
@@ -78,6 +79,44 @@ export const mockExam: Feature = {
     await check('Submitting it empty scores 0', async () => {
       await shows(main, '0/8')
       await shows(main, 'Not attempted 8')
+    })
+
+    const { page: phone, go } = await open('bala', PHONE)
+    const tap = (name: string) => phone.getByRole('button', { name, exact: true }).tap()
+    await check('On a phone he always sees the clock and the buttons, and each question starts at the same place', async () => {
+      await go('/mock-exam?paper=e1')
+      await fitsEverySize(phone, 'the rules')
+      await tap('Start')
+      await shows(phone.getByRole('main'), 'Question 1 of 20')
+      await fitsEverySize(phone, 'the paper')
+      const heights = new Set<number>()
+      for (let n = 2; n <= 5; n++) {
+        await phone.getByRole('main').locator('button[aria-pressed]').filter({ hasText: /^A/ }).tap()
+        await tap('Next')
+        await shows(phone.getByRole('main'), `Question ${n} of 20`)
+        same(await phone.getByRole('timer').evaluate((el) => document.elementFromPoint(...(({ x, y }) => [x + 2, y + 5] as const)(el.getBoundingClientRect())) === el), true, 'the clock in sight:')
+        heights.add(Math.round((await phone.getByRole('heading', { name: /^Question/ }).boundingBox())!.y))
+      }
+      same(heights.size, 1, 'places where a question started:')
+    })
+    await check('All questions open in a dialog, where he goes to the last one and submits', async () => {
+      await tap('All questions')
+      const dialog = phone.getByRole('dialog')
+      await shows(dialog, '4 answered')
+      await fitsEverySize(phone, 'all questions', '[role="dialog"]')
+      await dialog.getByRole('button', { name: 'Question 20, not seen' }).tap()
+      await shows(phone.getByRole('main'), 'Question 20 of 20')
+      await tap('Submit paper')
+      await shows(dialog, '4 of 20 answered')
+      await tap('Submit')
+    })
+    await check('His score comes before the questions, at the top of the screen', async () => {
+      const questions = phone.getByRole('heading', { name: 'Question review' })
+      await questions.waitFor()
+      same(await phone.evaluate(() => window.scrollY), 0, 'the page is scrolled down by')
+      const score = (await phone.getByText('questions right').boundingBox())!
+      same(score.y < (await questions.boundingBox())!.y, true, 'the score above the questions:')
+      await fitsEverySize(phone, 'the review')
     })
   },
 }

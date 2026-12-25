@@ -9,11 +9,23 @@ import { BRANCHES, SEASONS, useCompanies } from '@/data/bluebook'
 import { ROLES } from '@/data/roles'
 import type { useFilterParams } from '@/hooks/useFilterParams'
 import { useShownRole } from '@/hooks/useShownRole'
+import { useWide } from '@/hooks/useWide'
 import { byCompany, filterCompanies, isSortKey, sortCompanies, type SortKey } from '@/lib/bluebookView'
 import { CompanyTable } from './CompanyTable'
 import { Numbers } from './Numbers'
 
 const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
+
+/** For a phone, which has no column headings to press. */
+const ORDERS = [
+  ['', 'By name'],
+  ['-stipend', 'Highest stipend'],
+  ['stipend', 'Lowest stipend'],
+  ['-cgpa', 'Highest CGPA'],
+  ['cgpa', 'Lowest CGPA'],
+  ['-offers', 'Most offers'],
+  ['offers', 'Fewest offers'],
+]
 
 /** The entries of one role, or of every role under its own heading, as a table or as numbers. */
 export function Entries({
@@ -25,6 +37,7 @@ export function Entries({
 }) {
   const { companies, error, retry } = useCompanies()
   const { current, shown, addressOf } = useShownRole(params)
+  const wide = useWide()
 
   const season = SEASONS.find((s) => s === params.get('season')) ?? null
   const branch = Object.keys(BRANCHES).find((b) => b === params.get('branch')) ?? null
@@ -47,6 +60,7 @@ export function Entries({
   const table = (rows: Company[]) => (
     <CompanyTable companies={sort ? sortCompanies(rows, sort.key, sort.descending) : rows} sort={sort} onSort={onSort} />
   )
+  const blank = wide ? 'A blank means the book doesn’t say.' : 'If a fact is missing, the book doesn’t say.'
   const showAll = <Button onClick={() => set({ profile: addressOf('all') })}>Show all roles</Button>
 
   return (
@@ -75,6 +89,15 @@ export function Entries({
             ))}
           </Select>
         </div>
+        {!wide && !asNumbers && (
+          <div className="w-44">
+            <Select aria-label="Sort by" value={sort ? sortParam : ''} onChange={(e) => set({ sort: e.target.value })}>
+              {ORDERS.map(([value, name]) => (
+                <option key={value} value={value}>{name}</option>
+              ))}
+            </Select>
+          </div>
+        )}
       </FilterBar>
 
       {error ? (
@@ -96,9 +119,9 @@ export function Entries({
       ) : shown ? (
         <>
           {table(list)}
-          <div className="mt-6 flex items-center justify-between gap-4 text-xs text-muted">
+          <div className="mt-6 flex items-center justify-between gap-4 text-xs text-muted max-sm:flex-col max-sm:items-start">
             <p>
-              A blank means the book doesn’t say.
+              {blank}
               {shown.id === 'sde' && ' Most software roles at trading firms, such as Optiver and Jane Street, are under Quant.'}
             </p>
             {text.trim() && elsewhere > 0 && (
@@ -124,7 +147,7 @@ export function Entries({
               )
             )
           })}
-          <p className="text-xs text-muted">A blank means the book doesn’t say.</p>
+          <p className="text-xs text-muted">{blank}</p>
         </div>
       )}
     </>

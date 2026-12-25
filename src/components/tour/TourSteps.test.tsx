@@ -46,6 +46,8 @@ const open = (path = '/') =>
     </MemoryRouter>,
   )
 const box = () => screen.queryByRole('dialog')
+/** The steps are loaded when the tour starts. */
+const opened = () => screen.findByRole('dialog')
 
 test('opens by itself once for each student, on Home, once they have a role', async () => {
   open('/forum')
@@ -57,7 +59,7 @@ test('opens by itself once for each student, on Home, once they have a role', as
   cleanup()
   app.profile.targetRoles = ['quant']
   open()
-  expect(box()!.textContent).toContain('You’re preparing for Quant')
+  expect((await opened()).textContent).toContain('You’re preparing for Quant')
   await userEvent.click(screen.getByRole('button', { name: 'Skip' }))
   expect(box()).toBeNull()
   cleanup()
@@ -67,18 +69,18 @@ test('opens by itself once for each student, on Home, once they have a role', as
   cleanup()
   app.profile = { ...app.profile, rollNo: 'ZZ24B102' }
   open()
-  expect(box()).not.toBeNull()
+  await opened()
 })
 
-test('waits while another dialog is asking something', () => {
+test('waits while another dialog is asking something', async () => {
   const question = document.body.appendChild(document.createElement('div'))
   question.setAttribute('role', 'dialog')
   open()
-  expect(document.querySelector('dialog')).toBeNull()
+  expect(localStorage).toHaveLength(0)
   question.remove()
   cleanup()
   open()
-  expect(document.querySelector('dialog')).not.toBeNull()
+  await opened()
 })
 
 test('someone with no role yet can take it, without the step about the role', async () => {
@@ -86,13 +88,14 @@ test('someone with no role yet can take it, without the step about the role', as
   open('/forum')
   await userEvent.click(screen.getByRole('button', { name: /^Account/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Take the tour' }))
-  expect(box()!.textContent).toContain('1 of 7')
+  expect((await opened()).textContent).toContain('1 of 7')
 })
 
 test('the tour and the guide leave out no page in the sidebar', async () => {
   open()
   const sidebar = [...document.querySelectorAll('aside nav a')].map((a) => a.textContent!)
   expect(sidebar.length).toBeGreaterThan(10)
+  await opened()
   let said = ''
   for (let i = 0; i < 8; i++) {
     said += box()!.textContent

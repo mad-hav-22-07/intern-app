@@ -3,7 +3,7 @@
 A prep site for IIT Madras students going into internship season. Students pick the roles they want and
 get study material, coding and SQL problems, mock papers, a forum, friends, competitions, and the Blue
 Book of how companies hired in the last three seasons. The beta goes live on 31 December 2026, for
-laptops only.
+laptops and phones.
 
 ## Run it
 

@@ -7,7 +7,7 @@ import type { Challenge } from '@shared/contracts/friends'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
-import { browserNotices } from '@/lib/browserNotices'
+import { browserNotices, notify } from '@/lib/browserNotices'
 import { ON_CLOCK, useOnClock } from '@/lib/onClock'
 import { isRaised, raise } from '@/lib/tabs'
 import { hasUnsaved } from '@/lib/unsaved'
@@ -21,8 +21,10 @@ import { useApi } from './useApi'
 const ON_SCREEN = 'ipd.screen'
 /** How long a tab on screen leaves it to the one the student is in. */
 const POLITE_MS = 1000
-/** A box or the tour over the page. */
-const BOX = 'dialog[open], [role="dialog"]'
+/** A box, the tour or a phone's menu over the page. */
+const BOX = 'dialog[open], [role="dialog"], #menu'
+/** In use. On a phone the last thing pressed counts as hovered until something else is. */
+const IN_USE = window.matchMedia('(hover: hover)').matches ? ':hover, :focus-within' : ':focus-within'
 
 const onVisibility = (listener: () => void) => {
   document.addEventListener('visibilitychange', listener)
@@ -115,21 +117,17 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
       if (!fresh.length) return
       const [first] = fresh
       const isOne = fresh.length === 1
-      const notification = new Notification(isOne ? headline(first) : `${fresh.length} updates on your challenges`, {
+      notify(isOne ? headline(first) : `${fresh.length} updates on your challenges`, {
         body: isOne ? lineOf(first) : fresh.map(headline).join('\n'),
         tag: first.key,
       })
-      notification.onclick = () => {
-        window.focus()
-        notification.close()
-      }
     }
 
     const show = async () => {
       if (!document.hasFocus()) await new Promise((resolve) => setTimeout(resolve, POLITE_MS))
       if (!isCurrent) return
       // Changing it under the mouse could turn Accept into something else, unless that is what they just pressed.
-      if (popup.current?.matches(':hover, :focus-within') && !hasAnswered.current) return
+      if (popup.current?.matches(IN_USE) && !hasAnswered.current) return
       hasAnswered.current = false
       const fresh = (
         await navigator.locks.request('ipd.seen', () => takeUnseen(rollNo, 'shown', notices, challenges))
@@ -171,7 +169,7 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
     // It stays put as far as it can, but a new page or a new text starts from the usual corner.
     let corner = 0
     const place = () => {
-      if (el.style.left && el.matches(':hover, :focus-within')) return
+      if (el.style.left && el.matches(IN_USE)) return
       const { index, left, top } = freeCorner(el, corner)
       corner = index
       el.style.left = `${left}px`
@@ -182,10 +180,13 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
     const watch = new ResizeObserver(place)
     watch.observe(document.body)
     window.addEventListener('resize', place)
+    // An iPhone's keyboard changes only this.
+    window.visualViewport?.addEventListener('resize', place)
     document.addEventListener('focusin', place)
     return () => {
       watch.disconnect()
       window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
       document.removeEventListener('focusin', place)
     }
   }, [isShowing, pathname, shown.map((n) => n.key).join()])
@@ -221,7 +222,8 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
       // So that a click here doesn't take the cursor out of what they were typing.
       onMouseDown={(e) => e.preventDefault()}
       onKeyDown={(e) => e.key === 'Escape' && close()}
-      className="anim-fade fixed z-40 w-88 rounded-2xl border border-line bg-surface p-5 shadow-float"
+      // The menu of a phone needs all of the screen.
+      className="anim-fade fixed z-40 w-88 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-5 shadow-float max-lg:max-h-[calc(100dvh-var(--bar)-1.5rem-max(var(--safe-bottom),var(--keyboard)))] max-lg:overflow-y-auto [body:has(#menu)_&]:invisible"
     >
       <div className="flex items-start gap-3">
         <h2 className="line-clamp-3 min-w-0 flex-1 wrap-anywhere text-sm font-semibold">

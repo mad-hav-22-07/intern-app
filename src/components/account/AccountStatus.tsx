@@ -57,7 +57,7 @@ export function SaveFailed({ message, onClose }: { message: string; onClose: () 
   return (
     <div
       role="alert"
-      className="anim-in fixed bottom-6 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 items-start gap-4 rounded-xl border border-danger/30 bg-surface px-4 py-3 shadow-float"
+      className="anim-in fixed bottom-6 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 max-lg:bottom-[calc(1rem+var(--safe-bottom)+var(--keyboard))] max-sm:max-w-[calc(100vw-1.5rem)] items-start gap-4 rounded-xl border border-danger/30 bg-surface px-4 py-3 shadow-float"
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-danger">A change wasn’t saved, so it was undone</p>

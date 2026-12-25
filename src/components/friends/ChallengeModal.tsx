@@ -104,11 +104,11 @@ export default function ChallengeModal({
           </label>
           <fieldset>
             <legend className="mb-1.5 text-xs font-medium">Starts</legend>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
               {START_DELAYS.map((mins) => (
                 <label
                   key={mins}
-                  className="grid h-10 cursor-pointer place-items-center rounded-xl border border-line text-sm transition-colors duration-150 hover:border-control has-checked:border-mark has-checked:bg-mark-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark"
+                  className="grid h-10 cursor-pointer max-lg:h-11 place-items-center rounded-xl border border-line text-sm transition-colors duration-150 hover:border-control has-checked:border-mark has-checked:bg-mark-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark"
                 >
                   <input
                     type="radio"

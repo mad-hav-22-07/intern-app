@@ -33,7 +33,7 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
       <p className="text-base font-medium">
         {index + 1}. {mcq.q}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         {mcq.options.map((option, i) => {
           const isRight = i === mcq.answer
           return (
@@ -95,8 +95,8 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   }, [allAnswered, solved, markDailySolved, key])
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
-      <Card className="p-8">
+    <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card className="p-8 max-sm:p-5">
         <p className="text-xs text-muted">
           {KIND_LABEL[item.kind]} for {ROLE_MAP[role].label}, {item.difficulty.toLowerCase()}
         </p>
@@ -166,7 +166,7 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
         <section>
           <SectionTitle
             right={
-              <Link to={`/questions?role=${role}`} className="link text-xs">
+              <Link to={`/questions?role=${role}`} className="link tap text-xs">
                 Question bank
               </Link>
             }
@@ -176,7 +176,7 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           <ul className="divide-y divide-line-soft border-t border-line">
             {related.map((q) => (
               <li key={q.id} className="py-3">
-                <a href={q.url} target="_blank" rel="noreferrer" className="block wrap-anywhere text-sm font-medium hover:underline">
+                <a href={q.url} target="_blank" rel="noreferrer" className="tap block wrap-anywhere text-sm font-medium hover:underline">
                   {q.title}
                   <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
                 </a>

@@ -4,11 +4,44 @@ export type BrowserNotices = 'unsupported' | 'off' | 'on' | 'blocked'
 
 const keyOf = (rollNo: string) => `ipd.notify.${rollNo}`
 
+let able: boolean | undefined
+
+/**
+ * Chrome on Android has `Notification` but throws when a page makes one. Before permission is given nothing shows,
+ * so trying is safe. After that it would show, so `notify` finds out with the first real one.
+ */
+function canNotify(): boolean {
+  if (!('Notification' in window)) return false
+  if (able === undefined && Notification.permission !== 'granted') {
+    try {
+      new Notification('')
+      able = true
+    } catch {
+      able = false
+    }
+  }
+  return able ?? true
+}
+
 /** The browser asks once per site, so a student on a shared laptop has a switch of their own. */
 export function browserNotices(rollNo: string): BrowserNotices {
-  if (!('Notification' in window)) return 'unsupported'
+  if (!canNotify()) return 'unsupported'
   if (Notification.permission === 'denied') return 'blocked'
   return Notification.permission === 'granted' && localStorage.getItem(keyOf(rollNo)) ? 'on' : 'off'
+}
+
+export function notify(title: string, options: NotificationOptions) {
+  let notification: Notification
+  try {
+    notification = new Notification(title, options)
+  } catch {
+    able = false
+    return
+  }
+  notification.onclick = () => {
+    window.focus()
+    notification.close()
+  }
 }
 
 export function useBrowserNotices(rollNo: string) {

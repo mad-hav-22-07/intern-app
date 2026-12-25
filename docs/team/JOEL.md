@@ -40,7 +40,7 @@ others are `break-ui`, `interface-polish`, `secure-coding` and `drizzle-postgres
 - [ ] **Links and resources.** Run `npm run check:links`. Some sites, such as LeetCode, refuse scripts, so it
       lists links for you to open by hand. Done when: every role has material, every link opens, and nothing
       is a placeholder.
-- [ ] **Look and feel.** Check every page at 1280 and 1920 px, with long names and with empty lists. Mock exam
+- [ ] **Look and feel.** Check every page at 360, 1280 and 1920 px, with long names and with empty lists. Mock exam
       needs it most: it still has a Preview badge and its own text sizes.
       Done when: nothing overlaps, jumps or looks unfinished.
 - [ ] **Keyboard.** Done when: you can sign in, solve a problem and post on the forum without a mouse.

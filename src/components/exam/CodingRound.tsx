@@ -7,10 +7,13 @@ import { RoundOutcome } from '@/components/friends/ChallengeOutcome'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Difficulty } from '@/components/ui/Difficulty'
+import { Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
+import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import type { CodingProblem, CodingRound as Round } from '@/data/coding'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { useProctor } from '@/lib/proctor'
 import { clock } from '@/lib/time'
@@ -34,6 +37,9 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
   const [phase, setPhase] = useState<'gate' | 'live' | 'marking' | 'done'>('gate')
   const seconds = useTimeLeft(round.minutes, phase === 'live')
   const [idx, setIdx] = useState(0)
+  const wide = useWide()
+  /** What a phone shows, one at a time. */
+  const [side, setSide] = useState<'problem' | 'code'>('problem')
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [marks, setMarks] = useState<Marks>({ subs: {}, unjudged: {} })
   const { subs, unjudged } = marks
@@ -61,6 +67,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
 
   const finish = () => {
     proctor.leave()
+    phoneToTop()
     const { tabSwitches, fullscreenExits, blockedPastes } = proctor
     const { sent } = solver
     const waiting = solver.busy === 'submit'
@@ -112,7 +119,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
       setPhase('live')
     }
     const counted = [
-      'switch to another tab',
+      ...(wide ? ['switch to another tab'] : ['switch to another tab or app', 'lock the screen']),
       proctor.supported && 'leave fullscreen',
       round.blockPaste && 'try to paste into the editor, which is blocked in this round',
     ].filter((what) => what !== false)
@@ -124,7 +131,9 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         rules={[
           proctor.supported
             ? 'The round runs in fullscreen. If you leave fullscreen the clock keeps running, and the problem is covered until you go back.'
-            : 'This browser has no fullscreen mode, so the round runs in the window.',
+            : wide
+              ? 'This browser has no fullscreen mode, so the round runs in the window.'
+              : 'This browser can’t show a page in fullscreen, so the round runs without it. The rest is the same.',
           `Your report counts each time you ${counted.length > 1 ? `${counted.slice(0, -1).join(', ')} or ${counted.at(-1)}` : counted[0]}.`,
           'Submitting a problem doesn’t end the round. Only submitted problems are scored.',
           'Your report and the code you submit stay in My attempts.',
@@ -132,6 +141,12 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         start={proctor.supported ? 'Enter fullscreen and start' : 'Start'}
         onStart={begin}
       >
+        {!wide && (
+          <p className="max-w-prose rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            <span className="font-semibold">A laptop is better for this round.</span> You type code against the clock, and
+            that is slow on a phone. You can still take it here.
+          </p>
+        )}
         {earlier && (
           <section>
             <SectionTitle>Your last try at this round</SectionTitle>
@@ -193,37 +208,72 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
 
   // Into <body>, because a transform on an ancestor would trap `position: fixed` inside it.
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col bg-bg">
+    <div className="fixed inset-0 z-40 flex flex-col bg-bg max-lg:pb-(--keyboard)">
       <LeaveGuard title="Leave this round?" sub="Your code and submissions here will be lost, and you will have to start again." />
 
-      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-6 text-nav-ink">
-        <span className="shrink-0 text-xs font-semibold">{round.title}</span>
+      {/* On an upright phone, what to look at goes on a second line. */}
+      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-6 text-nav-ink max-lg:h-auto max-lg:gap-2 max-lg:px-(--edge) max-lg:pb-1 max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] max-sm:flex-wrap max-sm:gap-y-1">
+        <span className={cn('shrink-0 text-xs font-semibold max-lg:min-w-0 max-lg:flex-1 max-lg:truncate', flagCount > 0 && 'max-sm:hidden')}>
+          {round.title}
+        </span>
 
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-          {problems.map((p, i) => (
-            <button
-              key={p.id}
-              onClick={() => setIdx(i)}
-              aria-current={i === idx ? 'true' : undefined}
-              aria-label={`Problem ${i + 1}, ${p.title}, ${stateOf(p)}`}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-2xs transition-colors',
-                i === idx ? 'bg-nav-on text-nav-ink' : 'text-nav-muted hover:text-nav-ink',
-              )}
-            >
-              {subs[p.id]?.solved ? (
-                <CheckCircle2 className="size-3.5 text-nav-correct" />
-              ) : (
-                <span className={cn('size-2 rounded-full border border-nav-muted', (subs[p.id] || unjudged[p.id]) && 'bg-nav-muted')} />
-              )}
-              {i + 1}. {p.title}
-            </button>
-          ))}
-        </div>
+        {wide ? (
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+            {problems.map((p, i) => (
+              <button
+                key={p.id}
+                onClick={() => setIdx(i)}
+                aria-current={i === idx ? 'true' : undefined}
+                aria-label={`Problem ${i + 1}, ${p.title}, ${stateOf(p)}`}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-2xs transition-colors',
+                  i === idx ? 'bg-nav-on text-nav-ink' : 'text-nav-muted hover:text-nav-ink',
+                )}
+              >
+                {subs[p.id]?.solved ? (
+                  <CheckCircle2 className="size-3.5 text-nav-correct" />
+                ) : (
+                  <span className={cn('size-2 rounded-full border border-nav-muted', (subs[p.id] || unjudged[p.id]) && 'bg-nav-muted')} />
+                )}
+                {i + 1}. {p.title}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-ink max-sm:order-last max-sm:basis-full">
+            <Tabs
+              label="Problem or code"
+              value={side}
+              onChange={setSide}
+              items={[
+                { value: 'problem', label: 'Problem' },
+                { value: 'code', label: 'Your code' },
+              ]}
+            />
+            {problems.length > 1 && (
+              <div className="min-w-0 flex-1 sm:w-44">
+                <Select
+                  aria-label="Which problem"
+                  value={idx}
+                  onChange={(e) => {
+                    setIdx(Number(e.target.value))
+                    setSide('problem')
+                  }}
+                >
+                  {problems.map((p, i) => (
+                    <option key={p.id} value={i}>
+                      {i + 1}. {p.title}{subs[p.id]?.solved ? ', solved' : (subs[p.id] || unjudged[p.id]) && ', tried'}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+          </div>
+        )}
 
         {flagCount > 0 && (
           <span
-            className="flex shrink-0 items-center gap-1.5 text-2xs text-nav-ink"
+            className="flex shrink-0 items-center gap-1.5 text-2xs text-nav-ink max-sm:flex-1"
             title="Tab switches, fullscreen exits and blocked pastes"
           >
             <ShieldAlert className="size-3.5 text-nav-accent" />
@@ -249,15 +299,20 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         </button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <ProblemStatement key={problem.id} problem={problem} index={idx + 1} className="border-r border-line" />
-        <SolverPane
-          problem={problem}
-          solver={solver}
-          blockPaste={round.blockPaste}
-          onBlockedPaste={proctor.countBlockedPaste}
-          className="flex"
-        />
+      <div className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        {/* Both stay on the page, so that nothing typed or run is lost. */}
+        <div className={!wide && side !== 'problem' ? 'hidden' : 'contents'}>
+          <ProblemStatement key={problem.id} problem={problem} index={idx + 1} className="border-line lg:border-r" />
+        </div>
+        <div className={!wide && side !== 'code' ? 'hidden' : 'contents'}>
+          <SolverPane
+            problem={problem}
+            solver={solver}
+            blockPaste={round.blockPaste}
+            onBlockedPaste={proctor.countBlockedPaste}
+            className="flex"
+          />
+        </div>
       </div>
 
       {fullscreenHeld && !proctor.fullscreen && (

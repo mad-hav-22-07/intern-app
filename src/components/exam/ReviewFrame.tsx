@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Progress } from '@/components/ui/Progress'
 
-/** A marked paper: what was asked on the left, and how it went on the right, in view while the page scrolls. */
+/** A marked paper: what was asked on the left, and how it went on the right, in view while the page scrolls. On a phone, how it went comes first. */
 export function ReviewFrame({ children, aside }: { children: ReactNode; aside: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_15rem] items-start gap-x-14">
+    <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="min-w-0">{children}</div>
-      <aside aria-label="Score" className="scroll-thin sticky top-6 max-h-[calc(100dvh-3rem)] space-y-6 overflow-y-auto pb-1">
+      <aside aria-label="Score" className="scroll-thin space-y-6 pb-1 max-lg:order-first lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
         {aside}
       </aside>
     </div>

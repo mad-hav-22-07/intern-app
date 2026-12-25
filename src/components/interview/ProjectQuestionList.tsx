@@ -20,7 +20,7 @@ export function ProjectQuestionList({ role, kind }: { role: Role; kind: string |
     }))
 
   return (
-    <div className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10">
+    <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10">
       <TopicNav
         current={current}
         groups={[
@@ -40,11 +40,11 @@ export function ProjectQuestionList({ role, kind }: { role: Role; kind: string |
           <tbody>
             {PROJECT_QUESTIONS[current].map(({ q, followUp, listeningFor }) => (
               <tr key={q} className="align-top">
-                <Td>
+                <Td main>
                   <p className="font-medium">{q}</p>
                   <p className="mt-1.5">{followUp}</p>
                 </Td>
-                <Td className="text-muted">{listeningFor}</Td>
+                <Td label="What a good answer contains" className="text-muted max-lg:flex-col">{listeningFor}</Td>
               </tr>
             ))}
           </tbody>

@@ -18,8 +18,8 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
   const { isDone, items, effort } = state
 
   return (
-    <li className="flex items-start gap-4 py-3.5 first:pt-0">
-      <ResourceLink resource={resource} className="group min-w-0 flex-1">
+    <li className="stack-row flex items-start gap-4 py-3.5 first:pt-0">
+      <ResourceLink resource={resource} className="stack-main group min-w-0 flex-1">
         <span className="text-sm">
           <span
             className={cn(
@@ -38,12 +38,12 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
         {note && <span className="mt-0.5 block max-w-[70ch] text-xs text-muted">{note}</span>}
       </ResourceLink>
 
-      {/* Fixed widths, so these line up all the way down the page. */}
-      <span className="w-24 shrink-0 pt-px text-xs text-muted">{KIND[kind]}</span>
-      <span className="w-24 shrink-0 pt-px text-xs text-muted first-letter:uppercase">{effort}</span>
-      <span className="w-28 shrink-0 pt-px text-xs tabular-nums">
+      {/* Fixed widths, so these line up all the way down the page. On an upright phone they share a line under the title. */}
+      <span className="w-24 shrink-0 pt-px text-xs text-muted max-sm:w-auto">{KIND[kind]}</span>
+      <span className="w-24 shrink-0 pt-px text-xs text-muted first-letter:uppercase max-sm:w-auto">{effort}</span>
+      <span className="w-28 shrink-0 pt-px text-xs tabular-nums max-sm:ml-auto max-sm:w-auto">
         {!track && (
-          <label className="flex cursor-pointer items-center gap-2 text-muted">
+          <label className="flex cursor-pointer items-center gap-2 text-muted max-lg:-my-3">
             <Tick tone="correct" checked={isDone} onChange={() => toggleDone(resource.id)} aria-label={`${title} done`} />
             Done
           </label>
@@ -106,9 +106,9 @@ export default function Material() {
         <section
           key={section.id}
           aria-labelledby={section.id}
-          className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-7"
+          className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10 border-t border-line py-7"
         >
-          <div className="sticky top-7 self-start">
+          <div className="self-start max-lg:mb-4 lg:sticky lg:top-7">
             <h2 id={section.id} className="text-base font-semibold text-balance">
               {section.title}
             </h2>

@@ -60,7 +60,7 @@ export default function ResetPassword() {
   return (
     <AuthPage>
       <form onSubmit={submit} className="space-y-4">
-        <AuthHeading title="Reset your password">
+        <AuthHeading key={sentAt ? 'code' : 'address'} title="Reset your password">
           {sentAt
             ? `If ${toEmail(address)} has an account, we’ve sent it a 6-digit code. It can take a minute, and it may be in spam.`
             : 'We’ll email you a code to set a new one.'}

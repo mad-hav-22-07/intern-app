@@ -55,7 +55,8 @@ Variations: return `window.realFetch(url, init)` after the wait for slow only; `
 
 ## 3. Break it
 
-- **Widths:** 1024 (a 1280 laptop zoomed to 125%), 1280 and 1920 px.
+- **Widths:** 360 px and, on its side, 740 by 360 (a phone, with touch on), 768, 1024 (a 1280 laptop zoomed to 125%), 1280
+  and 1920 px.
 - **List length:** none, no search results, one, and 200 or more.
 - **Slow:** 20 seconds. The live database can take 30 to wake, so the loading state must hold and not give up.
 - **Failing:** a 500 and offline, on load and on save. The page says what happened, retry works, and typed text survives.

@@ -1,17 +1,20 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { useHasClaude } from '@/hooks/useHasClaude'
-import { ALL_TARGETS, stepsFor, type Step } from './steps'
-import { hasSeenTour, onStartTour, rememberTour } from './tour'
+import { isWide } from '@/hooks/useWide'
+import { cn } from '@/lib/cn'
+import { stepsFor, type Step } from './steps'
 
 type Box = { left: number; top: number; right: number; bottom: number }
 
 /** From the outline to the text beside it. In pixels, like everything measured here. */
 const GAP = 16
 const CORNER = 10
+/** With less room than this beside what it points at, the text goes below or above it. */
+const NARROWEST = 280
 
 function boxAround(el: Element): Box {
   const { left, top, right, bottom } = el.getBoundingClientRect()
@@ -34,39 +37,65 @@ function outline({ left, top, right, bottom }: Box) {
   return `M${left + CORNER} ${top}H${right - CORNER}${arc(1, 1)}V${bottom - CORNER}${arc(-1, 1)}H${left + CORNER}${arc(-1, -1)}V${top + CORNER}${arc(1, -1)}Z`
 }
 
-/** Opens by itself on a student's first visit to Home with a role, and from `startTour()` on any page. */
-export function Tour() {
-  const { profile, dailyGoal } = useApp()
+type Place = { left: number; top: number; side: 'right' | 'below' | 'above'; arrow: number }
+
+/** Beside what it points at. On an upright phone there is no room there, so below or above all of it. */
+function placeFor(card: HTMLElement, boxes: Box[]): Place {
+  const [first] = boxes
+  const left = first.right + GAP
+  const room = window.innerWidth - GAP - left
+  const isBeside = room >= NARROWEST
+  card.style.maxWidth = `${isBeside ? room : window.innerWidth - 2 * GAP}px`
+
+  const height = card.offsetHeight
+  const lowest = window.innerHeight - height - GAP
+  if (isBeside) {
+    const top = Math.max(GAP, Math.min(first.top, lowest))
+    return { left, top, side: 'right', arrow: (first.top + first.bottom) / 2 - top }
+  }
+  const below = Math.max(...boxes.map((b) => b.bottom)) + GAP
+  const above = Math.min(...boxes.map((b) => b.top)) - GAP - height
+  const side = below <= lowest ? 'below' : 'above'
+  const nearest = boxes.reduce((a, b) => (side === 'below' ? b.bottom > a.bottom : b.top < a.top) ? b : a)
+  const start = Math.max(GAP, Math.min(nearest.left, window.innerWidth - GAP - card.offsetWidth))
+  return {
+    left: start,
+    top: side === 'below' ? below : Math.max(GAP, above),
+    side,
+    arrow: Math.min((nearest.left + nearest.right) / 2 - start, card.offsetWidth - 2 * GAP),
+  }
+}
+
+const ARROW = { right: ['-left-1.5', 'top'], below: ['-top-1.5', 'left'], above: ['-bottom-1.5', 'left'] } as const
+
+/** Loaded only when a tour starts. */
+export default function TourSteps({ onClose }: { onClose: () => void }) {
+  const { dailyGoal } = useApp()
   const { role } = useRole()
-  const isHome = useLocation().pathname === '/'
-  /** What the steps point at, as far as the page has it. Null while the tour is closed. */
-  const [targets, setTargets] = useState<string[] | null>(null)
-  const steps = stepsFor(role?.label ?? 'your role', dailyGoal, useHasClaude(targets !== null))
+  const hasClaude = useHasClaude()
+  const [wide] = useState(isWide)
+  const steps = stepsFor(role?.label ?? 'your role', dailyGoal, wide, hasClaude)
+  /** What the steps point at, as far as the page has it. */
+  const [targets, setTargets] = useState<string[]>()
 
-  useEffect(() => {
-    const start = () => {
-      // Without a role it leaves the role out, so it still opens once they have one.
-      if (role) rememberTour(profile.rollNo)
-      setTargets(ALL_TARGETS.filter((target) => document.querySelector(target)))
-    }
-    // Something else may be asking the student a question. Then it waits for their next visit to Home.
-    if (isHome && role && !hasSeenTour(profile.rollNo) && !document.querySelector('[role="dialog"]')) start()
-    return onStartTour(start)
-  }, [isHome, role, profile.rollNo])
+  // On a phone the menu they point at opens together with the tour, so it isn't on the page any earlier.
+  useLayoutEffect(() => {
+    setTargets(steps.map(({ target }) => target).filter((target) => document.querySelector(target)))
+  }, [])
 
-  return targets && <Steps steps={steps.filter((step) => targets.includes(step.target))} onClose={() => setTargets(null)} />
+  return targets && <Steps steps={steps.filter((step) => targets.includes(step.target))} onClose={onClose} />
 }
 
 function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
   const id = useId()
-  const [at, setAt] = useState(0)
+  const [step, setStep] = useState(0)
   const [boxes, setBoxes] = useState<Box[]>([])
-  const [top, setTop] = useState(0)
+  const [at, setAt] = useState<Place>()
   const dialog = useRef<HTMLDialogElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const { target, title, text } = steps[at]
-  const isLast = at === steps.length - 1
+  const { target, title, text } = steps[step]
+  const isLast = step === steps.length - 1
 
   // The browser keeps focus inside an open <dialog>, and gives it back on close.
   useLayoutEffect(() => {
@@ -87,9 +116,8 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
       // In a short window part of the sidebar is scrolled away. The first target goes last, so it wins.
       for (const el of [...targets].reverse()) el.scrollIntoView({ block: 'nearest' })
       const found = joined(targets.map(boxAround))
-      const lowest = window.innerHeight - card.current!.offsetHeight - GAP
       setBoxes(found)
-      setTop(Math.max(GAP, Math.min(found[0].top, lowest)))
+      setAt(placeFor(card.current!, found))
     }
     place()
     // Back and Skip come and go, and may have held the focus.
@@ -98,14 +126,14 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
     return () => window.removeEventListener('resize', place)
   }, [target])
 
-  const go = (by: number) => setAt((now) => Math.max(0, Math.min(now + by, steps.length - 1)))
+  const go = (by: number) => setStep((now) => Math.max(0, Math.min(now + by, steps.length - 1)))
 
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === 'ArrowRight') go(1)
     if (e.key === 'ArrowLeft') go(-1)
   }
 
-  const [first] = boxes
+  const [edge, along] = ARROW[at?.side ?? 'right']
   return (
     <dialog
       ref={dialog}
@@ -123,20 +151,20 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
       <svg aria-hidden className="absolute inset-0 size-full">
         <path d={`M0 0H9999V9999H0Z${boxes.map(outline).join('')}`} fillRule="evenodd" className="fill-scrim" />
         {boxes.map((box) => (
-          <path key={box.top} d={outline(box)} strokeWidth={2} className="fill-none stroke-accent" />
+          <path key={`${box.left} ${box.top}`} d={outline(box)} strokeWidth={2} className="fill-none stroke-accent" />
         ))}
       </svg>
 
       <div
         ref={card}
         className="absolute w-88 rounded-xl bg-surface p-5 shadow-float"
-        style={first && { left: first.right + GAP, top }}
+        style={at && { left: at.left, top: at.top }}
       >
-        {first && (
+        {at && (
           <span
             aria-hidden
-            className="absolute -left-1.5 size-3 rotate-45 bg-surface"
-            style={{ top: (first.top + first.bottom) / 2 - top - 6 }}
+            className={cn('absolute size-3 rotate-45 bg-surface', edge)}
+            style={{ [along]: at.arrow - 6 }}
           />
         )}
         <div aria-live="polite">
@@ -145,7 +173,7 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
               {title}
             </h2>
             <p className="shrink-0 text-xs tabular-nums text-muted">
-              {at + 1} of {steps.length}
+              {step + 1} of {steps.length}
             </p>
           </div>
           <p id={`${id}-text`} className="mt-1.5 text-sm">
@@ -154,7 +182,7 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
         </div>
         <div className="mt-5 flex items-center gap-2">
           {isLast ? (
-            <Link to="/guide" className="link mr-auto text-xs">
+            <Link to="/guide" className="link tap mr-auto text-xs">
               Open the site guide
             </Link>
           ) : (
@@ -162,7 +190,7 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
               Skip
             </Button>
           )}
-          {at > 0 && (
+          {step > 0 && (
             <Button size="sm" onClick={() => go(-1)}>
               Back
             </Button>

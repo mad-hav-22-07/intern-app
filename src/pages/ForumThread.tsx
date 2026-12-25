@@ -18,9 +18,10 @@ import { flairLabel, TOPIC_LABEL } from '@/data/forum'
 import * as forumApi from '@/lib/forumApi'
 import { timeAgo } from '@/lib/time'
 import { useAction, useForumThread } from '@/hooks/useForum'
+import { useWide } from '@/hooks/useWide'
 import { useApp } from '@/context/AppContext'
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_16rem] grid-rows-[auto_1fr] items-start gap-x-14'
+const COLUMNS = 'grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:grid-rows-[auto_1fr]'
 
 export default function ForumThread() {
   const { postId = '' } = useParams<{ postId: string }>()
@@ -58,6 +59,7 @@ function Thread({ postId }: { postId: string }) {
   const [editing, setEditing] = useState(false)
   const [reporting, setReporting] = useState<Target | null>(null)
   const { error: postError, run } = useAction()
+  const wide = useWide()
 
   const back = <BackLink to="/forum">Forum</BackLink>
 
@@ -106,6 +108,14 @@ function Thread({ postId }: { postId: string }) {
     nav('/forum', { replace: true })
   }
 
+  const menu = (post.isMine || isAdmin) && (
+    <ActionsMenu
+      subject="post"
+      onEdit={post.isMine ? () => setEditing(true) : undefined}
+      onDelete={() => void run(deletePost)}
+    />
+  )
+
   return (
     <article>
       {back}
@@ -117,15 +127,7 @@ function Thread({ postId }: { postId: string }) {
       <PageHeader
         title={post.title}
         sub={`${byline(post)} · ${timeAgo(post.createdAt)}${post.editedAt ? ` · edited ${timeAgo(post.editedAt)}` : ''}`}
-        actions={
-          (post.isMine || isAdmin) && (
-            <ActionsMenu
-              subject="post"
-              onEdit={post.isMine ? () => setEditing(true) : undefined}
-              onDelete={() => void run(deletePost)}
-            />
-          )
-        }
+        actions={wide && menu}
       />
 
       <div className={COLUMNS}>
@@ -141,7 +143,7 @@ function Thread({ postId }: { postId: string }) {
               />
             </Fact>
             <Fact label="Topic">
-              <Link to={`/forum?topic=${post.topic}`} className="link">{TOPIC_LABEL[post.topic]}</Link>
+              <Link to={`/forum?topic=${post.topic}`} className="link tap">{TOPIC_LABEL[post.topic]}</Link>
             </Fact>
             <Fact label="Type">{flairLabel(post.flair)}</Fact>
             {post.pinned && <Fact label="Pinned">To the top of the list</Fact>}
@@ -158,6 +160,7 @@ function Thread({ postId }: { postId: string }) {
                 {post.reportedByMe ? 'You reported this post' : 'Report post'}
               </Button>
             )}
+            {!wide && <div className="ml-auto">{menu}</div>}
           </div>
           {postError && (
             <p role="alert" className="mt-3 text-xs text-danger">
@@ -166,7 +169,7 @@ function Thread({ postId }: { postId: string }) {
           )}
         </aside>
 
-        <section className="mt-12">
+        <section className="mt-12 max-lg:mt-0">
           <SectionTitle
             right={
               post.commentCount > 1 && (

@@ -9,12 +9,14 @@ import { Progress } from '@/components/ui/Progress'
 import { useApp } from '@/context/AppContext'
 import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource } from '@/data/roles'
 import { api } from '@/lib/api'
+import { browserNotices } from '@/lib/browserNotices'
+import { useWide } from '@/hooks/useWide'
 import { useTrackProgress } from '@/lib/useTrackProgress'
 
 function Section({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-[13rem_minmax(0,1fr)] gap-x-10 border-t border-line py-8">
-      <div>
+    <section className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-10 border-t border-line py-8">
+      <div className="max-lg:mb-4">
         <h2 className="text-base font-semibold text-balance">{title}</h2>
         <p className="mt-1 text-xs text-muted">{sub}</p>
       </div>
@@ -26,7 +28,7 @@ function Section({ title, sub, children }: { title: string; sub: string; childre
 function TargetRoles() {
   const { profile, toggleRole } = useApp()
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
       {ROLES.map((r) => (
         <Checkbox
           key={r.id}
@@ -68,9 +70,9 @@ function StudyProgress() {
   return (
     <ul className="divide-y divide-line-soft">
       {rows.map((r) => (
-        <li key={r.label} className="flex items-center gap-6 py-3 text-sm first:pt-0">
+        <li key={r.label} className="flex items-center gap-6 py-3 text-sm first:pt-0 max-sm:flex-wrap max-sm:justify-between max-sm:gap-y-2">
           <span className="w-36 shrink-0">{r.label}</span>
-          <Progress className="flex-1" value={(r.done / r.total) * 100} />
+          <Progress className="flex-1 max-sm:order-last max-sm:basis-full" value={(r.done / r.total) * 100} />
           <span className="w-28 shrink-0 text-right text-xs tabular-nums text-muted">
             {r.done} of {r.total} done
           </span>
@@ -118,6 +120,7 @@ function ForumNumbers() {
 
 export default function ProfilePage() {
   const { profile, setProfile } = useApp()
+  const wide = useWide()
   const { name, rollNo, branch, year } = profile
   // Until a student adds their name, it is their roll number.
   const details = [name, name !== rollNo && rollNo, branch, year].filter(Boolean).join(' · ')
@@ -127,7 +130,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile and settings" sub={details} />
       <Section
         title="Roles"
-        sub="Tick every role you’re preparing for. The site shows one at a time, and you switch in the sidebar. Each click is saved."
+        sub={`Tick every role you’re preparing for. The site shows one at a time, and you switch ${wide ? 'in the sidebar. Each click' : 'at the top of any page. Each tick'} is saved.`}
       >
         <TargetRoles />
       </Section>
@@ -145,7 +148,11 @@ export default function ProfilePage() {
       </Section>
       <Section
         title="Notifications"
-        sub="Challenges always appear on the site. This switch is for the browser’s own notifications, in this browser only."
+        sub={
+          browserNotices(rollNo) === 'unsupported'
+            ? 'How you hear about challenges.'
+            : 'Challenges always appear on the site. This switch is for the browser’s own notifications, in this browser only.'
+        }
       >
         <BrowserNotices inProfile />
       </Section>

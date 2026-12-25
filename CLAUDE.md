@@ -1,7 +1,7 @@
 # Internship Preparation Drive
 
 A prep site for IIT Madras students going into internship season. The beta is due on
-31 December 2026 and is for laptops only. Scope and dates are in `docs/BETA-PLAN.md`.
+31 December 2026 and works on laptops and phones. Scope and dates are in `docs/BETA-PLAN.md`.
 
 ## Start here
 
@@ -60,7 +60,10 @@ The AWS account also runs other projects.
 - One primary button per view. Icons only where they help someone find something.
 - Every list needs four states: loading, empty, error with a retry, and full. Long names and a list
   of 200 must not break the layout.
-- Design for 1280 to 1920 px wide.
+- One site that adapts, from 360 px (a phone) to 1920 px. Below 1024 px it is the phone's: `max-lg:` in a class,
+  `useWide()` in code. The shared parts in `src/components/ui/` do most of it. See "Phones" in `docs/ARCHITECTURE.md`.
+- On a phone nothing scrolls sideways but code and wide figures, things to press are 44 px high, and nothing needs a
+  mouse over it. `npm run test:features -- phone` checks the first two at every address.
 - No sample people, invented numbers or fake activity. An empty state with a next step is better.
 
 ## Writing

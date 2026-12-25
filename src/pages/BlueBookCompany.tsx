@@ -12,9 +12,9 @@ import { metaFor } from '@/data/companyMeta'
 import { ROLE_MAP } from '@/data/roles'
 import { byCompany, cutoffLabel, stated, stipendLabel } from '@/lib/bluebookView'
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <section>
+    <section className={className}>
       <SectionTitle>{title}</SectionTitle>
       {children}
     </section>
@@ -38,9 +38,9 @@ function Facts({ c }: { c: Company }) {
   return (
     <dl className="divide-y divide-line-soft border-t border-line text-sm">
       {facts.map(([label, value]) => (
-        <div key={label} className="py-2.5">
-          <dt className="text-xs text-muted">{label}</dt>
-          <dd className="wrap-anywhere">{value}</dd>
+        <div key={label} className="py-2.5 max-lg:flex max-lg:gap-4">
+          <dt className="text-xs text-muted max-lg:w-24 max-lg:shrink-0 max-lg:leading-5.5">{label}</dt>
+          <dd className="min-w-0 wrap-anywhere">{value}</dd>
         </div>
       ))}
     </dl>
@@ -108,8 +108,9 @@ export default function BlueBookCompany() {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-x-14">
-        <div className="space-y-10 text-sm leading-relaxed">
+      {/* On a phone the two columns are one, with the cutoff and pay first and the way to other entries last. */}
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="text-sm leading-relaxed max-lg:contents lg:space-y-10">
           {c.rounds.length > 0 && (
             <Section title="Selection rounds">
               <ol className="divide-y divide-line-soft border-t border-line">
@@ -133,7 +134,7 @@ export default function BlueBookCompany() {
           )}
           {!!c.prepareTopics?.length && (
             <Section title="What to prepare">
-              <ul className="list-disc columns-2 gap-x-10 pl-5 marker:text-muted">
+              <ul className="list-disc columns-2 gap-x-10 max-sm:columns-1 pl-5 marker:text-muted">
                 {c.prepareTopics.map((topic) => (
                   <li key={topic} className="mb-1.5 break-inside-avoid pr-2">{topic}</li>
                 ))}
@@ -147,24 +148,24 @@ export default function BlueBookCompany() {
           )}
           <OutsideLinks key={c.name} company={c.name} />
 
-          <nav aria-label={`Other ${label} entries`} className="flex justify-between gap-10 border-t border-line pt-6">
+          <nav aria-label={`Other ${label} entries`} className="flex justify-between gap-10 border-t border-line pt-6 max-lg:order-last max-sm:flex-col max-sm:gap-2">
             {before && (
-              <Link to={`/blue-book/${before.id}`} state={state} className="inline-flex min-w-0 items-center gap-2">
+              <Link to={`/blue-book/${before.id}`} state={state} className="inline-flex min-w-0 items-center gap-2 max-lg:min-h-11 max-sm:max-w-full">
                 <ArrowLeft className="size-4 shrink-0 text-muted" />
-                <span className="link min-w-0 truncate">Previous: {before.name}, {before.role}</span>
+                <span className="link min-w-0 truncate max-sm:whitespace-normal max-sm:wrap-anywhere">Previous: {before.name}, {before.role}</span>
               </Link>
             )}
             {after && (
-              <Link to={`/blue-book/${after.id}`} state={state} className="ml-auto inline-flex min-w-0 items-center gap-2">
-                <span className="link min-w-0 truncate">Next: {after.name}, {after.role}</span>
+              <Link to={`/blue-book/${after.id}`} state={state} className="ml-auto inline-flex min-w-0 items-center gap-2 max-lg:min-h-11 max-sm:ml-0 max-sm:max-w-full">
+                <span className="link min-w-0 truncate max-sm:whitespace-normal max-sm:wrap-anywhere">Next: {after.name}, {after.role}</span>
                 <ArrowRight className="size-4 shrink-0 text-muted" />
               </Link>
             )}
           </nav>
         </div>
 
-        <div className="space-y-10">
-          <Section title="Cutoff and pay">
+        <div className="max-lg:contents lg:space-y-10">
+          <Section title="Cutoff and pay" className="max-lg:order-first">
             <Facts c={c} />
           </Section>
           {others.length > 0 && (
@@ -172,7 +173,7 @@ export default function BlueBookCompany() {
               <ul className="divide-y divide-line-soft border-t border-line text-sm">
                 {others.map((o) => (
                   <li key={o.id} className="py-2.5">
-                    <Link to={`/blue-book/${o.id}`} state={state} className="font-medium hover:underline">
+                    <Link to={`/blue-book/${o.id}`} state={state} className="tap font-medium hover:underline">
                       {o.role}
                     </Link>
                     <p className="text-xs text-muted">
@@ -189,10 +190,10 @@ export default function BlueBookCompany() {
                 <CompanyLogo name={c.name} domain={meta.domain} size={28} />
                 <div className="min-w-0">
                   <p>{meta.about}</p>
-                  <ul className="mt-2 space-y-1.5">
+                  <ul className="mt-2 space-y-1.5 max-lg:space-y-6">
                     {meta.links?.map((l) => (
                       <li key={l.url}>
-                        <a href={l.url} target="_blank" rel="noreferrer" className="link">
+                        <a href={l.url} target="_blank" rel="noreferrer" className="link tap">
                           {l.label}
                         </a>
                         <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />

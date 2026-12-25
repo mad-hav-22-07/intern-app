@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Flag } from 'lucide-react'
 import type { ExamPaper, ExamQuestion, ExamSubmission, StartedExam } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { phoneToTop, useWide } from '@/hooks/useWide'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { clock } from '@/lib/time'
 import { BackToList } from './BackToList'
 import { Gate } from './Gate'
 import { LeaveGuard } from './LeaveGuard'
@@ -59,7 +61,10 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
           'Afterwards you see the answer to every question and why, and it stays in My attempts.',
         ]}
         start="Start"
-        onStart={() => setBegun(true)}
+        onStart={() => {
+          setBegun(true)
+          phoneToTop()
+        }}
       />
     )
   }
@@ -79,6 +84,7 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
     const finished = { seed, version, answers, durationSecs, challengeId }
     keepUnsent(profile.rollNo, slot, finished)
     setSubmission(finished)
+    phoneToTop()
   }
   return (
     <Live
@@ -111,6 +117,11 @@ function Live({
   const [visited, setVisited] = useState([0])
   const seconds = useTimeLeft(minutes)
   const [confirm, setConfirm] = useState(false)
+  const wide = useWide()
+  /** Only on a phone, where all the questions are in a dialog. */
+  const [listing, setListing] = useState(false)
+  const column = useRef<HTMLDivElement>(null)
+  const shownIdx = useRef(0)
 
   const submit = () => onFinish(picked, minutes * 60 - seconds)
   useEffect(() => {
@@ -122,11 +133,65 @@ function Live({
     setVisited((v) => (v.includes(i) ? v : [...v, i]))
   }
 
+  // On a phone each question starts at the same place, under the clock.
+  useEffect(() => {
+    if (shownIdx.current === idx) return
+    shownIdx.current = idx
+    if (!wide) column.current!.scrollIntoView()
+  }, [idx])
+
   const q = questions[idx]
   const isFlagged = flagged.includes(idx)
   const answered = picked.filter((p) => p !== null).length
   const states = questions.map((_, i) => (picked[i] !== null ? 'answered' : visited.includes(i) ? 'skipped' : 'not seen'))
   const skipped = states.filter((s) => s === 'skipped').length
+
+  const all = (
+    <>
+      <div
+        className={cn(
+          'grid max-lg:grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] max-lg:gap-1.5',
+          questions.length > 40 ? 'grid-cols-8 gap-1' : 'grid-cols-6 gap-1.5',
+        )}
+      >
+        {states.map((state, i) => {
+          const hasFlag = flagged.includes(i)
+          return (
+            <button
+              key={i}
+              onClick={() => {
+                go(i)
+                setListing(false)
+              }}
+              aria-current={i === idx ? 'true' : undefined}
+              aria-label={`Question ${i + 1}, ${state}${hasFlag ? ', flagged' : ''}`}
+              className={cn(
+                'relative grid aspect-square place-items-center border text-xs tabular-nums transition-colors duration-150',
+                questions.length > 40 ? 'rounded-md text-2xs' : 'rounded-lg',
+                STATE[state],
+                i === idx && 'outline-2 outline-offset-1 outline-mark',
+              )}
+            >
+              {i + 1}
+              {hasFlag && (
+                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-surface p-0.5 text-warn">
+                  <Flag className="size-3" fill="currentColor" />
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+      <ul className="mt-4 space-y-1.5 text-xs text-muted">
+        <Key state="answered">{answered} answered</Key>
+        <Key state="skipped">{skipped} skipped</Key>
+        <Key state="not seen">{questions.length - answered - skipped} not seen yet</Key>
+        <li className="flex items-center gap-2 tabular-nums">
+          <Flag aria-hidden className="size-3.5 text-warn" fill="currentColor" /> {flagged.length} flagged
+        </li>
+      </ul>
+    </>
+  )
 
   return (
     <>
@@ -134,28 +199,33 @@ function Live({
       <PageHeader
         title={title}
         sub={`${opponent ? `Challenge with ${opponent}. ` : ''}${answered} of ${questions.length} answered.`}
-        actions={<TimeLeft seconds={seconds} />}
+        actions={wide && <TimeLeft seconds={seconds} />}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_15rem] items-start gap-x-14 border-t border-line pt-6">
-        <div className="max-w-3xl">
-          <div className="flex items-center justify-between">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_15rem] border-t border-line lg:pt-6">
+        <div ref={column} className="max-w-3xl max-lg:min-h-[calc(100dvh-var(--bar))] max-lg:pb-16 low:pb-0">
+          <div className="flex items-center justify-between max-lg:sticky max-lg:top-(--bar) max-lg:z-10 max-lg:-mx-(--edge) max-lg:gap-3 max-lg:border-b max-lg:border-line max-lg:bg-surface max-lg:px-(--edge) max-lg:py-1">
             <h2 className="text-sm font-semibold">
               Question {idx + 1} of {questions.length}
             </h2>
+            {!wide && (
+              <p role="timer" className={cn('ml-auto text-base font-semibold tabular-nums', seconds < 60 && 'text-danger')}>
+                {clock(seconds)} <span className="text-xs font-normal text-muted">left</span>
+              </p>
+            )}
             <Button
               variant="ghost"
               size="sm"
               aria-pressed={isFlagged}
               onClick={() => setFlagged((f) => (isFlagged ? f.filter((x) => x !== idx) : [...f, idx]))}
-              className={cn('-mr-3', isFlagged && 'text-warn hover:text-warn')}
+              className={cn('-mr-3 max-lg:w-23', isFlagged && 'text-warn hover:text-warn')}
             >
               <Flag className="size-3.5" fill={isFlagged ? 'currentColor' : 'none'} />
-              {isFlagged ? 'Flagged' : 'Flag to come back'}
+              {isFlagged ? 'Flagged' : wide ? 'Flag to come back' : 'Flag'}
             </Button>
           </div>
 
-          <div className="mt-3 text-base"><QuestionText question={q} /></div>
+          <div className="mt-3 text-base max-lg:mt-5"><QuestionText question={q} /></div>
 
           <div className="mt-6 space-y-2">
             {q.options.map((o, i) => {
@@ -179,61 +249,51 @@ function Live({
             })}
           </div>
 
-          <div className="mt-8 flex items-center justify-between gap-3">
-            <Button onClick={() => go(idx - 1)} disabled={idx === 0}>
-              <ArrowLeft className="size-4" /> Previous
+          <div className="mt-8 flex items-center justify-between gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:gap-2 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-(--edge) max-lg:pb-[calc(0.5rem+var(--safe-bottom))] max-lg:pt-2 low:static low:border-t-0 low:px-0">
+            <Button onClick={() => go(idx - 1)} disabled={idx === 0} className="max-sm:px-3">
+              <ArrowLeft className="size-4 max-sm:hidden" /> Previous
             </Button>
+            {!wide && (
+              <Button variant="ghost" onClick={() => setListing(true)} className="max-sm:px-2">All questions</Button>
+            )}
             {idx === questions.length - 1 ? (
-              <Button variant="primary" onClick={() => setConfirm(true)}>Submit paper</Button>
+              <Button variant="primary" onClick={() => setConfirm(true)} className="max-sm:px-3">Submit paper</Button>
             ) : (
               <Button variant="primary" onClick={() => go(idx + 1)}>
-                Next <ArrowRight className="size-4" />
+                Next <ArrowRight className="size-4 max-sm:hidden" />
               </Button>
             )}
           </div>
         </div>
 
-        <aside aria-label="All questions">
-          <SectionTitle>All questions</SectionTitle>
-          <div className={cn('grid', questions.length > 40 ? 'grid-cols-8 gap-1' : 'grid-cols-6 gap-1.5')}>
-            {states.map((state, i) => {
-              const hasFlag = flagged.includes(i)
-              return (
-                <button
-                  key={i}
-                  onClick={() => go(i)}
-                  aria-current={i === idx ? 'true' : undefined}
-                  aria-label={`Question ${i + 1}, ${state}${hasFlag ? ', flagged' : ''}`}
-                  className={cn(
-                    'relative grid aspect-square place-items-center border text-xs tabular-nums transition-colors duration-150',
-                    questions.length > 40 ? 'rounded-md text-2xs' : 'rounded-lg',
-                    STATE[state],
-                    i === idx && 'outline-2 outline-offset-1 outline-mark',
-                  )}
-                >
-                  {i + 1}
-                  {hasFlag && (
-                    <span className="absolute -right-1.5 -top-1.5 rounded-full bg-surface p-0.5 text-warn">
-                      <Flag className="size-3" fill="currentColor" />
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          <ul className="mt-4 space-y-1.5 text-xs text-muted">
-            <Key state="answered">{answered} answered</Key>
-            <Key state="skipped">{skipped} skipped</Key>
-            <Key state="not seen">{questions.length - answered - skipped} not seen yet</Key>
-            <li className="flex items-center gap-2 tabular-nums">
-              <Flag aria-hidden className="size-3.5 text-warn" fill="currentColor" /> {flagged.length} flagged
-            </li>
-          </ul>
-          <Button className="mt-6 w-full" onClick={() => setConfirm(true)}>
+        {wide && (
+          <aside aria-label="All questions">
+            <SectionTitle>All questions</SectionTitle>
+            {all}
+            <Button className="mt-6 w-full" onClick={() => setConfirm(true)}>
+              Submit paper
+            </Button>
+          </aside>
+        )}
+      </div>
+
+      <Modal
+        open={listing}
+        onClose={() => setListing(false)}
+        title="All questions"
+        footer={
+          <Button
+            onClick={() => {
+              setListing(false)
+              setConfirm(true)
+            }}
+          >
             Submit paper
           </Button>
-        </aside>
-      </div>
+        }
+      >
+        {all}
+      </Modal>
 
       <Modal
         open={confirm}

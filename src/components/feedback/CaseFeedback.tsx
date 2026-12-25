@@ -29,7 +29,7 @@ function Problem({
           {quote === null ? (
             <span className="text-muted">Missing from your answer</span>
           ) : onFind ? (
-            <button type="button" onClick={onFind} aria-label={`“${quote}”, find it in your answer`} className="text-left hover:underline">
+            <button type="button" onClick={onFind} aria-label={`“${quote}”, find it in your answer`} className="tap text-left hover:underline max-lg:min-h-0">
               <span className={QUOTE}>{quote}</span>
             </button>
           ) : (

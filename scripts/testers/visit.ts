@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from 'playwright-core'
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core'
 import type { Db } from '../../api/src/db/client'
 import { DAY_MS } from '../../api/src/limits'
 import { Mismatch, PATIENCE_MS } from './check'
@@ -47,14 +47,43 @@ export type Person = {
   api: (method: Method, path: string, body?: object) => Promise<Reply>
 }
 
+export type Size = { width: number; height: number }
+
+/** The smallest phone we build for. */
+export const PHONE: Size = { width: 360, height: 740 }
+
+const LAPTOP: BrowserContextOptions = { viewport: { width: 1280, height: 800 } }
+
+/** Fingers, no hovering, and the name an Android phone's browser gives itself. It is still Chrome, not an iPhone's Safari. */
+const phone = (viewport: Size): BrowserContextOptions => ({
+  viewport,
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 2,
+  userAgent:
+    'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+})
+
+/** The size of the window, and what else makes it a phone. */
+export const screenOf = (on?: Size) => (on ? phone(on) : LAPTOP)
+
+/** The page hears of its new size in its next frame, and moves what depends on it in the one after. */
+export function waitWhenResized(page: Page) {
+  const resize = page.setViewportSize.bind(page)
+  page.setViewportSize = async (size) => {
+    await resize(size)
+    await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))')
+  }
+}
+
 /** What a feature's checks get: its own site, and windows to open on it. */
 export type Visit = {
   /** `logs` is what the API logs as an error in this one, where a failure is part of it. */
   check: (what: string, work: () => Promise<void>, logs?: string) => Promise<void>
-  /** A new window with that tester signed in. */
-  open: (who: TesterName) => Promise<Person>
+  /** A new window with that tester signed in: on a laptop, or on a phone of the size given, such as `PHONE`. */
+  open: (who: TesterName, on?: Size) => Promise<Person>
   /** A new window with nobody signed in. */
-  openSignedOut: () => Promise<Page>
+  openSignedOut: (on?: Size) => Promise<Page>
   db: Db
   /** The API's address, for asking without a login. */
   api: string
@@ -66,10 +95,10 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
   const pages: { who: string; page: Page }[] = []
   const crashes: string[] = []
 
-  async function openPage(who: string, localStorage: { name: string; value: string }[] = []) {
+  async function openPage(who: string, on?: Size, localStorage: { name: string; value: string }[] = []) {
     const context = await browser.newContext({
       baseURL: site,
-      viewport: { width: 1280, height: 800 },
+      ...screenOf(on),
       timezoneId: 'Asia/Kolkata',
       locale: 'en-IN',
       storageState: {
@@ -87,6 +116,7 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
           : route.abort(),
     )
     const page = await context.newPage()
+    waitWhenResized(page)
     page.on('pageerror', (error) => crashes.push(error.message))
     // The live site's list of what a page may load, in infra/content-security-policy.ts.
     page.on('console', (line) => {
@@ -106,11 +136,11 @@ export function windows(browser: Browser, { site, api, apiErrors }: Servers) {
       if (broken) throw new Mismatch('no error in the API', broken)
     },
 
-    openSignedOut: () => openPage('visitor'),
+    openSignedOut: (on?: Size) => openPage('visitor', on),
 
-    async open(who: TesterName): Promise<Person> {
+    async open(who: TesterName, on?: Size): Promise<Person> {
       const login = `dev.${TESTERS[who].roll}`
-      const page = await openPage(who, [{ name: 'ipd.login.v1', value: login }, tourSeen(who)])
+      const page = await openPage(who, on, [{ name: 'ipd.login.v1', value: login }, tourSeen(who)])
       return {
         page,
         go: async (path) => void (await page.goto(path)),

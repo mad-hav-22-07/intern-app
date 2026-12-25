@@ -63,7 +63,7 @@ export default function Guide() {
         sub="Every part of the site and what it is for."
         actions={<Button onClick={startTour}>Take the tour</Button>}
       />
-      <div className="grid grid-cols-2 items-start gap-x-14">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-6 lg:grid-cols-2">
         <div className="space-y-6">
           <Group title="Every day" parts={EVERY_DAY} />
           <Group title={role ? `Prepare, for ${role.label}` : 'Prepare'} parts={prepare(hasClaude)} />

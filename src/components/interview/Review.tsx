@@ -5,10 +5,11 @@ import type { InterviewProblem, InterviewReview, ReviewedQuestion } from '@share
 import { Button, buttonClass } from '@/components/ui/Button'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useInterview, type Interview, type Said } from '@/hooks/useInterviews'
+import { isWide, phoneToTop } from '@/hooks/useWide'
 import { useNoInterruptions } from '@/lib/onClock'
 
 /** The student's side on the left, what the interviewer makes of it on the right. */
-const SIDES = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-12'
+const SIDES = 'grid gap-x-12 max-lg:grid-cols-1 max-lg:gap-y-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
 /** The student's words, marked as with a pen. The feedback on written cases marks them the same way. */
 const QUOTE = '-mx-0.5 box-decoration-clone rounded-xs bg-accent-soft px-0.5 font-medium wrap-anywhere'
 
@@ -38,7 +39,7 @@ const STATE = { good: 'Good', 'needs work': 'Needs work', missing: 'Missing' }
 function Question({ reviewed: { text, state, problems, goodAnswer, question }, said }: { reviewed: ReviewedQuestion; said: Said[] }) {
   return (
     <li className="border-t border-control pb-10 pt-4">
-      <div className="flex items-start justify-between gap-8">
+      <div className="flex items-start justify-between gap-8 max-sm:flex-col max-sm:gap-1">
         <h2 className="max-w-[70ch] text-base font-semibold text-pretty wrap-anywhere">
           {question}. {text}
         </h2>
@@ -118,9 +119,10 @@ export function Review({ interview, label }: { interview: Interview; label: stri
   useNoInterruptions(waiting === 'review')
   const verdict = useRef<HTMLHeadingElement>(null)
   const wasMissing = useRef(!review)
-  // Someone who waited for it is taken to its first line.
+  // Someone who waited for it is taken to its first line. On a phone that would push the title off the screen.
   useEffect(() => {
-    if (review && wasMissing.current) verdict.current?.focus()
+    if (review && wasMissing.current) verdict.current?.focus({ preventScroll: !isWide() })
+    phoneToTop()
   }, [review])
 
   const day = new Date(startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })
@@ -137,7 +139,7 @@ export function Review({ interview, label }: { interview: Interview; label: stri
       />
       {review ? (
         <>
-          <div className="mb-10 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-14">
+          <div className="mb-10 grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <h2 ref={verdict} tabIndex={-1} className="max-w-[50ch] text-xl font-medium text-pretty outline-none wrap-anywhere">
               {review.standing}
             </h2>
@@ -168,7 +170,7 @@ export function Review({ interview, label }: { interview: Interview; label: stri
                 <p className="mt-2 text-sm">
                   {failure ? failure.message : 'The page was closed before it arrived. Ask for it again.'} Your answers are below.
                 </p>
-                <div className="mt-5 flex gap-3">
+                <div className="mt-5 flex flex-wrap gap-3">
                   {failure?.offer !== 'new interview' && <Button variant="primary" onClick={ask}>Get my review</Button>}
                   <Link to="/mock-interview" className={buttonClass()}>Choose another round</Link>
                 </div>

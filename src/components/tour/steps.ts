@@ -8,11 +8,14 @@ export type Step = {
 const links = (...paths: string[]) => paths.map((path) => `aside a[href="${path}"]`).join(', ')
 
 /** In the order of the sidebar. When a page changes, check that its line here and in `pages/Guide.tsx` still holds. */
-export const stepsFor = (role: string, dailyGoal: number, hasClaude: boolean): Step[] => [
+export const stepsFor = (role: string, dailyGoal: number, wide: boolean, hasClaude: boolean): Step[] => [
   {
-    target: 'aside button[aria-label^="Preparing for"]',
+    // On a phone this is in the bar, above the menu.
+    target: `${wide ? 'aside' : '[data-bar]'} button[aria-label^="Preparing for"]`,
     title: `You’re preparing for ${role}`,
-    text: 'The six pages in this panel follow the role shown here. This is also where you switch to another of your roles, or add one.',
+    text: wide
+      ? 'The six pages in this panel follow the role shown here. This is also where you switch to another of your roles, or add one.'
+      : 'The six pages under Prepare follow the role shown here. Press it to switch to another of your roles, or to add one. Menu, beside it, opens every page.',
   },
   {
     target: links('/material', '/questions'),
@@ -49,10 +52,9 @@ export const stepsFor = (role: string, dailyGoal: number, hasClaude: boolean): S
     text: 'Ask questions and share interview write-ups in Forum, under your name or anonymously. Add batchmates in Friends to compare streaks and challenge each other to mock exams. A challenge shows up on whatever page you’re on, but never during a paper or an interview.',
   },
   {
-    target: 'aside section[aria-label="Streak"], [data-tour="goal"]',
+    // On a phone the goal on Home is behind the menu.
+    target: `aside section[aria-label="Streak"]${wide ? ', [data-tour="goal"]' : ''}`,
     title: 'Your streak and daily goal',
     text: `Tick an item, solve a problem, answer today’s question, finish a mock exam or interview, or post in Forum under your name, and the day counts towards your streak. Your goal is ${dailyGoal} a day. You can change it in your profile.`,
   },
 ]
-
-export const ALL_TARGETS = stepsFor('', 0, true).map(({ target }) => target)

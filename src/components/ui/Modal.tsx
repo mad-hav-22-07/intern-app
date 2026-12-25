@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 
 type Props = {
@@ -28,8 +29,9 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
   useEffect(() => {
     const el = panel.current
     if (el && !el.contains(document.activeElement)) {
-      const field = el.querySelector<HTMLElement>('input:not(:disabled), textarea, select')
-      ;(field ?? el).focus()
+      // On a phone a field would open the keyboard over half of what they have just opened.
+      const field = isWide() && el.querySelector<HTMLElement>('input:not(:disabled), textarea, select')
+      ;(field || el).focus()
     }
     document.body.style.overflow = 'hidden'
     return () => {
@@ -61,7 +63,8 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
 
   // In <body>, so no ancestor's overflow or transform can clip it.
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    // Its height on a phone is what the keyboard leaves, which an iPhone's window doesn't tell.
+    <div className="fixed inset-0 z-50 grid place-items-center p-4 max-lg:[container-type:size] max-lg:px-(--edge) max-lg:pb-[calc(1rem+var(--safe-bottom)+var(--keyboard))] max-lg:pt-[calc(1rem+env(safe-area-inset-top))]">
       {/* The second click of a double click on whatever opened this lands here, and shouldn't close it. */}
       <div className="anim-fade absolute inset-0 bg-scrim" onClick={(e) => e.detail < 2 && onClose()} />
       <div
@@ -73,10 +76,13 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
         onKeyDown={keepFocusInside}
         className={cn(
           'anim-in relative flex max-h-[90dvh] w-full flex-col rounded-2xl border border-line bg-surface shadow-float outline-none',
+          'max-lg:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-var(--safe-bottom)-var(--keyboard))]',
+          // Not enough height to keep the title and the buttons in view.
+          '[@container(height<30rem)]:block [@container(height<30rem)]:overflow-y-auto',
           wide ? 'max-w-2xl' : 'max-w-md',
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6 max-sm:px-5 max-sm:pt-5">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-semibold">
               {title}
@@ -92,9 +98,9 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
             <X className="size-4" />
           </button>
         </div>
-        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6">{children}</div>}
+        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6 max-lg:overscroll-contain max-sm:p-5 [@container(height<30rem)]:overflow-visible">{children}</div>}
         {footer && (
-          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6', !children && 'pt-6')}>
+          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-5 max-sm:pb-5', !children && 'pt-6')}>
             {footer}
           </div>
         )}

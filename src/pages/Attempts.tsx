@@ -126,16 +126,16 @@ function AttemptTable({ rows }: { rows: Row[] }) {
           const finished = dayAndTime(a.finishedAt, Date.now())
           return (
             <tr key={a.id}>
-              <Td>
+              <Td main>
                 <p className="truncate font-medium" title={a.title}>{a.title}</p>
                 {a.opponent && <p className="truncate text-xs text-muted">Challenge with {a.opponent}</p>}
               </Td>
-              <Td className="tabular-nums text-muted first-letter:uppercase">{finished}</Td>
-              <Td className="tabular-nums">
+              <Td label="Finished" className="tabular-nums text-muted first-letter:uppercase">{finished}</Td>
+              <Td label="Score" className="tabular-nums">
                 {a.score}
                 {a.isKept && <p className="text-xs text-muted">In this browser only</p>}
               </Td>
-              <Td className="tabular-nums text-muted">{duration(a.durationSecs)}</Td>
+              <Td label="Time taken" className="tabular-nums text-muted">{duration(a.durationSecs)}</Td>
               <Td className="text-right">
                 <Link
                   to={`/attempts/${a.id}`}

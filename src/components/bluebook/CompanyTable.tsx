@@ -4,13 +4,15 @@ import type { Company } from '@shared/contracts/bluebook'
 import { CompanyLogo } from '@/components/ui/CompanyLogo'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { metaFor } from '@/data/companyMeta'
+import { useWide } from '@/hooks/useWide'
 import { cutoffLabel, splitNote, stipendLabel, type SortKey } from '@/lib/bluebookView'
 import { cn } from '@/lib/cn'
 
 export type Sort = { key: SortKey; descending: boolean }
 
 function Fact({ text }: { text: string | null }) {
-  const [value, note] = splitNote(text ?? '')
+  if (!text) return null
+  const [value, note] = splitNote(text)
   return (
     <div title={note && `${value} ${note}`}>
       <p className="line-clamp-3 wrap-anywhere tabular-nums">{value}</p>
@@ -19,7 +21,13 @@ function Fact({ text }: { text: string | null }) {
   )
 }
 
-/** One entry a row. A company's name is on the first of its entries that stand together. */
+/** On a phone the facts stand in line under the name. */
+const fact = 'max-lg:basis-full max-lg:before:w-21 sm:max-lg:basis-[calc(50%-1rem)]'
+
+/**
+ * One entry a row. A company's name is on the first of its entries that stand together. On a phone it is on them all,
+ * because the first is soon out of sight.
+ */
 export function CompanyTable({
   companies,
   sort,
@@ -30,6 +38,7 @@ export function CompanyTable({
   onSort: (key: SortKey) => void
 }) {
   const { search } = useLocation()
+  const wide = useWide()
 
   const sortable = (key: SortKey, label: string, width: string) => {
     const active = sort?.key === key
@@ -54,7 +63,7 @@ export function CompanyTable({
 
   return (
     // Separate borders, because joined ones stay behind when the head sticks.
-    <Table className="border-separate border-spacing-0">
+    <Table className="border-separate border-spacing-0 max-lg:[&>tbody>tr]:pl-10">
       <thead>
         <tr>
           <Th className="sticky top-0 z-10 bg-surface pt-3">Company</Th>
@@ -67,12 +76,13 @@ export function CompanyTable({
       </thead>
       <tbody>
         {companies.map((c, i) => {
-          const isRepeat = companies[i - 1]?.name === c.name
+          const isRepeat = wide && companies[i - 1]?.name === c.name
           return (
             <tr key={c.id} className="group relative isolate align-top">
               <Td
+                main
                 className={cn(
-                  'before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg group-hover:before:bg-surface-2',
+                  'before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg group-hover:before:bg-surface-2 max-lg:-ml-10',
                   companies[i + 1]?.name === c.name && 'border-b-transparent',
                 )}
               >
@@ -88,15 +98,18 @@ export function CompanyTable({
                     className="min-w-0 outline-offset-[-2px] after:absolute after:inset-0"
                   >
                     <span className={isRepeat ? 'sr-only' : 'line-clamp-2 font-medium'}>{c.name}</span>{' '}
-                    <span className="line-clamp-2 text-xs text-muted">{c.role}</span>
+                    <span className="line-clamp-2 text-xs text-muted max-lg:line-clamp-none">
+                      {c.role}
+                      {!wide && <>{'\u00a0'}· <span className="whitespace-nowrap">{c.edition}</span></>}
+                    </span>
                   </Link>
                 </div>
               </Td>
-              <Td><Fact text={cutoffLabel(c)} /></Td>
-              <Td><Fact text={stipendLabel(c)} /></Td>
-              <Td className="text-muted">{c.allBranches ? 'All' : c.depts.join(', ')}</Td>
-              <Td className="tabular-nums">{c.offers}</Td>
-              <Td className="text-xs text-muted">{c.edition}</Td>
+              <Td label="CGPA cutoff" className={fact}><Fact text={cutoffLabel(c)} /></Td>
+              <Td label="Stipend" className={fact}><Fact text={stipendLabel(c)} /></Td>
+              <Td label="Branches" className={cn(fact, 'text-muted')}>{c.allBranches ? 'All' : c.depts.join(', ')}</Td>
+              <Td label="Offers" className={cn(fact, 'tabular-nums')}>{c.offers}</Td>
+              <Td className="text-xs text-muted max-lg:hidden">{c.edition}</Td>
             </tr>
           )
         })}

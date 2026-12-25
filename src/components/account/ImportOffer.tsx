@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { useWide } from '@/hooks/useWide'
 import { clearBrowserProgress, readBrowserProgress, type BrowserProgress } from '@/lib/browserProgress'
 
 /** Offers to move progress saved in this browser, from before accounts, into the account. */
@@ -15,6 +16,7 @@ export function ImportOffer({
   const [open, setOpen] = useState(found.count > 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const wide = useWide()
 
   useEffect(() => {
     if (found.count === 0) clearBrowserProgress()
@@ -59,7 +61,7 @@ export function ImportOffer({
     >
       <p className="text-sm leading-relaxed">
         This browser has {things} saved from before accounts existed. If they’re yours, copy them. If
-        someone else used this laptop, delete them.
+        someone else used this {wide ? 'laptop' : 'browser'}, delete them.
       </p>
       <p className="mt-2 text-xs leading-relaxed text-muted">
         Copied items show as done but don’t add to your streak.

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { SPEC, type Lang, type LangSpec } from '@/lib/harness'
 import { cn } from '@/lib/cn'
+import { straightQuotes } from '@/lib/straightQuotes'
 
 /*
  * A textarea with invisible text over a coloured copy of the same code, which is far smaller than a
@@ -245,7 +246,8 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-xs leading-5',
+        // 1rem on a phone, like every field there: the two layers must have the same size.
+        'relative flex min-h-0 overflow-hidden bg-surface-2 font-mono text-xs leading-5 max-lg:text-[1rem] max-lg:leading-6',
         'transition-colors duration-150 focus-within:bg-surface',
         className,
       )}
@@ -279,6 +281,7 @@ export function CodeEditor({
           readOnly={readOnly}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
+          onBeforeInput={straightQuotes}
           onPaste={onPaste}
           onScroll={syncScroll}
           spellCheck={false}
