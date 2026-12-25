@@ -1,7 +1,7 @@
 import type { GetMetricDataCommandInput } from '@aws-sdk/client-cloudwatch'
 import type { StartQueryCommandInput } from '@aws-sdk/client-cloudwatch-logs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { serverStats } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, serverStats } from '@shared/contracts/admin'
 import { cloudWatch, type Aws } from './cloudwatch'
 
 const NOW = new Date('2026-12-30T12:00:30Z')
@@ -139,8 +139,22 @@ test('a wake is told by its mark, and by a long wait only on lines from before t
     expect(kind({ dbMs: 14100 })).toBe('waking')
     expect(kind({ dbMs: 328 })).toBe('ours')
     expect(kind({})).toBe('ours')
-    expect(kind({ route: 'POST /api/assistant', dbMs: 90, wakeMs: 0 })).toBe('claude')
-    expect(kind({ route: 'POST /api/assistant', dbMs: 9000, wakeMs: 8000 })).toBe('waking')
+    for (const route of CLAUDE_ROUTES) {
+      expect(kind({ route, dbMs: 90, wakeMs: 0 })).toBe('claude')
+      expect(kind({ route, dbMs: 9000, wakeMs: 8000 })).toBe('waking')
+    }
+    // Opening an interview asks Claude nothing.
+    expect(kind({ route: 'POST /api/interviews', dbMs: 90, wakeMs: 0 })).toBe('ours')
+  }
+})
+
+test('the log query stays within the ten branches that CloudWatch allows in a `case`', async () => {
+  const { aws, asked } = fakeAws({}, {})
+  await cloudWatch(source, async () => aws).read('week')
+  for (const { queryString } of asked.queries) {
+    const cases = [...queryString!.matchAll(/case\(((?:[^()]|\([^()]*\))*)\)/g)].map(([, inside]) => Math.ceil(inside.split(', ').length / 2))
+    expect(Math.max(...cases)).toBeGreaterThan(CLAUDE_ROUTES.length)
+    expect(Math.max(...cases)).toBeLessThanOrEqual(10)
   }
 })
 
@@ -260,6 +274,13 @@ test('a quick route that fails is listed with the slowest ones', async () => {
   const { aws } = fakeAws({}, { routes })
   const stats = await cloudWatch(source, async () => aws).read('hour')
   expect(stats.routes!.map((r) => r.route)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 0].map((i) => `GET /api/r${i}`))
+})
+
+test('addresses that wait for Claude are listed besides the eight slowest, not instead of them', async () => {
+  const one = (route: string, slowest: number) => ({ route, kind: 'ours', requests: 1, errors: 0, median: slowest, slowest, longest: slowest })
+  const { aws } = fakeAws({}, { routes: [...CLAUDE_ROUTES.map((route) => one(route, 9000)), ...Array.from({ length: 12 }, (_, i) => one(`GET /api/r${i}`, 100 - i))] })
+  const stats = await cloudWatch(source, async () => aws).read('hour')
+  expect(stats.routes!.map((r) => r.route)).toEqual([...CLAUDE_ROUTES, ...Array.from({ length: 8 }, (_, i) => `GET /api/r${i}`)])
 })
 
 test('an address that is slow for many is listed, even behind eight that were slower once', async () => {

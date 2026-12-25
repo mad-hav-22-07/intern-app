@@ -1,4 +1,4 @@
-import { ENOUGH_REQUESTS, isSlowRoute, SLOW, type Delay, type ServerRange, type ServerStats } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, ENOUGH_REQUESTS, isSlowRoute, SLOW, type Delay, type ServerRange, type ServerStats } from '@shared/contracts/admin'
 import { useState } from 'react'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Badge } from '@/components/ui/Badge'
@@ -37,6 +37,7 @@ type Row = {
   todo?: string | false
 }
 
+const waitsForClaude = (route: string) => CLAUDE_ROUTES.includes(route)
 const canJudge = (delay: Delay) => delay.requests >= ENOUGH_REQUESTS
 const isSlow = (spent: Delay | null, median: number, slowest = Infinity) =>
   spent !== null &&
@@ -49,14 +50,18 @@ const tail = (delay: Delay) => time(canJudge(delay) ? delay.slowest : delay.long
 /** Says nothing of requests that gave up on a sleeping database: that has its own row. */
 function errorsTodo({ errors, routes, waking }: ServerStats) {
   if (!errors) return false
-  const byAddress = (routes ?? []).reduce((sum, r) => sum + r.errors, 0)
+  const total = (some: typeof routes) => (some ?? []).reduce((sum, r) => sum + r.errors, 0)
+  const byAddress = total(routes)
+  const byClaude = total(routes?.filter((r) => waitsForClaude(r.route)) ?? null)
   const crashed = errors - byAddress - (waking?.gaveUp ?? 0)
   const why = 'the server crashed or ran out of time. Its log in CloudWatch says why.'
-  if (byAddress > 0) {
-    const others = crashed > 0 ? ` ${count(crashed)} more ${crashed === 1 ? 'is' : 'are'} not in the table, because ${why}` : ''
-    return `Someone saw an error. The table below shows which address failed: that is what to fix.${others}`
-  }
-  return crashed > 0 && `Someone saw an error because ${why}`
+  if (byAddress === 0) return crashed > 0 && `Someone saw an error because ${why}`
+  const ours = byAddress > byClaude && 'The table below shows which address failed: that is what to fix.'
+  const claude =
+    byClaude > 0 &&
+    `${count(byClaude)} ${byClaude === 1 ? 'was' : 'were'} at an address that waits for Claude. The log says if it passes by itself, or if the key or the credits are the reason.`
+  const others = crashed > 0 && `${count(crashed)} more ${crashed === 1 ? 'is' : 'are'} not in the table, because ${why}`
+  return ['Someone saw an error.', ours, claude, others].filter(Boolean).join(' ')
 }
 
 function rowsOf(stats: ServerStats): Row[] {
@@ -74,7 +79,7 @@ function rowsOf(stats: ServerStats): Row[] {
   const isDatabaseSlow = isSlow(database, SLOW.database)
   const slowestAddress = stats.routes?.some(isSlowRoute)
     ? 'look into the addresses marked in the table below.'
-    : 'look into the slowest address in the table below, apart from the assistant.'
+    : 'look into the slowest address in the table below that doesn’t wait for Claude.'
 
   return [
     {
@@ -89,20 +94,20 @@ function rowsOf(stats: ServerStats): Row[] {
       todo:
         isSlow(delay, SLOW.median, SLOW.slowest) &&
         (isDatabaseSlow ? 'The database is why: see “Waiting for the database”.' : `To fix it, ${slowestAddress}`),
-      meaning: `How long a typical request takes. Under ${time(SLOW.median)} is normal, with the slowest 5% under ${time(SLOW.slowest)}. With only ${FEW_REQUESTS} to ${ENOUGH_REQUESTS - 1} requests it is marked if a typical one takes over ${time(SLOW.slowest)}, and with fewer not at all. Waking the database and the assistant’s replies take longer by nature, so they aren’t counted.`,
+      meaning: `How long a typical request takes. Under ${time(SLOW.median)} is normal, with the slowest 5% under ${time(SLOW.slowest)}. With only ${FEW_REQUESTS} to ${ENOUGH_REQUESTS - 1} requests it is marked if a typical one takes over ${time(SLOW.slowest)}, and with fewer not at all. Waking the database and waiting for Claude take longer by nature, so they aren’t counted.`,
     },
     {
       name: 'Errors',
       value: amount(errors),
       detail: gaveUp ? `${count(gaveUp)} gave up while the database was waking` : undefined,
       todo: errorsTodo(stats),
-      meaning: `Requests that failed because of us. 0 is normal.${gaveUp ? ' For those that gave up, see “Database woke up”.' : ''}`,
+      meaning: `Requests that failed because of us or of Claude. 0 is normal. If a reply of the assistant or the interviewer breaks off once it has begun, only the log says so. A student who closes the page is no error.${gaveUp ? ' For those that gave up, see “Database woke up”.' : ''}`,
     },
     {
       name: 'Told to slow down',
       value: amount(refused),
       meaning:
-        'Requests over a limit, such as 240 a minute from one student or the assistant’s questions for a day. The site asks them to wait, so there is nothing to do.',
+        'Requests over a limit, such as 240 a minute from one student, or a day’s questions to the assistant, checked answers and interviews. The site asks them to wait, so there is nothing to do.',
     },
     ...(live
       ? [
@@ -250,7 +255,7 @@ export default function ServerPanel() {
               <SectionTitle>Slowest addresses, and any that failed</SectionTitle>
               <p className="-mt-2 mb-4 max-w-[90ch] text-xs text-muted">
                 Under {time(SLOW.median)} is normal for a typical request and under {time(SLOW.slowest)} for the slowest 5%,
-                except for the assistant, which waits for Claude. An address with under {ENOUGH_REQUESTS} requests shows
+                except where it says that the address waits for Claude. An address with under {ENOUGH_REQUESTS} requests shows
                 its slowest one and isn’t marked as slow, because one alone says little. The code behind each is in
                 api/src/modules.
               </p>
@@ -272,6 +277,7 @@ export default function ServerPanel() {
                           <span className="truncate font-mono text-xs" title={r.route}>{r.route}</span>
                           {isSlowRoute(r) && <Badge tone="warn" className="shrink-0">Look at this</Badge>}
                         </p>
+                        {waitsForClaude(r.route) && <p className="mt-0.5 text-xs text-muted">Waits for Claude</p>}
                         {isSlowRoute(r) && (
                           <p className="mt-0.5 text-xs">
                             {r.delay!.median > SLOW.median ? 'Slow for most requests. ' : 'Slow for some requests. '}

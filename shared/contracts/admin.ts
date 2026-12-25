@@ -32,8 +32,17 @@ export type ServerRange = z.infer<typeof serverQuery>['range']
 const delay = z.object({ requests: amount, median: amount, slowest: amount, longest: amount })
 export type Delay = z.infer<typeof delay>
 
-/** They take as long as Claude writes, which says nothing about our server. */
-export const CLAUDE_ROUTES = ['POST /api/assistant']
+/**
+ * They take as long as Claude writes, which says nothing about our server. The log query in `cloudwatch.ts` has
+ * room for six: its `case` allows ten branches, and four are for something else.
+ */
+export const CLAUDE_ROUTES = [
+  'POST /api/assistant',
+  'POST /api/feedback',
+  'POST /api/interviews/:id/turns',
+  'POST /api/interviews/:id/hint',
+  'POST /api/interviews/:id/review',
+]
 
 /** Milliseconds. More than this is slow. */
 export const SLOW = { median: 300, slowest: 2000, database: 200 }

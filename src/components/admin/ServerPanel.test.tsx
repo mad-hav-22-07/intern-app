@@ -1,4 +1,4 @@
-import type { ServerStats } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, type ServerStats } from '@shared/contracts/admin'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -75,10 +75,12 @@ const marked = () =>
     .map((mark) => (within(mark.closest('tr')!).queryByRole('rowheader') ?? mark.previousElementSibling!).textContent)
 
 const gaveUp = { requests: 2, median: 35_100, slowest: 35_118, longest: 35_118, gaveUp: 2, stillAsleep: true }
-const failing = (errors: number) => ({ route: 'GET /api/me', requests: 30, errors, delay: null })
+const failing = (errors: number, route = 'GET /api/me') => ({ route, requests: 30, errors, delay: null })
 
 test.each<[string, Partial<ServerStats>, string[], RegExp]>([
   ['fails', { errors: 3 }, ['Errors'], /which address failed: that is what to fix/],
+  ['gets no answer from Claude', { errors: 1, routes: [failing(1, 'POST /api/feedback')] }, ['Errors'], /^Someone saw an error\. 1 was at an address that waits for Claude\. The log says if it passes/],
+  ['fails by itself and at Claude', { errors: 5, routes: [failing(3), failing(2, 'POST /api/interviews/:id/review')] }, ['Errors'], /that is what to fix\. 2 were at an address that waits for Claude/],
   ['is slow for a few', { delay: { ...stats.delay!, slowest: 2600 } }, ['Delay'], /slowest address in the table below/],
   [
     'is slow for everyone, because of the database',
@@ -140,18 +142,19 @@ test('a database that isn’t waking is never called normal', async () => {
   expect((await row('Database woke up')).queryByText(/nothing to do/)).toBeNull()
 })
 
-test('a slow address is marked even when the rest hide it, but not the assistant or one with few requests', async () => {
+test('a slow address is marked even when the rest hide it, but not one that waits for Claude or has few requests', async () => {
   const slow = (route: string, requests: number, median = 15_000) => ({ route, requests, errors: 0, delay: { requests, median, slowest: 15_500, longest: 15_500 } })
   const answer = {
     ...stats,
     delay: { requests: 1000, median: 70, slowest: 270, longest: 15_500 },
-    routes: [slow('GET /api/forum/posts', 30), slow('GET /api/friends', 40, 70), slow('POST /api/assistant', 50), slow('GET /api/me', 19)],
+    routes: [slow('GET /api/forum/posts', 30), slow('GET /api/friends', 40, 70), ...CLAUDE_ROUTES.map((route) => slow(route, 50)), slow('GET /api/me', 19)],
   }
   const get = vi.spyOn(api, 'get').mockResolvedValue(answer)
   render(<ServerPanel />)
   expect(await screen.findByText(/Slow for most requests\. Look into its code/)).toBeTruthy()
   expect(screen.getByText(/Slow for some requests\. Look into its code/)).toBeTruthy()
   expect(marked()).toEqual(['GET /api/forum/posts', 'GET /api/friends'])
+  expect(screen.getAllByText('Waits for Claude')).toHaveLength(CLAUDE_ROUTES.length)
 
   get.mockResolvedValue({ ...answer, live: { ...stats.live!, databaseFullMinutes: 30 } })
   await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))

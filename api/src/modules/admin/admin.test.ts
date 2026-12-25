@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
-import type { PeopleStats, ServerStats } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, type PeopleStats, type ServerStats } from '@shared/contracts/admin'
 import { shiftDay } from '@shared/streak'
 import { createTestApp } from '../../../test/helpers'
 import { indiaDay } from '../../day'
@@ -124,6 +124,13 @@ test('the server numbers come from memory here, and leave out looking at them', 
   for (let i = 0; i < 50; i++) await t.app.inject({ method: 'POST', url: '/api/wake' })
   const after = (await admin('GET', SERVER)).body as ServerStats
   expect(after).toMatchObject({ requests: body.requests, delay: body.delay, routes: body.routes })
+})
+
+test('every address that is said to wait for Claude exists', () => {
+  for (const route of CLAUDE_ROUTES) {
+    const [method, url] = route.split(' ')
+    expect(t.app.hasRoute({ method: method as 'POST', url }), route).toBe(true)
+  }
 })
 
 test('requests that woke the database or waited for Claude don’t make the server look slow', async () => {

@@ -16,11 +16,12 @@ const isIgnored = (route: string) => IGNORED_ROUTES.includes(route) || route.end
 
 type Route = NonNullable<ServerStats['routes']>[number]
 
-/** The eight slowest, and every route that failed or that the page marks as slow. */
-export const worthALook = (routes: Route[]) =>
-  routes
-    .sort((a, b) => (b.delay?.slowest ?? 0) - (a.delay?.slowest ?? 0))
-    .filter((r, i) => (i < 8 && r.delay) || r.errors > 0 || isSlowRoute(r))
+/** The eight slowest besides those that wait for Claude, and every route that failed or that the page marks as slow. */
+export function worthALook(routes: Route[]) {
+  const slowestFirst = routes.toSorted((a, b) => (b.delay?.slowest ?? 0) - (a.delay?.slowest ?? 0))
+  const eight = slowestFirst.filter((r) => r.delay && !CLAUDE_ROUTES.includes(r.route)).slice(0, 8)
+  return slowestFirst.filter((r) => eight.includes(r) || (r.delay && CLAUDE_ROUTES.includes(r.route)) || r.errors > 0 || isSlowRoute(r))
+}
 
 const KEPT = 10_000
 
