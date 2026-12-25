@@ -115,8 +115,10 @@ export function toReview({ questions, path, exchanges }: SoFar, reply: ReviewRep
   if (dropped && !reviewed.some(({ problems }) => problems.length)) return null
 
   const faulted = reviewed.flatMap(({ problems }) => problems.flatMap(({ quote }) => quote ?? []))
+  // Most replies open with these words of our instructions.
+  const standing = honest(reply.standing).replace(/^what decided it: *(.)/i, (_, first: string) => first.toUpperCase())
   return {
-    standing: countedRight(honest(reply.standing), reviewed.map(({ state }) => state)),
+    standing: countedRight(standing, reviewed.map(({ state }) => state)),
     questions: reviewed,
     works: reply.works
       .flatMap(({ question, quote, why }) => {

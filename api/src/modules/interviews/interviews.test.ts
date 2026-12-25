@@ -274,7 +274,7 @@ describe('the review', () => {
     ['weak', 'Two of the three answers were wrong from the start.', 'All 3 of your answers need work.'],
     ['weak', 'All three answers miss the same step.', 'All three answers miss the same step.'],
     ['good', 'Both answers hold up.', 'Of your 3 answers, 1 is good and 2 need work.'],
-    ['good', 'One of the two numbers was a guess.', 'One of the two numbers was a guess.'],
+    ['good', 'What decided it: one of the two numbers was a guess.', 'One of the two numbers was a guess.'],
   ])('says how many answers were %s only as the verdicts below it do: %s', async (first, standing, shown) => {
     const id = await begin()
     line = say(MOVE)
