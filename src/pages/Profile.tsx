@@ -130,7 +130,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile and settings" sub={details} />
       <Section
         title="Roles"
-        sub={`Tick every role you’re preparing for. The site shows one at a time, and you switch ${wide ? 'in the sidebar. Each click' : 'at the top of the page. Each tick'} is saved.`}
+        sub={`Tick every role you’re preparing for. The site shows one at a time, and you switch ${wide ? 'in the sidebar. Each click' : 'at the top of any page. Each tick'} is saved.`}
       >
         <TargetRoles />
       </Section>

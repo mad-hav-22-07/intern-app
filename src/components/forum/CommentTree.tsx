@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
@@ -10,6 +10,7 @@ import { RichText } from '@/components/forum/RichText'
 import { VoteControl } from '@/components/forum/VoteControl'
 import { countReplies, type CommentNode } from '@/components/forum/replies'
 import { useApp } from '@/context/AppContext'
+import { useAboveKeyboard } from '@/hooks/useAboveKeyboard'
 import { useAction } from '@/hooks/useForum'
 import { timeAgo } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
@@ -77,19 +78,7 @@ export function CommentBox({
     else localStorage.removeItem(draftKey)
   }, [draftKey, body, anonymous])
 
-  // A phone scrolls to the field above its keyboard, but not to the buttons under the field.
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const view = window.visualViewport
-    const show = () => {
-      const el = box.current!
-      const bar = document.querySelector('[data-bar]')
-      if (!bar || !el.contains(document.activeElement)) return
-      if (el.offsetHeight < view!.height - bar.clientHeight) el.scrollIntoView({ block: 'nearest' })
-    }
-    view?.addEventListener('resize', show)
-    return () => view?.removeEventListener('resize', show)
-  }, [])
+  const box = useAboveKeyboard()
 
   // An edit has no draft.
   useUnsaved(!draftKey && body !== initial)

@@ -115,7 +115,8 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
               ['Problems solved', `${problems.filter((p) => subs[p.id]?.solved).length} of ${problems.length}`],
               ['Time taken', `${duration(durationSecs)} of ${round.minutes}m`],
               [wide ? 'Tab switches' : 'Tab or app switches', `${report.tabSwitches}`],
-              ['Fullscreen exits', `${report.fullscreenExits}`],
+              // An iPhone has no fullscreen to leave.
+              ...(wide || document.fullscreenEnabled ? [['Fullscreen exits', `${report.fullscreenExits}`] as [string, string]] : []),
               ...(round.blockPaste ? [['Blocked pastes', `${report.blockedPastes}`] as [string, string]] : []),
             ]}
           />

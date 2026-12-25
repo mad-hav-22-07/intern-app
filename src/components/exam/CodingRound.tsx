@@ -310,7 +310,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
             solver={solver}
             blockPaste={round.blockPaste}
             onBlockedPaste={proctor.countBlockedPaste}
-            className="flex max-lg:pb-(--safe-bottom)"
+            className="flex"
           />
         </div>
       </div>

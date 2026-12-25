@@ -7,11 +7,11 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { BackLink, PageHeader } from '@/components/ui/Page'
+import { useAboveKeyboard } from '@/hooks/useAboveKeyboard'
 import { phoneToTop, useWide } from '@/hooks/useWide'
 import { useInterview, useInterviews, type Failure, type Interview as Saved } from '@/hooks/useInterviews'
 import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
-import { useAboveKeyboard } from './useAboveKeyboard'
 
 /** Quiet, because an interviewer doesn't hold a stopwatch up. It goes on through a reload. */
 function useSecondsUntil(end: number) {

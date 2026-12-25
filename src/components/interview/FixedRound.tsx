@@ -8,6 +8,7 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Field'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { useAboveKeyboard } from '@/hooks/useAboveKeyboard'
 import { phoneToTop, useWide } from '@/hooks/useWide'
 import type { Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
@@ -16,7 +17,6 @@ import { drawProjectRound, swapQuestion, type ProjectRound } from '@/lib/project
 import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
-import { useAboveKeyboard } from './useAboveKeyboard'
 
 type Answer = { question: string; answer: string }
 

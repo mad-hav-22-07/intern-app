@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/Page'
 import { byline } from '@/components/forum/byline'
 import { RichText } from '@/components/forum/RichText'
 import { useAction, useLive } from '@/hooks/useForum'
+import { isWide } from '@/hooks/useWide'
 import * as forumApi from '@/lib/forumApi'
 import { timeAgo } from '@/lib/time'
 
@@ -27,7 +28,7 @@ function DeleteButton({ label, onDelete }: { label: string; onDelete: () => Prom
       onBlur={() => setConfirming(false)}
       onClick={(e) => {
         // The second tap of a double tap mustn't delete.
-        if (e.detail > 1) return
+        if (e.detail > 1 && !isWide()) return
         if (confirming) void onDelete()
         else setConfirming(true)
       }}
