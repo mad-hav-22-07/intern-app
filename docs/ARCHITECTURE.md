@@ -303,6 +303,24 @@ with what to look for. `npm run try:feedback -- --write requests.json` needs no 
 The answer and the feedback are never saved or logged here. `npm run dev:stand-in` starts the site with a stand-in
 for Claude, to work on the page without a key.
 
+## Mock interviews
+
+Claude Haiku 5.5 plays the interviewer. It is in `api/src/modules/interviews/`:
+
+1. `questions.ts` has the questions of each round from `src/data/`, and `notes/` what the interviewer knows about each:
+   the right answer, common mistakes, what to push on and a hint. The notes stay on the server until the review.
+2. `service.ts` decides everything that a model could get wrong or a student could fake: whose turn it is, when a question or
+   the round is over, and the limits. It stores counts and our ids in the table `interviews`, and no words.
+3. `instructions.ts` writes what the model gets for a turn, a hint and a review. Nothing about who is asking.
+4. `check.ts` reads the model's reply. A turn starts with PUSH or MOVE, which the student never sees. After MOVE, or
+   without either word, our next question follows word for word. In a review, what quotes words that the student never
+   wrote is dropped.
+5. `sums.ts` finds the sums in an answer and has the code for case feedback check them, so the model doesn't have to.
+6. `claude.ts` is the only file that knows about Claude. For a local model, write another `Interviewer` and pass it in `routes.ts`.
+
+After changing the rules or the notes, run `npm run try:interviews -- conversations.json`, which needs a key. With
+`--write requests.json` it needs none: it only writes what would be sent. `npm run dev:stand-in` has an interviewer too.
+
 ## The live database is stricter
 
 PGlite on a laptop allows things that Aurora's Data API refuses: answers over 1 MB, rows and statements over
@@ -354,6 +372,8 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | How the assistant answers | `RULES` in `api/src/modules/assistant/claude.ts` |
 | What the assistant can look up | `api/src/modules/assistant/tools.ts` |
 | How answers to cases are checked | `api/src/modules/feedback/instructions.ts` |
+| How the interviewer talks and reviews | `api/src/modules/interviews/instructions.ts` |
+| What the interviewer knows about a question | `api/src/modules/interviews/notes/` |
 | What counts toward a streak | `api/src/modules/me/service.ts` and the `logActivity` calls in `src/` |
 | The tour and the site guide | `src/components/tour/steps.ts` and `src/pages/Guide.tsx` |
 | What each role sees in Practice | `FOR_ROLE` in `src/lib/practiceTopics.ts` |

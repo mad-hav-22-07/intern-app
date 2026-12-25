@@ -14,6 +14,7 @@ import {
   forumReports,
   forumVotes,
   friendships,
+  interviews,
   peopleSearches,
   progressItems,
   users,
@@ -119,6 +120,7 @@ export function removeRows(db: Db, ids: string[]): Promise<Removal> {
       challenges: games.length,
       'challenge results': await countRows(tx, challengeResults, inArray(challengeResults.userId, ours)),
       'finished papers': await countRows(tx, attempts, inArray(attempts.userId, ours)),
+      'mock interviews': await countRows(tx, interviews, inArray(interviews.userId, ours)),
       'counts of AI questions': await countRows(tx, aiUsage, inArray(aiUsage.userId, ours)),
       'counts of searches': await countRows(tx, peopleSearches, inArray(peopleSearches.userId, ours)),
     }

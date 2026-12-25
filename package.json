@@ -29,6 +29,7 @@
     "check:links": "tsx scripts/check-links.mts",
     "try:assistant": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/try-assistant.mts",
     "try:feedback": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/try-feedback.ts",
+    "try:interviews": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/try-interviews.ts",
     "db:live": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/prepare-live.mts",
     "make-admin": "tsx --env-file-if-exists=.env.local --tsconfig api/tsconfig.json scripts/make-admin.mts"
   },

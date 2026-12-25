@@ -52,7 +52,8 @@ Never paste the key into a chat, not even with Claude, or into a message or a fi
 leaked, delete it on the API keys page, make a new one and paste that into the same secret.
 
 **What leaves AWS:** the question, the chat so far, the role the student is preparing for and what the assistant looks
-up go to Anthropic. So does an answer to a case when the student has it checked, with the case and our solution. No name,
+up go to Anthropic. So does an answer to a case when the student has it checked, with the case and our solution, and
+a mock interview with Claude, with our notes on its questions. No name,
 email or roll number is added. Anthropic normally deletes them
 [within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data).
 See what it has cost on the [Cost](https://platform.claude.com/spending/cost) page, and the limit under
@@ -185,6 +186,19 @@ A failed check isn't counted for the student, but Claude may charge for it. Afte
 has to wait until midnight, so failures could at worst cost as much again. If all 20 used up everything at the highest
 price, the assistant and the checks together would pass the $40 limit, and both would stop until the next month.
 `npm run try:feedback` prints the real numbers, for about 5 cents.
+
+A student can also have 2 mock interviews with Claude a day, so 20 students make 1,200 in 30 days:
+
+| One interview | Turns, hints and reviews | Read | Written | Cost | 1,200 of them |
+| --- | --- | --- | --- | --- | --- |
+| Typical: 3 questions, 6 answers of 70 words | 6, 1 and 1 | 24,000 tokens | 4,600 | $0.005 | $6 |
+| Longest: 5 questions, 14 answers of 500 words | 14, 10 and 1 | 354,000 | 20,400 | $0.046 | $56 |
+| Every request that the limits allow, each at its highest price | 36 and 4 reviews | 677,000 | 78,000 | $0.11 | $130 |
+
+Nobody reaches the last line by using the page as it is meant. It is what a student could cost us on purpose: about 22
+cents a day. The limit in Claude Console still stops everything at $40 a month. The limits are `MAX_CALLS` and
+`MAX_REVIEWS` in `api/src/modules/interviews/service.ts` and the tokens in `claude.ts` beside it. These are
+estimates too, and `npm run try:interviews` prints the real numbers.
 
 Each reply also keeps one of the 40 copies busy while it is written, for 45 seconds at most, even if the student closes
 the page. At 8 seconds each, 7,200 replies are under $1 of Lambda.

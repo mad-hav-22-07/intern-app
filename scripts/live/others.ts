@@ -82,6 +82,7 @@ const TABLES = [
   schema.competitions,
   schema.bluebookEntries,
   schema.aiUsage,
+  schema.interviews,
   schema.peopleSearches,
 ] satisfies PgTable[]
 

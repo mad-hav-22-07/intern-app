@@ -174,6 +174,45 @@ A student gets 10 checks a day, and one that fails isn't counted. Each error's `
 
 The API keeps neither the answer nor the feedback, only the count.
 
+## `/interviews` (contract: `interviews.ts`)
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /interviews` | Whether there is a Claude key, and how many interviews are left today | → `interviewStatus` |
+| `POST /interviews` | Open a round. Gives the first question without asking Claude | `interviewStart` → `startedInterview` |
+| `POST /interviews/:id/turns` | Send an answer, and get the interviewer's next line as it is written | `interviewSoFar` → lines of `InterviewEvent` |
+| `POST /interviews/:id/hint` | A nudge on the line that waits for an answer | `hintInput` → `hintReply` |
+| `POST /interviews/:id/review` | What was wrong, why and how to fix it, for each question answered | `interviewSoFar` → `interviewReview` |
+
+The browser sends the whole conversation each time, because the API keeps none of it. The API keeps our round and
+question ids, and which question each line of the interviewer belonged to. From that it decides whose turn it is, allows
+at most two follow-ups a question, and ends the round. The text of our questions and `goodAnswer` always come from us.
+
+- **Sending again.** The last turn can be sent again as it was, if its reply got lost. A turn counts only once its
+  `done` is on the way, so after a `failed`, or no last line at all, drop the text and send the same answer again.
+- **One at a time.** While Claude works on an interview, any other request for it gets 409 `interview_in_progress`.
+- **Two a day.** One is used up when Claude first works on the interview. Rounds opened and left are free, and are
+  deleted when the student opens the next one. A hint on a question itself is written by us, and is free too.
+- **The ceiling.** 36 turns and hints in one interview, failed ones that may have cost us included, and 4 reviews.
+- **After the review** was asked for, the round takes no more answers, because the review has the right ones in it.
+
+`INTERVIEW_ERRORS` in the contract says what the page can offer for each code, and `message` says it to the student:
+
+| Status and code | What happened |
+| --- | --- |
+| 503 `interview_off`, `interview_broken`, `interview_spent` | There is no key, it or the request is refused, or the credits are used up |
+| 503 `interview_busy`, `interview_unreachable` | Claude has too much to do, or couldn't be reached |
+| 503 `interview_slow`, `interview_halfway`, `interview_long` | It took over 36 seconds, broke off, or got too long |
+| 503 `interview_declined` | Claude refused to reply to what was written |
+| 409 `interview_in_progress` | The last request is still being worked on |
+| 409 `interview_over` | The round is finished, or its review was asked for |
+| 409 `interview_out_of_step` | The number of answers doesn't fit ours, as when it went on in another tab |
+| 429 `daily_limit`, `interview_full`, `interview_reviews_used` | One of the limits above |
+| 404 `not_found` | We don't have this interview, or it is another student's |
+
+During a turn, the 503 codes can also come as the `failed` line of a reply that began with 200.
+`q-mental` gets 400: it is three sums, and has no interviewer.
+
 ## `/admin` (contract: `admin.ts`)
 
 | Route | Does | In → out |
