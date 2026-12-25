@@ -121,8 +121,10 @@ async function getComment(db: Db, me: string, id: string): Promise<ForumComment>
 
 export async function listPosts(db: Db, me: string, query: PostQuery): Promise<ForumPost[]> {
   // Fresh posts sink as they age, so five votes today can beat forty last week.
-  const hot = sql`${forumPosts.score} / power(extract(epoch from now() - ${forumPosts.createdAt}) / 3600 + 2, 1.5)`
+  // `float8`, because the same power in exact decimals takes far longer.
+  const hot = sql`${forumPosts.score} / power(extract(epoch from now() - ${forumPosts.createdAt})::float8 / 3600 + 2, 1.5)`
   const rank = { hot: [desc(hot)], top: [desc(forumPosts.score)], new: [] }[query.sort]
+  const order = [desc(forumPosts.pinned), ...rank, desc(forumPosts.createdAt), forumPosts.id]
 
   // Full-text search only matches whole words. The title match finds "Optiv" while it is being typed.
   const words = query.q.split(/\s+/).map((word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`)
@@ -131,7 +133,10 @@ export async function listPosts(db: Db, me: string, query: PostQuery): Promise<F
     and(...words.map((word) => ilike(forumPosts.title, word))),
   )
 
-  const rows = await selectPosts(db, me, startOf(forumPosts.body, EXCERPT_MAX))
+  // Picked before the joins, so that authors, votes and reports are looked up for these posts only.
+  const picked = db
+    .select({ id: forumPosts.id })
+    .from(forumPosts)
     .where(
       and(
         query.topic === 'all' ? undefined : eq(forumPosts.topic, query.topic),
@@ -141,8 +146,11 @@ export async function listPosts(db: Db, me: string, query: PostQuery): Promise<F
         query.q ? matches : undefined,
       ),
     )
-    .orderBy(desc(forumPosts.pinned), ...rank, desc(forumPosts.createdAt), forumPosts.id)
+    .orderBy(...order)
     .limit(query.limit)
+  const rows = await selectPosts(db, me, startOf(forumPosts.body, EXCERPT_MAX))
+    .where(inArray(forumPosts.id, picked))
+    .orderBy(...order)
   return rows.map(toPost)
 }
 

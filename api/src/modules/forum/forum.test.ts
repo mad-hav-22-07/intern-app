@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import type { ForumComment, ForumPost, ReportedPost, Thread } from '@shared/contracts/forum'
+import { ROLE_IDS } from '@shared/contracts/common'
+import { postQuery, type ForumComment, type ForumPost, type ReportedPost, type Thread } from '@shared/contracts/forum'
 import { createTestApp } from '../../../test/helpers'
 import { forumComments, forumPosts, forumReports, forumVotes, users } from '../../db/schema'
+import { listPosts } from './service'
 
 let t: Awaited<ReturnType<typeof createTestApp>>
 let asha: ReturnType<typeof t.as>
@@ -151,6 +153,43 @@ test('filters, sorts and searches', async () => {
   await t.db.update(forumPosts).set({ pinned: true }).where(eq(forumPosts.id, old.id))
   expect(await ids('sort=new')).toEqual([old.id, fresh.id])
   expect((await ravi('GET', '/api/forum/topics')).body).toEqual({ finance: 1, sde: 1 })
+})
+
+test('a full forum gives the same posts in the same order for every range, sort and topic', async () => {
+  const [ashaRow] = await t.db.select().from(users).where(eq(users.rollNo, 'CH23B017'))
+  const [raviRow] = await t.db.select().from(users).where(eq(users.rollNo, 'CS23B001'))
+  const topics = [...ROLE_IDS, 'general'] as const
+  // Pairs share a time and often a score, so that every tie-break is used. No age is near the edge of a range.
+  await t.db.insert(forumPosts).values(
+    Array.from({ length: 480 }, (_, i) => ({
+      ...draft,
+      title: `Round ${i}`,
+      authorId: i % 3 ? ashaRow.id : raviRow.id,
+      isAnonymous: i % 5 === 0,
+      topic: topics[(i * 7) % 8],
+      score: ((i * 37) % 23) - 4,
+      pinned: i % 97 === 0,
+      createdAt: new Date(Date.now() - ((i >> 1) * 2.3 + 0.7) * 3_600_000),
+    })),
+  )
+
+  const ranks = { hot: sql`score / power(extract(epoch from now() - created_at) / 3600 + 2, 1.5) desc,`, top: sql`score desc,`, new: sql`` }
+  const hours = { today: 24, week: 168, all: 1e6 }
+  // `now()` stands still inside a transaction.
+  await t.db.transaction(async (tx) => {
+    for (const topic of ['all', ...topics])
+      for (const range of ['today', 'week', 'all'] as const)
+        for (const sort of ['hot', 'new', 'top'] as const) {
+          const wanted = await tx
+            .select({ id: forumPosts.id })
+            .from(forumPosts)
+            .where(sql`(${topic} = 'all' or topic = ${topic}) and created_at > now() - ${hours[range]} * interval '1 hour'`)
+            .orderBy(sql`pinned desc, ${ranks[sort]} created_at desc, id`)
+            .limit(50)
+          const given = await listPosts(tx, raviRow.id, postQuery.parse({ topic, range, sort }))
+          expect(given.map((post) => post.id), `${topic} ${range} ${sort}`).toEqual(wanted.map((post) => post.id))
+        }
+  })
 })
 
 test.each([
