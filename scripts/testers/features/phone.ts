@@ -5,7 +5,7 @@ import type { Company } from '@shared/contracts/bluebook'
 import type { ForumPost } from '@shared/contracts/forum'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import { gone, Mismatch, same, shows } from '../check'
-import { misfits } from '../fits'
+import { misfits, SIZES } from '../fits'
 import { PHONE, type Feature, type Person } from '../visit'
 
 /** Every address in the site's own list of pages, with something real in place of `:postId` and the like. */
@@ -44,9 +44,6 @@ const VIEWS = [
 ]
 const ADMIN_VIEWS = ['/admin', '/admin?tab=people', '/admin?tab=server', '/admin?tab=competitions']
 const SIGNED_OUT = ['/login', '/reset-password']
-
-/** On its side, and a tablet. */
-const SIZES = [PHONE, { width: 740, height: 360 }, { width: 768, height: 1024 }]
 
 /** Opens them all before it fails, so that one run names everything there is to mend. */
 async function allFit(page: Page, paths: string[]) {

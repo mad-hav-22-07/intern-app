@@ -1,7 +1,8 @@
 import type { FriendsOverview } from '@shared/contracts/friends'
 import { lacks, same, shows } from '../check'
+import { fitsEverySize } from '../fits'
 import { TESTERS } from '../people'
-import type { Feature } from '../visit'
+import { PHONE, type Feature } from '../visit'
 import { isTold, popup } from './challengeStart'
 
 const OPENING = 'You flip a fair coin until you see two heads in a row. What is the expected number of flips?'
@@ -123,6 +124,30 @@ export const interviewer: Feature = {
       await shows(main, 'You’ve used today’s interviews')
       await follow('Use the fixed questions')
       await shows(main, /Question 1 of \d+/)
+    })
+    await check('On a phone Chitra is interviewed and reads her review', async () => {
+      const { page: phone, go } = await open('chitra', PHONE)
+      const said = phone.getByRole('main')
+      const tap = (name: string) => phone.getByRole('button', { name, exact: true }).tap()
+      await go('/mock-interview?round=q-market')
+      await tap('Start interview')
+      await shows(said, 'Question 1 of 2')
+      await fitsEverySize(phone, 'the interview')
+      await phone.getByRole('textbox').fill('50 at 60, because I know very little [push]')
+      await tap('Send answer')
+      await shows(said, 'Question 1 of 2, follow-up')
+      await fitsEverySize(phone, 'the interview with something said before')
+      await phone.getByRole('textbox').fill('I would widen it after the trade')
+      await tap('Send answer')
+      await shows(said, 'Question 2 of 2')
+      await tap('End interview')
+      await tap('End and get my review')
+      await shows(said, 'Practise next')
+      await phone.getByText('What was said').first().tap()
+      await fitsEverySize(phone, 'the review')
+      await go('/mock-interview')
+      await shows(said, 'Your reviews')
+      await fitsEverySize(phone, 'the list with a review')
     })
     await check('Bala signs in on the same laptop and sees none of it', async () => {
       await page.evaluate((login) => localStorage.setItem('ipd.login.v1', login), `dev.${TESTERS.bala.roll}`)
