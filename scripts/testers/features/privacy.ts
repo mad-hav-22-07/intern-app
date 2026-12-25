@@ -14,7 +14,7 @@ export const privacy: Feature = {
     const her = before.profile
 
     await check('Without a login the API answers nothing', async () => {
-      for (const path of ['/me', '/friends', '/forum/posts', '/bluebook/companies', '/assistant', '/feedback', '/exams', '/attempts', '/competitions', '/admin/people']) {
+      for (const path of ['/me', '/friends', '/forum/posts', '/bluebook/companies', '/assistant', '/feedback', '/interviews', '/exams', '/attempts', '/competitions', '/admin/people']) {
         same((await fetch(`${api}/api${path}`)).status, 401, `answer to ${path}`)
       }
     })

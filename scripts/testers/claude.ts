@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { setTimeout as wait } from 'node:timers/promises'
 import { eventsOf, messageOf, type Reply } from '../../api/test/claude'
 import { feedbackOn } from './caseFeedback'
+import { interviewLine, interviewReviewOn, isInterview } from './interviews'
 
 type Block = { type: string; content?: string }
 type Asked = { messages: { role: string; content: string | Block[] }[]; stream?: boolean }
@@ -22,22 +23,25 @@ function replyTo({ messages }: Asked): Reply {
   return { text: words.split(/(?<= )/) }
 }
 
-/** Stands in for Claude, so the assistant and the feedback on cases can be used without a key or any cost. Gives the settings that lead to it. */
+/** Stands in for Claude, so the assistant, the feedback on cases and the interviews can be used without a key or any cost. Gives the settings that lead to it. */
 export async function openClaude() {
   const server = createServer(async (request, response) => {
     const asked = JSON.parse(Buffer.concat(await request.toArray()).toString()) as Asked
-    if (!asked.stream) {
-      const { status = 200, wait: pause, body } = feedbackOn(asked.messages[0].content as string)
-      await wait(pause)
-      response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    const text = asked.messages[0].content as string
+    const inInterview = isInterview(text)
+    const line = inInterview && asked.stream ? interviewLine(text) : null
+    const whole = line ? line.refused : asked.stream ? null : inInterview ? interviewReviewOn(text) : feedbackOn(text)
+    if (whole) {
+      await wait(whole.wait)
+      response.writeHead(whole.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(whole.body))
       return
     }
     response.writeHead(200, { 'content-type': 'text/event-stream' })
     let first = true
-    for (const event of eventsOf(replyTo(asked))) {
+    for (const event of eventsOf(line?.reply ?? replyTo(asked))) {
       if (event.includes('text_delta')) {
         // Long enough for a check to see what stands there before the first word, and between two.
-        await wait(first ? 500 : 20)
+        await wait(first ? (line?.wait ?? 500) : 20)
         first = false
       }
       response.write(event)
