@@ -219,9 +219,9 @@ export function useForumThread(postId: string) {
         () => forumApi.editPost(postId, input),
         (thread, post) => ({ ...thread, post }),
       ),
-    addComment: (input: CommentInput) =>
+    addComment: (input: CommentInput, stop: AbortSignal) =>
       write(
-        () => forumApi.createComment(postId, input),
+        () => forumApi.createComment(postId, input, stop),
         ({ post, comments }, added) => {
           // Your own comment starts at the top, or it could land far below the box you wrote it in.
           ranks.current.set(added.id, Infinity)

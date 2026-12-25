@@ -12,6 +12,7 @@ import { countReplies, type CommentNode } from '@/components/forum/replies'
 import { useApp } from '@/context/AppContext'
 import { useAboveKeyboard } from '@/hooks/useAboveKeyboard'
 import { useAction } from '@/hooks/useForum'
+import { useLeaving } from '@/hooks/useLeaving'
 import { timeAgo } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
 import { cn } from '@/lib/cn'
@@ -21,7 +22,7 @@ const MAX_INDENT = 5
 
 export type CommentActions = {
   onVote: (comment: ForumComment, value: 1 | -1) => Promise<void>
-  onReply: (input: CommentInput) => Promise<unknown>
+  onReply: (input: CommentInput, stop: AbortSignal) => Promise<unknown>
   onEdit: (id: string, body: string) => Promise<unknown>
   onDelete: (id: string) => Promise<unknown>
   onReport: (id: string) => void
@@ -55,7 +56,8 @@ export function CommentBox({
   initial?: string
   label: string
   submitLabel: string
-  onSubmit: (body: string, isAnonymous: boolean) => Promise<unknown>
+  /** `stop` ends when the box goes away. A draft stays, so what is still waiting then must not be sent. */
+  onSubmit: (body: string, isAnonymous: boolean, stop: AbortSignal) => Promise<unknown>
   onCancel?: () => void
   anonymity?: { start: boolean }
   /** The post or comment being answered. Unsent text is kept under it. */
@@ -71,6 +73,7 @@ export function CommentBox({
   // A new comment starts as a small box, so the comments stay near the top.
   const [open, setOpen] = useState(Boolean(onCancel || body))
   const { error, run } = useAction()
+  const leaving = useLeaving()
 
   useEffect(() => {
     if (!draftKey) return
@@ -90,7 +93,7 @@ export function CommentBox({
     if (!valid) return
     setBusy(true)
     await run(async () => {
-      await onSubmit(body, anonymous)
+      await onSubmit(body, anonymous, leaving.current.signal)
       if (draftKey) localStorage.removeItem(draftKey)
       setBody('')
       onCancel?.()
@@ -264,7 +267,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
               anonymity={{ start: actions.startAnonymous }}
               draftId={comment.id}
               onCancel={() => setReplying(false)}
-              onSubmit={(body, isAnonymous) => actions.onReply({ parentId: comment.id, body, isAnonymous })}
+              onSubmit={(body, isAnonymous, stop) => actions.onReply({ parentId: comment.id, body, isAnonymous }, stop)}
             />
           </div>
         )}

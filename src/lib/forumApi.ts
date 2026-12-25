@@ -25,8 +25,8 @@ export const deletePost = (id: string) => api.delete(`/forum/posts/${id}`)
 export const acceptAnswer = (postId: string, commentId: string | null) =>
   api.put(`/forum/posts/${postId}/accepted`, { commentId })
 
-export const createComment = (postId: string, input: CommentInput) =>
-  api.post<ForumComment>(`/forum/posts/${postId}/comments`, input)
+export const createComment = (postId: string, input: CommentInput, stop: AbortSignal) =>
+  api.post<ForumComment>(`/forum/posts/${postId}/comments`, input, stop)
 export const editComment = (id: string, body: string) => api.patch<ForumComment>(`/forum/comments/${id}`, { body })
 export const deleteComment = (id: string) => api.delete(`/forum/comments/${id}`)
 

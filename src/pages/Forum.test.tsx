@@ -31,6 +31,10 @@ const post = {
 }
 const comment = { ...written, id: 'c1', parentId: null, body: 'A market size.', deleted: false, isMine: true }
 
+const refused = () => new Response('{"message":"Rate Exceeded."}', { status: 429 })
+/** Longer than the site waits before a second try, when `Math.random` gives 0. */
+const pastSecondTry = () => new Promise((resolve) => setTimeout(resolve, 800))
+
 let sent: unknown[]
 beforeEach(() => {
   sent = []
@@ -97,7 +101,7 @@ test('closing the dialog of a post that is still waiting to be sent stops it, si
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (init.method !== 'POST') return answer(url, init)
     refusals++
-    return new Response('{"message":"Rate Exceeded."}', { status: 429 })
+    return refused()
   })
   vi.spyOn(Math, 'random').mockReturnValue(0)
   open('/forum')
@@ -107,10 +111,34 @@ test('closing the dialog of a post that is still waiting to be sent stops it, si
   await userEvent.click(screen.getByRole('button', { name: 'Post' }))
   await waitFor(() => expect(refusals).toBe(1))
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-  // The second try would have come after half a second.
-  await new Promise((resolve) => setTimeout(resolve, 800))
+  await pastSecondTry()
   expect(refusals).toBe(1)
 
   await userEvent.click(screen.getByRole('button', { name: 'New post' }))
   expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe(post.title)
+})
+
+test.each([
+  { what: 'comment', box: 'Write an answer or a comment', button: 'Comment' },
+  { what: 'reply', box: 'Reply to Anonymous', button: 'Reply' },
+])('a $what that still waits when the student leaves the page is not sent, since its draft stays', async ({ what, box, button }) => {
+  let tries = 0
+  vi.stubGlobal('fetch', async (_url: string, { method }: RequestInit) => {
+    if (method === 'GET') return Response.json({ post, comments: [comment] })
+    tries++
+    return refused()
+  })
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  open('/forum/p1')
+  if (what === 'reply') await userEvent.click(await screen.findByRole('button', { name: 'Reply' }))
+  await userEvent.type(await screen.findByLabelText(box), 'Take the morning slot.')
+  await userEvent.click(screen.getAllByRole('button', { name: button }).at(-1)!)
+  await waitFor(() => expect(tries).toBe(1))
+  cleanup()
+  await pastSecondTry()
+  expect(tries).toBe(1)
+
+  open('/forum/p1')
+  if (what === 'reply') await userEvent.click(await screen.findByRole('button', { name: 'Reply' }))
+  expect((await screen.findByLabelText<HTMLTextAreaElement>(box)).value).toBe('Take the morning slot.')
 })

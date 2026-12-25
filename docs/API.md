@@ -28,9 +28,9 @@ Two refusals come before anything was read or saved, so the site sends the same 
   0.5 to 3 seconds, then up to 6, then up to 9. A 429 with an `error` is a limit of ours, and the site never repeats it.
 
 The waits are random, so that students who were refused together don't come back together. Leaving the page or signing out
-ends them, but a save goes on unless the dialog it was sent from is closed. Nothing else is ever repeated: after another
-failure, or once a reply from Claude has begun, the server may have saved something. A request that has already reached
-the database waits up to 35 seconds for it, and then fails with a 500.
+ends them, but a save goes on, unless it came from a dialog or a comment box that is gone. Nothing else is ever repeated:
+after another failure, or once a reply from Claude has begun, the server may have saved something. A request that has
+already reached the database waits up to 35 seconds for it, and then fails with a 500.
 
 `POST /api/wake` is what the sign-in page calls once when it opens, to start the sleeping live database early. It takes
 nothing, always answers 204, and asks the database at most once a minute from each copy, whoever calls.

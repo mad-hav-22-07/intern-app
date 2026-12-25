@@ -98,8 +98,8 @@ function Thread({ postId }: { postId: string }) {
   // Someone already anonymous here shouldn't reveal themselves by forgetting the toggle.
   const startAnonymous = [post, ...data.comments].some((x) => x.isMine && !x.author)
 
-  const addComment = async (input: CommentInput) => {
-    await thread.addComment(input)
+  const addComment = async (input: CommentInput, stop: AbortSignal) => {
+    await thread.addComment(input, stop)
     // As for posts: friends would see this count go up just as an anonymous comment appears.
     if (!input.isAnonymous) logActivity('forum')
   }
@@ -194,7 +194,7 @@ function Thread({ postId }: { postId: string }) {
             submitLabel="Comment"
             anonymity={{ start: startAnonymous }}
             draftId={post.id}
-            onSubmit={(body, isAnonymous) => addComment({ parentId: null, body, isAnonymous })}
+            onSubmit={(body, isAnonymous, stop) => addComment({ parentId: null, body, isAnonymous }, stop)}
           />
           {comments.length > 0 && (
             <div className="mt-6 border-t border-line">
