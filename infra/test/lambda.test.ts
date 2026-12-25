@@ -297,7 +297,7 @@ test('an answer to a case is checked in the released code', async () => {
   try {
     const body = { caseId: 'pc-chai-on-campus', answer: 'Cups: 7 x 8 = 65', solutionOpened: false }
     const reply = await ask('POST', '/api/feedback', { token: login('zz24b108'), body })
-    expect(reply).toMatchObject({ status: 200, body: { feedback: { problems: [{ quote: '7 x 8 = 65', sum: '7 × 8 = 56' }] } } })
+    expect(reply).toMatchObject({ status: 200, body: { feedback: { problems: [{ quote: '7 x 8 = 65', wrong: '7 × 8 comes to 56, not 65.' }] } } })
   } finally {
     globalThis.fetch = realFetch
   }
