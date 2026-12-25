@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
+import { LoadError } from '@/components/friends/Status'
 import { ResourceLink } from '@/components/study/ResourceLink'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Field'
@@ -91,7 +92,7 @@ function StudyRow({ resource, state }: { resource: Resource; state: ResourceStat
 
 /** What they ticked last, then the first thing in each section they haven't started, four rows in all. */
 function Study({ role }: { role: Role }) {
-  const { stateOf, loading } = useResourceState()
+  const { stateOf, loading, failed, retry } = useResourceState()
   const linked = role.sections.map((s) => s.resources.filter((r) => r.track || r.url))
   const unfinished = linked.map((section) =>
     section
@@ -119,6 +120,14 @@ function Study({ role }: { role: Role }) {
     </Link>
   )
 
+  if (failed) {
+    return (
+      <section>
+        <SectionTitle right={all}>Study material</SectionTitle>
+        <LoadError message="The study material didn’t load. Try again, or reload the page." onRetry={retry} />
+      </section>
+    )
+  }
   if (loading || !groups.length) {
     return (
       <section>

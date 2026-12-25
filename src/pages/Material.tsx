@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { LoadError } from '@/components/friends/Status'
 import { NoRole } from '@/components/study/NoRole'
 import { ResourceLink } from '@/components/study/ResourceLink'
 import { Button } from '@/components/ui/Button'
@@ -62,7 +63,7 @@ function Row({ resource, state }: { resource: Resource; state: ResourceState }) 
 
 export default function Material() {
   const { role } = useRole()
-  const { stateOf, loading } = useResourceState()
+  const { stateOf, loading, failed, retry } = useResourceState()
   const { params, set } = useFilterParams()
   if (!role) return <NoRole title="Study material" />
 
@@ -101,6 +102,11 @@ export default function Material() {
           Not done yet
         </label>
       </FilterBar>
+      {failed && (
+        <div className="mb-7">
+          <LoadError message="Your progress didn’t load. Try again, or reload the page." onRetry={retry} />
+        </div>
+      )}
 
       {withRows.map((section) => (
         <section
@@ -113,7 +119,7 @@ export default function Material() {
               {section.title}
             </h2>
             <p className="mt-0.5 text-xs tabular-nums text-muted">
-              {section.done} of {section.total} done
+              {loading ? `${section.total} in all` : `${section.done} of ${section.total} done`}
             </p>
           </div>
           <ul className="divide-y divide-line-soft">

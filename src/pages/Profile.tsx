@@ -3,6 +3,7 @@ import type { ForumStats } from '@shared/contracts/forum'
 import { ProfileForm } from '@/components/account/ProfileForm'
 import { StreakPanel } from '@/components/account/StreakPanel'
 import { BrowserNotices } from '@/components/friends/BrowserNotices'
+import { LoadError } from '@/components/friends/Status'
 import { Checkbox } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
@@ -45,7 +46,7 @@ function TargetRoles() {
 
 function StudyProgress() {
   const { profile, done } = useApp()
-  const progress = useTrackProgress()
+  const { data: progress, failed, retry } = useTrackProgress()
 
   const rows = useMemo(() => {
     const tracks = progress?.itemsByTrack
@@ -68,6 +69,7 @@ function StudyProgress() {
     ]
   }, [profile.targetRoles, done, progress])
 
+  if (failed) return <LoadError message="Your progress didn’t load. Try again, or reload the page." onRetry={retry} />
   return (
     <ul className="divide-y divide-line-soft">
       {rows.map((r) => (

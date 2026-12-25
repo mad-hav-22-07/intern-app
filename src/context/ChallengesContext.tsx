@@ -14,13 +14,14 @@ import { useNavigate } from 'react-router-dom'
 import type { Challenge } from '@shared/contracts/friends'
 import type { Live, watchChallenges } from '@/components/friends/watchChallenges'
 import { api, ApiError } from '@/lib/api'
+import { loadPart } from '@/lib/missingFile'
 import { hasUnsaved } from '@/lib/unsaved'
 import { useApp } from './AppContext'
 
 /** Loaded once there is something to show. Naming a paper needs every coding problem's data. */
 const ChallengeNotices = lazy(() =>
   // Without it, as when a new version went live since the page loaded, the count in the sidebar still works.
-  import('@/components/friends/ChallengeNotices').catch(() => ({ default: () => null })),
+  loadPart(() => import('@/components/friends/ChallengeNotices')).catch(() => ({ default: () => null })),
 )
 
 type Ctx = Omit<Live, 'hasNew' | 'challenges'> & {
@@ -56,6 +57,7 @@ export function ChallengesProvider({ children }: { children: ReactNode }) {
   const [failure, setFailure] = useState<string | null>(null)
   const [popupSlot, setPopupSlot] = useState<HTMLElement | null>(null)
   const [said, say] = useState('')
+  const [attempt, askAgain] = useReducer((n: number) => n + 1, 0)
   const watch = useRef<ReturnType<typeof watchChallenges> | null>(null)
   const hadNew = useRef(false)
   hadNew.current ||= live?.hasNew ?? false
@@ -66,23 +68,23 @@ export function ChallengesProvider({ children }: { children: ReactNode }) {
       if (error instanceof ApiError && error.status === 401) signOut()
       else setFailure((error as Error).message)
     }
-    void import('@/components/friends/watchChallenges').then(
+    void loadPart(() => import('@/components/friends/watchChallenges')).then(
       (module) => {
         if (isOpen) watch.current = module.watchChallenges({ id, rollNo }, setLive, onFail)
       },
-      () => setFailure('Your challenges didn’t load. Reload the page.'),
+      () => isOpen && setFailure('Your challenges didn’t load. Try again, or reload the page.'),
     )
     return () => {
       isOpen = false
       watch.current?.stop()
       watch.current = null
     }
-  }, [id, rollNo, signOut])
+  }, [id, rollNo, signOut, attempt])
 
   const refresh = useCallback(async () => {
-    if (!watch.current) return
     setFailure(null)
-    await watch.current.refresh()
+    if (watch.current) await watch.current.refresh()
+    else askAgain()
   }, [])
   const checkClock = useCallback(() => watch.current?.checkClock(), [])
 

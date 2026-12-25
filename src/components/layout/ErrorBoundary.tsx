@@ -36,9 +36,11 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="w-full max-w-md">
           <h1 className="text-xl font-semibold">This page didn’t load</h1>
           <p className="mt-1 text-sm text-muted">
-            {isMissingFile(error)
-              ? 'The site may be busy, or was updated a moment ago. Wait a minute, then reload.'
-              : 'Reload to try again.'}{' '}
+            {!isMissingFile(error)
+              ? 'Reload to try again.'
+              : navigator.onLine
+                ? 'The site may be busy, or was updated a moment ago. Wait a minute, then reload.'
+                : 'You are offline. Check your connection, then reload.'}{' '}
             If it keeps happening, send this line to the team:
           </p>
           <pre className="mt-3 overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-2xs">{error.message}</pre>

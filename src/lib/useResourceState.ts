@@ -21,15 +21,18 @@ export type ResourceState = {
   effort?: string
 }
 
-/** A resource with a tracker is done when every item in it is. The rest have one checkbox. */
+/**
+ * A resource with a tracker is done when every item in it is. The rest have one checkbox. It is still `loading` after
+ * the trackers have `failed` to arrive, until a `retry` gets them.
+ */
 export function useResourceState() {
   const { done } = useApp()
-  const progress = useTrackProgress()
+  const { data: progress, failed, retry } = useTrackProgress()
 
-  return useMemo(() => {
+  const stateOf = useMemo(() => {
     const position = new Map(done.map((id, i) => [id, i]))
     const ticked = new Set(progress ? done.flatMap(progress.copiesOf) : done)
-    const stateOf = (r: Resource): ResourceState => {
+    return (r: Resource): ResourceState => {
       if (!r.track) return { isDone: ticked.has(r.id), items: null, effort: r.effort }
       if (!progress) return { isDone: false, items: null }
       const ids = progress.itemsByTrack[r.track]
@@ -47,6 +50,7 @@ export function useResourceState() {
         effort: progress.effortByTrack[r.track],
       }
     }
-    return { stateOf, loading: progress === null }
   }, [done, progress])
+
+  return { stateOf, loading: progress === null, failed, retry }
 }

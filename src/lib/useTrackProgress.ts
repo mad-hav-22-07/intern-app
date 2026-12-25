@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loadPart } from '@/lib/missingFile'
 
 /** What to do next in a tracker: the first item left after the latest one ticked. */
 export function nextItem<T extends { id: string }>(items: T[], ticked: Set<string>, latest?: string) {
@@ -25,21 +26,30 @@ type TrackProgress = Awaited<ReturnType<typeof load>>
 
 let cached: TrackProgress | null = null
 
-/** What the trackers hold. Null until its own download, about 260 KB, has arrived. */
+/** What the trackers hold, in `data`. Null until its own download, about 260 KB, has arrived. */
 export function useTrackProgress() {
   const [data, setData] = useState(cached)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (cached) return
     let alive = true
-    load().then((loaded) => {
-      cached = loaded
-      if (alive) setData(loaded)
-    })
+    loadPart(load).then(
+      (loaded) => {
+        cached = loaded
+        if (alive) setData(loaded)
+      },
+      () => alive && setFailed(true),
+    )
     return () => {
       alive = false
     }
-  }, [])
+  }, [attempt])
 
-  return data
+  const retry = () => {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
+  return { data, failed, retry }
 }
