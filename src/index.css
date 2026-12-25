@@ -130,7 +130,7 @@
 @media (width < 64rem) {
   :root {
     --bar: calc(3.5rem + env(safe-area-inset-top));
-    scroll-padding-top: var(--bar);
+    scroll-padding-block: var(--bar) var(--keyboard);
   }
   /* iPhones zoom in on a field with smaller text. Outside the layers, so it wins over `text-sm`. */
   input,

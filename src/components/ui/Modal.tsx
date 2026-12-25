@@ -63,7 +63,8 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
 
   // In <body>, so no ancestor's overflow or transform can clip it.
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4 max-lg:px-(--edge) max-lg:pb-[calc(1rem+var(--safe-bottom)+var(--keyboard))] max-lg:pt-[calc(1rem+env(safe-area-inset-top))]">
+    // Its height on a phone is what the keyboard leaves, which an iPhone's window doesn't tell.
+    <div className="fixed inset-0 z-50 grid place-items-center p-4 max-lg:[container-type:size] max-lg:px-(--edge) max-lg:pb-[calc(1rem+var(--safe-bottom)+var(--keyboard))] max-lg:pt-[calc(1rem+env(safe-area-inset-top))]">
       {/* The second click of a double click on whatever opened this lands here, and shouldn't close it. */}
       <div className="anim-fade absolute inset-0 bg-scrim" onClick={(e) => e.detail < 2 && onClose()} />
       <div
@@ -77,7 +78,7 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
           'anim-in relative flex max-h-[90dvh] w-full flex-col rounded-2xl border border-line bg-surface shadow-float outline-none',
           'max-lg:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-var(--safe-bottom)-var(--keyboard))]',
           // Not enough height to keep the title and the buttons in view.
-          'low:block low:overflow-y-auto',
+          '[@container(height<30rem)]:block [@container(height<30rem)]:overflow-y-auto',
           wide ? 'max-w-2xl' : 'max-w-md',
         )}
       >
@@ -97,7 +98,7 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
             <X className="size-4" />
           </button>
         </div>
-        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6 max-lg:overscroll-contain max-sm:p-5 low:overflow-visible">{children}</div>}
+        {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6 max-lg:overscroll-contain max-sm:p-5 [@container(height<30rem)]:overflow-visible">{children}</div>}
         {footer && (
           <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-5 max-sm:pb-5', !children && 'pt-6')}>
             {footer}

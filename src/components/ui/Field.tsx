@@ -91,7 +91,7 @@ export function Checkbox({
           {icon && <span className="mr-1.5 inline-block align-[-2px]">{icon}</span>}
           {label}
         </span>
-        {sub && <span className="mt-0.5 block truncate text-xs text-muted">{sub}</span>}
+        {sub && <span className="mt-0.5 block truncate text-xs text-muted max-lg:whitespace-normal">{sub}</span>}
       </span>
     </button>
   )
