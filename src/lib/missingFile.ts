@@ -1,3 +1,5 @@
+import { isSaving } from '@/lib/api'
+
 const KEY = 'ipd.reloads.page'
 
 /** The address this page was opened at, and how often `reloadWhenReady` has already reloaded it there. */
@@ -28,8 +30,8 @@ window.addEventListener('vite:preloadError', ({ payload }) => {
 /** True if a file of the site was refused, or is gone since a release. */
 export const isMissingFile = (error: Error) => missing.has(error)
 
-/** The browser would ask before it leaves, because a paper is open or a save is still on its way. */
-const wouldAsk = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+/** Something is still being saved, or the browser would ask before it leaves, because a paper is open. */
+const wouldLose = () => isSaving() || !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
 
 /**
  * Reloads once the server answers, at most twice at one address. Only call it where the page is already gone. It returns
@@ -46,7 +48,7 @@ export function reloadWhenReady(onGiveUp: () => void) {
       if (stopped) return
       const reply = await fetch(window.location.href, { signal: AbortSignal.timeout(10_000) }).catch(() => null)
       if (stopped) return
-      if (!reply?.ok || wouldAsk()) continue
+      if (!reply?.ok || wouldLose()) continue
       sessionStorage.setItem(KEY, String(reloads + 1))
       window.location.reload()
       return

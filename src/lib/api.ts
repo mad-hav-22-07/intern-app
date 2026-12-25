@@ -150,11 +150,21 @@ async function send(
   }
 }
 
+let saves = 0
+/** True while a save waits for its turn or its answer, also after the student has left the page that sent it. */
+export const isSaving = () => saves > 0
+
 async function request<T>(method: string, path: string, body?: unknown, stop?: AbortSignal): Promise<T> {
-  // A save that is on its way may arrive all the same, so it is left to finish.
-  const res = await send(method, path, body, TIMEOUT_MS, stop, method === 'GET' ? stop : undefined)
-  if (res.status === 204) return undefined as T
-  return (await res.json().catch(() => null)) as T
+  const isSave = method !== 'GET'
+  if (isSave) saves++
+  try {
+    // A save that is on its way may arrive all the same, so it is left to finish.
+    const res = await send(method, path, body, TIMEOUT_MS, stop, isSave ? undefined : stop)
+    if (res.status === 204) return undefined as T
+    return (await res.json().catch(() => null)) as T
+  } finally {
+    if (isSave) saves--
+  }
 }
 
 /** Gives each line of a reply as soon as it has arrived. */

@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { Page, Route } from 'playwright-core'
+import type { Thread } from '@shared/contracts/forum'
 import { lacks, Mismatch, same } from '../check'
 import { PHONE, type Feature } from '../visit'
 
@@ -132,6 +133,22 @@ export const missingFiles: Feature = {
       await opens(page, 'Pair Sum')
       same(events, ['saved', 'reloaded'], 'what happened:')
       await page.unrouteAll()
+    })
+    await check('A vote that a busy server refused still counts when the next page has to reload', async () => {
+      const post = { topic: 'general', flair: 'Question', title: 'Which slot for Quant?', body: 'Any advice?', isAnonymous: false }
+      const { id } = (await asha.api('POST', '/forum/posts', post)).json<{ id: string }>()
+      const bala = await open('bala')
+      await bala.go(`/forum/${id}`)
+      // The vote is sent again after 1.75 s, and the page would reload after 1 s.
+      await bala.page.evaluate('Math.random = () => 0.5')
+      let votes = 0
+      await bala.page.route('**/api/forum/votes', (route) => (votes++ ? route.fallback() : refuse(route)))
+      await refuseFile(bala.page, 'Friends')
+      await bala.page.getByRole('button', { name: 'Upvote' }).first().click()
+      await bala.page.getByRole('link', { name: 'Friends', exact: true }).first().click()
+      await opens(bala.page, 'Friends')
+      const { score } = (await asha.api('GET', `/forum/posts/${id}`)).json<Thread>().post
+      same(score, 1, 'score of the post:')
     })
     await check('In an interview she opens the tour and its file is refused. The interview stays as it was', async () => {
       const chitra = await open('chitra')
