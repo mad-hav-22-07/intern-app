@@ -519,6 +519,20 @@ test.each<[string, typeof line, keyof typeof TO_STUDENT, paid: boolean]>([
   expect((await status()).interviewsLeftToday).toBe(INTERVIEWS_A_DAY - 1)
 })
 
+test('when Claude says how long to wait, the answer is sent once more, and is one turn', async () => {
+  const id = await begin()
+  line = () => {
+    if (sent.length > 1) return say(PUSH)()
+    const response = refused(429)()
+    response.headers.set('retry-after', '1')
+    return response
+  }
+  expect((await turn(id, said(1))).last).toEqual({ type: 'done', next: { question: 1, followUp: 1 } })
+  expect(sent).toHaveLength(2)
+  expect(await row(id)).toMatchObject({ path: [1, 1], calls: 1, busyUntil: null })
+  expect((await status()).interviewsLeftToday).toBe(INTERVIEWS_A_DAY - 1)
+})
+
 test('a slow reply is stopped before the browser gives up', async () => {
   const id = await begin()
   const clock = new AbortController()

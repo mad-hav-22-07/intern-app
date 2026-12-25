@@ -100,7 +100,7 @@ export async function* converse({
         output_config: { effort: 'low' },
       },
       signal,
-      usage.requests > 1,
+      { worked: usage.requests > 1, written },
     )
     const message: Anthropic.Message = yield* asText(pieces, written)
     written ||= message.content.some((block) => block.type === 'text' && block.text)

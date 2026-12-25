@@ -100,6 +100,8 @@ export const forumPosts = pgTable(
     index('forum_posts_created_idx').on(t.createdAt.desc()),
     index('forum_posts_topic_idx').on(t.topic, t.createdAt.desc()),
     index('forum_posts_search_idx').using('gin', t.search),
+    index('forum_posts_author_idx').on(t.authorId, t.createdAt),
+    index('forum_posts_accepted_idx').on(t.acceptedCommentId),
   ],
 )
 
@@ -126,6 +128,7 @@ export const forumComments = pgTable(
   (t) => [
     index('forum_comments_post_idx').on(t.postId, t.createdAt),
     index('forum_comments_parent_idx').on(t.parentId),
+    index('forum_comments_author_idx').on(t.authorId, t.createdAt),
   ],
 )
 
@@ -147,6 +150,9 @@ export const forumVotes = pgTable(
   (t) => [
     uniqueIndex('forum_votes_post_uniq').on(t.userId, t.postId),
     uniqueIndex('forum_votes_comment_uniq').on(t.userId, t.commentId),
+    // Deleting a post or a comment looks its votes and reports up by these.
+    index('forum_votes_post_idx').on(t.postId),
+    index('forum_votes_comment_idx').on(t.commentId),
     check('forum_votes_one_target', sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
     check('forum_votes_value_ok', sql`${t.value} in (-1, 1)`),
   ],
@@ -167,6 +173,8 @@ export const forumReports = pgTable(
   (t) => [
     uniqueIndex('forum_reports_post_uniq').on(t.userId, t.postId),
     uniqueIndex('forum_reports_comment_uniq').on(t.userId, t.commentId),
+    index('forum_reports_post_idx').on(t.postId),
+    index('forum_reports_comment_idx').on(t.commentId),
     check('forum_reports_one_target', sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
   ],
 )
@@ -192,6 +200,7 @@ export const friendships = pgTable(
       sql`greatest(${t.requesterId}, ${t.addresseeId})`,
     ),
     index('friendships_addressee_idx').on(t.addresseeId),
+    index('friendships_requester_idx').on(t.requesterId),
     check('friendships_not_self', sql`${t.requesterId} <> ${t.addresseeId}`),
     check('friendships_status_ok', sql`${t.status} in ('pending', 'accepted')`),
   ],
