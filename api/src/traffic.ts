@@ -10,11 +10,13 @@ export type RequestSample = {
   dbMs?: number
   /** Goes with `dbMs`: how long the request waited for the database to wake. 0 when it was awake. */
   wakeMs?: number
+  /** Only there when the database didn't wake in time. */
+  wakeFailed?: true
 }
 
 export const UNKNOWN_ADDRESS = 'unknown address'
 
-type DbTimer = { running: number; since: number; total?: number; wake: number }
+type DbTimer = { running: number; since: number; total?: number; wake: number; wakeFailed?: true }
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -42,6 +44,12 @@ export function waitedForWake(ms: number) {
   if (timer) timer.wake = Math.max(timer.wake, ms)
 }
 
+/** Called by the same code when it stops waiting. */
+export function gaveUpOnWake() {
+  const timer = currentTimer.getStore()
+  if (timer) timer.wakeFailed = true
+}
+
 /** Logs one line per request, and passes the same numbers to `record`. */
 export function measureRequests(app: FastifyInstance, record: (sample: RequestSample) => void) {
   app.decorateRequest('dbTimer', null as unknown as DbTimer)
@@ -58,6 +66,7 @@ export function measureRequests(app: FastifyInstance, record: (sample: RequestSa
     if (request.dbTimer.total !== undefined) {
       sample.dbMs = Math.round(request.dbTimer.total)
       sample.wakeMs = Math.round(request.dbTimer.wake)
+      if (request.dbTimer.wakeFailed) sample.wakeFailed = true
     }
     request.log.info(sample, 'request')
     record(sample)

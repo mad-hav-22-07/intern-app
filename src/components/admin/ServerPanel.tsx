@@ -1,4 +1,4 @@
-import type { Delay, ServerRange, ServerStats } from '@shared/contracts/admin'
+import { ENOUGH_REQUESTS, isSlowRoute, SLOW, type Delay, type ServerRange, type ServerStats } from '@shared/contracts/admin'
 import { useState } from 'react'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Badge } from '@/components/ui/Badge'
@@ -16,12 +16,8 @@ const RANGES: { value: ServerRange; label: string }[] = [
   { value: 'week', label: 'Last 7 days' },
 ]
 
-const SLOW_MEDIAN = 300
-const SLOW_TAIL = 2000
-const SLOW_DATABASE = 200
-/** With fewer, one unlucky request makes a server look slow. */
-const ENOUGH_REQUESTS = 20
-const FULL_MINUTES = 5
+/** From here to `ENOUGH_REQUESTS`, a new copy starting can explain some of the delay, but not seconds of it. */
+const FEW_REQUESTS = 5
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
@@ -43,25 +39,42 @@ type Row = {
 
 const canJudge = (delay: Delay) => delay.requests >= ENOUGH_REQUESTS
 const isSlow = (spent: Delay | null, median: number, slowest = Infinity) =>
-  spent !== null && canJudge(spent) && (spent.median > median || spent.slowest > slowest)
+  spent !== null &&
+  (canJudge(spent)
+    ? spent.median > median || spent.slowest > slowest
+    : spent.requests >= FEW_REQUESTS && spent.median > SLOW.slowest)
 /** The slowest 5%, or the slowest one where 5% isn't even one request. */
 const tail = (delay: Delay) => time(canJudge(delay) ? delay.slowest : delay.longest)
 
+/** Says nothing of requests that gave up on a sleeping database: that has its own row. */
+function errorsTodo({ errors, routes, waking }: ServerStats) {
+  if (!errors) return false
+  const byAddress = (routes ?? []).reduce((sum, r) => sum + r.errors, 0)
+  const crashed = errors - byAddress - (waking?.gaveUp ?? 0)
+  const why = 'the server crashed or ran out of time. Its log in CloudWatch says why.'
+  if (byAddress > 0) {
+    const others = crashed > 0 ? ` ${count(crashed)} more ${crashed === 1 ? 'is' : 'are'} not in the table, because ${why}` : ''
+    return `Someone saw an error. The table below shows which address failed: that is what to fix.${others}`
+  }
+  return crashed > 0 && `Someone saw an error because ${why}`
+}
+
 function rowsOf(stats: ServerStats): Row[] {
   const { requests, errors, refused, delay, database, waking, live } = stats
+  const gaveUp = waking?.gaveUp ?? 0
   const wait = (spent: Delay | null, otherwise: string) => ({
     value: spent ? time(spent.median) : stats.routes && otherwise,
     detail: spent
       ? canJudge(spent)
         ? `slowest 5%: over ${tail(spent)}`
-        : `slowest: ${tail(spent)}. Too few to judge`
+        : `slowest: ${tail(spent)}. Too few to judge the slowest 5%`
       : undefined,
   })
   const amount = (n: number | null) => (n === null ? null : count(n))
-  const fullMinutes = live?.databaseFullMinutes ?? 0
-  const isFull = fullMinutes >= FULL_MINUTES
-  const isDatabaseSlow = isSlow(database, SLOW_DATABASE)
-  const slowestAddress = 'look into the slowest address in the table below, apart from the assistant.'
+  const isDatabaseSlow = isSlow(database, SLOW.database)
+  const slowestAddress = stats.routes?.some(isSlowRoute)
+    ? 'look into the addresses marked in the table below.'
+    : 'look into the slowest address in the table below, apart from the assistant.'
 
   return [
     {
@@ -74,19 +87,16 @@ function rowsOf(stats: ServerStats): Row[] {
       name: 'Delay',
       ...wait(delay, requests ? 'None to time' : 'No requests'),
       todo:
-        isSlow(delay, SLOW_MEDIAN, SLOW_TAIL) &&
+        isSlow(delay, SLOW.median, SLOW.slowest) &&
         (isDatabaseSlow ? 'The database is why: see “Waiting for the database”.' : `To fix it, ${slowestAddress}`),
-      meaning: `How long a typical request takes. Under ${time(SLOW_MEDIAN)} is normal, with the slowest 5% under ${time(SLOW_TAIL)}. Waking the database and the assistant’s replies take longer by nature, so they aren’t counted.`,
+      meaning: `How long a typical request takes. Under ${time(SLOW.median)} is normal, with the slowest 5% under ${time(SLOW.slowest)}. With only ${FEW_REQUESTS} to ${ENOUGH_REQUESTS - 1} requests it is marked if a typical one takes over ${time(SLOW.slowest)}, and with fewer not at all. Waking the database and the assistant’s replies take longer by nature, so they aren’t counted.`,
     },
     {
       name: 'Errors',
       value: amount(errors),
-      todo:
-        Boolean(errors) &&
-        (stats.routes?.some((r) => r.errors > 0)
-          ? 'Someone saw an error. The table below shows which address failed: that is what to fix.'
-          : 'Someone saw an error because the server crashed or ran out of time. Its log in CloudWatch says why.'),
-      meaning: 'Requests that failed because of us. 0 is normal.',
+      detail: gaveUp ? `${count(gaveUp)} gave up while the database was waking` : undefined,
+      todo: errorsTodo(stats),
+      meaning: `Requests that failed because of us. 0 is normal.${gaveUp ? ' For those that gave up, see “Database woke up”.' : ''}`,
     },
     {
       name: 'Told to slow down',
@@ -111,32 +121,44 @@ function rowsOf(stats: ServerStats): Row[] {
       ...wait(database, 'Not used'),
       todo:
         isDatabaseSlow &&
-        (isFull ? 'The database is full: see “Database size”.' : `Some address asks too much of the database: ${slowestAddress}`),
-      meaning: `The part of the delay spent on the database. Under ${time(SLOW_DATABASE)} is normal. Waking it is counted apart.`,
+        (live?.databaseFullMinutes ? 'The database is full: see “Database size”.' : `Some address asks too much of the database: ${slowestAddress}`),
+      meaning: `The part of the delay spent on the database. Under ${time(SLOW.database)} is normal, and few requests are judged as for the delay. Waking it is counted apart.`,
     },
-    ...(live
+    ...(live || waking
       ? [
           {
             name: 'Database woke up',
-            value: live.databaseWakes === null ? null : `${count(live.databaseWakes)} ${live.databaseWakes === 1 ? 'time' : 'times'}`,
+            value: live?.databaseWakes == null ? null : `${count(live.databaseWakes)} ${live.databaseWakes === 1 ? 'time' : 'times'}`,
             detail: waking
-              ? waking.requests === 1
-                ? `1 request waited ${time(waking.longest)}`
-                : `${count(waking.requests)} requests waited, typically ${time(waking.median)}, at most ${time(waking.longest)}`
+              ? (waking.requests === 1
+                  ? `1 request waited ${time(waking.longest)}`
+                  : `${count(waking.requests)} requests waited, typically ${time(waking.median)}, at most ${time(waking.longest)}`) +
+                (gaveUp ? `. ${count(gaveUp)} of these gave up` : '')
               : stats.routes
                 ? 'nobody had to wait'
                 : undefined,
-            meaning:
-              'To save money it sleeps after 30 minutes without visitors, and the next visitor waits up to about 30 s. That is normal after a quiet spell, so there is nothing to do. After more than a day asleep the first try can fail, and the second then works.',
+            todo:
+              waking?.stillAsleep &&
+              'Nobody has got through to the database since the last request gave up. Wait two minutes and press Refresh. If this is still marked, the database isn’t waking: open it in RDS, in the AWS console, and look at its events.',
+            meaning: `To save money it sleeps after 30 minutes without visitors, and the next visitor waits up to about 30 s.${
+              waking?.stillAsleep
+                ? ''
+                : ' That is normal after a quiet spell, so there is nothing to do. After more than a day asleep the first try can fail, and the second then works.'
+            }`,
           },
+        ]
+      : []),
+    ...(live
+      ? [
           {
             name: 'Database size',
             value: live.databaseUnits === null ? null : `${live.databaseUnits} units`,
             detail: live.databasePercent === null ? undefined : `${Math.round(live.databasePercent)}% of its limit`,
             todo:
-              isFull &&
-              `Visitors kept it at its limit and busy for ${fullMinutes} minutes in a row, so pages may have been slow. Raise serverlessV2MaxCapacity in infra/data-stack.ts and release. Each unit costs $0.18 an hour while it is used.`,
-            meaning: `The most it grew to. It grows and shrinks by itself, up to a limit we set. For some minutes after waking it always goes to 100% to get itself ready. It is marked only if visitors keep it busy there for ${FULL_MINUTES} minutes.`,
+              Boolean(live.databaseFullMinutes) &&
+              `Visitors kept it at its limit and busy for ${count(live.databaseFullMinutes!)} minutes, so pages may have been slow. Raise serverlessV2MaxCapacity in infra/data-stack.ts and release. Each unit costs $0.18 an hour while it is used.`,
+            meaning:
+              'The most it grew to. It grows and shrinks by itself, up to a limit we set. For some minutes after waking it always goes to 100% to get itself ready. It is marked only if visitors keep it busy there for 5 of any 10 minutes.',
           },
           {
             name: 'Copies at once',
@@ -227,9 +249,10 @@ export default function ServerPanel() {
             <section>
               <SectionTitle>Slowest addresses, and any that failed</SectionTitle>
               <p className="-mt-2 mb-4 max-w-[90ch] text-xs text-muted">
-                Under {time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. An
-                address with under {ENOUGH_REQUESTS} requests shows its slowest one, and one alone says little. The
-                code behind each is in api/src/modules.
+                Under {time(SLOW.median)} is normal for a typical request and under {time(SLOW.slowest)} for the slowest 5%,
+                except for the assistant, which waits for Claude. An address with under {ENOUGH_REQUESTS} requests shows
+                its slowest one and isn’t marked as slow, because one alone says little. The code behind each is in
+                api/src/modules.
               </p>
               <Table>
                 <thead>
@@ -243,8 +266,21 @@ export default function ServerPanel() {
                 </thead>
                 <tbody>
                   {stats.routes.map((r) => (
-                    <tr key={r.route}>
-                      <Td className="truncate font-mono text-xs" title={r.route}>{r.route}</Td>
+                    <tr key={r.route} className="align-top">
+                      <Td>
+                        <p className="flex items-center gap-2">
+                          <span className="truncate font-mono text-xs" title={r.route}>{r.route}</span>
+                          {isSlowRoute(r) && <Badge tone="warn" className="shrink-0">Look at this</Badge>}
+                        </p>
+                        {isSlowRoute(r) && (
+                          <p className="mt-0.5 text-xs">
+                            {r.delay!.median > SLOW.median ? 'Slow for most requests. ' : 'Slow for some requests. '}
+                            {stats.live?.databaseFullMinutes
+                              ? 'The database was full: see to “Database size” first, then look here again.'
+                              : 'Look into its code, starting with what it asks the database.'}
+                          </p>
+                        )}
+                      </Td>
                       <Td className={number}>{count(r.requests)}</Td>
                       <Td className={number}>{r.delay ? time(r.delay.median) : '–'}</Td>
                       <Td className={number}>{r.delay ? tail(r.delay) : '–'}</Td>

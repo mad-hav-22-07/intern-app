@@ -37,6 +37,23 @@ test('a request that waited for the database to wake is marked with how long, an
   expect(JSON.parse(log[0])).toMatchObject({ route: 'GET /api/me', wakeMs: waited.wakeMs })
 })
 
+test('a request that stopped waiting for the database says so, and one that only waited doesn’t', async () => {
+  await migrateAurora(aurora.db)
+  const app = await open(async () => {})
+  const me = () => app.inject({ url: '/api/me', headers: { authorization: 'Bearer dev.zz24b101' } })
+  aurora.sleep(1)
+  await me()
+  aurora.sleep(100)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const asking = me()
+  await vi.waitFor(() => expect(aurora.refusalsLeft()).toBeLessThan(100))
+  vi.setSystemTime(Date.now() + 36_000)
+  expect((await asking).statusCode).toBe(500)
+  expect(samples[0]).not.toHaveProperty('wakeFailed')
+  expect(samples[1]).toMatchObject({ status: 500, wakeFailed: true })
+  expect(samples[1].wakeMs).toBeGreaterThan(35_000)
+})
+
 test('waking asks a sleeping database once, doesn’t wait for it, and tells nobody how it went', async () => {
   const app = await open(await auroraWaker(auroraNames))
   const wake = async () => {

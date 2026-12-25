@@ -9,9 +9,9 @@ import type {
   StartQueryCommandInput,
   StartQueryCommandOutput,
 } from '@aws-sdk/client-cloudwatch-logs'
-import type { Delay, ServerRange } from '@shared/contracts/admin'
+import { CLAUDE_ROUTES, type Delay, type ServerRange } from '@shared/contracts/admin'
 import { UNKNOWN_ADDRESS } from '../../traffic'
-import { CLAUDE_ROUTE, IGNORED_ROUTES, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
+import { IGNORED_ROUTES, RANGE_SECONDS, worthALook, type ServerNumbers } from './memory'
 
 export type Aws = {
   metrics: (input: GetMetricDataCommandInput) => Promise<GetMetricDataCommandOutput>
@@ -82,14 +82,27 @@ type Minutes = Map<number, number>
 const START_UP_MS = 10 * MINUTE_MS
 const FULL_PERCENT = 80
 
+/** Visitors come unevenly, so a full database has quieter minutes too. */
+const FULL_MINUTES = 5
+const FULL_WITHIN_MS = 10 * MINUTE_MS
+
+/** How many of these minutes lie in a spell of ten with at least five of them. */
+function minutesInSpells(full: number[]) {
+  const inSpell = new Set<number>()
+  full.forEach((from, i) => {
+    const spell = full.slice(i, i + FULL_MINUTES)
+    if (spell.length === FULL_MINUTES && spell.at(-1)! - from < FULL_WITHIN_MS) spell.forEach((at) => inSpell.add(at))
+  })
+  return inSpell.size
+}
+
 /** Reads from `START_UP_MS` before `start`, to know whether the first minutes still belong to a wake. */
 function databaseAtWork(points: (id: string) => Minutes, start: number, end: number) {
   const [units, percent, processor, requests] = ['units', 'percent', 'processor', 'invocations'].map(points)
   let wakes = 0
   let wokeAt = -Infinity
   let asleep = false
-  let inARow = 0
-  let fullMinutes = 0
+  const full: number[] = []
   for (let at = start - START_UP_MS; at < end; at += MINUTE_MS) {
     const size = units.get(at)
     if (size === undefined) continue
@@ -98,23 +111,24 @@ function databaseAtWork(points: (id: string) => Minutes, start: number, end: num
       if (at >= start) wakes++
     }
     asleep = size === 0
-    const full = percent.get(at)! > FULL_PERCENT && processor.get(at)! > FULL_PERCENT && requests.has(at)
-    inARow = full && at >= start && at - wokeAt >= START_UP_MS ? inARow + 1 : 0
-    fullMinutes = Math.max(fullMinutes, inARow)
+    const busy = percent.get(at)! > FULL_PERCENT && processor.get(at)! > FULL_PERCENT && requests.has(at)
+    if (busy && at >= start && at - wokeAt >= START_UP_MS) full.push(at)
   }
-  return { wakes, fullMinutes }
+  return { wakes, fullMinutes: minutesInSpells(full) }
 }
 
 // Lines from before `wakeMs` was logged can't say that the database woke, so waiting over 3 seconds for it
 // counts as that: nothing else took so long then. `dbMs > 3000` can go a week, the longest range, after
 // `wakeMs` is live.
-const LINES = `fields case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as slowedDown,
-  case(wakeMs > 0, 'waking', route = '${CLAUDE_ROUTE}', 'claude', ispresent(wakeMs), 'ours', dbMs > 3000, 'waking', 'ours') as kind
+const LINES = `fields toMillis(@timestamp) as at, case(status >= 500, 1, 0) as failed, case(status = 429, 1, 0) as slowedDown,
+  case(status < 500, 0, ispresent(wakeFailed), 1, 0) as gaveUp,
+  case(wakeMs > 0, 'waking', ${CLAUDE_ROUTES.map((route) => `route = '${route}', 'claude'`).join(', ')}, ispresent(wakeMs), 'ours', dbMs > 3000, 'waking', 'ours') as kind
 | filter ispresent(route) and route not in ${JSON.stringify(IGNORED_ROUTES)} and route not like '${UNKNOWN_ADDRESS}'`
 const COMMON =
-  'count(*) as requests, sum(failed) as errors, pct(ms, 50) as median, pct(ms, 95) as slowest, max(ms) as longest'
+  'count(*) as requests, sum(failed) as errors, sum(gaveUp) as gaveUps, pct(ms, 50) as median, pct(ms, 95) as slowest, max(ms) as longest'
 const TOTALS = `${LINES}
-| stats ${COMMON}, sum(slowedDown) as refused, count(dbMs) as dbRequests, pct(dbMs, 50) as dbMedian,
+| fields case(gaveUp = 1, at, 0) as gaveUpAt, case(failed = 1, 0, ispresent(wakeFailed), 0, ispresent(dbMs), at, 0) as reachedAt
+| stats ${COMMON}, max(gaveUpAt) as lastGaveUp, max(reachedAt) as lastReached, sum(slowedDown) as refused, count(dbMs) as dbRequests, pct(dbMs, 50) as dbMedian,
   pct(dbMs, 95) as dbSlowest, max(dbMs) as dbLongest by kind`
 const ROUTES = `${LINES}
 | stats ${COMMON} by route, kind`
@@ -150,7 +164,7 @@ function byRoute(rows: LogRow[]) {
     return {
       route,
       requests: total(own, 'requests'),
-      errors: total(own, 'errors'),
+      errors: total(own, 'errors') - total(own, 'gaveUps'),
       delay: delayOf(own.find((r) => r.kind !== 'waking')),
     }
   })
@@ -234,6 +248,11 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
       const totals = log?.totals
       const ofKind = (kind: string) => totals?.find((r) => r.kind === kind)
       const ours = ofKind('ours')
+      const woke = ofKind('waking')
+      const wait = delayOf(woke)
+      const last = (field: string) => Math.max(0, ...(totals ?? []).map((r) => whole(r[field])))
+      const gaveUpAt = last('lastGaveUp')
+      const stillAsleep = gaveUpAt > last('lastReached') && ![...points('units')].some(([at, size]) => at > gaveUpAt && size > 0)
       const atWork = databaseAtWork(points, start.getTime(), end.getTime())
 
       return {
@@ -246,14 +265,14 @@ export function cloudWatch(source: Source, connectTo = connect): ServerNumbers {
         errors: counted || totals ? total(totals ?? [], 'errors') + (counted ? sum('crashes') : 0) : null,
         refused: totals ? total(totals, 'refused') : null,
         database: delay(ours?.dbRequests, ours?.dbMedian, ours?.dbSlowest, ours?.dbLongest),
-        waking: delayOf(ofKind('waking')),
+        waking: wait && { ...wait, gaveUp: whole(woke?.gaveUps), stillAsleep },
         routes: log ? worthALook(byRoute(log.routes)) : null,
         live: metrics
           ? {
               copies: counted ? (highest('copies') ?? 0) : null,
               turnedAway: counted ? sum('throttles') : null,
               // A request that waited can be in the log minutes before the wake is in the metrics.
-              databaseWakes: highest('units') === null ? null : atWork.wakes || (ofKind('waking') ? 1 : 0),
+              databaseWakes: highest('units') === null ? null : atWork.wakes || (wait && !stillAsleep ? 1 : 0),
               databaseUnits: highest('units'),
               databasePercent: highest('percent'),
               databaseFullMinutes: counted ? atWork.fullMinutes : null,

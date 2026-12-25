@@ -161,10 +161,16 @@ questions in a day. A question that Claude never worked on isn't counted.
 Every request writes one log line with its route pattern, status and time: `api/src/traffic.ts`. It never
 holds the address, the body or who asked. On a laptop the Server tab adds those up in memory. On Lambda it
 reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `logs:StartQuery` and
-`logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, once every
-ten minutes, so looking at it doesn't keep the database awake.
+`logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, at most once every
+ten minutes. So it can be read while the database is down, but refreshing it now and then for hours keeps the database
+awake, at about $0.09 an hour.
 
 - The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
-  `delay` and `database` leave them out, and the assistant's too, which take as long as Claude writes.
-- `databaseFullMinutes` leaves out the 10 minutes after each wake, because Aurora then goes to its limit by itself.
-- The page marks a number only when something should be done, and says what. It judges speed from 20 requests up.
+  `delay` and `database` leave them out, and the assistant's too, which take as long as Claude writes. A new route that
+  waits for Claude goes into `CLAUDE_ROUTES` in the contract.
+- It has `wakeFailed` if the request gave up on the wake. `waking.gaveUp` counts those, and a route's `errors` leaves
+  them out. `waking.stillAsleep` says that nothing has reached the database since.
+- `databaseFullMinutes` counts the minutes with the database busy at its limit, once there are 5 within any 10. It leaves
+  out the 10 minutes after each wake, because Aurora then goes to its limit by itself.
+- The page marks a number only when something should be done, and says what. It judges the slowest 5% from 20 requests
+  up. With 5 to 19 it marks only a typical time over 2 seconds.

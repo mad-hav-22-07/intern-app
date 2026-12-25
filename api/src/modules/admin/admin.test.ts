@@ -139,13 +139,20 @@ test('requests that woke the database or waited for Claude don’t make the serv
     errors: 1,
     delay: { requests: 30, median: 84, slowest: 98, longest: 99 },
     database: { requests: 30, longest: 40 },
-    waking: { requests: 2, longest: 19_000 },
+    waking: { requests: 2, longest: 19_000, gaveUp: 0, stillAsleep: false },
   })
   expect(stats.routes).toEqual([
     { route: 'POST /api/assistant', requests: 1, errors: 0, delay: { requests: 1, median: 9000, slowest: 9000, longest: 9000 } },
     { route: 'GET /api/me', requests: 31, errors: 0, delay: { requests: 30, median: 84, slowest: 98, longest: 99 } },
     { route: 'GET /api/friends', requests: 1, errors: 1, delay: null },
   ])
+
+  add({ ms: 35_118, dbMs: 35_115, wakeMs: 35_113, wakeFailed: true, status: 500 })
+  const asleep = await numbers.read('hour')
+  expect(asleep).toMatchObject({ errors: 2, waking: { requests: 3, gaveUp: 1, stillAsleep: true } })
+  expect(asleep.routes!.find((r) => r.route === 'GET /api/me')).toMatchObject({ errors: 0 })
+  add({ ms: 9000, dbMs: 8900, wakeMs: 8000 })
+  expect((await numbers.read('hour')).waking).toMatchObject({ gaveUp: 1, stillAsleep: false })
 })
 
 test('an admin who was just checked can read the server numbers while the database is down', async () => {

@@ -112,6 +112,7 @@ export async function openTestAurora() {
     sleep: (calls: number) => {
       refusals = calls
     },
+    refusalsLeft: () => refusals,
     close: async () => {
       server.closeAllConnections()
       await pg.close()

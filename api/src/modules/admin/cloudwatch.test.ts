@@ -54,7 +54,7 @@ test('joins what AWS counts with what the request log says', async () => {
     {
       totals: [
         { kind: 'ours', requests: 40, errors: 1, refused: 6, median: '81.6', slowest: 720, longest: 800, dbRequests: 31, dbMedian: 12, dbSlowest: 300, dbLongest: 410 },
-        { kind: 'waking', requests: 2, errors: 0, refused: 0, median: 9000, slowest: 16000, longest: 16000, dbRequests: 2, dbMedian: 8900, dbSlowest: 15900, dbLongest: 15900 },
+        { kind: 'waking', requests: 2, errors: 0, refused: 0, median: 9000, slowest: 16000, longest: 16000, dbRequests: 2, dbMedian: 8900, dbSlowest: 15900, dbLongest: 15900, gaveUps: 0, lastGaveUp: 0 },
         { kind: 'claude', requests: 3, errors: 1, refused: 1, median: 6000, slowest: 9000, longest: 9000, dbRequests: 3, dbMedian: 90, dbSlowest: 95, dbLongest: 95 },
       ],
       routes: [
@@ -75,7 +75,7 @@ test('joins what AWS counts with what the request log says', async () => {
     errors: 4,
     refused: 7,
     database: { requests: 31, median: 12, slowest: 300, longest: 410 },
-    waking: { requests: 2, median: 9000, slowest: 16000, longest: 16000 },
+    waking: { requests: 2, median: 9000, slowest: 16000, longest: 16000, gaveUp: 0, stillAsleep: false },
     routes: [
       { route: 'GET /api/forum/posts', requests: 10, errors: 1, delay: { requests: 9, median: 60, slowest: 720, longest: 720 } },
     ],
@@ -111,24 +111,27 @@ test('joins what AWS counts with what the request log says', async () => {
   }
 })
 
-/** A laptop has no CloudWatch, so this follows its rules for the one line that sorts requests into kinds. */
-function kindOf(query: string, line: Record<string, string | number>) {
-  const branches = /case\((wakeMs.*)\) as kind/.exec(query)![1].split(', ')
-  const text = (quoted: string) => quoted.replaceAll("'", '')
+type Line = Record<string, string | number | boolean>
+
+/** A laptop has no CloudWatch, so this follows its rules for the `case(…) as name` that sorts requests. */
+function fieldOf(query: string, name: string, line: Line) {
+  const branches = new RegExp(`case\\(((?:[^()]|\\([^()]*\\))*)\\) as ${name}\\b`).exec(query)![1].split(', ')
+  const valueOf = (text: string) => (text.startsWith("'") ? text.slice(1, -1) : (line[text] ?? Number(text)))
   while (branches.length > 1) {
-    const [condition, kind] = branches.splice(0, 2)
+    const [condition, value] = branches.splice(0, 2)
     const present = /^ispresent\((\w+)\)$/.exec(condition)
-    const [field, sign, value] = condition.split(/ (>|=) /)
-    if (present ? present[1] in line : sign === '>' ? Number(line[field]) > Number(value) : line[field] === text(value)) return text(kind)
+    const [field, sign, limit] = condition.split(/ (>=|>|<|=) /)
+    const [a, b] = [line[field], valueOf(limit ?? '')]
+    if (present ? present[1] in line : sign === '=' ? a === b : sign === '<' ? a < b : sign === '>' ? a > b : a >= b) return valueOf(value)
   }
-  return text(branches[0])
+  return valueOf(branches[0])
 }
 
 test('a wake is told by its mark, and by a long wait only on lines from before there was one', async () => {
   const { aws, asked } = fakeAws({}, {})
   await cloudWatch(source, async () => aws).read('week')
   for (const { queryString } of asked.queries) {
-    const kind = (line: Record<string, string | number>) => kindOf(queryString!, { route: 'GET /api/me', ...line })
+    const kind = (line: Line) => fieldOf(queryString!, 'kind', { route: 'GET /api/me', ...line })
     expect(kind({ dbMs: 15000, wakeMs: 14000 })).toBe('waking')
     expect(kind({ dbMs: 30, wakeMs: 0 })).toBe('ours')
     // A database that is slow while awake must not be excused.
@@ -139,6 +142,50 @@ test('a wake is told by its mark, and by a long wait only on lines from before t
     expect(kind({ route: 'POST /api/assistant', dbMs: 90, wakeMs: 0 })).toBe('claude')
     expect(kind({ route: 'POST /api/assistant', dbMs: 9000, wakeMs: 8000 })).toBe('waking')
   }
+})
+
+test('only a request that stopped waiting counts as giving up, and only a finished one as reaching the database', async () => {
+  const { aws, asked } = fakeAws({}, {})
+  await cloudWatch(source, async () => aws).read('week')
+  const totals = asked.queries.find((q) => q.queryString!.includes('reachedAt'))!.queryString!
+  const read = (line: Line) => {
+    const failed = fieldOf(totals, 'failed', line)
+    const gaveUp = fieldOf(totals, 'gaveUp', line)
+    const all = { ...line, failed, gaveUp, at: 1700 } as Line
+    return [gaveUp, fieldOf(totals, 'gaveUpAt', all), fieldOf(totals, 'reachedAt', all)]
+  }
+  expect(read({ status: 500, dbMs: 35_110, wakeMs: 35_100, wakeFailed: true })).toEqual([1, 1700, 0])
+  // The database woke, and then our own code failed: that address is what to fix.
+  expect(read({ status: 500, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 0])
+  expect(read({ status: 200, dbMs: 9000, wakeMs: 8000 })).toEqual([0, 0, 1700])
+  expect(read({ status: 404, dbMs: 30, wakeMs: 0 })).toEqual([0, 0, 1700])
+  expect(read({ status: 401 })).toEqual([0, 0, 0])
+})
+
+test('a request that gave up on a wake is not held against its address, and says whether the database woke since', async () => {
+  const gaveUpAt = FROM + 20 * MINUTE + 5000
+  const row = { kind: 'waking', requests: 2, errors: 2, gaveUps: 2, median: 35100, slowest: 35118, longest: 35118 }
+  const read = async (lastReached: number, units: number[]) => {
+    const { aws } = fakeAws(
+      { invocations: minutes(60, () => 1), units },
+      {
+        totals: [{ ...row, refused: 0, lastGaveUp: gaveUpAt, lastReached: 0 }, { kind: 'ours', requests: 5, errors: 0, median: 70, slowest: 90, longest: 90, lastGaveUp: 0, lastReached }],
+        routes: [{ ...row, route: 'GET /api/me' }, { ...row, route: 'GET /api/friends', errors: 2, gaveUps: 1 }],
+      },
+    )
+    return cloudWatch(source, async () => aws).read('hour')
+  }
+  const asleep = minutes(60, () => 0)
+
+  const stuck = await read(gaveUpAt - MINUTE, asleep)
+  expect(stuck).toMatchObject({ errors: 2, waking: { requests: 2, gaveUp: 2, stillAsleep: true }, live: { databaseWakes: 0 } })
+  expect(stuck.routes!.map((r) => [r.route, r.errors])).toEqual([['GET /api/friends', 1]])
+
+  expect(await read(gaveUpAt + 1, asleep)).toMatchObject({ waking: { gaveUp: 2, stillAsleep: false }, live: { databaseWakes: 1 } })
+  // Whoever gave up never came back, but AWS says that the database did wake.
+  expect((await read(0, minutes(60, (i) => (i > 20 ? 1 : 0)))).waking!.stillAsleep).toBe(false)
+  // It was awake before, which says nothing about now.
+  expect((await read(0, minutes(60, (i) => (i < 5 ? 1 : 0)))).waking!.stillAsleep).toBe(true)
 })
 
 /** Asleep, then what every wake looks like: up to the limit and flat out for five minutes, then idle. */
@@ -192,7 +239,18 @@ test('a database that visitors keep busy at its limit is full, once its start-up
   // Large but with little to do, busy with nobody there, or full for a moment now and then.
   expect((await live({ ...busy, processor: minutes(60, () => 30) })).databaseFullMinutes).toBe(0)
   expect((await live({ ...busy, invocations: minutes(60, () => 0) })).databaseFullMinutes).toBe(0)
-  expect((await live({ ...busy, processor: minutes(60, (i) => (i % 5 ? 97 : 40)) })).databaseFullMinutes).toBe(4)
+  expect((await live({ ...busy, processor: minutes(60, (i) => (i % 3 ? 40 : 97)) })).databaseFullMinutes).toBe(0)
+})
+
+test('a quieter minute now and then doesn’t hide a full database', async () => {
+  const full = { invocations: minutes(60, () => 90), units: minutes(60, () => 2), percent: minutes(60, () => 100), processor: minutes(60, () => 97) }
+  expect((await live(full)).databaseFullMinutes).toBe(60)
+  expect((await live({ ...full, processor: minutes(60, (i) => (i % 5 ? 99 : 78)) })).databaseFullMinutes).toBe(48)
+  expect((await live({ ...full, invocations: minutes(60, (i) => (i % 5 ? 90 : 0)) })).databaseFullMinutes).toBe(48)
+  // Five in ten minutes are a spell, and five in eleven are not.
+  const only = (...at: number[]) => live({ ...full, processor: minutes(60, (i) => (at.includes(i) ? 97 : 20)) })
+  expect((await only(10, 12, 14, 16, 19, 40)).databaseFullMinutes).toBe(5)
+  expect((await only(10, 12, 14, 16, 20, 40)).databaseFullMinutes).toBe(0)
 })
 
 test('a quick route that fails is listed with the slowest ones', async () => {
@@ -202,6 +260,13 @@ test('a quick route that fails is listed with the slowest ones', async () => {
   const { aws } = fakeAws({}, { routes })
   const stats = await cloudWatch(source, async () => aws).read('hour')
   expect(stats.routes!.map((r) => r.route)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 0].map((i) => `GET /api/r${i}`))
+})
+
+test('an address that is slow for many is listed, even behind eight that were slower once', async () => {
+  const slow = (route: string, requests: number, slowest: number) => ({ route, kind: 'ours', requests, errors: 0, gaveUps: 0, median: 400, slowest, longest: slowest })
+  const { aws } = fakeAws({}, { routes: [...Array.from({ length: 9 }, (_, i) => slow(`GET /api/once${i}`, 1, 9000 - i)), slow('GET /api/often', 300, 900)] })
+  const stats = await cloudWatch(source, async () => aws).read('hour')
+  expect(stats.routes!.map((r) => r.route)).toEqual([...Array.from({ length: 8 }, (_, i) => `GET /api/once${i}`), 'GET /api/often'])
 })
 
 test('a quiet hour is zeros, not an error', async () => {

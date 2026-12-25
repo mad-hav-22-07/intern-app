@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { AwsDataApiPgDatabase } from 'drizzle-orm/aws-data-api/pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
-import { timeDatabase, waitedForWake } from '../traffic'
+import { gaveUpOnWake, timeDatabase, waitedForWake } from '../traffic'
 import type * as schema from './schema'
 
 /** The part of Drizzle that behaves the same on a laptop, in tests and on Aurora. */
@@ -43,7 +43,11 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
           return await send(command)
         } catch (error) {
           // A refused statement never ran, so sending it again can't save anything twice.
-          if (!(error instanceof DatabaseResumingException) || Date.now() - from > WAKE_MS) throw error
+          if (!(error instanceof DatabaseResumingException)) throw error
+          if (Date.now() - from > WAKE_MS) {
+            gaveUpOnWake()
+            throw error
+          }
           await wait(1000)
           waitedForWake(Date.now() - from)
         }
