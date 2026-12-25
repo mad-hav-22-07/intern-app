@@ -16,7 +16,7 @@ const PICTURES = resolve('tester-pictures')
 
 const NOT_CHECKED = [
   'SQL, and coding in any language except JavaScript. Their pages open, but the code runs on a public server we leave alone.',
-  'Real emails and AWS. The assistant answers from a stand-in for Claude: npm run try:assistant asks the real one.',
+  'Real emails and AWS. The assistant and the feedback on cases come from a stand-in for Claude: npm run try:assistant and npm run try:feedback ask the real one.',
   'The live contest lists and company logos. Other sites are blocked here.',
 ]
 

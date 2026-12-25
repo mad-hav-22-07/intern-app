@@ -151,8 +151,8 @@ arrows on a problem follow the same order.
 
 **Practice cases.** `src/data/cases/index.ts` lists them, and the texts are in one file per kind that loads
 when a case is opened. `src/pages/PracticeCase.tsx` shows the follow-up questions one at a time and the
-solution last. What a student writes stays in their browser. Their tick is a resource, so it counts for the
-day but not as a solved problem.
+solution last. What a student writes stays in their browser, unless they press Check my answer: see
+"Feedback on a case". Their tick is a resource, so it counts for the day but not as a solved problem.
 
 **Admin.** `src/pages/Admin.tsx` has four tabs: reported posts, competition listings, People (how many students
 there are and what they use, never who) and Server (requests, delay and errors). Hiding the page protects nothing
@@ -300,7 +300,12 @@ What the code can't check is whether a problem is a real one. That depends on th
 `npm run try:feedback`, which needs a key. It has the answers in `scripts/feedback-answers.json` checked and prints each
 with what to look for. `npm run try:feedback -- --write requests.json` needs no key: it only writes what would be sent.
 
-The answer and the feedback are never saved or logged here. `npm run dev:stand-in` starts the site with a stand-in
+On the page, `src/hooks/useFeedback.ts` sends the answer and keeps the last feedback in the browser, by roll number and
+case, together with the answer it is about. That is how the page knows that the answer has changed since. Parts of the
+answer are marked by an invisible copy of its text over the box, in `src/components/feedback/AnswerBox.tsx`, since a
+textarea can't mark words. The two must keep the same font, padding and wrapping.
+
+The answer and the feedback are never saved or logged on the server. `npm run dev:stand-in` starts the site with a stand-in
 for Claude, to work on the page without a key.
 
 ## The live database is stricter

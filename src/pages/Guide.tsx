@@ -14,7 +14,7 @@ const EVERY_DAY: Part[] = [
 ]
 const PREPARE: Part[] = [
   { to: '/material', name: 'Study material', line: 'What to study, by topic, with how far you’ve got' },
-  { to: '/practice', name: 'Practice', line: 'Code, SQL and cases to work through on this site' },
+  { to: '/practice', name: 'Practice', line: 'Code and SQL that we check, and cases with AI feedback' },
   { to: '/questions', name: 'Question bank', line: 'Questions on other sites, by topic, to tick once solved' },
   { to: '/mock-exam', name: 'Mock exams', line: 'Timed papers and coding rounds, alone or against a friend' },
   { to: '/mock-interview', name: 'Mock interviews', line: 'Questions to answer against the clock. Nobody marks them' },
