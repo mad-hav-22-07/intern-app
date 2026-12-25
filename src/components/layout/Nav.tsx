@@ -195,7 +195,7 @@ function StreakPanel() {
     <section aria-label="Streak" className="px-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-nav-ink">
         {streak.current > 0 && <Flame className="size-4 text-nav-muted" />}
-        {streak.current > 0 ? `${streak.current}-day streak` : 'No streak yet'}
+        {streak.current > 0 ? `${streak.current}-day streak` : streak.best > 0 ? 'No streak right now' : 'No streak yet'}
         {streak.best > streak.current && (
           <span className="ml-auto text-2xs font-normal text-nav-muted">Best {streak.best}</span>
         )}

@@ -19,7 +19,7 @@ export const profile: Feature = {
       await chitra.go('/profile')
       await shows(streak(chitra), '0 day streak')
       await shows(chitra.page.getByRole('main'), 'Best 3.')
-      await shows(chitra.page.getByLabel('Streak'), 'No streak yet')
+      await shows(chitra.page.getByLabel('Streak'), 'No streak right now')
     })
     await check('Bala logs study: his streak goes from 2 to 3, and he can’t log twice', async () => {
       await bala.go('/profile')

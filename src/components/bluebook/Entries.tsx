@@ -97,7 +97,10 @@ export function Entries({
         <>
           {table(list)}
           <div className="mt-6 flex items-center justify-between gap-4 text-xs text-muted">
-            <p>A blank means the book doesn’t say.</p>
+            <p>
+              A blank means the book doesn’t say.
+              {shown.id === 'sde' && ' Most software roles at trading firms, such as Optiver and Jane Street, are under Quant.'}
+            </p>
             {text.trim() && elsewhere > 0 && (
               <p className="flex items-center gap-4">
                 {entries(elsewhere)} for other roles match too. {showAll}

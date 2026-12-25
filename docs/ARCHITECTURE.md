@@ -67,12 +67,12 @@ limits below.
 
 `activity_days` holds one number per student per day. These add to it:
 
-- Ticking or solving something, or adding a competition to the calendar. Undoing it the same day takes it
-  back.
+- Ticking or solving something. Undoing it the same day takes it back.
 - Posting on the forum, finishing a mock exam or finishing a mock interview, up to 3 of each a day.
 - The "Log study" button on Profile, once a day.
 
-"Mark all done" on a chapter adds nothing, because it records old work. The limits are in
+"Mark all done" on a chapter adds nothing, because it records old work, and neither does adding a contest to the
+calendar. The limits are in
 `api/src/modules/me/service.ts`.
 
 A day counts for the streak if its number is above zero. The daily goal never breaks a streak, and neither
@@ -100,7 +100,7 @@ the example to copy.
 
 **The tour and the site guide.** `src/components/tour/steps.ts` has the words of the tour and what each step
 points at, and `src/pages/Guide.tsx` has a line for every page. When you change a page, check that both still
-say something true about it. The tour opens by itself once, on the first visit to Home with a role, and from
+say something true about it. Without a Claude key both leave out what needs it (`useHasClaude`). The tour opens by itself once, on the first visit to Home with a role, and from
 "Take the tour" in the account menu. `Shell` draws it, so it never opens over the two editor pages.
 
 **Home and study material.** `src/data/roles.ts` lists the material for each role. If a resource

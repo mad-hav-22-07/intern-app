@@ -106,6 +106,7 @@ My finished papers and coding rounds. Nobody else can open them, not even the ot
 | `POST /friends/challenges` | Challenge a friend, to start 0, 5, 10 or 30 minutes after they accept | `challengeInput` → `challenge` |
 | `POST /friends/challenges/:id/accept` | Accept a challenge sent to me, which sets its start time | → `challenge` |
 | `POST /friends/challenges/:id/decline` | Decline it | → `challenge` |
+| `POST /friends/challenges/:id/result` | A coding round's score from a page of the release before. Goes in the next release | `challengeResult` → `challenge` |
 
 - A friend has 24 hours to accept. Until then `startsAt` is null and `closesAt` is when those hours are up. The
   server sets `startsAt` from its own clock at the moment of accepting, and accepting again doesn't move it.

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
+import { useHasClaude } from '@/hooks/useHasClaude'
 
 type Part = { to: string; name: string; line: string }
 
@@ -12,18 +13,18 @@ const EVERY_DAY: Part[] = [
   { to: '/', name: 'Home', line: 'Today’s question, where you left off and what is due soon' },
   { to: '/daily', name: 'Today’s question', line: 'One a day for your role, the same for everyone preparing for it' },
 ]
-const PREPARE: Part[] = [
+const prepare = (hasClaude: boolean): Part[] => [
   { to: '/material', name: 'Study material', line: 'What to study, by topic, with how far you’ve got' },
-  { to: '/practice', name: 'Practice', line: 'Code and SQL that we check, and cases with AI feedback' },
+  { to: '/practice', name: 'Practice', line: `Code and SQL that we check, and cases with ${hasClaude ? 'AI feedback' : 'a worked solution'}` },
   { to: '/questions', name: 'Question bank', line: 'Questions on other sites, by topic, to tick once solved' },
   { to: '/mock-exam', name: 'Mock exams', line: 'Timed papers and coding rounds, alone or against a friend' },
-  { to: '/mock-interview', name: 'Mock interviews', line: 'An AI interviewer asks, follows up and reviews your answers' },
+  { to: '/mock-interview', name: 'Mock interviews', line: hasClaude ? 'An AI interviewer asks, follows up and reviews your answers' : 'Rounds of questions to answer in writing, against the clock' },
   { to: '/attempts', name: 'My attempts', line: 'Papers you finished: the questions and your answers' },
 ]
-const COMPANIES: Part[] = [
+const companies = (hasClaude: boolean): Part[] => [
   { to: '/blue-book', name: 'Blue Book', line: 'How companies hired here: rounds, cutoffs and stipends' },
   { to: '/competitions', name: 'Competitions', line: 'Contests you can still enter, and a calendar of yours' },
-  { to: '/assistant', name: 'Assistant', line: 'Answers your questions from this site’s own data' },
+  { to: '/assistant', name: 'Assistant', line: hasClaude ? 'Answers your questions from this site’s own data' : 'Will answer your questions. It isn’t switched on yet' },
 ]
 const PEOPLE: Part[] = [
   { to: '/forum', name: 'Forum', line: 'Questions and interview write-ups, by name or anonymous' },
@@ -53,6 +54,7 @@ function Group({ title, parts }: { title: string; parts: Part[] }) {
 export default function Guide() {
   const { isAdmin } = useApp()
   const { role } = useRole()
+  const hasClaude = useHasClaude()
 
   return (
     <>
@@ -64,10 +66,10 @@ export default function Guide() {
       <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-6 lg:grid-cols-2">
         <div className="space-y-6">
           <Group title="Every day" parts={EVERY_DAY} />
-          <Group title={role ? `Prepare, for ${role.label}` : 'Prepare'} parts={PREPARE} />
+          <Group title={role ? `Prepare, for ${role.label}` : 'Prepare'} parts={prepare(hasClaude)} />
         </div>
         <div className="space-y-6">
-          <Group title="Companies and Assistant" parts={COMPANIES} />
+          <Group title="Companies and Assistant" parts={companies(hasClaude)} />
           <Group title="People" parts={PEOPLE} />
           <Group title="Your account" parts={isAdmin ? [...YOU, ADMIN] : YOU} />
         </div>

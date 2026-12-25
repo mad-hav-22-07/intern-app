@@ -64,7 +64,7 @@ export const forum: Feature = {
     await check('Chitra posts anonymously, and it doesn’t count toward today, which friends could notice', async () => {
       secret = await write(chitra, SECRET, 'Did yours get better with practice?', true)
       await shows(topOf(chitra), 'You, anonymously')
-      await shows(chitra.page.getByLabel('Streak'), 'No streak yet')
+      await shows(chitra.page.getByLabel('Streak'), 'No streak right now')
     })
     await check('Bala sees it from "Anonymous", and answers it', async () => {
       await bala.go(`/forum/${secret}`)

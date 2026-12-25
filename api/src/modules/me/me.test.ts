@@ -146,6 +146,15 @@ test('marking a whole chapter records it without counting toward today', async (
   expect((await getMe(as)).items.resource).toEqual(['r-os'])
 })
 
+test('a contest on the calendar is kept without counting toward today', async () => {
+  const as = newStudent()
+  await as('PUT', '/api/me/items', tick(['r-os']))
+  const contest = (done: boolean) => as('PUT', '/api/me/items', tick(['cf-2050'], { kind: 'competition', done }))
+  expect((await contest(true)).body.count).toBe(1)
+  expect((await getMe(as)).items.competition).toEqual(['cf-2050'])
+  expect((await contest(false)).body.count).toBe(1)
+})
+
 test('one account can hold 6000 items, far more than the site has', async () => {
   const as = newStudent()
   const batch = (n: number) => tick(Array.from({ length: 1200 }, (_, i) => `${n}-${i}`), { log: false })
