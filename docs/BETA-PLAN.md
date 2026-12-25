@@ -5,7 +5,8 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 ## In
 
 - Sign-in with an `@smail.iitm.ac.in` address. Profile, progress and streaks saved to the account.
-- Forum, friends (requests, leaderboard, challenges) and competitions with real listings.
+- Forum, friends (requests, leaderboard) and competitions with real listings.
+- Challenges between friends, which start when both agree and are announced on whatever page the other one has open.
 - Blue Book: browse and compare its 182 entries.
 - Assistant: a chat that answers from the Blue Book, our competitions and our study material.
 - Feedback on what a student writes for a practice case.

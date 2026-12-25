@@ -247,8 +247,8 @@ Every request writes one log line with its route pattern, status and time: `api/
 holds the address, the body or who asked. On a laptop the Server tab adds those up in memory. On Lambda it
 reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `logs:StartQuery` and
 `logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, at most once every
-ten minutes. So it can be read while the database is down, but refreshing it now and then for hours keeps the database
-awake, at about $0.09 an hour.
+ten minutes. So it can be read while the database is down. But an open Server tab asks for challenges like every other
+page, so it keeps the database awake until 30 minutes after you last used it, at about $0.09 an hour.
 
 - The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
   `delay` and `database` leave them out, and so they do with requests that take as long as Claude writes: `POST

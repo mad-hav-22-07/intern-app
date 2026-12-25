@@ -4,7 +4,7 @@ const SLOW_MS = 30_000
 /** When the very first question fails there is nothing to show, so the second one comes sooner. */
 const RETRY_MS = 3_000
 const IN_USE_MS = 60_000
-/** The live database sleeps after 5 minutes without questions. A forgotten tab must let it. */
+/** The live database only goes to sleep some minutes after the last question. A forgotten tab must let it. */
 export const GIVE_UP_MS = 30 * 60_000
 
 /** How the open tabs of one student work together. `lib/tabs.ts` has the real one. */

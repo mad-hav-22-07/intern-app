@@ -80,9 +80,10 @@ does an empty today, since the day isn't over (`shared/streak.ts`). The server d
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
 The browser keeps only the login, the current role, whether the student has seen the tour, forum posts and
-comments not yet sent, answers to practice problems and cases, the coding language they last used, and finished
-papers the server hasn't confirmed, which challenge notices it has shown, and whether the student turned the
-browser's own notifications on. If it still has progress from before accounts, `ImportOffer.tsx` offers to copy it in.
+comments not yet sent, answers to practice problems and cases, the last feedback on each case, interviews with Claude
+and the last ten reviews, the coding language they last used, finished papers the server hasn't confirmed, which
+challenge notices it has shown, and whether the student turned the browser's own notifications on. If it still has
+progress from before accounts, `ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
@@ -157,7 +158,8 @@ disagree, and `useNow()`, which is the server's clock.
   everything with a running clock, and `useNoInterruptions()` for the rest: an interview with Claude and the writing of
   its review, the answers of a fixed round until they are copied, and a case answer while it is checked.
 - *The browser's own notifications* are off until the student presses the button on the Challenges tab or in the
-  profile. They only come while the site is open in a background tab, and wait for the same work as the popup, but not for a box.
+  profile. They only come while the site is open in a background tab, and wait for the same work as
+  the popup, but not for a box.
 
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public

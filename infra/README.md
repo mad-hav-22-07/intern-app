@@ -143,23 +143,29 @@ the whole account, so the table counts them only where it says so.
 
 | Part | Price | Nobody using it | 20 testers |
 | --- | --- | --- | --- |
-| [Database, while awake](https://aws.amazon.com/rds/aurora/pricing/) | $0.18 per unit-hour. Awake it uses 0.5 to 2 units, asleep none | $0 | $16.40 to $27.20 |
+| [Database, while awake](https://aws.amazon.com/rds/aurora/pricing/) | $0.18 per unit-hour. Awake it uses 0.5 to 2 units, asleep none | $0 | $23.20 to $34 |
 | [Database storage](https://aws.amazon.com/rds/aurora/pricing/) | $0.11 per GB, and $0.22 per million reads and writes | $0.11 | $0.33 |
 | [Database backups](https://aws.amazon.com/rds/aurora/pricing/) | $0.023 per GB above the size of the database | $0.02 | $0.05 |
-| [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.24 |
+| [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.45 |
 | [Database password and Claude key](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.80 | $0.80 |
-| [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $1.00 |
-| [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.15 |
+| [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $1.40 |
+| [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.18 |
 | [Data sent out of Lambda](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer), at the EC2 rate | $0.1093 per GB after 100 GB a month free for the whole account. Data coming in is free | $0 | $0 inside the free allowance, or about $0.35 |
 | [Uploaded releases in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
-| **Total** | | **about $0.95** | **about $19 to $30** |
+| **Total** | | **about $0.95** | **about $26 to $38** |
 
 The 20-tester column is a guess, not a measurement: 200 requests a day each and normal use of Claude, with 5
-questions to the database per request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit. After
-each of 5 quiet spells a day it also stays awake 25 minutes longer than it did with 5 minutes, at half a unit, which
-is $5.60 of it. The database decides the normal bill.
+questions to the database per request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit.
+
+- Every open page also asks for new challenges, every 10 seconds in use and every 30 otherwise. That is about 300 more
+  requests a day each, with 3 questions to the database. It goes on until 30 minutes after the page was last used, so a
+  page left open keeps the database awake that much longer. After each of 5 quiet spells a day, at half a unit, that is
+  $6.75.
+- After each of these spells the database also waits 30 minutes before it sleeps, and not 5, which is another $5.60.
+
+The database decides the normal bill.
 
 ### What Claude costs
 

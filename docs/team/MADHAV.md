@@ -51,7 +51,7 @@ Paste this into Claude to start a task:
       answers as it writes, a case gets feedback and an interview gets a review.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
       Done when: a small text change merged to `beta` shows on the test site without you doing anything.
-- [ ] **Try the live site when it has been asleep.** Leave it for an hour, then open it and sign in.
+- [ ] **Try the live site when it has been asleep.** Close every tab of it, leave it for an hour, then open it and sign in.
       Done when: the page says it is loading and then loads, with no error on the way.
 - [ ] **Security check.** Run `/security-review`, then try to read a second account's data from the first.
       Done when: every try is refused, and anything the review found is fixed or written down.

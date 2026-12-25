@@ -42,7 +42,7 @@ export const stepsFor = (role: string, dailyGoal: number): Step[] => [
   {
     target: links('/forum', '/friends'),
     title: 'Forum and Friends',
-    text: 'Ask questions and share interview write-ups in Forum, under your name or anonymously. Add batchmates in Friends to compare streaks and challenge each other to mock exams.',
+    text: 'Ask questions and share interview write-ups in Forum, under your name or anonymously. Add batchmates in Friends to compare streaks and challenge each other to mock exams. A challenge shows up on whatever page you’re on, but never during a paper or an interview.',
   },
   {
     target: 'aside section[aria-label="Streak"], [data-tour="goal"]',
