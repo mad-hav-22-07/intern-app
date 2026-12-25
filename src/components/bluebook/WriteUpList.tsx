@@ -19,17 +19,17 @@ export function WriteUpList({ writeUps }: { writeUps: WriteUp[] }) {
               </a>
               <p className="mt-0.5 max-w-[70ch] text-xs text-muted">{w.learn}</p>
             </div>
-            <div className="w-44 shrink-0 text-xs max-sm:w-full max-sm:pt-2">
+            <div className="w-44 shrink-0 text-xs max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:gap-3 max-sm:pt-1">
               {w.companies.length > 0 && (
                 <Link
                   to={`/blue-book?${new URLSearchParams({ q: w.companies[0], profile: 'all' })}`}
                   title={`${w.companies[0]} in the Blue Book`}
-                  className="link tap line-clamp-2"
+                  className="link tap line-clamp-2 max-sm:max-w-3/5 max-sm:shrink-0"
                 >
                   {w.companies[0]}
                 </Link>
               )}
-              <p className="mt-0.5 line-clamp-2 text-muted" title={w.source}>{w.source}</p>
+              <p className="mt-0.5 line-clamp-2 text-muted max-sm:mt-0" title={w.source}>{w.source}</p>
             </div>
           </li>
         ))}

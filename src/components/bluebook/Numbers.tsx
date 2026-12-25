@@ -27,7 +27,7 @@ function AxisEnds({ axis, show }: { axis: Axis; show: (n: number) => string }) {
   )
 }
 
-/** A line from the lowest to the highest value with a dot at the median. */
+/** A line from the lowest to the highest value with a dot at the median. A phone has the ends of the axis beside it. */
 function RangeCell({
   spread: s,
   of,
@@ -41,10 +41,10 @@ function RangeCell({
   show: (n: number) => string
   label: string
 }) {
-  if (!s) return <Td label={label} className="text-muted">None of {of} say</Td>
+  if (!s) return <Td label={label} className={cn(share, 'text-muted')}>None of {of} say</Td>
   const at = (n: number) => `${((n - axis.from) / (axis.to - axis.from)) * 100}%`
   return (
-    <Td label={label} className="max-lg:basis-full max-lg:*:grow">
+    <Td label={label} className="max-lg:basis-full max-lg:flex-wrap max-lg:*:basis-full">
       <p>
         <span className="font-medium">{show(s.median)}</span>
         <span className="ml-2 text-xs text-muted">
@@ -52,24 +52,31 @@ function RangeCell({
           {s.count} of {of}
         </span>
       </p>
-      <div className="relative mx-1.5 mt-2 h-3" aria-hidden>
-        <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-        <span
-          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-mark/30"
-          style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }}
-        />
-        <span
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark"
-          style={{ left: at(s.median) }}
-        />
+      <div className="max-lg:mt-1 max-lg:mb-2 max-lg:flex max-lg:items-center max-lg:gap-2">
+        <span className="text-xs text-muted lg:hidden">{show(axis.from)}</span>
+        <div className="relative mx-1.5 mt-2 h-3 max-lg:mt-0 max-lg:grow" aria-hidden>
+          <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+          <span
+            className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-mark/30"
+            style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }}
+          />
+          <span
+            className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mark"
+            style={{ left: at(s.median) }}
+          />
+        </div>
+        <span className="text-xs text-muted lg:hidden">{show(axis.to)}</span>
       </div>
     </Td>
   )
 }
 
+/** On a phone the figures stand in line, after the longest label. */
+const share = 'max-lg:basis-full max-lg:before:w-40 sm:max-lg:basis-[calc(50%-1rem)]'
+
 function Share({ entries, test, label }: { entries: Company[]; test: (c: Company) => boolean; label: string }) {
   return (
-    <Td label={label} className="tabular-nums">
+    <Td label={label} className={cn(share, 'tabular-nums')}>
       {entries.filter(test).length}
       <span className="text-muted"> of {entries.length}</span>
     </Td>
@@ -129,7 +136,7 @@ export function Numbers({ shown, list, inEveryRole }: { shown?: Role; list: Comp
                 </Td>
                 <RangeCell spread={spread(entries, cutoffOf)} of={entries.length} axis={CGPA_AXIS} show={String} label="Median CGPA cutoff" />
                 <RangeCell spread={spread(entries, monthlyStipendOf)} of={entries.length} axis={stipendAxis} show={rupees} label="Median monthly stipend" />
-                <Td label="Median rounds" className="tabular-nums">{spread(entries, roundsOf)?.median}</Td>
+                <Td label="Median rounds" className={cn(share, 'tabular-nums')}>{spread(entries, roundsOf)?.median}</Td>
                 <Share entries={entries} test={(c) => hasRound(c, 'test')} label="With a test" />
                 <Share entries={entries} test={(c) => hasRound(c, 'discussion')} label="With a group discussion" />
                 <Share entries={entries} test={(c) => !!c.allBranches} label="Open to all branches" />
@@ -150,12 +157,12 @@ export function Numbers({ shown, list, inEveryRole }: { shown?: Role; list: Comp
           <p className="-mt-2 mb-4 text-xs text-muted">
             Entries that mention each one, out of the {withPreparation} that say how to prepare
           </p>
-          <table className="w-full max-w-3xl text-sm">
+          <table className="w-full max-w-3xl text-sm max-sm:block max-sm:[&_:is(tbody,tr,th,td)]:block">
             <tbody>
               {resources.map((r) => (
                 <tr key={r.name}>
-                  <th scope="row" className="w-72 py-1.5 pr-4 text-left font-normal">{r.name}</th>
-                  <td className="py-1.5">
+                  <th scope="row" className="w-72 py-1.5 pr-4 text-left font-normal max-sm:w-auto max-sm:pb-0">{r.name}</th>
+                  <td className="py-1.5 max-sm:pt-0.5">
                     <div className="flex items-center gap-2">
                       <span className="h-3 rounded-r bg-mark" style={{ width: `${(r.count / most) * 90}%` }} aria-hidden />
                       <span className="text-xs tabular-nums">{r.count}</span>

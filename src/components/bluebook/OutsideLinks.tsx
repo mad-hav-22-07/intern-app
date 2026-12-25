@@ -13,6 +13,7 @@ function PageLink({ writeUp, children }: { writeUp: WriteUp; children?: ReactNod
       <a href={writeUp.url} target="_blank" rel="noopener noreferrer" className="link tap">
         {children ?? writeUp.title}
       </a>
+      {'\u2060'}
       <ArrowUpRight className="ml-1 inline size-3.5 text-muted" aria-label="Opens in a new tab" />
     </>
   )
@@ -62,7 +63,7 @@ function Sources({ writeUps: [first, ...others] }: { writeUps: WriteUp[] }) {
         {[first, ...others].map((w) => (
           <li key={w.url}>
             <PageLink writeUp={w} />
-            <span className="ml-1.5 text-muted">
+            <span className="ml-1.5 text-muted max-sm:ml-0 max-sm:block">
               {w.source} · <PageDate writeUp={w} />
             </span>
           </li>
