@@ -435,6 +435,20 @@ things a phone gets instead of something else. Use the class when you can: it ca
   `Shell` does it when a list opens something with `?paper=`, `?round=` and the like: add a new one to `OPENS` there.
 - **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
+## A file that doesn't arrive
+
+A busy server can refuse a file of the site, and a release removes the old ones. The page then reloads by itself, at most
+twice, and after that says what to do.
+
+- **The main script or stylesheet:** the script in `index.html`. Nothing else runs yet, so it can't be a file of its own.
+  The security rules allow it by its hash, and `npm test` fails until `infra/content-security-policy.ts` has the new one.
+- **A page's file:** `ErrorBoundary`, with `src/lib/missingFile.ts`. It reloads only where the page is already gone, stops
+  when the student goes elsewhere, and waits for saves on their way.
+- **A part of a page** that loads later, with `lazy()`: if a student could be writing on that page, catch its failure as
+  `TourOpener.tsx` does. Without that the whole page goes, and what they wrote with it.
+
+`npm run test:features -- missing` checks all of this.
+
 ## Where to change what
 
 | To change | Edit |
@@ -458,6 +472,7 @@ things a phone gets instead of something else. Use the class when you can: it ca
 | Competitions | The Admin page, or `api/data/competitions.json` |
 | Contest feeds | `src/lib/contests.ts` |
 | An outside address the site loads or calls | The code, and `infra/content-security-policy.ts` |
+| The script written in `index.html` | It, and its hash in `infra/content-security-policy.ts` |
 | Anything on AWS | `infra/`, then `npm run release` |
 | Blue Book entries | `api/data/bluebook/` |
 | How the assistant answers | `RULES` in `api/src/modules/assistant/claude.ts` |

@@ -1,0 +1,152 @@
+import { setTimeout as wait } from 'node:timers/promises'
+import type { Page, Route } from 'playwright-core'
+import { gone, lacks, Mismatch, same } from '../check'
+import { PHONE, type Feature } from '../visit'
+
+/** What AWS answers when every copy of the function is busy. */
+const refuse = (route: Route) =>
+  route.fulfill({ status: 429, json: { Reason: 'ConcurrentInvocationLimitExceeded', Type: 'User', message: 'Rate Exceeded.' } })
+
+/** Longer than the site waits before it first tries again. */
+const FIRST_TRY_MS = 3000
+
+/** Refuses the first `times` calls for a file. */
+async function refuseFile(page: Page, file: string, times = 1) {
+  let calls = 0
+  await page.route(`**/assets/${file}-*`, (route) => (calls++ < times ? refuse(route) : route.fallback()))
+}
+
+/** How often the page was loaded since this was called. */
+function countLoads(page: Page) {
+  let loads = 0
+  page.on('domcontentloaded', () => loads++)
+  return () => loads
+}
+
+/** Unlike `shows`, this waits on through a reload. */
+const opens = (page: Page, title: string) => page.getByRole('heading', { name: title, exact: true }).first().waitFor()
+
+/** With its stylesheet the page is in our own typeface. */
+async function hasStyle(page: Page) {
+  const font = await page.evaluate<string>('getComputedStyle(document.body).fontFamily')
+  if (!font.includes('Anek Latin')) throw new Mismatch('the page in our own typeface', font, page)
+}
+
+export const missingFiles: Feature = {
+  name: 'Missing files',
+  async run({ check, open, openSignedOut }) {
+    const asha = await open('asha')
+    const { page } = asha
+    const main = page.getByRole('main')
+    const title = page.getByRole('heading', { level: 1 })
+    const menu = (name: string) => page.getByRole('link', { name, exact: true }).first()
+
+    for (const [where, size] of [['a laptop', undefined], ['a phone', PHONE]] as const) {
+      await check(`On ${where}, when the main script, the stylesheet or a page's file is refused once, the page opens by itself`, async () => {
+        for (const file of ['index', 'Forum']) {
+          const bala = await open('bala', size)
+          await refuseFile(bala.page, file, file === 'index' ? 2 : 1)
+          await bala.go('/forum')
+          await opens(bala.page, 'Forum')
+          await hasStyle(bala.page)
+          await bala.page.context().close()
+        }
+      })
+    }
+    await check('The sign-in page opens by itself too', async () => {
+      const visitor = await openSignedOut(PHONE)
+      await refuseFile(visitor, 'Login')
+      await visitor.goto('/')
+      await opens(visitor, 'Sign in')
+    })
+
+    for (const [what, type] of [['main script', 'script'], ['stylesheet', 'stylesheet']]) {
+      await check(`When the ${what} never arrives, it reloads twice, then says what to do and stays still`, async () => {
+        const visitor = await openSignedOut(PHONE)
+        const loads = countLoads(visitor)
+        // Asking for it without using it works, so the page has every reason to reload once more.
+        await visitor.route('**/assets/index-*', (route) => (route.request().resourceType() === type ? refuse(route) : route.fallback()))
+        await visitor.goto('/')
+        await visitor.getByText('It will try again by itself').waitFor()
+        await visitor.locator('#gave-up').waitFor()
+        same(await visitor.locator('body').innerText(), 'The site didn’t load. Wait a minute, then reload the page.', 'the whole page:')
+        same(loads(), 3, 'times the page loaded:')
+        await wait(FIRST_TRY_MS)
+        same(loads(), 3, 'times the page loaded a while later:')
+        await visitor.unroute('**/assets/index-*')
+        await visitor.getByRole('link', { name: 'reload the page' }).tap()
+        await opens(visitor, 'Sign in')
+      })
+    }
+
+    await check("Asha's page was open during a release, so the forum's file is gone. The new forum opens by itself", async () => {
+      await asha.go('/')
+      const loads = countLoads(page)
+      await page.route('**/assets/Forum-*', (route) => (loads() ? route.fallback() : route.fulfill({ status: 404, body: 'No such file.' })))
+      await menu('Forum').click()
+      await opens(page, 'Forum')
+      same(loads(), 1, 'reloads:')
+      await page.unrouteAll()
+    })
+    await check("When a page's file never arrives, it reloads twice, then says what to do and stays still", async () => {
+      await asha.go('/')
+      const loads = countLoads(page)
+      await refuseFile(page, 'Friends', Infinity)
+      await menu('Friends').click()
+      await main.getByText('Wait a minute, then reload.').waitFor()
+      same(loads(), 2, 'reloads:')
+      await wait(FIRST_TRY_MS)
+      same(loads(), 2, 'reloads a while later:')
+      await page.unrouteAll()
+      await page.getByRole('button', { name: 'Reload', exact: true }).click()
+      await opens(page, 'Friends')
+    })
+    await check('She moves on while it waits, and what she writes there is not lost to a reload', async () => {
+      await asha.go('/')
+      const loads = countLoads(page)
+      await refuseFile(page, 'Friends', Infinity)
+      await menu('Friends').click()
+      await gone(title, 'title of the page she left')
+      await menu('Assistant').click()
+      await page.getByRole('textbox').fill('Half a question')
+      await wait(FIRST_TRY_MS)
+      same([loads(), await page.getByRole('textbox').inputValue()], [0, 'Half a question'], 'reloads, and her question:')
+      await page.unrouteAll()
+    })
+    await check('A tick that is still being saved goes through before the page reloads', async () => {
+      await asha.go('/questions')
+      const events: string[] = []
+      page.on('domcontentloaded', () => events.push('reloaded'))
+      await page.route('**/api/me/items', async (route) => {
+        const reply = await route.fetch()
+        await wait(FIRST_TRY_MS)
+        events.push('saved')
+        await route.fulfill({ response: reply })
+      })
+      // One of the two pages that fill the window.
+      await refuseFile(page, 'PracticeProblem')
+      await main.getByRole('checkbox', { name: /^Done: / }).first().check()
+      await page.evaluate("history.pushState(null, '', '/practice/cp-pair-sum'); dispatchEvent(new PopStateEvent('popstate'))")
+      await opens(page, 'Pair Sum')
+      same(events, ['saved', 'reloaded'], 'what happened:')
+      await page.unrouteAll()
+    })
+    await check('In an interview she opens the tour and its file is refused. The interview stays as it was', async () => {
+      const chitra = await open('chitra')
+      const its = chitra.page
+      await chitra.go('/mock-interview')
+      await its.getByRole('link', { name: /^Open / }).first().click()
+      await its.getByRole('link', { name: 'Use the fixed questions' }).click()
+      await its.getByRole('textbox').fill('Half an answer')
+      const loads = countLoads(its)
+      await refuseFile(its, 'TourSteps', Infinity)
+      const asked = its.waitForResponse((reply) => reply.url().includes('TourSteps'))
+      await its.getByRole('button', { name: /Chitra/ }).click()
+      await its.getByRole('button', { name: 'Take the tour' }).click()
+      await asked
+      await wait(FIRST_TRY_MS)
+      await lacks(its.locator('body'), 'This page didn’t load')
+      same([loads(), await its.getByRole('textbox').inputValue()], [0, 'Half an answer'], 'reloads, and her answer:')
+    })
+  },
+}
