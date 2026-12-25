@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { AwsDataApiPgDatabase } from 'drizzle-orm/aws-data-api/pg'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
-import { timeDatabase } from '../traffic'
+import { timeDatabase, waitedForWake } from '../traffic'
 import type * as schema from './schema'
 
 /** The part of Drizzle that behaves the same on a laptop, in tests and on Aurora. */
@@ -37,14 +37,15 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
   client.middlewareStack.add((next) => (args) => timeDatabase(() => next(args)), { step: 'initialize' })
   client.middlewareStack.add(
     (send) => async (command) => {
-      const giveUpAt = Date.now() + WAKE_MS
+      const from = Date.now()
       for (;;) {
         try {
           return await send(command)
         } catch (error) {
           // A refused statement never ran, so sending it again can't save anything twice.
-          if (!(error instanceof DatabaseResumingException) || Date.now() > giveUpAt) throw error
+          if (!(error instanceof DatabaseResumingException) || Date.now() - from > WAKE_MS) throw error
           await wait(1000)
+          waitedForWake(Date.now() - from)
         }
       }
     },
@@ -54,6 +55,23 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
     ...config,
     schema: await import('./schema'),
   })
+}
+
+/** Long enough for Aurora to hear the call. It keeps waking after we stop listening. */
+const CALL_MS = 5000
+
+/** Starts a sleeping Aurora with a question that reads nothing, and doesn't wait until it is awake. */
+export async function auroraWaker({ database, resourceArn, secretArn }: AuroraConfig): Promise<() => Promise<void>> {
+  const { DatabaseResumingException, ExecuteStatementCommand, RDSDataClient } = await import('@aws-sdk/client-rds-data')
+  const client = new RDSDataClient({ maxAttempts: 1 })
+  return async () => {
+    const question = new ExecuteStatementCommand({ database, resourceArn, secretArn, sql: 'select 1' })
+    try {
+      await client.send(question, { abortSignal: AbortSignal.timeout(CALL_MS) })
+    } catch (error) {
+      if (!(error instanceof DatabaseResumingException)) throw error
+    }
+  }
 }
 
 /** Creates or updates the live tables. The API never does this, so every deploy runs it first. */

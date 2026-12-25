@@ -72,7 +72,9 @@ test('time spent in the database is counted once when two queries run together',
   const [slow, health] = samples
   expect(slow.dbMs).toBeGreaterThanOrEqual(50)
   expect(slow.dbMs).toBeLessThanOrEqual(slow.ms + 1)
+  expect(slow.wakeMs).toBe(0)
   expect(health).not.toHaveProperty('dbMs')
+  expect(health).not.toHaveProperty('wakeMs')
 })
 
 test('errors and refused requests keep their status', async () => {
