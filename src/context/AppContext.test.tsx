@@ -49,6 +49,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -295,4 +297,46 @@ test('closing the tab warns about an unsent save, not about a reload', async () 
   expect(closing()).toBe(false)
   await userEvent.click(screen.getByText('tick'))
   expect(closing()).toBe(true)
+})
+
+/* A server that is full or whose database sleeps. Time is made up here. */
+
+const full = () => new Response('{"message":"Rate Exceeded."}', { status: 429 })
+const waking = () => new Response(JSON.stringify({ error: { code: 'database_waking', message: 'Still starting up.' } }), { status: 503 })
+
+test('a student who arrives while the site is full or asleep sees why it takes long, and never an error', async () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  const replies = [full, full, waking, waking]
+  answer = () => (replies.shift() ?? me)()
+  open()
+  await act(() => vi.advanceTimersByTimeAsync(3000))
+  expect(screen.getByRole('status').textContent).toContain('Many students are here')
+  await act(() => vi.advanceTimersByTimeAsync(4000))
+  expect(screen.getByRole('status').textContent).toContain('the database has to start up first')
+  expect(screen.queryByRole('alert')).toBeNull()
+  await act(() => vi.advanceTimersByTimeAsync(10_000))
+  expect(screen.getByText('signed in')).toBeTruthy()
+  expect(calls).toHaveLength(5)
+})
+
+test('a tick made while the database sleeps stays ticked, says why it takes long, and is saved once', async () => {
+  open()
+  await screen.findByText('signed in')
+  vi.useFakeTimers()
+  let isAsleep = true
+  answer = ({ method }) => (isAsleep ? waking() : method === 'GET' ? me() : { today: TODAY, count: 1 })
+  act(() => screen.getByText('tick').click())
+  await act(() => vi.advanceTimersByTimeAsync(12_000))
+  expect(screen.getByText('done: r-net')).toBeTruthy()
+  expect(screen.getByText('The site is starting up')).toBeTruthy()
+  isAsleep = false
+  await act(() => vi.advanceTimersByTimeAsync(4000))
+  expect(screen.queryByText('The site is starting up')).toBeNull()
+  expect(screen.getByText('done: r-net')).toBeTruthy()
+  expect(screen.getByText('today: 1')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  const tries = writes().length
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+  expect(writes()).toHaveLength(tries)
 })

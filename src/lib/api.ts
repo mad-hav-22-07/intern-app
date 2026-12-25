@@ -93,7 +93,14 @@ const pause = (ms: number, stop: AbortSignal) =>
  * a save too. After any other failure the server may have saved it. `stop` ends the asking, and `cutOff` also a try
  * that is on its way.
  */
-async function send(method: string, path: string, body: unknown, limitMs: number, stop?: AbortSignal, cutOff = stop): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  body: unknown,
+  limitMs: number,
+  stop: AbortSignal | undefined,
+  cutOff: AbortSignal | undefined,
+): Promise<Response> {
   const payload = body === undefined ? undefined : JSON.stringify(body)
   const stops = AbortSignal.any([untilSignOut(), ...(stop ? [stop] : [])])
   let waiting: ReturnType<typeof startWaiting> | undefined
@@ -138,7 +145,7 @@ async function request<T>(method: string, path: string, body?: unknown, stop?: A
 /** Gives each line of a reply as soon as it has arrived. */
 async function* stream<T>(path: string, body: unknown, stop: AbortSignal): AsyncGenerator<T> {
   // Once the reply has begun, nothing sends the question again.
-  const res = await send('POST', path, body, STREAM_TIMEOUT_MS, stop)
+  const res = await send('POST', path, body, STREAM_TIMEOUT_MS, stop, stop)
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
   let rest = ''
   for (;;) {
