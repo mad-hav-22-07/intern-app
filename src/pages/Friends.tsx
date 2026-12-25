@@ -1,16 +1,18 @@
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Challenge, FriendsOverview } from '@shared/contracts/friends'
+import type { FriendsOverview } from '@shared/contracts/friends'
 import { AddFriend } from '@/components/friends/AddFriend'
 import { FriendList } from '@/components/friends/FriendList'
 import { Leaderboard } from '@/components/friends/Leaderboard'
 import { Requests } from '@/components/friends/Requests'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
-import { stageOf } from '@/components/friends/challengeState'
+import { BrowserNotices } from '@/components/friends/BrowserNotices'
 import { useApi } from '@/components/friends/useApi'
+import { useChallengeList } from '@/components/friends/useChallenge'
 import { Button } from '@/components/ui/Button'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
 import { Tabs } from '@/components/ui/Tabs'
+import { useChallenges } from '@/context/ChallengesContext'
 
 const Challenges = lazy(() => import('@/components/friends/Challenges'))
 const ChallengeModal = lazy(() => import('@/components/friends/ChallengeModal'))
@@ -24,7 +26,8 @@ export default function Friends() {
   const showTab = (next: Tab) => setParams(next === 'friends' ? {} : { tab: next }, { replace: true })
 
   const overview = useApi<FriendsOverview>('/friends')
-  const challenges = useApi<Challenge[]>('/friends/challenges')
+  const challenges = useChallengeList()
+  const { waiting } = useChallenges()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
@@ -53,7 +56,6 @@ export default function Friends() {
   }
 
   const { friends, incoming, outgoing } = overview.data
-  const waiting = challenges.data?.filter((c) => ['answer', 'ready'].includes(stageOf(c, Date.now()))).length
   // Someone with no friends yet gets just the search box, unless they have old challenges to see.
   const hasTabs = friends.length > 0 || Boolean(challenges.data?.length)
   const view = hasTabs ? tab : 'friends'
@@ -111,6 +113,7 @@ export default function Friends() {
 
       {view === 'leaderboard' && <Leaderboard />}
 
+      {view === 'challenges' && <BrowserNotices className="mb-8" />}
       {view === 'challenges' && challenges.error && (
         <div className="mb-8">
           <LoadError message={challenges.error} onRetry={challenges.reload} />
@@ -121,7 +124,6 @@ export default function Friends() {
         <Suspense fallback={<RowSkeletons />}>
           <Challenges
             challenges={challenges.data}
-            onChange={challenges.reload}
             onNew={friends.length ? () => setDraft({}) : undefined}
           />
         </Suspense>
@@ -135,11 +137,6 @@ export default function Friends() {
             onClose={() => {
               setDraft(null)
               showTab(tab)
-            }}
-            onSent={() => {
-              setDraft(null)
-              showTab('challenges')
-              void challenges.reload()
             }}
           />
         </Suspense>

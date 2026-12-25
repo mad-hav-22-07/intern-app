@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Profile } from '@shared/contracts/me'
 import { ApiError } from '@/lib/api'
+import { hasUnsaved } from '@/lib/unsaved'
 import { ProfileForm } from './ProfileForm'
 
 afterEach(cleanup)
@@ -37,7 +38,9 @@ test('the server’s complaint shows on the field it is about, and goes away on 
 
 test('a dropped connection keeps what was typed', async () => {
   render(<ProfileForm profile={profile} onSave={() => Promise.reject(new ApiError(0, 'offline', 'Can’t reach the server.'))} />)
+  expect(hasUnsaved()).toBe(false)
   await userEvent.type(screen.getByLabelText('Full name'), ' K')
+  expect(hasUnsaved()).toBe(true)
   await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
   expect((await screen.findByRole('alert')).textContent).toBe('Can’t reach the server.')
   expect(screen.getByLabelText<HTMLInputElement>('Full name').value).toBe('Asha Rao K')

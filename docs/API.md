@@ -104,10 +104,26 @@ My finished papers and coding rounds. Nobody else can open them, not even the ot
 | `GET /friends/:userId` | What a friend can see, or what my friends see of me | → `friendProfile` |
 | `DELETE /friends/:userId` | Unfriend, and drop unanswered challenges between us | → 204 |
 | `GET /friends/leaderboard?range=` | Me and my friends, ranked for the `week` or for `all` time | `leaderboardQuery` → `leaderboardRow[]` |
-| `GET /friends/challenges` | My challenges | → `challenge[]` |
-| `POST /friends/challenges` | Challenge a friend, starting within 14 days | `challengeInput` → `challenge` |
-| `POST /friends/challenges/:id/accept` | Accept a challenge sent to me | → `challenge` |
+| `GET /friends/challenges` | My latest 100 challenges | → `challenge[]` |
+| `GET /friends/challenges/updates` | The server's clock and the challenges that can still change, for the site's timer | → `challengeUpdates` |
+| `POST /friends/challenges` | Challenge a friend, to start 0, 5, 10 or 30 minutes after they accept | `challengeInput` → `challenge` |
+| `POST /friends/challenges/:id/accept` | Accept a challenge sent to me, which sets its start time | → `challenge` |
 | `POST /friends/challenges/:id/decline` | Decline it | → `challenge` |
+
+- A friend has 24 hours to accept. Until then `startsAt` is null and `closesAt` is when those hours are up. The
+  server sets `startsAt` from its own clock at the moment of accepting, and accepting again doesn't move it.
+- Challenges sent before 0003 have a fixed `startsAt`, even unanswered ones, and `startsInMins` is null. They can
+  be accepted until 24 hours after it.
+- Two answers at once: the first one counts, and the other gets 409.
+- Sending the same challenge (friend, paper and minutes) again returns the first one while it is unanswered. For two
+  minutes it also does after the friend has accepted, because the reply to the first may have been lost.
+- At most 5 challenges I sent to one friend can be open. One we have both finished no longer counts. One that was
+  declined counts for an hour after it was sent, because each one pops up on the friend's screen.
+- Without `startsInMins` the answer is 400 and asks the student to reload: their page is from before 0003.
+- `updates` leaves out what started, or was sent if unanswered, over two days ago. Nothing changes after 27 hours,
+  so those are only history. Ask for it on a timer, and for the full list only on the page that shows it: with 100
+  old challenges the list is 44 KB each time and `updates` about 2 KB. Asking every 10 seconds is 6 of the 240
+  requests a minute.
 
 Results count until 24 hours after the start, or up to 3 hours later for a round already under way. They come
 in through `POST /exams/:id/submit` and, for a coding round, `POST /attempts`.

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api } from '@/lib/api'
 
+/** Where `endedRounds.ts` keeps a coding round. Here, because that file needs every coding problem's data. */
+export const roundKey = (rollNo: string, id: string) => `ipd.round.${rollNo}.${id}`
+
 // Keyed by student too, so a shared laptop can't send one person's work as another's.
 const key = (rollNo: string, slot: string) => `ipd.unsent.${rollNo}.${slot}`
 

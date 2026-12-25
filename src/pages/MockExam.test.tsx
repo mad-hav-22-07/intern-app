@@ -12,6 +12,7 @@ import MockExam from './MockExam'
 
 const app = { profile: { id: 'u1', rollNo: 'ZZ24B101', targetRoles: ['sde', 'quant'] as RoleId[] } }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ challenges: [] }), useNow: () => Date.now() }))
 
 const paper = (id: string, title: string, role: RoleId): ExamPaper => ({
   id,
@@ -46,6 +47,7 @@ const challenge: Challenge = {
   opponent: { id: 'b', name: 'Bala Iyer', rollNo: 'ZZ24B102', branch: '', targetRoles: [] },
   sentByMe: false,
   examId: 'e4',
+  startsInMins: 0,
   startsAt: new Date(Date.now() - 60_000).toISOString(),
   closesAt: new Date(Date.now() + 86_400_000).toISOString(),
   status: 'accepted',
@@ -113,7 +115,7 @@ test('a paper opens from its own address, and one that is gone says so', async (
 test('a friend’s challenge opens whatever the current role is', async () => {
   open('?challenge=c1')
   await screen.findByRole('heading', { name: 'Guesstimates' })
-  screen.getByText(/^With Bala Iyer/)
+  screen.getByText('Bala Iyer')
   screen.getByRole('button', { name: 'Start' })
 })
 

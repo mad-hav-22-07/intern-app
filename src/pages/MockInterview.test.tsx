@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { InterviewEvent, InterviewReview } from '@shared/contracts/interviews'
 import { PROJECT_QUESTIONS } from '@/data/projectQuestions'
+import { hasUnsaved } from '@/lib/unsaved'
 import MockInterview from './MockInterview'
 
 const app = { profile: { id: 'u1', rollNo: 'ZZ24B1', targetRoles: ['aiml'] }, logActivity: vi.fn() }
@@ -307,6 +308,8 @@ async function finishRound() {
 }
 
 test('asks each follow-up after its question, then shows what a good answer contains beside each answer', async () => {
+  // Brings a clipboard, which the tests' browser lacks.
+  userEvent.setup()
   open()
   await startFixed('Your projects')
   const seen = await finishRound()
@@ -318,6 +321,10 @@ test('asks each follow-up after its question, then shows what a good answer cont
     for (const text of [`Answer ${i + 1}`, followUp, `Follow-up ${i + 1}`, listeningFor]) block.getByText(text)
   }
   expect(app.logActivity.mock.calls).toEqual([['mock-interview']])
+  // Accepting a challenge here must not throw the only copy of the answers away.
+  expect(hasUnsaved()).toBe(true)
+  await press('Copy answers')
+  expect(hasUnsaved()).toBe(false)
 
   await follow('Choose another round')
   await startFixed('Your projects')

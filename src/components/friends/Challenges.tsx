@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { keptRound } from '@/components/exam/endedRounds'
@@ -7,34 +7,32 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
-import { api } from '@/lib/api'
-import { dayAndTime, stageOf, statusLine } from './challengeState'
-import { findPaper, scoreLine, titleOf } from './papers'
+import { useChallenges, useNow } from '@/context/ChallengesContext'
+import { dayAndTime, stageOf, statusLine, timeLimit } from './challengeState'
+import { findPaper, minutesOf, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
 import { ActionError, LoadError, RowSkeletons } from './Status'
-import { useAction, useApi, useNow } from './useApi'
+import { useAction, useApi } from './useApi'
 
 /** Loaded on demand: naming a paper needs every coding problem's data. */
 export default function Challenges({
   challenges,
-  onChange,
   onNew,
 }: {
   challenges: Challenge[]
-  onChange: () => Promise<unknown>
   onNew?: () => void
 }) {
   const now = useNow()
-  const navigate = useNavigate()
   const { rollNo } = useApp().profile
-  const { busy, error, run } = useAction(onChange)
+  const { answer } = useChallenges()
+  const { busy, error, run } = useAction(async () => {})
   const papers = useApi<ExamPaper[]>('/exams')
 
   if (!challenges.length) {
     return (
       <EmptyState
         title="No challenges yet"
-        sub="Pick a friend, a mock exam and a start time. You both take the same paper, and see each other’s score once you’ve both finished."
+        sub="Pick a friend and a mock exam. You both take the same paper, and see each other’s score once you’ve both finished."
         action={onNew && <Button onClick={onNew}>Pick a friend and a paper</Button>}
       />
     )
@@ -45,16 +43,13 @@ export default function Challenges({
     return papers.error ? <LoadError message={papers.error} onRetry={papers.reload} /> : <RowSkeletons />
   }
 
-  const answer = (c: Challenge, verb: 'accept' | 'decline') =>
-    run(c.id, () => api.post(`/friends/challenges/${c.id}/${verb}`))
-
   const actions = (c: Challenge) => {
     const stage = stageOf(c, now)
     if (stage === 'answer') {
       return (
         <>
-          <Button size="sm" disabled={busy !== null} onClick={() => answer(c, 'accept')}>Accept</Button>
-          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => answer(c, 'decline')}>Decline</Button>
+          <Button size="sm" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'accept'))}>Accept</Button>
+          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'decline'))}>Decline</Button>
         </>
       )
     }
@@ -72,20 +67,25 @@ export default function Challenges({
     if (keptRound(rollNo, c.id)) {
       return <Link to={`/attempts/${c.id}`} className={buttonClass('secondary', 'sm')}>Open your round</Link>
     }
-    return (stage === 'ready' || stage === 'upcoming') && findPaper(exams, c.examId) && (
-      <Button size="sm" disabled={stage === 'upcoming'} onClick={() => navigate(`/mock-exam?challenge=${c.id}`)}>
-        Take the paper
-      </Button>
+    const isOpen = stage === 'ready' || stage === 'upcoming' || stage === 'sent'
+    return isOpen && findPaper(exams, c.examId) && (
+      <Link
+        to={`/mock-exam?challenge=${c.id}`}
+        aria-label={`${stage === 'ready' ? 'Take the paper' : 'Go to start page'}: ${titleOf(findPaper(exams, c.examId))} with ${c.opponent.name}`}
+        className={buttonClass('secondary', 'sm')}
+      >
+        {stage === 'ready' ? 'Take the paper' : 'Go to start page'}
+      </Link>
     )
   }
 
-  // The server sends the latest start first. Open ones go soonest first, after those needing you.
+  // Those needing you, then what comes next, and last the past ones, latest first.
   const needsMe = (c: Challenge) => ['answer', 'ready'].includes(stageOf(c, now))
-  const open = challenges
+  const sorted = [...challenges].sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt))
+  const open = sorted
     .filter((c) => stageOf(c, now) !== 'past')
-    .reverse()
     .sort((a, b) => Number(needsMe(b)) - Number(needsMe(a)))
-  const past = challenges.filter((c) => stageOf(c, now) === 'past')
+  const past = sorted.filter((c) => stageOf(c, now) === 'past').reverse()
 
   return (
     <div className="space-y-10">
@@ -120,16 +120,21 @@ export function ChallengeTable({
   outcome?: string
 }) {
   const { rollNo } = useApp().profile
+  /** How long the paper takes, and afterwards when it was. */
+  const paperNote = (c: Challenge) => {
+    if (stageOf(c, now) === 'past') return c.startsAt && `Started ${dayAndTime(c.startsAt, now)}`
+    const paper = findPaper(exams, c.examId)
+    return paper && `${minutesOf(paper)} min`
+  }
   return (
     <section>
       <SectionTitle>{title}</SectionTitle>
       <Table>
         <thead>
           <tr>
-            {!oneFriend && <Th className="w-[25%]">With</Th>}
+            {!oneFriend && <Th className="w-[27%]">With</Th>}
             <Th>Paper</Th>
-            <Th className="w-48">Start time</Th>
-            <Th className={oneFriend ? 'w-[44%]' : 'w-[26%]'}>{outcome}</Th>
+            <Th className={oneFriend ? 'w-[48%]' : 'w-[33%]'}>{outcome}</Th>
             {actions && <Th className="w-40"><span className="sr-only">Actions</span></Th>}
           </tr>
         </thead>
@@ -137,18 +142,24 @@ export function ChallengeTable({
           {rows.map((c) => (
             <tr key={c.id}>
               {!oneFriend && <Td><PersonName person={c.opponent} linked /></Td>}
-              <Td className="wrap-anywhere">{titleOf(findPaper(exams, c.examId))}</Td>
-              <Td className="tabular-nums text-muted first-letter:uppercase">{dayAndTime(c.startsAt, now)}</Td>
               <Td>
-                <p className="wrap-anywhere">{statusLine(c, now)}</p>
-                {c.mine && (
-                  <p className="text-xs tabular-nums text-muted">You: {scoreLine(c.examId, c.mine)}</p>
+                <p className="wrap-anywhere">{titleOf(findPaper(exams, c.examId))}</p>
+                <p className="text-xs tabular-nums text-muted">{paperNote(c)}</p>
+              </Td>
+              <Td className="tabular-nums">
+                {!c.mine && keptRound(rollNo, c.id) ? (
+                  <p>Your score hasn’t been sent yet</p>
+                ) : (
+                  <>
+                    <p className="wrap-anywhere">{statusLine(c, now)}</p>
+                    <p className="text-xs text-muted">{timeLimit(c, now)}</p>
+                  </>
                 )}
-                {!c.mine && keptRound(rollNo, c.id) && (
-                  <p className="text-xs text-muted">You: ended, score not sent yet</p>
+                {c.mine && (
+                  <p className="text-xs text-muted">You: {scoreLine(c.examId, c.mine)}</p>
                 )}
                 {c.theirs && (
-                  <p className="text-xs tabular-nums text-muted">Them: {scoreLine(c.examId, c.theirs)}</p>
+                  <p className="text-xs text-muted">Them: {scoreLine(c.examId, c.theirs)}</p>
                 )}
               </Td>
               {actions && <Td className="whitespace-nowrap text-right">{actions(c)}</Td>}

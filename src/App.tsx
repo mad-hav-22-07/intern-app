@@ -4,6 +4,7 @@ import { LaptopOnly } from '@/components/layout/LaptopOnly'
 import { Loading } from '@/components/layout/Loading'
 import Shell from '@/components/layout/Shell'
 import { useApp } from '@/context/AppContext'
+import { ChallengesProvider } from '@/context/ChallengesContext'
 import Home from '@/pages/Home'
 
 const Login = lazy(() => import('@/pages/Login'))
@@ -34,10 +35,14 @@ const Attempt = lazy(() => import('@/pages/Attempt'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth() {
-  const { signedIn } = useApp()
+  const { signedIn, profile } = useApp()
   const { pathname, search, hash } = useLocation()
   if (!signedIn) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
-  return <Outlet />
+  return (
+    <ChallengesProvider key={profile.id}>
+      <Outlet />
+    </ChallengesProvider>
+  )
 }
 
 function SignedOutOnly({ children }: { children: ReactNode }) {

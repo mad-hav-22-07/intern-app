@@ -54,7 +54,10 @@ function DataTable({ table }: { table: CaseTable }) {
 }
 
 function TimeLeft({ minutes }: { minutes: number }) {
-  const seconds = useTimeLeft(minutes)
+  // Once time is up nothing is on the clock, though the page still says so.
+  const [isUp, setIsUp] = useState(false)
+  const seconds = useTimeLeft(minutes, !isUp)
+  if (seconds === 0 && !isUp) setIsUp(true)
   return (
     <div className="text-xs font-medium tabular-nums">
       {seconds > 0 && <p role="timer">{clock(seconds)} left</p>}

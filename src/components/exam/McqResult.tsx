@@ -6,6 +6,7 @@ import { duration } from '@/components/friends/papers'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
+import { useChallenges } from '@/context/ChallengesContext'
 import { BackToList } from './BackToList'
 import { QuestionReview } from './QuestionReview'
 import { Score } from './ReviewFrame'
@@ -15,9 +16,11 @@ import { forgetUnsent, useSend } from './unsent'
 /** Sends the answers to be marked, then shows the score and every question's explanation. */
 export function McqResult({ paper, submission }: { paper: ExamPaper; submission: ExamSubmission }) {
   const { profile, logActivity } = useApp()
-  const { reply, error, canRetry, send } = useSend<ExamResult>(`/exams/${paper.id}/submit`, submission, () =>
-    forgetUnsent(profile.rollNo, submission.challengeId ?? paper.id),
-  )
+  const { refresh } = useChallenges()
+  const { reply, error, canRetry, send } = useSend<ExamResult>(`/exams/${paper.id}/submit`, submission, () => {
+    forgetUnsent(profile.rollNo, submission.challengeId ?? paper.id)
+    if (submission.challengeId) void refresh()
+  })
   // Not at the end of the paper, when the connection may be down. A paper refused for good still counts.
   const settled = reply !== null || (error !== undefined && !canRetry)
   useEffect(() => {

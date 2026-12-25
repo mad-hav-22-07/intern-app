@@ -5,6 +5,7 @@ import { blueBook } from './blueBook'
 import { caseFeedback } from './caseFeedback'
 import { cases } from './cases'
 import { challenge } from './challenge'
+import { challengeStart } from './challengeStart'
 import { codingRound } from './codingRound'
 import { competitions } from './competitions'
 import { daily } from './daily'
@@ -42,6 +43,7 @@ export const features: Feature[] = [
   forum,
   friends,
   challenge,
+  challengeStart,
   admin,
   privacy,
 ]

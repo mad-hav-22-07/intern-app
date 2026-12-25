@@ -11,6 +11,7 @@ import { indiaDay } from '../../api/src/day'
 import { checkCaller, stackOutputs, Stop } from '../../infra/aws'
 import { REGION } from '../../infra/settings'
 import { explain } from '../testers/check'
+import { challengeStart } from '../testers/features/challengeStart'
 import { forum } from '../testers/features/forum'
 import { mockExam } from '../testers/features/mockExam'
 import { privacy } from '../testers/features/privacy'
@@ -158,8 +159,13 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
     const inTurn = async () => {
       await run(forum.name, forum.run)
       await run('Saving progress', checks.saving)
-      if (await run('Friends', checks.friends)) await run(privacy.name, privacy.run)
-      else skip(privacy.name)
+      if (await run('Friends', checks.friends)) {
+        await run(privacy.name, privacy.run)
+        await run(challengeStart.name, challengeStart.run)
+      } else {
+        skip(privacy.name)
+        skip(challengeStart.name)
+      }
     }
     await Promise.all([inTurn(), run('Admin', checks.admin)])
   }

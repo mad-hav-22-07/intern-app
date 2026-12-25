@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   BookMarked,
@@ -23,12 +23,14 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
+import { WaitingCount } from '@/components/friends/WaitingCount'
 import { Tour } from '@/components/tour/TourSteps'
 import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
 import { useApp } from '@/context/AppContext'
+import { useChallenges } from '@/context/ChallengesContext'
 import { useRole } from '@/context/useRole'
 import { ROLE_MAP } from '@/data/roles'
 import { cn } from '@/lib/cn'
@@ -53,14 +55,12 @@ const COMPANIES: NavItem[] = [
   { to: '/competitions', label: 'Competitions', icon: Trophy },
 ]
 const ASSISTANT: NavItem = { to: '/assistant', label: 'Assistant', icon: MessageCircleQuestion }
-const PEOPLE: NavItem[] = [
-  { to: '/forum', label: 'Forum', icon: MessagesSquare },
-  { to: '/friends', label: 'Friends', icon: Users },
-]
+const FORUM: NavItem = { to: '/forum', label: 'Forum', icon: MessagesSquare }
+const FRIENDS: NavItem = { to: '/friends', label: 'Friends', icon: Users }
 const ADMIN: NavItem = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 const TITLES: [string, string][] = [
-  ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, ...PEOPLE, ADMIN].map(({ to, label }): [string, string] => [to, label]),
+  ...[HOME, ...PREPARE, ...COMPANIES, ASSISTANT, FORUM, FRIENDS, ADMIN].map(({ to, label }): [string, string] => [to, label]),
   ['/daily', 'Today’s question'],
   ['/profile', 'Profile and settings'],
   ['/study', 'Study tracker'],
@@ -71,12 +71,19 @@ const under = (path: string, to: string) => path === to || (to !== '/' && path.s
 
 const titleFor = (path: string) => TITLES.find(([to]) => under(path, to))?.[1] ?? 'Not found'
 
+/** The page the student is on. A friend's challenge opens at a Mock exams address, but belongs to Friends. */
+function usePlace() {
+  const { pathname, search } = useLocation()
+  return pathname === '/mock-exam' && new URLSearchParams(search).has('challenge') ? FRIENDS.to : pathname
+}
+
 const onNav = 'outline-offset-[-2px] outline-nav-accent transition-colors duration-150'
 
-function NavRow({ to, label, icon: Icon, also }: NavItem) {
+function NavRow({ to, label, icon: Icon, also, children }: NavItem & { children?: ReactNode }) {
   const { pathname } = useLocation()
-  const isPage = pathname === to
-  const isCurrent = under(pathname, to) || (!!also && under(pathname, also))
+  const place = usePlace()
+  const isCurrent = under(place, to) || (!!also && under(place, also))
+  const isPage = isCurrent && pathname === to
   const link = useRef<HTMLAnchorElement>(null)
 
   // In a very short window the list scrolls, and the current page could be out of sight.
@@ -97,17 +104,16 @@ function NavRow({ to, label, icon: Icon, also }: NavItem) {
     >
       <Icon className={cn('size-4 shrink-0', isCurrent ? 'text-nav-accent' : 'text-nav-muted')} />
       <span className="truncate">{label}</span>
+      {children}
     </Link>
   )
 }
 
-function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+function NavGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <p className="px-2.5 pb-1 text-2xs text-nav-muted">{label}</p>
-      {items.map((item) => (
-        <NavRow key={item.to} {...item} />
-      ))}
+      {children}
     </div>
   )
 }
@@ -253,13 +259,15 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
 
 export default function Shell() {
   const { isAdmin, signOut } = useApp()
+  const { setPopupSlot } = useChallenges()
   const [confirmOut, setConfirmOut] = useState(false)
   const { pathname } = useLocation()
+  const place = usePlace()
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = `${titleFor(pathname)} · Internship Prep`
-  }, [pathname])
+    document.title = `${titleFor(place)} · Internship Prep`
+  }, [pathname, place])
 
   return (
     <div className="min-h-dvh">
@@ -279,9 +287,16 @@ export default function Shell() {
         <nav aria-label="Main" className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-4.5 overflow-y-auto px-1.5 short:space-y-2">
           <NavRow {...HOME} />
           <Prepare />
-          <NavGroup label="Companies" items={COMPANIES} />
+          <NavGroup label="Companies">
+            {COMPANIES.map((item) => (
+              <NavRow key={item.to} {...item} />
+            ))}
+          </NavGroup>
           <NavRow {...ASSISTANT} />
-          <NavGroup label="People" items={PEOPLE} />
+          <NavGroup label="People">
+            <NavRow {...FORUM} />
+            <NavRow {...FRIENDS}><WaitingCount /></NavRow>
+          </NavGroup>
           {isAdmin && <NavRow {...ADMIN} />}
         </nav>
 
@@ -290,6 +305,9 @@ export default function Shell() {
           <Account onSignOut={() => setConfirmOut(true)} />
         </div>
       </aside>
+
+      {/* Between the sidebar and the page, so the keyboard reaches the popup without passing either. */}
+      <div ref={setPopupSlot} />
 
       <main id="content" tabIndex={-1} className="pl-60 outline-none">
         <div className="mx-auto max-w-[90rem] px-12 py-10">

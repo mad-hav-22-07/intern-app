@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import type { ChallengeResult, Friend, FriendProfile, LeaderboardRow } from '@shared/contracts/friends'
+import { START_DELAYS, type Challenge, type ChallengeResult, type ChallengeUpdates, type Friend, type FriendProfile, type LeaderboardRow } from '@shared/contracts/friends'
 import { PROBLEM_IDS } from '@shared/problemIds'
 import type { Me } from '@shared/contracts/me'
 import { bestStreak, currentStreak, shiftDay } from '@shared/streak'
 import { createTestApp } from '../../../test/helpers'
 import { indiaDay } from '../../day'
-import { activityDays, challenges, friendships, progressItems, users } from '../../db/schema'
+import { activityDays, challengeResults, challenges, friendships, progressItems, users } from '../../db/schema'
 
 let t: Awaited<ReturnType<typeof createTestApp>>
 type Student = { id: string; send: ReturnType<typeof t.as> }
@@ -30,7 +30,24 @@ async function befriend(a: Student, b: Student) {
   await b.send('POST', '/api/friends/requests', { userId: a.id })
 }
 
-const inHours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
+const MINUTE = 60_000
+const inMins = (n: number) => new Date(Date.now() + n * MINUTE)
+const inHours = (n: number) => inMins(n * 60)
+
+const challengeBala = (startsInMins = 0, examId = 'cr2') =>
+  asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId, startsInMins })
+const answer = (who: Student, id: string, verb: 'accept' | 'decline') =>
+  who.send('POST', `/api/friends/challenges/${id}/${verb}`)
+const listOf = async (who: Student): Promise<Challenge[]> => (await who.send('GET', '/api/friends/challenges')).body
+
+/** One from Asha to Bala as it was kept when the sender picked a fixed time. */
+async function fixedTime(values: Partial<typeof challenges.$inferInsert>) {
+  const [{ id }] = await t.db
+    .insert(challenges)
+    .values({ challengerId: asha.id, opponentId: bala.id, examId: 'cr2', startsAt: inHours(2), ...values })
+    .returning()
+  return id
+}
 
 beforeAll(async () => {
   t = await createTestApp()
@@ -215,12 +232,8 @@ test('nothing sent about another student includes their email or CGPA', async ()
 /** An accepted challenge from Asha to Bala that started an hour ago. */
 async function runningChallenge() {
   await befriend(asha, bala)
-  const { body } = await asha.send('POST', '/api/friends/challenges', {
-    opponentId: bala.id,
-    examId: 'cr2',
-    startsAt: inHours(2),
-  })
-  await bala.send('POST', `/api/friends/challenges/${body.id}/accept`)
+  const { body } = await challengeBala()
+  await answer(bala, body.id, 'accept')
   await startedAgo(body.id, 1)
   return `/api/friends/challenges/${body.id}`
 }
@@ -240,49 +253,234 @@ async function finish(who: Student, url: string, { score, total, durationSecs }:
   return { status, body: body.challenge ?? body }
 }
 
+/** Moves the start time or, before it is accepted, when it was sent. */
 const startedAgo = (id: string, hours: number) =>
-  t.db.update(challenges).set({ startsAt: new Date(inHours(-hours)) }).where(eq(challenges.id, id))
+  t.db.update(challenges).set({ startsAt: inHours(-hours), createdAt: inHours(-hours) }).where(eq(challenges.id, id))
 
-test('challenges are for friends, start in the future and within 14 days', async () => {
-  const send = (opponentId: string, startsAt: string) =>
-    asha.send('POST', '/api/friends/challenges', { opponentId, examId: 'cr2', startsAt })
-  expect((await send(bala.id, inHours(2))).status).toBe(404)
-
+test('challenges are for friends, and start one of the offered minutes after accepting', async () => {
+  expect((await challengeBala()).status).toBe(404)
   await asha.send('POST', '/api/friends/requests', { userId: bala.id })
-  expect((await send(bala.id, inHours(2))).status).toBe(404)
+  expect((await challengeBala()).status).toBe(404)
   await bala.send('POST', '/api/friends/requests', { userId: asha.id })
 
-  expect((await send(bala.id, inHours(-1))).status).toBe(400)
-  expect((await send(bala.id, inHours(24 * 15))).status).toBe(400)
-  expect((await send(asha.id, inHours(2))).status).toBe(404)
+  const toHerself = { opponentId: asha.id, examId: 'cr2', startsInMins: 0 }
+  expect((await asha.send('POST', '/api/friends/challenges', toHerself)).status).toBe(404)
+  for (const mins of [-5, 1, 60, 5.5, '5', null]) {
+    const body = { opponentId: bala.id, examId: 'cr2', startsInMins: mins }
+    expect((await asha.send('POST', '/api/friends/challenges', body)).status).toBe(400)
+  }
+  const old = { opponentId: bala.id, examId: 'cr2', startsAt: inHours(2) }
+  expect(await asha.send('POST', '/api/friends/challenges', old)).toMatchObject({
+    status: 400,
+    body: { error: { message: 'This page is out of date. Reload it, then send the challenge again.' } },
+  })
+  expect(await t.db.select().from(challenges)).toEqual([])
+})
 
-  const startsAt = inHours(2)
-  const first = await send(bala.id, startsAt)
-  expect(first.body).toMatchObject({
+test('until it is accepted a challenge has no start time, and it can be accepted for 24 hours', async () => {
+  await befriend(asha, bala)
+  const before = Date.now()
+  const { body } = await challengeBala(5)
+  expect(body).toMatchObject({
     opponent: { id: bala.id },
     sentByMe: true,
     examId: 'cr2',
-    startsAt,
+    startsInMins: 5,
+    startsAt: null,
     status: 'pending',
     mine: null,
     theirs: null,
   })
-  expect((await send(bala.id, startsAt)).body.id).toBe(first.body.id)
-  expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([
-    { id: first.body.id, opponent: { id: asha.id }, sentByMe: false },
+  const runsOut = Date.parse(body.closesAt)
+  expect(runsOut).toBeGreaterThanOrEqual(before + 24 * 60 * MINUTE)
+  expect(runsOut).toBeLessThanOrEqual(Date.now() + 24 * 60 * MINUTE)
+  expect(await listOf(bala)).toMatchObject([{ id: body.id, opponent: { id: asha.id }, sentByMe: false, startsAt: null }])
+})
+
+test.each(START_DELAYS)('it starts %i minutes after the friend accepts, however long that took', async (mins) => {
+  await befriend(asha, bala)
+  const { body } = await challengeBala(mins)
+  await startedAgo(body.id, 20)
+
+  const before = Date.now()
+  const accepted: Challenge = (await answer(bala, body.id, 'accept')).body
+  const startsAt = Date.parse(accepted.startsAt!)
+  expect(accepted.status).toBe('accepted')
+  expect(startsAt).toBeGreaterThanOrEqual(before + mins * MINUTE)
+  expect(startsAt).toBeLessThanOrEqual(Date.now() + mins * MINUTE)
+  expect(Date.parse(accepted.closesAt)).toBe(startsAt + 24 * 60 * MINUTE)
+  expect(await listOf(asha)).toMatchObject([{ startsAt: accepted.startsAt, closesAt: accepted.closesAt }])
+
+  const early = await finish(asha, `/api/friends/challenges/${body.id}`, { score: 1, total: 5, durationSecs: 60 })
+  expect(early.status).toBe(mins ? 409 : 200)
+})
+
+test('accepting again, at once or later, does not move the start time', async () => {
+  await befriend(asha, bala)
+  const { body } = await challengeBala(10)
+  const both = await Promise.all([answer(bala, body.id, 'accept'), answer(bala, body.id, 'accept')])
+  expect(both.map((r) => r.status)).toEqual([200, 200])
+  expect(both[1].body).toEqual(both[0].body)
+
+  vi.useFakeTimers({ toFake: ['Date'], now: inMins(4) })
+  expect((await answer(bala, body.id, 'accept')).body).toEqual(both[0].body)
+  expect(await listOf(asha)).toMatchObject([{ startsAt: both[0].body.startsAt }])
+})
+
+test('accepting and declining at the same moment leaves one answer, and only that one is confirmed', async () => {
+  await befriend(asha, bala)
+  for (const verbs of [['accept', 'decline'], ['decline', 'accept']] as const) {
+    await t.db.delete(challenges)
+    const { body } = await challengeBala(5)
+    const replies = await Promise.all(verbs.map((verb) => answer(bala, body.id, verb)))
+    expect(replies.map((r) => r.status).sort()).toEqual([200, 409])
+    const confirmed: Challenge = replies.find((r) => r.status === 200)!.body
+    const refused = replies.find((r) => r.status === 409)!.body
+    expect(refused.error.message).toBe(`You’ve already ${confirmed.status} this challenge.`)
+    const [seen] = await listOf(asha)
+    expect(seen).toMatchObject({ status: confirmed.status, startsAt: confirmed.startsAt })
+    expect(seen.startsAt === null).toBe(seen.status === 'declined')
+  }
+})
+
+test('an answer in the last second counts, and one second too late neither counts', async () => {
+  await befriend(asha, bala)
+  const { body } = await challengeBala(5)
+  const runsOut = Date.parse(body.closesAt)
+  vi.useFakeTimers({ toFake: ['Date'], now: runsOut })
+  expect((await answer(bala, body.id, 'accept')).body.error.message).toBe('This challenge has expired.')
+  expect((await answer(bala, body.id, 'decline')).status).toBe(409)
+  expect(await listOf(asha)).toMatchObject([{ status: 'expired', startsAt: null, closesAt: body.closesAt }])
+
+  vi.setSystemTime(runsOut - 1000)
+  await answer(bala, body.id, 'accept')
+  vi.setSystemTime(runsOut + 1000)
+  expect(await listOf(asha)).toMatchObject([
+    { status: 'accepted', startsAt: new Date(runsOut - 1000 + 5 * MINUTE).toISOString() },
   ])
+})
+
+test('a challenge that runs out between opening it and answering it is not accepted', async () => {
+  await befriend(asha, bala)
+  const { body } = await challengeBala()
+  const runsOut = Date.parse(body.closesAt)
+  // The clock is read once to see whether it is open, and again to answer it.
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(runsOut + 1)
+  clock.mockReturnValueOnce(runsOut - 1)
+  const { status } = await answer(bala, body.id, 'accept')
+  clock.mockRestore()
+  expect(status).toBe(409)
+  expect(await t.db.select().from(challenges)).toMatchObject([{ status: 'pending' }])
+})
+
+test('sending the same challenge again finds the first, even if it was just accepted', async () => {
+  await befriend(asha, bala)
+  const copies = await Promise.all([challengeBala(5), challengeBala(5), challengeBala(5)])
+  const [{ id }] = copies.map((r) => r.body)
+  expect(copies.map((r) => r.body.id)).toEqual([id, id, id])
+
+  const { body: accepted } = await answer(bala, id, 'accept')
+  expect((await challengeBala(5)).body).toMatchObject({ id, status: 'accepted', startsAt: accepted.startsAt })
+  expect(await listOf(asha)).toHaveLength(1)
+
+  // Another paper or another start is another challenge, and so is a rematch later on.
+  expect((await challengeBala(10)).body.id).not.toBe(id)
+  expect((await challengeBala(5, 'cr3')).body.id).not.toBe(id)
+  await startedAgo(id, 1)
+  expect((await challengeBala(5)).body.id).not.toBe(id)
+})
+
+test('after a decline, or once it has run out, the same challenge can be sent again', async () => {
+  await befriend(asha, bala)
+  const first = (await challengeBala()).body.id
+  await answer(bala, first, 'decline')
+  const second = (await challengeBala()).body.id
+  expect(second).not.toBe(first)
+  await startedAgo(second, 25)
+  expect((await challengeBala()).body).toMatchObject({ status: 'pending' })
+  expect(await listOf(asha)).toHaveLength(3)
 })
 
 test('a friend can only have five challenges open with you, so yours stay in the list', async () => {
   await befriend(asha, bala)
-  const send = (days: number) =>
-    asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr2', startsAt: inHours(24 * days) })
+  const send = (n: number) => challengeBala(0, `paper-${n}`)
   const sent = await Promise.all([1, 2, 3, 4, 5, 6, 7].map(send))
   expect(sent.map((r) => r.status).sort()).toEqual([200, 200, 200, 200, 200, 429, 429])
-  expect((await bala.send('GET', '/api/friends/challenges')).body).toHaveLength(5)
+  const open = await listOf(bala)
+  expect(open).toHaveLength(5)
 
-  await t.db.update(challenges).set({ startsAt: new Date(inHours(-25)) })
-  expect((await send(3)).status).toBe(200)
+  // Accepting one doesn't make room for another, and neither does one score. Both scores do.
+  await answer(bala, open[0].id, 'accept')
+  const result = { challengeId: open[0].id, score: 1, total: 5, durationSecs: 60 }
+  await t.db.insert(challengeResults).values({ ...result, userId: asha.id })
+  expect((await send(8)).body.error.message).toMatch(/^5 challenges you sent Bala Iyer are still open/)
+  await t.db.insert(challengeResults).values({ ...result, userId: bala.id })
+  expect((await send(8)).status).toBe(200)
+  expect((await send(9)).status).toBe(429)
+
+  await t.db.update(challenges).set({ startsAt: inHours(-25) })
+  expect((await send(9)).status).toBe(200)
+})
+
+test('declining doesn’t let a friend send five more at once, but an hour later they can', async () => {
+  await befriend(asha, bala)
+  const sendAndDecline = async () => {
+    const { status, body } = await challengeBala()
+    if (status === 200) await answer(bala, body.id, 'decline')
+    return status
+  }
+  const statuses = []
+  for (let i = 0; i < 6; i++) statuses.push(await sendAndDecline())
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429])
+  await t.db.update(challenges).set({ createdAt: inMins(-61) })
+  expect(await sendAndDecline()).toBe(200)
+})
+
+test('one with a fixed time keeps it when it is accepted, and closes 24 hours after it', async () => {
+  await befriend(asha, bala)
+  const startsAt = inHours(30)
+  const id = await fixedTime({ startsAt, createdAt: inHours(-48) })
+  const fixed = { startsInMins: null, startsAt: startsAt.toISOString(), closesAt: new Date(+startsAt + 24 * 60 * MINUTE).toISOString() }
+  expect(await listOf(bala)).toMatchObject([{ id, status: 'pending', ...fixed }])
+
+  const { body } = await answer(bala, id, 'accept')
+  expect(body).toMatchObject({ status: 'accepted', ...fixed })
+  const result = { score: 1, total: 5, durationSecs: 60 }
+  expect((await finish(asha, `/${id}`, result)).body.error.message).toBe('This challenge hasn’t started yet.')
+  await startedAgo(id, 1)
+  expect((await finish(asha, `/${id}`, result)).status).toBe(200)
+})
+
+test('one with a fixed time can still be accepted until 24 hours after it', async () => {
+  await befriend(asha, bala)
+  const late = await fixedTime({ startsAt: inHours(-23) })
+  const gone = await fixedTime({ startsAt: inHours(-25) })
+  expect((await answer(bala, late, 'accept')).body).toMatchObject({ status: 'accepted' })
+  expect((await answer(bala, gone, 'accept')).status).toBe(409)
+  const declined = await fixedTime({})
+  expect((await answer(bala, declined, 'decline')).body.startsAt).not.toBeNull()
+})
+
+test('the timer gets the server’s clock and what can still change, and nothing about other students', async () => {
+  await befriend(asha, bala)
+  const updates = async (who: Student): Promise<ChallengeUpdates> =>
+    (await who.send('GET', '/api/friends/challenges/updates')).body
+
+  const waiting = (await challengeBala()).body.id
+  const ended = await fixedTime({ status: 'accepted', startsAt: inHours(-27) })
+  const later = await fixedTime({ startsAt: inHours(24 * 13) })
+  const old = await fixedTime({ status: 'accepted', startsAt: inHours(-49) })
+  const before = Date.now()
+  const { now, challenges: found } = await updates(bala)
+  expect(Date.parse(now)).toBeGreaterThanOrEqual(before)
+  expect(Date.parse(now)).toBeLessThanOrEqual(Date.now())
+  expect(found.map((c) => c.id)).toEqual([later, waiting, ended])
+
+  const all = await listOf(bala)
+  expect(all.map((c) => c.id)).toEqual([later, waiting, ended, old])
+  expect(found).toEqual(all.slice(0, 3))
+  expect((await updates(chen)).challenges).toEqual([])
+  expect(JSON.stringify(found)).not.toMatch(/9\.99|smail/)
 })
 
 test('at most 50 requests can wait for an answer, and saying yes to someone still works', async () => {
@@ -309,11 +507,7 @@ test('at most 50 requests can wait for an answer, and saying yes to someone stil
 
 test('only the opponent answers a challenge, once', async () => {
   await befriend(asha, bala)
-  const { body } = await asha.send('POST', '/api/friends/challenges', {
-    opponentId: bala.id,
-    examId: 'cr2',
-    startsAt: inHours(2),
-  })
+  const { body } = await challengeBala()
   const url = `/api/friends/challenges/${body.id}`
   expect((await asha.send('POST', `${url}/accept`)).status).toBe(403)
   expect((await chen.send('POST', `${url}/accept`)).status).toBe(404)
@@ -351,13 +545,8 @@ test('a result counts once, and theirs stays hidden until both have finished', a
 test('a result needs an accepted challenge that has started and not expired', async () => {
   const result = { score: 1, total: 5, durationSecs: 60 }
   await befriend(asha, bala)
-  const { body } = await asha.send('POST', '/api/friends/challenges', {
-    opponentId: bala.id,
-    examId: 'cr2',
-    startsAt: inHours(2),
-  })
+  const { body } = await challengeBala()
   const url = `/api/friends/challenges/${body.id}`
-  await startedAgo(body.id, 1)
   expect((await finish(asha, url, result)).status).toBe(409)
 
   await bala.send('POST', `${url}/accept`)
@@ -375,21 +564,20 @@ test('a result needs an accepted challenge that has started and not expired', as
 
 test('an unanswered challenge expires and can no longer be accepted or finished', async () => {
   await befriend(asha, bala)
-  const { body } = await asha.send('POST', '/api/friends/challenges', {
-    opponentId: bala.id,
-    examId: 'cr2',
-    startsAt: inHours(2),
-  })
+  const { body } = await challengeBala()
   await startedAgo(body.id, 25)
   const url = `/api/friends/challenges/${body.id}`
   expect((await bala.send('POST', `${url}/accept`)).status).toBe(409)
-  expect((await finish(bala, url, { score: 1, total: 5, durationSecs: 60 })).status).toBe(409)
+  const result = { score: 1, total: 5, durationSecs: 60 }
+  expect((await finish(bala, url, result)).status).toBe(409)
+  await startedAgo(body.id, 28)
+  expect((await finish(bala, url, result)).body.error.message).toBe('Nobody accepted this challenge within 24 hours.')
 })
 
 test('text the database cannot store gets a clear refusal', async () => {
   await befriend(asha, bala)
   expect((await asha.send('GET', '/api/friends/people?q=ab%00c')).status).toBe(400)
-  const challenge = { opponentId: bala.id, examId: 'a\u0000', startsAt: inHours(2) }
+  const challenge = { opponentId: bala.id, examId: 'a\u0000', startsInMins: 0 }
   expect((await asha.send('POST', '/api/friends/challenges', challenge)).status).toBe(400)
 })
 
@@ -406,7 +594,8 @@ test.each([
 
 test('unfriending cancels challenges nobody has answered and keeps the rest', async () => {
   const running = await runningChallenge()
-  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
+  await challengeBala(0, 'cr3')
+  await fixedTime({ examId: 'cr4' })
   await bala.send('DELETE', `/api/friends/${asha.id}`)
   const { body } = await bala.send('GET', '/api/friends/challenges')
   expect(body.map((c: { id: string }) => c.id)).toEqual([running.split('/').at(-1)])
@@ -538,7 +727,7 @@ test('a profile lists only the challenges both of us finished', async () => {
   expect(halfway.body.challenges).toEqual([])
   await finish(bala, url, theirs)
   // Still waiting for an answer, so it stays off the page.
-  await asha.send('POST', '/api/friends/challenges', { opponentId: bala.id, examId: 'cr3', startsAt: inHours(3) })
+  await challengeBala(0, 'cr3')
 
   const { body: forAsha } = await asha.send('GET', `/api/friends/${bala.id}`)
   expect(forAsha.challenges).toMatchObject([

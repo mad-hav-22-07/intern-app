@@ -21,6 +21,8 @@ export function titleOf(paper: Paper | undefined) {
   return paper.kind === 'mcq' ? paper.exam.title : paper.round.title
 }
 
+export const minutesOf = (paper: Paper) => (paper.kind === 'mcq' ? paper.exam : paper.round).minutes
+
 /** "12m 30s" */
 export const duration = (secs: number) => `${Math.floor(secs / 60)}m ${secs % 60}s`
 

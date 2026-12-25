@@ -3,6 +3,7 @@ import { uuid } from '@shared/contracts/common'
 import {
   challenge,
   challengeInput,
+  challengeUpdates,
   friendProfile,
   friendRequest,
   friendRequestInput,
@@ -64,6 +65,10 @@ export const friends: Module = (app, db) => {
 
   app.get('/challenges', { schema: { response: { 200: z.array(challenge) } } }, (request) =>
     service.listChallenges(db, request.user.id),
+  )
+
+  app.get('/challenges/updates', { schema: { response: { 200: challengeUpdates } } }, (request) =>
+    service.getChallengeUpdates(db, request.user.id),
   )
 
   app.post(

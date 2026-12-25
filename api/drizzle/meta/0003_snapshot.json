@@ -1,5 +1,5 @@
 {
-  "id": "ed515277-cf1c-4796-a4ad-ab3566650f9e",
+  "id": "8c58fd54-a90e-481a-b3e3-3ff6511e8c74",
   "prevId": "7068fb2c-2d70-49b8-a9fc-e1b180108298",
   "version": "7",
   "dialect": "postgresql",
@@ -81,20 +81,6 @@
         },
         "count": {
           "name": "count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "checks": {
-          "name": "checks",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "failed_checks": {
-          "name": "failed_checks",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -438,6 +424,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "starts_in_mins": {
+          "name": "starts_in_mins",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
