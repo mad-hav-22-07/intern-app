@@ -19,7 +19,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Returns the values, not the indices',
       ],
       pushOn: [
-        'Good. Now what if the array is sorted, can you do it without extra space?',
+        'Now suppose the array is sorted. Can you do it without extra space?',
         'Run it on [3, 1] with target 6. What does it return?',
         'When the sum is too small, why is it safe to drop the left number for good?',
       ],
@@ -40,7 +40,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Removes the value from the map first, then writes the moved value’s index. Deleting the last value brings it back',
       ],
       pushOn: [
-        'How do you handle the delete in O(1) if the element is in the middle of your array?',
+        'Take me through one delete, step by step. What keeps it O(1), whichever value goes?',
+        'If they use an array: How many values have to move when you delete one from the middle?',
         'After that delete, is everything in your map still true?',
         'What happens if the element you delete is the last one?',
         'Now the same value can be inserted twice. What changes?',
@@ -66,7 +67,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Roughly how much memory do 100 million values take?',
         'What would you do about the problem you just named?',
       ],
-      hint: 'You said O(1). Is that for every single call, or on average? Think of the call where something runs out of room.',
+      hint: 'I asked for O(1). Is that for every single call, or on average? Think of the call where something runs out of room.',
     },
   ],
   'sde-tech': [
@@ -143,7 +144,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     {
       answer:
         'A strong answer is about 200 words, or 90 seconds aloud: who they are now, one or two things they built or did with a detail that proves it, and why this role is next. For the follow-up: a real problem, what this student did about it, how it ended and what they do differently now.',
-      judge: 'We can’t check their facts, so ask for detail and never call them untrue. If they mentioned no team project, ask them to pick one.',
+      judge: 'We can’t check their facts, so ask for detail and never call them untrue. If they have had no team project, any work with other people will do.',
       strong: [
         'One thread that leads to this role',
         'A concrete detail: what they built, for whom, what changed',
@@ -157,16 +158,16 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Ends without saying why they are here',
       ],
       pushOn: [
-        'You mentioned a team project. What went wrong on it, and what did you personally do about it?',
+        'Now take one project you did in a team. What went wrong on it, and what did you personally do about it?',
         'Which part of that did you do yourself?',
         'What changed because of what you did?',
-        'You called yourself a quick learner. When did that last show?',
+        'If they called themselves a quick learner: When did that last show?',
       ],
       hint: 'Pick the one thing you most want me to remember. Say who you are now, then that, then why you are here.',
     },
     {
       answer:
-        'No company is given, so name one. A strong answer names something particular about its product, engineering or users, how they came to know it, and links the daily work of this role to something they have done and liked. It would not still be true with another company’s name in it.',
+        'The company is the student’s choice. A strong answer names something particular about its product, engineering or users, how they came to know it, and links the daily work of a software role to something they have done and liked. It would not still be true with another company’s name in it.',
       judge: 'If they name no company, ask which one. We can’t check claims about a company, so ask how they know and don’t confirm or deny them.',
       strong: [
         'One specific fact, and why it matters to this student',
@@ -176,13 +177,13 @@ export const NOTES: Record<string, QuestionNotes[]> = {
       mistakes: [
         'Praise that fits any company: great culture, market leader, learning opportunity',
         'Only what they will get: brand, pay, exposure',
-        'Answers "why this company" and skips "why this role"',
+        'Answers "why that company" and skips "why a software role"',
         'Repeats the company’s own slogan',
       ],
       pushOn: [
-        'Which company are we talking about?',
-        'Your answer would fit three of its competitors. What is different here?',
-        'What do you think you would do in the first week in this role?',
+        'What do you think you would do in your first week there?',
+        'Your answer would fit three of its competitors. What is different about this one?',
+        'If they named no company: Which company are we talking about?',
         'What have you done already that is like this work?',
       ],
       hint: 'Think of one thing about the company that you would tell a friend. Then one part of the job that you have already tried.',

@@ -25,24 +25,24 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'There is no table, so the method is the answer. 1. Compare each quarter with the same quarter last year, since sales can be seasonal, or with the plan. 2. For each segment take the change in rupees, not only in percent. The largest fall in rupees is what drags. 3. “By how much” = its change ÷ last year’s total, in percentage points. These add up to the total’s growth. Example: A 500 → 460, B 300 → 310, C 150 → 140, D 50 → 40. Total 1,000 → 950, down 5%. A takes 4 of those points, though D has the worst percentage (−20%) and takes only 1. If all are growing, look for the one that lowers the total’s growth: large, and growing slower than the rest.',
+        'Segment A, by ₹40 crore, or 4 percentage points. The total went from 1,000 to 950, down 50, which is 5%. For each segment take the change in rupees, not in percent: A −40, B +10, C −10, D −10. Then divide each by last year’s total: A −4 points, B +1, C −1, D −1. These add up to the −5%. A fell by only 8% of its own size and D by 20%, but D is small, so its fall costs the total 1 point. Comparing with the same quarter of last year is right, since sales can be seasonal.',
       strong: [
         'Weighs each segment’s fall by its size',
-        'Shows it with a small made-up table',
-        'Says what they compare with: last year, last quarter or plan',
+        'Checks that the four changes add up to the total’s',
+        'Says “by how much” in rupees and as points of the total’s fall',
       ],
       mistakes: [
-        'Picks the segment with the worst percentage',
-        'Picks the segment with the lowest revenue',
-        'Compares with the quarter before and ignores the season',
+        'Picks D, because it fell by the largest percentage or is the smallest',
+        'Says “by 8%”. That is A’s fall against its own size, not what it takes from the total',
+        'Leaves out that B grew, so the changes don’t add up to 50',
         'Never answers “by how much”',
       ],
       pushOn: [
-        'One segment fell 20% and another 8%. Which one hurts the total more?',
-        'How would you put “by how much” into one number?',
-        'All four are growing, and the total is still slowing down. What do you look at now?',
+        'Suppose all four were growing, but the total grew more slowly than last year. What would you look at then?',
+        'If they picked D: By how much would the total have changed if only D had fallen?',
+        'What does each segment add to the total’s change, or take from it?',
       ],
-      hint: 'Make up four segments of very different size and let two of them fall. Which fall does the total feel?',
+      hint: 'Suppose one segment had stayed where it was last year. How much of the total’s fall would be left?',
     },
   ],
   'f-tech': [

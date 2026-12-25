@@ -18,8 +18,8 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Proposes fixes before finding the cause',
       ],
       pushOn: [
-        'You said costs. Which costs, and how would you size them?',
-        'If they never named costs: What else could cut profit when the number of visitors hasn’t changed?',
+        'Take the cost side. Which costs would you look at, and how would you size them?',
+        'If they only named costs: What else could cut profit when the number of visitors hasn’t changed?',
         'Which one number would you ask me for first, and why?',
       ],
       hint: 'Write profit as what one visitor brings in, times visitors, minus costs. Which piece have I already told you hasn’t moved?',
@@ -46,7 +46,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'Advice first: put the snack counter right before touching ticket prices or cutting staff. Why: visitors and ticket prices are flat, concession spend per head fell 40%, and that money is mostly margin, so it can explain most of the lost profit. What: compare till data across the twelve cinemas to see who stopped buying what. Then try the matching fix in two or three, such as faster counters or cheaper combos, against similar cinemas left alone. Roll out what raises profit per visitor. Risks: the cause isn’t confirmed; discounts can cut margin; costs may also have risen. To undo a 40% fall, spend must rise 67%, so promise part of it.',
+        'Advice first: win back spending at the snack counter, and leave ticket prices and staff alone for now. Why: visitors and ticket prices are flat, concession spend per head fell 40%, and that money is mostly margin, so it can explain most of the lost profit. What: compare till data across the twelve cinemas to see who stopped buying what. Then try the matching fix in two or three, such as faster counters or cheaper combos, against similar cinemas left alone. Roll out what raises profit per visitor. Risks: the cause isn’t confirmed; discounts can cut margin; costs may also have risen. To undo a 40% fall, spend must rise 67%, so promise part of it.',
       strong: [
         'Opens with one clear recommendation',
         'Ties it to the 40% and the 30%, and says what isn’t known yet',
@@ -71,7 +71,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
   'c-guess': [
     {
       answer:
-        'One sound route, for Greater Chennai. 1.2 crore people ÷ 4 = 30 lakh households. 30% own an AC = 9 lakh, × 1.2 each = 10.8 lakh in use. Lasting 10 years: 1.08 lakh replaced a year. New buyers: ownership rises 3 points a year = 0.9 lakh. Homes: about 2 lakh. Offices, shops and hotels add a quarter: about 2.5 lakh. Anything from 1.5 to 4 lakh with clear reasons is fine, and so is a smaller answer for the city alone. Penetration: national surveys give 5% to 13% of households, but Chennai is hot and richer, so 25% to 40% is defensible. A good defence splits homes by income. At 60% owning, the result is about 3.8 lakh.',
+        'One sound route, for Greater Chennai. 1.2 crore people ÷ 4 = 30 lakh households. 30% own an AC = 9 lakh, × 1.2 each = 10.8 lakh in use. Lasting 10 years: 1.08 lakh replaced a year. New buyers: ownership rises 3 points a year = 0.9 lakh. Homes: about 2 lakh. Offices, shops and hotels add a quarter: about 2.5 lakh. Anything from 1.5 to 4 lakh with clear reasons is fine, and so is a smaller answer for the city alone. Share of homes with an AC: national surveys give 5% to 13% for India, but Chennai is hot and richer, so 25% to 40% is defensible. A good defence splits homes by income. At 60% owning, the result is about 3.8 lakh.',
       strong: [
         'Asks or states: city or metro area, homes only or offices too',
         'Separates replacements from first-time buyers',
@@ -82,11 +82,11 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Counts every AC in use as sold this year: about 11 lakh',
         'Multiplies by people, not households',
         'Forgets replacements, or offices and shops',
-        'Changes the penetration when pushed, but not the final answer',
+        'Changes the share of homes with an AC when pushed, but not the final answer',
       ],
       pushOn: [
-        'Your household penetration assumption looks high. Defend it or revise it.',
-        'If their penetration is under 25%, or they gave none: Where does your share of homes with an AC come from?',
+        'What share of homes in Chennai do you think have an AC? Defend that number, or change it.',
+        'If their share is above 40%: What would your answer be at 30%?',
         'You have the ACs in use. How many of those were bought this year?',
       ],
       hint: 'People buy an AC in a given year for two different reasons. Count the homes behind each one.',
@@ -131,7 +131,7 @@ export const NOTES: Record<string, QuestionNotes[]> = {
         'Talks about the project, not the people',
       ],
       pushOn: [
-        'What did the person who disagreed with you say afterwards?',
+        'What did the person who didn’t get their way say afterwards?',
         'What did you yourself say or do at that moment? Take me into that conversation.',
         'What was the best argument against you?',
       ],

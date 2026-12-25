@@ -67,7 +67,7 @@ export const interviewer: Feature = {
       await box.focus()
       await page.keyboard.press('ControlOrMeta+Enter')
       await shows(main, 'Question 2 of 3')
-      await shows(question, 'Three players draw from a shuffled deck')
+      await shows(question, 'Three players take turns')
       await page.keyboard.type('One third [move]')
       same(await box.inputValue(), 'One third [move]', 'the box has')
     })

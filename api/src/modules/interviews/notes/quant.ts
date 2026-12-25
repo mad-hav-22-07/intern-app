@@ -26,24 +26,25 @@ export const NOTES: Record<string, QuestionNotes[]> = {
     },
     {
       answer:
-        'The question does not say how many cards each player draws, so there are two right answers. If they take turns until an ace shows, player 2 wins when the first ace is card 2, 5, 8 and so on up to 47. The first ace is card n with probability C(52−n, 3)/C(52, 4). The sum is 90,100/270,725 = 212/637, about 0.333. Player 1 has 0.360 and player 3 has 0.307. If they draw one card each, it is 48/52 × 4/51 = 16/221, about 0.072. Either is right if you say which one you mean.',
+        '212/637, about 0.333, just under 1/3. Player 2 gets the first ace when it is card 2, 5, 8 and so on up to 47. The first ace is card n with probability C(52−n, 3)/C(52, 4), because the other three aces lie somewhere behind it. The first term is 48/52 × 4/51 = 16/221 and the whole sum is 90,100/270,725 = 212/637. Player 1 has 0.360 and player 3 has 0.307: whoever draws earlier in the round has the better chance. In an interview, the sum written out and a reason why it is a little under 1/3 is enough.',
+      judge: 'Don’t ask for the exact fraction.',
       strong: [
-        'Asks or states how many cards each player draws',
         'Says that player 1 must miss first',
-        'Taking turns: sees a repeating pattern, and that going first is an advantage',
+        'Sees that the pattern repeats every three cards',
+        'Says that going first is an advantage',
       ],
       mistakes: [
+        '16/221, about 0.072, from stopping after one card each. They go round again until an ace shows',
         '1/13, about 0.077. That is the chance that the second card is an ace, even when the first was one too',
         '12/13 × 1/13, about 0.071. That puts the first card back',
         'Exactly 1/3 "by symmetry". The players are not equal, because player 1 draws first. The value is just below 1/3',
       ],
       pushOn: [
-        'How many cards does each player get? Tell me what you assumed.',
-        'What must happen before player 2 can draw the first ace?',
-        'Nobody has an ace after one card each, so they go round again. What does that do to your answer?',
         'Which of the three would you rather be, and why?',
+        'What must happen before player 2 can draw the first ace?',
+        'If they stopped after one round: Nobody has an ace after one card each. What happens then?',
       ],
-      hint: 'What has to be true of the first card? Then ask whether the second player gets only one turn.',
+      hint: 'What has to be true of the first card? Then think of every later moment when it could be the second player’s turn.',
     },
     {
       answer:
