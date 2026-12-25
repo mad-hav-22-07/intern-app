@@ -138,12 +138,12 @@ function createActions(account: Account | null, signOut: () => void, showError: 
     )
   }
 
-  const toggleItem = (kind: ItemKind, id: string) =>
-    setItems(kind, [id], !get().items[kind].includes(id), true)
+  const toggleItem = (kind: ItemKind, id: string, log: boolean) =>
+    setItems(kind, [id], !get().items[kind].includes(id), log)
 
   return {
-    toggleDone: (id: string) => toggleItem(doneKind(id), id),
-    toggleRegistered: (id: string) => toggleItem('competition', id),
+    toggleDone: (id: string) => toggleItem(doneKind(id), id, true),
+    toggleRegistered: (id: string) => toggleItem('competition', id, false),
 
     setManyDone(ids: string[], value: boolean) {
       for (const kind of ['resource', 'problem'] as const) {

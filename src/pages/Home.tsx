@@ -21,7 +21,7 @@ function DailyGoal() {
   const { todayCount } = streak
 
   return (
-    <div data-tour="goal" className="ml-auto w-44" title="Today’s question, a solved problem or a ticked item each count as one.">
+    <div data-tour="goal" className="ml-auto w-44" title="Today’s question, a solved problem, a ticked item, a mock exam or interview, or a forum post under your name each count as one.">
       <p className="text-xs tabular-nums">
         {todayCount > dailyGoal ? `${todayCount} done today, goal ${dailyGoal}` : `${todayCount} of ${dailyGoal} done today`}
       </p>

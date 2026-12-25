@@ -22,7 +22,7 @@ const DAILY_LIMIT: Record<ActivityKind, number> = {
   manual: 1,
 }
 
-/** Bulk ticks get this date, so clearing one later never takes activity off today. */
+/** Bulk ticks and contests get this date, so clearing one later never takes activity off today. */
 const NEVER_COUNTED = new Date(0)
 
 /** Rows that count activity for the daily limits. Not an item, so `/me` never returns them. */
@@ -119,9 +119,11 @@ export async function updateItems(db: Db, userId: string, change: ItemsUpdate): 
   return db.transaction(async (tx) => {
     if (change.done) {
       const items = change.ids.map((id) => ({ kind: change.kind, id }))
-      const added = await addItems(tx, userId, items, change.log ? now : NEVER_COUNTED)
+      // A contest on the calendar is a plan, not something done.
+      const counts = change.log && change.kind !== 'competition'
+      const added = await addItems(tx, userId, items, counts ? now : NEVER_COUNTED)
       await limitItems(tx, userId)
-      return moveToday(tx, userId, today, change.log ? added : 0)
+      return moveToday(tx, userId, today, counts ? added : 0)
     }
     // One JSON value, because the Data API takes no arrays and 1200 parameters is a lot.
     const ids = sql`(select jsonb_array_elements_text(${JSON.stringify(change.ids)}::jsonb))`
