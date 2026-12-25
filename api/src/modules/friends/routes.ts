@@ -3,6 +3,7 @@ import { uuid } from '@shared/contracts/common'
 import {
   challenge,
   challengeInput,
+  challengeResult,
   challengeUpdates,
   friendProfile,
   friendRequest,
@@ -87,5 +88,12 @@ export const friends: Module = (app, db) => {
     '/challenges/:id/decline',
     { schema: { params: byId, response: { 200: challenge } } },
     (request) => service.answerChallenge(db, request.user.id, request.params.id, 'declined'),
+  )
+
+  // Only pages from before coding rounds were saved in `/attempts` send this. Remove it in the next release.
+  app.post(
+    '/challenges/:id/result',
+    { schema: { params: byId, body: challengeResult, response: { 200: challenge } } },
+    (request) => service.submitScoreOnly(db, request.user.id, request.params.id, request.body),
   )
 }
