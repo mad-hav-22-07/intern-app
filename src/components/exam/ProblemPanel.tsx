@@ -17,6 +17,7 @@ import {
   type Lang,
 } from '@/lib/harness'
 import { runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/judge'
+import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { CodeEditor } from './CodeEditor'
 import { Statement } from './Statement'
@@ -346,11 +347,18 @@ export function SolverPane({
   const [openCase, setOpenCase] = useState(0)
   const sig = problem.signature
   const code = codeFor(problem)
+  const below = useRef<HTMLDivElement>(null)
 
   // The next problem may have fewer cases than the one that was open.
   useEffect(() => {
     if (openCase >= myEdits.length) setOpenCase(0)
   }, [problem.id, myEdits.length, openCase])
+
+  // On a phone it comes below the code, which can fill the screen.
+  const isRunning = panel?.running
+  useEffect(() => {
+    if (isRunning !== undefined && !isWide()) below.current!.scrollIntoView({ block: 'nearest' })
+  }, [isRunning])
 
   return (
     <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto', className)}>
@@ -398,7 +406,7 @@ export function SolverPane({
         className="min-h-0 flex-1 max-lg:min-h-72 max-lg:shrink-0"
       />
 
-      <div className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto">
+      <div ref={below} className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto">
         <div className="shrink-0 px-4 pt-3">
           <Tabs
             size="sm"
