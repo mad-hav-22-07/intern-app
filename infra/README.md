@@ -175,7 +175,7 @@ A student can also have 10 answers to cases checked a day, so 20 students make 6
 
 | | Tokens | Ordinary | Most |
 | --- | --- | --- | --- |
-| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 3,900 | $0.0005 | $0.0005 |
+| The rules and the form of the reply, kept for five minutes, at $0.125 per million | 4,200 | $0.0005 | $0.0005 |
 | The case, our solution and the answer, at $0.10 per million | 900, or 2,900 for the longest | $0.0001 | $0.0003 |
 | Thinking and the feedback, at $0.50 per million | 2,500 as a guess, or 6,000 at most | $0.0013 | $0.0030 |
 | **One check** | | **$0.0019** | **$0.0038** |
@@ -184,7 +184,7 @@ A student can also have 10 answers to cases checked a day, so 20 students make 6
 A failed check isn't counted for the student, but Claude may charge for it. After 10 of those in a day the student
 has to wait until midnight, so failures could at worst cost as much again. If all 20 used up everything at the highest
 price, the assistant and the checks together would pass the $40 limit, and both would stop until the next month.
-`npm run try:feedback` prints the real numbers, for about 5 cents.
+`npm run try:feedback` prints the real numbers, for about 6 cents.
 
 Each reply also keeps one of the 40 copies busy while it is written, for 45 seconds at most, even if the student closes
 the page. At 8 seconds each, 7,200 replies are under $1 of Lambda.

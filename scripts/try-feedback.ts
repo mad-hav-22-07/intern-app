@@ -1,6 +1,6 @@
 // Has Claude check written answers to our cases through the API's own code, and prints each piece of feedback with
 // what to look for, its time, its tokens and its cost: npm run try:feedback
-// It needs ANTHROPIC_API_KEY in .env.local, and spends about 5 US cents of that account's API credits.
+// It needs ANTHROPIC_API_KEY in .env.local, and spends about 6 US cents of that account's API credits.
 //
 // Other answers, or only some of them:  npm run try:feedback -- my-answers.json a04 a11
 // Only write the requests to a file:    npm run try:feedback -- --write requests.json

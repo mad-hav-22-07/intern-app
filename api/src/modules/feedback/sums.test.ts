@@ -14,8 +14,11 @@ test.each([
   ['2 x 3x4', '2 × 3 × 4 = 24'],
   ['10 / 4 / 5', '10 ÷ 4 ÷ 5 = 0.5'],
   ['1220 + 20%', '1,220 + 20% = 1,464'],
-  ['100% - 60% - 15%', '100% − 60% − 15% = 0.25'],
+  ['100% - 60% - 15%', '100% − 60% − 15% = 25%'],
   ['500 + 20% * 1000', '500 + 20% × 1,000 = 700'],
+  ['31.1 cr / 8000', '31.1 crore ÷ 8,000 = 38,875'],
+  ['12 lakh / (35 * 22)', '12 lakh ÷ (35 × 22) ≈ 1,558'],
+  ['1010 * 1.25', '1,010 × 1.25 = 1,262.5'],
 ])('%s is worked out', (sum, shown) => expect(workedSum(sum)).toBe(shown))
 
 test.each([
@@ -35,6 +38,9 @@ describe('a sum in an answer', () => {
     ['6.144 crore / 12', '51 lakh'],
     ['28.7 / 35', '82%'],
     ['95 lakh', '0.95 crore'],
+    ['2.7 crore + 1.4 crore', '4.1 crore'],
+    ['90k - 2 lakh', '-1.1 L'],
+    ['40 * 135', '5400 L'],
   ])('%s is %s, rounded or not', (sum, says) => expect(verdict(sum, says)).toBe(true))
 
   test.each([
@@ -46,6 +52,8 @@ describe('a sum in an answer', () => {
     ['1000 * 5%', '5000'],
     ['20 - 45', '25'],
     ['95 lakh', '9.5 crore'],
+    ['12 lakh + 6 lakh', '20 L'],
+    ['40 * 135', '6400 L'],
   ])('%s is not %s', (sum, says) => expect(verdict(sum, says)).toBe(false))
 
   test.each([
@@ -54,6 +62,10 @@ describe('a sum in an answer', () => {
     ['a share written as a percentage', '30000 / 200000', '15'],
     ['a unit left out in one of two places', '9.6 + 2 lakh', '11.6 lakh'],
     ['a rest given as a percentage', '100 - 40%', '60%'],
+    ['a unit only in the result', '12 + 6 - 3', '15 lakh'],
+    ['a unit only in the result, rounded', '4.23 + 1.12', '5.4 lakh'],
+    ['a unit in one place of three', '90000 + 2 - 1 lakh', '1.9 lakh'],
+    ['no unit where one is needed', '1.4 * 25%', '50 lakh'],
     ['a number alone', '2000', '3000'],
     ['a result with no number', '5 * 5', 'many'],
   ])('%s is not called wrong', (_what, sum, says) => expect(verdict(sum, says)).toBeNull())
@@ -63,6 +75,16 @@ describe('a sum in an answer', () => {
     expect(checkSum('10000 * 2', '24000', answer)).toBeNull()
     expect(checkSum('12000 * 2', '25000', answer)).toBeNull()
     expect(checkSum('12000 * 2', '24000', answer)).toMatchObject({ right: true })
+  })
+
+  test('the right result is given in the unit and the form that the student uses', () => {
+    const told = (sum: string, says: string) => {
+      const { shown, result, said } = checkSum(sum, says, `${sum} = ${says}`)!
+      return `${shown} is ${result}, not ${said}`
+    }
+    expect(told('12 + 6 - 3', '16 lakh')).toBe('12 lakh + 6 lakh − 3 lakh is 15 lakh, not 16 lakh')
+    expect(told('2.7 cr + 1.4', '4.4 cr')).toBe('2.7 crore + 1.4 crore is 4.1 crore, not 4.4 crore')
+    expect(told('28.7 / 35', '72%')).toBe('28.7 ÷ 35 is 82%, not 72%')
   })
 
   test('the same number written in another way is still theirs', () => {
