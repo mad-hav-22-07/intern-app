@@ -19,7 +19,9 @@ const RANGES: { value: ServerRange; label: string }[] = [
 const SLOW_MEDIAN = 300
 const SLOW_TAIL = 2000
 const SLOW_DATABASE = 200
-const FULL_DATABASE = 80
+/** With fewer, one unlucky request makes a server look slow. */
+const ENOUGH_REQUESTS = 20
+const FULL_MINUTES = 5
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
@@ -34,64 +36,108 @@ type Row = {
   /** Null when it couldn't be read. */
   value: string | null
   detail?: string
-  high?: boolean
-  normal: string
+  meaning: string
+  /** Only when something should be done, and then it says what. */
+  todo?: string | false
 }
 
+const canJudge = (delay: Delay) => delay.requests >= ENOUGH_REQUESTS
+const isSlow = (spent: Delay | null, median: number, slowest = Infinity) =>
+  spent !== null && canJudge(spent) && (spent.median > median || spent.slowest > slowest)
+/** The slowest 5%, or the slowest one where 5% isn't even one request. */
+const tail = (delay: Delay) => time(canJudge(delay) ? delay.slowest : delay.longest)
+
 function rowsOf(stats: ServerStats): Row[] {
-  const { requests, errors, refused, live } = stats
-  const wait = (delay: Delay | null, otherwise: string | null) => ({
-    value: delay ? time(delay.median) : otherwise,
-    detail: delay ? `slowest 5%: over ${time(delay.slowest)}` : undefined,
+  const { requests, errors, refused, delay, database, waking, live } = stats
+  const wait = (spent: Delay | null, otherwise: string) => ({
+    value: spent ? time(spent.median) : stats.routes && otherwise,
+    detail: spent
+      ? canJudge(spent)
+        ? `slowest 5%: over ${tail(spent)}`
+        : `slowest: ${tail(spent)}. Too few to judge`
+      : undefined,
   })
   const amount = (n: number | null) => (n === null ? null : count(n))
+  const fullMinutes = live?.databaseFullMinutes ?? 0
 
   return [
     {
       name: 'Requests',
       value: amount(requests),
-      normal: 'No number here is bad. None while people are using the site means they can’t reach the server.',
+      meaning:
+        'What the site asked the server for. No number is bad, but none while people are using the site means they can’t reach the server.',
     },
     {
       name: 'Delay',
-      ...wait(stats.delay, requests === 0 ? 'No requests' : null),
-      high: stats.delay ? stats.delay.median > SLOW_MEDIAN || stats.delay.slowest > SLOW_TAIL : false,
-      normal: `Under ${time(SLOW_MEDIAN)} is normal, with the slowest 5% under ${time(SLOW_TAIL)}. If it’s higher, start with the slowest address below.`,
+      ...wait(delay, requests ? 'None to time' : 'No requests'),
+      todo:
+        isSlow(delay, SLOW_MEDIAN, SLOW_TAIL) &&
+        'If “Waiting for the database” is marked too, start there. If not, look into the slowest address in the table below.',
+      meaning: `How long a typical request takes. Under ${time(SLOW_MEDIAN)} is normal, with the slowest 5% under ${time(SLOW_TAIL)}. Waking the database and the assistant’s replies take longer by nature, so they aren’t counted.`,
     },
     {
       name: 'Errors',
       value: amount(errors),
-      high: Boolean(errors),
-      normal:
-        '0 is normal. The table below shows the address that failed. If none is marked, the server crashed or ran out of time. Its log says why.',
+      todo:
+        Boolean(errors) &&
+        'Someone saw an error. The table below shows which address failed: that is what to fix. If none has errors, the server crashed or ran out of time, and its log in CloudWatch says why.',
+      meaning: 'Requests that failed because of us. 0 is normal.',
     },
     {
-      name: 'Busy or refused',
+      name: 'Told to slow down',
       value: amount(refused),
-      high: Boolean(refused),
-      normal:
-        '0 is normal. A few come from one student sending over 240 requests in a minute. Many means AWS ran out of copies, and we need to ask it for a higher limit.',
-    },
-    {
-      name: 'Waiting for the database',
-      ...wait(stats.database, stats.routes ? 'Not used' : null),
-      high: stats.database ? stats.database.median > SLOW_DATABASE : false,
-      normal: `Under ${time(SLOW_DATABASE)} per request is normal. 15 to 30 s means it was asleep and had to wake, which is fine after a quiet spell.`,
+      meaning:
+        'Requests over a limit, such as 240 a minute from one student or the assistant’s questions for a day. The limits did their job, so there is nothing to do.',
     },
     ...(live
       ? [
           {
-            name: 'Copies at once',
-            value: amount(live.copies),
-            normal:
-              'Each copy answers one request at a time, so this follows load. AWS usually allows 1,000, shared with everything else in the account.',
+            name: 'Turned away',
+            value: amount(live.turnedAway),
+            todo:
+              Boolean(live.turnedAway) &&
+              'More people came at once than the server can take, and the rest saw an error. If you expected a crowd, raise COPIES in infra/settings.ts and release. If you didn’t, someone may be flooding the site: infra/README.md says how to switch it off.',
+            meaning: 'Refused because every copy of the server was busy. 0 is normal.',
+          },
+        ]
+      : []),
+    {
+      name: 'Waiting for the database',
+      ...wait(database, 'Not used'),
+      todo:
+        isSlow(database, SLOW_DATABASE) &&
+        'If “Database size” is marked too, start there. If not, one address asks too much of the database: look into the slowest in the table below.',
+      meaning: `The part of the delay spent on the database. Under ${time(SLOW_DATABASE)} is normal. Waking it is counted apart.`,
+    },
+    ...(live
+      ? [
+          {
+            name: 'Database woke up',
+            value: live.databaseWakes === null ? null : `${count(live.databaseWakes)} ${live.databaseWakes === 1 ? 'time' : 'times'}`,
+            detail: waking
+              ? waking.requests === 1
+                ? `1 request waited ${time(waking.longest)}`
+                : `${count(waking.requests)} requests waited, typically ${time(waking.median)}, at most ${time(waking.longest)}`
+              : stats.routes
+                ? 'nobody had to wait'
+                : undefined,
+            meaning:
+              'To save money it sleeps after 30 minutes without visitors, and the next visitor waits up to about 30 s. That is normal after a quiet spell, so there is nothing to do. After more than a day asleep the first try can fail, and the second then works.',
           },
           {
             name: 'Database size',
             value: live.databaseUnits === null ? null : `${live.databaseUnits} units`,
             detail: live.databasePercent === null ? undefined : `${Math.round(live.databasePercent)}% of its limit`,
-            high: (live.databasePercent ?? 0) > FULL_DATABASE,
-            normal: `The most it used. Under ${FULL_DATABASE}% is normal. At 100% pages slow down: raise its maximum. 0 means it slept throughout.`,
+            todo:
+              fullMinutes >= FULL_MINUTES &&
+              `Visitors kept it at its limit and busy for ${fullMinutes} minutes in a row, so pages may have been slow. Raise serverlessV2MaxCapacity in infra/data-stack.ts and release. Each unit costs $0.18 an hour while it is used.`,
+            meaning: `The most it grew to. It grows and shrinks by itself, up to a limit we set. For some minutes after waking it always goes to 100% to get itself ready. It is marked only if visitors keep it busy there for ${FULL_MINUTES} minutes.`,
+          },
+          {
+            name: 'Copies at once',
+            value: amount(live.copies),
+            meaning:
+              'Each copy of the server answers one request at a time, so this grows with the visitors. We allow 40, and “Turned away” says if that was too few.',
           },
         ]
       : []),
@@ -145,7 +191,7 @@ export default function ServerPanel() {
               <tr>
                 <Th className="w-52">Measure</Th>
                 <Th className="w-56">{RANGES.find((r) => r.value === range)?.label}</Th>
-                <Th>What’s normal, and what to do</Th>
+                <Th>What it means</Th>
               </tr>
             </thead>
             <tbody>
@@ -159,12 +205,13 @@ export default function ServerPanel() {
                       ) : (
                         <span className="font-semibold tabular-nums">{row.value}</span>
                       )}
-                      {row.high && <Badge tone="warn">Look at this</Badge>}
+                      {row.todo && <Badge tone="warn">Look at this</Badge>}
                     </p>
                     {row.detail && <p className="mt-0.5 text-xs tabular-nums text-muted">{row.detail}</p>}
                   </Td>
                   <Td className="text-muted">
-                    <p className="max-w-[80ch]">{row.normal}</p>
+                    {row.todo && <p className="mb-1 max-w-[80ch] font-medium text-ink">{row.todo}</p>}
+                    <p className="max-w-[80ch]">{row.meaning}</p>
                   </Td>
                 </tr>
               ))}
@@ -175,8 +222,9 @@ export default function ServerPanel() {
             <section>
               <SectionTitle>Slowest addresses, and any that failed</SectionTitle>
               <p className="-mt-2 mb-4 max-w-[90ch] text-xs text-muted">
-                Under {time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. If
-                one stands far above the rest, start with its code in api/src/modules.
+                Under {time(SLOW_TAIL)} is normal for the slowest 5%, except the assistant, which waits for Claude. An
+                address with under {ENOUGH_REQUESTS} requests shows its slowest one, and one alone says little. The
+                code behind each is in api/src/modules.
               </p>
               <Table>
                 <thead>
@@ -193,8 +241,8 @@ export default function ServerPanel() {
                     <tr key={r.route}>
                       <Td className="truncate font-mono text-xs" title={r.route}>{r.route}</Td>
                       <Td className={number}>{count(r.requests)}</Td>
-                      <Td className={number}>{time(r.median)}</Td>
-                      <Td className={number}>{time(r.slowest)}</Td>
+                      <Td className={number}>{r.delay ? time(r.delay.median) : '–'}</Td>
+                      <Td className={number}>{r.delay ? tail(r.delay) : '–'}</Td>
                       <Td className={cn(number, r.errors > 0 && 'font-semibold text-danger')}>{count(r.errors)}</Td>
                     </tr>
                   ))}

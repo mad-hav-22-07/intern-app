@@ -5,6 +5,8 @@ import { shiftDay } from '@shared/streak'
 import { createTestApp } from '../../../test/helpers'
 import { indiaDay } from '../../day'
 import * as tables from '../../db/schema'
+import type { RequestSample } from '../../traffic'
+import { inMemory } from './memory'
 
 let t: Awaited<ReturnType<typeof createTestApp>>
 const PEOPLE = '/api/admin/people'
@@ -119,8 +121,31 @@ test('the server numbers come from memory here, and leave out looking at them', 
 
   // Anyone can send these without signing in, so they must not move the numbers.
   for (let i = 0; i < 50; i++) await t.app.inject(i % 2 ? '/api/health' : `/api/nowhere/${i}`)
+  for (let i = 0; i < 50; i++) await t.app.inject({ method: 'POST', url: '/api/wake' })
   const after = (await admin('GET', SERVER)).body as ServerStats
   expect(after).toMatchObject({ requests: body.requests, delay: body.delay, routes: body.routes })
+})
+
+test('requests that woke the database or waited for Claude don’t make the server look slow', async () => {
+  const numbers = inMemory()
+  const add = (sample: Partial<RequestSample>) => numbers.record({ route: 'GET /api/me', status: 200, ms: 70, dbMs: 40, wakeMs: 0, ...sample })
+  for (let i = 0; i < 30; i++) add({ ms: 70 + i })
+  add({ ms: 15_200, dbMs: 14_100, wakeMs: 14_000 })
+  add({ route: 'GET /api/friends', ms: 19_000, dbMs: 18_900, wakeMs: 18_000, status: 500 })
+  add({ route: 'POST /api/assistant', ms: 9000 })
+  const stats = await numbers.read('hour')
+  expect(stats).toMatchObject({
+    requests: 33,
+    errors: 1,
+    delay: { requests: 30, median: 84, slowest: 98, longest: 99 },
+    database: { requests: 30, longest: 40 },
+    waking: { requests: 2, longest: 19_000 },
+  })
+  expect(stats.routes).toEqual([
+    { route: 'POST /api/assistant', requests: 1, errors: 0, delay: { requests: 1, median: 9000, slowest: 9000, longest: 9000 } },
+    { route: 'GET /api/me', requests: 31, errors: 0, delay: { requests: 30, median: 84, slowest: 98, longest: 99 } },
+    { route: 'GET /api/friends', requests: 1, errors: 1, delay: null },
+  ])
 })
 
 test('an admin who was just checked can read the server numbers while the database is down', async () => {
