@@ -1,4 +1,4 @@
-import { MAX_LINE, type InterviewProblem, type InterviewReview } from '@shared/contracts/interviews'
+import { MAX_LINE, type InterviewProblem, type InterviewReview, type ReviewedQuestion } from '@shared/contracts/interviews'
 import { wordsIn } from '../feedback/check'
 import type { SoFar } from './instructions'
 import type { ReviewReply } from './reply'
@@ -63,6 +63,28 @@ function spoken(raw: string) {
 /** Nothing if it asks something, since our own question comes right after it. */
 const remark = (line: string) => (line.includes('?') || line.length > MAX_REMARK ? '' : line.trim())
 
+type State = ReviewedQuestion['state']
+const COUNTED = '(?: of)?(?: the| your| these)?(?: two| three| four| five| \\d)?(?: main)? (?:answers?|questions?|are|were|is|was|hold|held|needs?)\\b'
+const COUNTS_ALL = new RegExp(`\\b(?:all|both|every|each|neither|none)${COUNTED}`, 'i')
+const COUNTS_SOME = new RegExp(`\\b(?:one|two|three|four|most|half|\\d)(?: out)? of${COUNTED}`, 'i')
+const SAYS: Record<State, [one: string, more: string]> = {
+  good: ['is good', 'are good'],
+  'needs work': ['needs work', 'need work'],
+  missing: ['is missing', 'are missing'],
+}
+
+/** The model has said “two of the three were wrong” above three wrong answers, so where it counts them, we do. */
+function countedRight(standing: string, states: State[]): string {
+  const isSame = states.every((state) => state === states[0])
+  if (states.length === 1 || !(COUNTS_SOME.test(standing) || (COUNTS_ALL.test(standing) && !isSame))) return standing
+  if (isSame) return `${states.length === 2 ? 'Both' : `All ${states.length}`} of your answers ${SAYS[states[0]][1]}.`
+  const parts = (Object.keys(SAYS) as State[]).flatMap((state) => {
+    const many = states.filter((each) => each === state).length
+    return many ? [`${many} ${SAYS[state][many === 1 ? 0 : 1]}`] : []
+  })
+  return `Of your ${states.length} answers, ${new Intl.ListFormat('en-GB').format(parts)}.`
+}
+
 /** Null when nothing the model said about the answers holds up. */
 export function toReview({ questions, path, exchanges }: SoFar, reply: ReviewReply): InterviewReview | null {
   const answersTo = (number: number) => exchanges.filter((_, at) => path[at] === number).map(({ answer }) => answer)
@@ -92,13 +114,16 @@ export function toReview({ questions, path, exchanges }: SoFar, reply: ReviewRep
   })
   if (dropped && !reviewed.some(({ problems }) => problems.length)) return null
 
+  const faulted = reviewed.flatMap(({ problems }) => problems.flatMap(({ quote }) => quote ?? []))
   return {
-    standing: honest(reply.standing),
+    standing: countedRight(honest(reply.standing), reviewed.map(({ state }) => state)),
     questions: reviewed,
     works: reply.works
       .flatMap(({ question, quote, why }) => {
         const number = [question, ...asked].find((n) => find(answersTo(n), quote))
-        return number ? [{ question: number, quote: find(answersTo(number), quote)!, why: honest(why) }] : []
+        const words = number && find(answersTo(number), quote)
+        // The same words can't be what worked and what is wrong.
+        return words && !faulted.some((fault) => fault.includes(words)) ? [{ question: number, quote: words, why: honest(why) }] : []
       })
       .slice(0, MAX_WORKS),
     next: honest(reply.next),

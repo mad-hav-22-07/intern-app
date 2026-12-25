@@ -270,6 +270,32 @@ describe('the review', () => {
     expect((await ask(id, said(1))).json().questions[0]).toMatchObject({ state: 'good', problems: [{ quote: 'so i guess four' }] })
   })
 
+  test.each([
+    ['weak', 'Two of the three answers were wrong from the start.', 'All 3 of your answers need work.'],
+    ['weak', 'All three answers miss the same step.', 'All three answers miss the same step.'],
+    ['good', 'Both answers hold up.', 'Of your 3 answers, 1 is good and 2 need work.'],
+    ['good', 'One of the two numbers was a guess.', 'One of the two numbers was a guess.'],
+  ])('says how many answers were %s only as the verdicts below it do: %s', async (first, standing, shown) => {
+    const id = await begin()
+    line = say(MOVE)
+    await turn(id, said(1))
+    await turn(id, said(2))
+    const [question1, question2, question3] = [reviewed(first), reviewed('weak', 'four 2'), reviewed('weak', 'four 3')]
+    whole = review({ ...REVIEW, standing, questions: { question1, question2, question3 } })
+    expect((await ask(id, said(3))).json().standing).toBe(shown)
+  })
+
+  test('does not praise the words that it finds fault with', async () => {
+    const id = await begin()
+    await turn(id, said(1))
+    whole = review({
+      ...REVIEW,
+      questions: { question1: reviewed('weak', 'so i guess four') },
+      works: [{ question: 1, quote: 'guess four', why: 'x' }, { question: 1, quote: 'i guess four 1', why: 'You gave a number.' }],
+    })
+    expect((await ask(id, said(1))).json().works).toEqual([{ question: 1, quote: 'i guess four 1', why: 'You gave a number.' }])
+  })
+
   test('closes the interview, because it has the answers in it', async () => {
     const id = await begin()
     await turn(id, said(1))

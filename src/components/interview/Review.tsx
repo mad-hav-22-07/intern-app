@@ -11,13 +11,17 @@ const SIDES = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-12'
 /** The student's words, marked as with a pen. The feedback on written cases marks them the same way. */
 const QUOTE = '-mx-0.5 box-decoration-clone rounded-xs bg-accent-soft px-0.5 font-medium wrap-anywhere'
 
-function Problem({ problem: { quote, wrong, why, fix } }: { problem: InterviewProblem }) {
+function Problem({ problem: { quote, wrong, why, fix }, isSmall, said }: { problem: InterviewProblem; isSmall: boolean; said: Said[] }) {
+  const wentOn = quote !== null && said.findIndex(({ answer }) => answer.includes(quote)) < said.length - 1
   return (
     <li className={`${SIDES} border-t border-line-soft py-5 text-sm leading-relaxed`}>
-      <p>{quote === null ? <span className="text-muted">Missing from your answer</span> : <q className={QUOTE}>{quote}</q>}</p>
+      <div>
+        <p>{quote === null ? <span className="text-muted">Missing from your answer</span> : <q className={QUOTE}>{quote}</q>}</p>
+        {wentOn && <p className="mt-1 text-xs text-muted">You said more after this.</p>}
+      </div>
       <div className="max-w-[62ch] wrap-anywhere">
         <p>
-          {wrong} <span className="text-muted">{why}</span>
+          {wrong} {!isSmall && <span className="text-muted">{why}</span>}
         </p>
         <div className="mt-3 grid grid-cols-[2.5rem_minmax(0,1fr)] text-base">
           <h3 className="font-semibold">Fix</h3>
@@ -39,12 +43,12 @@ function Question({ reviewed: { text, state, problems, goodAnswer, question }, s
         </h2>
         <p className={`flex shrink-0 items-center gap-1 pt-0.5 text-sm font-medium ${state === 'good' ? 'text-correct' : state === 'missing' ? 'text-danger' : 'text-warn'}`}>
           {state === 'good' && <Check className="size-4" />}
-          {STATE[state]}
+          {state === 'good' && problems.length > 0 ? 'Good, with one small point' : STATE[state]}
         </p>
       </div>
       {problems.length > 0 && (
         <ol aria-label="Problems, worst first" className="mt-4">
-          {problems.map((problem, i) => <Problem key={i} problem={problem} />)}
+          {problems.map((problem, i) => <Problem key={i} problem={problem} isSmall={state === 'good'} said={said} />)}
         </ol>
       )}
       <div className={`${SIDES} border-t border-line-soft py-5 text-sm leading-relaxed ${problems.length ? '' : 'mt-4'}`}>
@@ -140,11 +144,11 @@ export function Review({ interview, label }: { interview: Interview; label: stri
               <p className="mt-1 text-sm leading-relaxed wrap-anywhere">{review.next}</p>
             </section>
           </div>
+          <p className="mb-6 text-xs text-muted">
+            Claude, an AI model, wrote this review and can be wrong. The good answers are ours. Where a fix is about your own story, say only what really happened.
+          </p>
           <Written review={review} interview={interview} />
-          <div className="mt-6 flex items-center gap-4">
-            <Link to={`?round=${roundId}`} className={buttonClass()}>Take this round again</Link>
-            <p className="text-xs text-muted">Claude, an AI model, wrote this review and can be wrong. The good answers are ours.</p>
-          </div>
+          <Link to={`?round=${roundId}`} className={buttonClass('secondary', 'md', 'mt-6')}>Take this round again</Link>
         </>
       ) : (
         <>

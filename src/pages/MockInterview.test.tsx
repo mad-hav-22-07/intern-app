@@ -204,6 +204,7 @@ test('the round ends with a review: the problem, the student’s words and the f
   const [first, second] = within(screen.getByRole('list', { name: 'Problems, worst first' })).getAllByRole('listitem')
   for (const text of ['it was better', 'Better by how much?', 'Give both scores on the same data.']) within(first).getByText(text, { exact: false })
   within(second).getByText('Missing from your answer')
+  expect(screen.queryByText('You said more after this.')).toBeNull()
   screen.getByText('Needs work')
   screen.getByText(/You ended before the last question/)
 
@@ -211,6 +212,21 @@ test('the round ends with a review: the problem, the student’s words and the f
   await follow('Model choice and serving')
   screen.getByText(review.standing)
   expect(sent.filter(({ path }) => path.endsWith('/review'))).toHaveLength(1)
+})
+
+test('the review of a good answer keeps its problem small, and says when the student went on after the words it quotes', async () => {
+  const [{ problems, ...question }] = review.questions
+  answers.review = () => Response.json({ ...review, questions: [{ ...question, state: 'good', problems: [problems[0]] }] })
+  open()
+  await begin()
+  await send('I used a CNN, it was better')
+  await say({ type: 'text', text: 'By how much?' }, { type: 'done', next: { question: 1, followUp: 1 } })
+  await send('91 against 84')
+  await say({ type: 'text', text: 'That’s all.' }, { type: 'done', next: null })
+  await screen.findByText('Good, with one small point')
+  screen.getByText('Give both scores on the same data.')
+  expect(screen.queryByText(/A claim without a number/)).toBeNull()
+  screen.getByText('You said more after this.')
 })
 
 test('ending early asks first, and a review that fails can be asked for again', async () => {
