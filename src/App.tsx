@@ -1,5 +1,6 @@
 import { Suspense, lazy, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { Loading } from '@/components/layout/Loading'
 import Shell from '@/components/layout/Shell'
 import { useApp } from '@/context/AppContext'
@@ -44,6 +45,16 @@ function RequireAuth() {
   )
 }
 
+/** Keeps the account, and what is still being saved, when an editor page fails. `Shell` has its own. */
+function EditorPage() {
+  const { pathname } = useLocation()
+  return (
+    <ErrorBoundary key={pathname}>
+      <Outlet />
+    </ErrorBoundary>
+  )
+}
+
 function SignedOutOnly({ children }: { children: ReactNode }) {
   const { signedIn } = useApp()
   return signedIn ? <Navigate to="/" replace /> : children
@@ -57,8 +68,10 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<RequireAuth />}>
           {/* The editor fills the window, so these two have no sidebar and no bar of the frame. */}
-          <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
-          <Route path="/practice/:problemId" element={<PracticeProblem />} />
+          <Route element={<EditorPage />}>
+            <Route path="/practice/sql/:problemId" element={<PracticeSqlProblem />} />
+            <Route path="/practice/:problemId" element={<PracticeProblem />} />
+          </Route>
           <Route element={<Shell />}>
             <Route path="/" element={<Home />} />
             <Route path="/daily" element={<Daily />} />
