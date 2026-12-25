@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { afterEach, expect, test, vi } from 'vitest'
-import { api, type ApiError } from './api'
+import { api, isSaving, type ApiError } from './api'
 import * as auth from './auth'
 import { setToken } from './session'
 import { whyWaiting } from './waiting'
@@ -285,4 +285,35 @@ test('a wait is mentioned only once it is long enough to notice, and until it is
   await vi.advanceTimersByTimeAsync(60_000)
   await long
   expect(whyWaiting()).toBeNull()
+})
+
+test('a check that nobody asked for waits its turn without a word', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5)
+  const { fetch } = answers(full, waking, saved)
+  const check = api.get('/friends/challenges/updates', undefined, true)
+  await vi.advanceTimersByTimeAsync(2100)
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(whyWaiting()).toBeNull()
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(await check).toEqual({ saved: true })
+})
+
+test('a reply from Claude counts as a save until it ends, breaks off or is stopped, so no reload cuts it off', async () => {
+  vi.stubGlobal('fetch', inPieces('{"n":1}\n', '{"n":2}\n'))
+  const whole = api.stream('/assistant', {}, new AbortController().signal)
+  await whole.next()
+  expect(isSaving()).toBe(true)
+  await whole.next()
+  await whole.next()
+  expect(isSaving()).toBe(false)
+
+  vi.stubGlobal('fetch', inPieces('{"n":1}\n', BREAKS))
+  await expect(linesOf('/assistant')).rejects.toThrow()
+  expect(isSaving()).toBe(false)
+
+  const stop = new AbortController()
+  answers(full)
+  setTimeout(() => stop.abort(), 100)
+  await outcome(api.stream('/assistant', {}, stop.signal).next())
+  expect(isSaving()).toBe(false)
 })

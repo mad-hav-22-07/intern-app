@@ -152,7 +152,10 @@ async function send(
 }
 
 let saves = 0
-/** True while a save waits for its turn or its answer, also after the student has left the page that sent it. */
+/**
+ * True while a save waits for its turn or its answer, or a reply from Claude is arriving, also after the student has
+ * left the page that sent it.
+ */
 export const isSaving = () => saves > 0
 
 async function request<T>(method: string, path: string, body?: unknown, stop?: AbortSignal, quiet?: boolean): Promise<T> {
@@ -170,18 +173,23 @@ async function request<T>(method: string, path: string, body?: unknown, stop?: A
 
 /** Gives each line of a reply as soon as it has arrived. */
 async function* stream<T>(path: string, body: unknown, stop: AbortSignal): AsyncGenerator<T> {
-  // Once the reply has begun, nothing sends the question again.
-  const res = await send('POST', path, body, STREAM_TIMEOUT_MS, stop, stop)
-  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let rest = ''
-  for (;;) {
-    const { done, value } = await reader.read().catch(() => {
-      throw new ApiError(0, 'offline', 'The connection dropped before the reply was finished. Send your question again.')
-    })
-    if (done) return
-    const lines = (rest + value).split('\n')
-    rest = lines.pop()!
-    for (const line of lines) yield JSON.parse(line) as T
+  saves++
+  try {
+    // Once the reply has begun, nothing sends the question again.
+    const res = await send('POST', path, body, STREAM_TIMEOUT_MS, stop, stop)
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+    let rest = ''
+    for (;;) {
+      const { done, value } = await reader.read().catch(() => {
+        throw new ApiError(0, 'offline', 'The connection dropped before the reply was finished. Send your question again.')
+      })
+      if (done) return
+      const lines = (rest + value).split('\n')
+      rest = lines.pop()!
+      for (const line of lines) yield JSON.parse(line) as T
+    }
+  } finally {
+    saves--
   }
 }
 

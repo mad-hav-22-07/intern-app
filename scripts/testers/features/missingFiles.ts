@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { Page, Route } from 'playwright-core'
 import type { Thread } from '@shared/contracts/forum'
-import { lacks, Mismatch, same } from '../check'
+import { gone, lacks, Mismatch, PATIENCE_MS, same, shows } from '../check'
 import { PHONE, type Feature } from '../visit'
 
 /** What AWS answers when every copy of the function is busy. */
@@ -154,6 +154,80 @@ export const missingFiles: Feature = {
       await opens(bala.page, 'Friends')
       const { score } = (await asha.api('GET', `/forum/posts/${id}`)).json<Thread>().post
       same(score, 1, 'score of the post:')
+    })
+    await check('A reply from the interviewer or the assistant arrives before the page reloads, and the chat is still there', async () => {
+      const again = await open('asha')
+      const its = again.page
+      const press = (name: string) => its.getByRole('button', { name, exact: true }).click()
+      const go = (name: string) => its.getByRole('link', { name, exact: true }).first().click()
+      /** Holds the next reply back until the site would have reloaded, and leaves for a page whose file is refused. */
+      const leaveDuring = async (path: string, send: () => Promise<void>, next: string) => {
+        const loads = countLoads(its)
+        await its.route(path, async (route) => (await wait(FIRST_TRY_MS), route.fallback()), { times: 1 })
+        await refuseFile(its, next)
+        const asked = its.waitForRequest(path)
+        await send()
+        await asked
+        await go(next)
+        await opens(its, next)
+        same(loads(), 1, 'reloads:')
+        await its.unrouteAll()
+      }
+
+      await again.go('/mock-interview?role=quant')
+      await go('Open Probability round')
+      await press('Start interview')
+      await its.getByRole('textbox').fill('I would say that it takes 4 flips')
+      await leaveDuring('**/api/interviews/*/turns', () => press('Send answer'), 'Friends')
+      await go('Mock interviews')
+      await go('Continue Probability round')
+      await shows(its.getByRole('main'), 'Question 1 of 3, follow-up')
+      same(await its.getByRole('textbox').inputValue(), '', 'the box is')
+
+      await go('Assistant')
+      await its.getByRole('textbox').fill('What are the rounds at Optiver?')
+      await leaveDuring('**/api/assistant', () => press('Send'), 'Competitions')
+      await go('Assistant')
+      await shows(its.getByRole('log'), 'Practise the first one against the clock.')
+      await its.reload()
+      await its.getByRole('list', { name: 'Questions to start with' }).waitFor()
+    })
+    await check('A refused part of Home or Friends is asked for again without a reload, and has a retry if it never comes', async () => {
+      const bala = await open('bala')
+      const its = bala.page
+      const part = its.getByRole('main')
+      const loads = countLoads(its)
+      await refuseFile(its, 'quant')
+      await bala.go('/')
+      await part.getByRole('heading', { name: 'Start here' }).waitFor()
+      await its.unrouteAll()
+
+      for (const [file, path, said] of [
+        ['quant', '/', 'The study material didn’t load.'],
+        ['quant', '/material', 'Your progress didn’t load.'],
+        ['quant', '/profile', 'Your progress didn’t load.'],
+        ['watchChallenges', '/friends?tab=challenges', 'Your challenges didn’t load.'],
+      ]) {
+        await refuseFile(its, file, Infinity)
+        await bala.go(path)
+        const alert = part.getByRole('alert').filter({ hasText: said })
+        await alert.waitFor({ timeout: 2 * PATIENCE_MS })
+        await its.unrouteAll()
+        await alert.getByRole('button', { name: 'Try again' }).click()
+        await gone(alert, 'error once the file has come')
+        await its.getByRole('main').getByLabel('Loading').waitFor({ state: 'detached' })
+      }
+      same(loads(), 5, 'times a page loaded:')
+    })
+    await check('Offline, a page that needs a file says at once that the connection is the reason', async () => {
+      await asha.go('/')
+      await menu('Competitions').waitFor()
+      await page.context().setOffline(true)
+      await menu('Competitions').click()
+      await main.getByText('You are offline. Check your connection, then reload.').waitFor({ timeout: 2000 })
+      await page.context().setOffline(false)
+      await page.getByRole('button', { name: 'Reload', exact: true }).click()
+      await opens(page, 'Competitions')
     })
     await check('In an interview she opens the tour and its file is refused. The interview stays as it was', async () => {
       const chitra = await open('chitra')

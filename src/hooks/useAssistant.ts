@@ -9,6 +9,7 @@ import {
 } from '@shared/contracts/assistant'
 import { useApp } from '@/context/AppContext'
 import { ApiError, api } from '@/lib/api'
+import { beforeReload } from '@/lib/missingFile'
 
 export type Exchange = {
   question: string
@@ -32,8 +33,12 @@ const CUT_OFF = 'The connection dropped before the reply was finished. Send your
 /** Refusals that stay the same however often a question is sent. */
 const FINAL = ['assistant_off', 'assistant_broken', 'daily_limit']
 
+/** Where the chats are while the site reloads by itself, which the student didn't ask for. Their own reload clears them. */
+const KEPT = 'ipd.chats'
 /** Kept while the tab is open and nowhere else, so visiting another page loses nothing. By roll number, for a shared laptop. */
-const chats = new Map<string, Chat>()
+const chats = new Map<string, Chat>(JSON.parse(sessionStorage.getItem(KEPT) ?? '[]'))
+sessionStorage.removeItem(KEPT)
+beforeReload(() => chats.size && sessionStorage.setItem(KEPT, JSON.stringify([...chats])))
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
