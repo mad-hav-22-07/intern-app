@@ -44,7 +44,7 @@ export default function Shell() {
       <div ref={setPopupSlot} />
 
       <main id="content" tabIndex={-1} className="outline-none lg:pl-60">
-        <div className="mx-auto max-w-[90rem] px-12 py-10 max-lg:px-(--edge) max-lg:pt-6 max-lg:pb-[calc(2.5rem+var(--safe-bottom))]">
+        <div className="mx-auto max-w-[90rem] px-12 py-10 max-lg:px-(--edge) max-lg:pt-6 max-lg:pb-[calc(2.5rem+max(var(--safe-bottom),var(--keyboard)))]">
           <ErrorBoundary key={pathname}>
             <Suspense fallback={<Loading />}>
               <Outlet />

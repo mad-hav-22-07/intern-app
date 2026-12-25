@@ -15,6 +15,7 @@ import { interviewer } from './interviewer'
 import { mockExam } from './mockExam'
 import { mockInterview } from './mockInterview'
 import { phone } from './phone'
+import { phoneKeyboard } from './phoneKeyboard'
 import { phonePeople } from './phonePeople'
 import { phoneStudy } from './phoneStudy'
 import { practice } from './practice'
@@ -51,5 +52,6 @@ export const features: Feature[] = [
   privacy,
   phone,
   phoneStudy,
+  phoneKeyboard,
   phonePeople,
 ]

@@ -107,7 +107,7 @@ export function CommentBox({
   }
 
   return (
-    <div ref={box} className="space-y-2">
+    <div ref={box} className="space-y-2 max-lg:scroll-mb-2">
       <Textarea
         rows={open ? 4 : 1}
         className={cn('block', !open && 'resize-none')}

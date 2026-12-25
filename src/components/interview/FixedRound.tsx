@@ -195,7 +195,7 @@ export function FixedRound({ round, onSwap }: SessionProps) {
         <h2 id="question" className="text-xl font-semibold text-pretty">
           {current.text}
         </h2>
-        <div ref={answerBox} className="max-lg:mb-(--keyboard) max-lg:scroll-mb-[calc(0.5rem+var(--keyboard))] low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
+        <div ref={answerBox} className="max-lg:scroll-mb-2 low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
           {isSums ? (
             <Input
               key={current.text}

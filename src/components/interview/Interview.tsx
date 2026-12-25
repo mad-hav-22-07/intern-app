@@ -142,7 +142,7 @@ export function Interview({ interview, now, round }: { interview: Saved; now: No
             {reading ? 'The interviewer is reading your answer.' : said.length > 0 && now.asked}
           </p>
           {/* On its side a phone with its keyboard open has no room for buttons below the field. */}
-          <div ref={answerBox} className="max-lg:mb-(--keyboard) max-lg:scroll-mb-[calc(0.5rem+var(--keyboard))] low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
+          <div ref={answerBox} className="max-lg:scroll-mb-2 low:sm:grid low:sm:grid-cols-[minmax(0,1fr)_auto] low:sm:gap-x-4">
             <Textarea
               ref={box}
               value={speaking ? '' : draft}
