@@ -50,7 +50,7 @@ export function PostRow({
 
       <div className="flex shrink-0 items-center gap-5">
         <span
-          className="flex w-10 items-center justify-end gap-1.5 text-xs tabular-nums text-muted"
+          className="flex w-10 items-center justify-end gap-1.5 text-xs tabular-nums text-muted max-sm:w-auto"
           title={`${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`}
         >
           <MessageCircle className="size-3.5" /> {post.commentCount}

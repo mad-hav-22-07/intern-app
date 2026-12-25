@@ -15,6 +15,7 @@ import { AnonToggle } from '@/components/forum/AnonToggle'
 import { flairLabel, TOPICS } from '@/data/forum'
 import { useApp } from '@/context/AppContext'
 import { useAction } from '@/hooks/useForum'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 
 const EMPTY: PostInput = { title: '', body: '', topic: 'general', flair: 'Question', isAnonymous: false }
@@ -50,6 +51,7 @@ export function ComposeModal({
   )
   const [busy, setBusy] = useState(false)
   const { error, run } = useAction()
+  const wide = useWide()
 
   useEffect(() => {
     if (!post) localStorage.setItem(draftKey, JSON.stringify(draft))
@@ -141,7 +143,7 @@ export function ComposeModal({
           </Label>
           <Input
             aria-label="Title"
-            autoFocus
+            autoFocus={wide}
             value={draft.title}
             onChange={(e) => set('title', e.target.value)}
             placeholder="Optiver quant round: what came up"
@@ -171,7 +173,7 @@ export function ComposeModal({
 
         <p className="text-xs leading-relaxed text-muted">
           Leave out interviewers' names and anything covered by an NDA. Admins remove spam, sales and made-up experiences.
-          {!post && ' If you close this, your draft stays on this laptop.'}
+          {!post && ` If you close this, your draft stays ${wide ? 'on this laptop' : 'in this browser'}.`}
         </p>
         {error && (
           <p role="alert" className="text-xs text-danger">
