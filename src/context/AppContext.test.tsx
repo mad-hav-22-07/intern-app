@@ -324,6 +324,8 @@ test('a tick made while the database sleeps stays ticked, says why it takes long
   open()
   await screen.findByText('signed in')
   vi.useFakeTimers()
+  // The real one takes real time, which this clock doesn't wait for.
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new ArrayBuffer(32))
   let isAsleep = true
   answer = ({ method }) => (isAsleep ? waking() : method === 'GET' ? me() : { today: TODAY, count: 1 })
   act(() => screen.getByText('tick').click())
