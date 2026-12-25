@@ -28,6 +28,11 @@ import { drawQuestions, questionsById, roundFor } from './questions'
 /** Turns, hints and those sent again. A full round has at most 15 turns. infra/README.md has what this costs. */
 export const MAX_CALLS = 36
 export const MAX_REVIEWS = 4
+/**
+ * Bytes of all that was said, since text in other scripts takes more tokens for each character. In English there is
+ * room for every answer at its full length.
+ */
+export const MAX_SAID = 60_000
 /** Lambda stops at 45 seconds, so by then nobody is working on it any more. */
 export const BUSY_MS = 50_000
 const CLOSING = 'That’s all my questions. Your review is next.'
@@ -118,6 +123,17 @@ async function find(db: Db, userId: string, id: string) {
   return { row, round, questions }
 }
 
+/** A turn that is let in leaves an interview that its hints and its review can still read. */
+function needRoom(exchanges: InterviewExchange[]) {
+  const said = exchanges.map(({ asked, hint, answer }) => asked + (hint ?? '') + answer).join('')
+  if (Buffer.byteLength(said) <= MAX_SAID) return
+  throw refuse(
+    413,
+    'interview_full',
+    'The interviewer can’t take in more than this in one interview, so this answer doesn’t fit. Shorten it and send it again, or get your review without it.',
+  )
+}
+
 const isBusy = ({ busyUntil }: Row) => busyUntil !== null && busyUntil > new Date()
 
 type Claim = {
@@ -200,6 +216,7 @@ export async function turn(
   if (row.reviews || (row.over && answers > lines)) throw isOver()
   // The turn before can be sent again, because its reply may have got lost and we keep no copy.
   if (answers !== lines && (row.over || answers !== lines - 1)) throw outOfStep()
+  needRoom(exchanges)
 
   const path = row.path.slice(0, answers)
   const question = path[answers - 1]
@@ -284,6 +301,7 @@ export async function hint(
   // One line back if the reply to the last answer got lost, as for a turn.
   const path = row.path.slice(0, exchanges.length + 1)
   if (exchanges.length > row.path.length - 1 || exchanges.length < row.path.length - 2) throw outOfStep()
+  needRoom(exchanges)
   const { notes } = questions[path.at(-1)! - 1]
   // Ours is on the question itself. It was checked, and costs nothing.
   if (path.at(-1) !== path.at(-2) && notes.hint) return { hint: notes.hint.slice(0, MAX_HINT) }
@@ -328,6 +346,7 @@ export async function review(
 ): Promise<InterviewReview> {
   const { row, round, questions } = await find(db, userId, id)
   if (exchanges.length > row.path.length) throw outOfStep()
+  needRoom(exchanges)
   await needInterviewer(interviewer, signal, log)
   const claimed = await claim(db, userId, row, 'review')
   return ask(claimed, log, () => reviewOf(interviewer, { round, questions, path: row.path, exchanges }, signal), 'An interview was reviewed')

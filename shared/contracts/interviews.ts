@@ -80,7 +80,7 @@ export const INTERVIEW_ERRORS = {
   interview_long: 'send again',
   /** Claude refused to reply to what was written. */
   interview_declined: 'change the answer',
-  /** The ceiling on turns and hints is reached. */
+  /** The ceiling on turns and hints is reached, or this answer makes the conversation too long. */
   interview_full: 'review',
   /** The round is finished, or its review was asked for. */
   interview_over: 'review',

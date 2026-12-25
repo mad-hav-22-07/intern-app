@@ -164,10 +164,16 @@ function said({ questions, path }: SoFar, exchanges: InterviewExchange[], from =
     .join('\n')
 }
 
+/** Bytes, about 60 sums. An answer made only of sums would come out many times its own length. */
+const MAX_CALCULATED = 3000
+
 function calculator(answers: string[]): string {
-  const checked = answers.flatMap(sumsIn)
-  if (!checked.length) return ''
-  const lines = checked.map(({ quote, result }) => `“${quoted(quote)}” is ${result ? `wrong: it comes to ${result}` : 'right'}.`)
+  let room = MAX_CALCULATED
+  const lines = answers
+    .flatMap(sumsIn)
+    .map(({ quote, result }) => `“${quoted(quote)}” is ${result ? `wrong: it comes to ${result}` : 'right'}.`)
+    .filter((line) => (room -= Buffer.byteLength(line)) >= 0)
+  if (!lines.length) return ''
   return `\n\n<calculator>\nSums in the candidate's words, worked out by a calculator:\n${list(lines)}\n</calculator>`
 }
 

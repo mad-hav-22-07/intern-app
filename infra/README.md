@@ -177,10 +177,14 @@ who use up every limit each day stay under it. By the same guess, about 145 stud
 who use up everything don't, so look at the limits below again before the public launch.
 
 The last column doesn't fit: at that rate the $40 is gone after 12 days. Someone can also waste money on purpose,
-with failing checks and the same answer sent again and again. In English that is about 40 cents a day for one
-student, or $240 a month if all 20 do it. An interview in a script such as Tamil can take far more tokens for the
-same number of letters, and a request of over 100,000 tokens costs five times as much for each. One student could
-spend up to about $6.50 a day that way, which is the whole limit in a week.
+with failing checks and the same answer sent again and again.
+
+**The most one student can cost is about 75 cents a day:** 57 cents for two interviews, 11 for checks and 7 for the
+assistant. That takes a script such as Tamil, where the same number of letters can be far more tokens. In English it is
+about 40 cents. One student alone would need more than seven weeks to use up the $40, but all 20 together less than
+three days. `MAX_SAID` keeps an interview from costing more: it limits what was said to 60,000 bytes, which has room for
+every answer at its full length in English, or about 20,000 Tamil letters. It also keeps every request under 100,000
+tokens. From there on Claude costs five times as much for each.
 
 The limit holds in every case. Once it is reached, all three stop for everyone until the next month, or until you
 raise it. The rest of the site goes on. Look at the [Cost](https://platform.claude.com/spending/cost) page once a
@@ -219,7 +223,7 @@ An ordinary question makes two requests, reads most of the rules from what is ke
 A failed check isn't counted for the student, but Claude may charge for it. After 10 of those in a day the student
 has to wait until midnight, so failures could at worst cost as much again.
 
-**One mock interview.** The limits are `MAX_CALLS` and `MAX_REVIEWS` in `api/src/modules/interviews/service.ts`, and the
+**One mock interview.** The limits are `MAX_CALLS`, `MAX_REVIEWS` and `MAX_SAID` in `api/src/modules/interviews/service.ts`, and the
 tokens in `claude.ts` beside it:
 
 | | Turns, hints and reviews | Read | Written | Cost |
@@ -227,7 +231,7 @@ tokens in `claude.ts` beside it:
 | Typical: 3 questions, 6 answers of 70 words | 6, 1 and 1 | 32,000 tokens | 4,600 | $0.0055 |
 | Longest: 5 questions, 14 answers of 500 words | 14, 10 and 1 | 285,000 | 20,400 | $0.039 |
 | Every request the limits allow, each as long as it can be, in English | 36 and 4 reviews | 960,000 | 78,000 | $0.13 |
-| The same in a script with a token for every byte, which is the most there can be | 36 and 4 reviews | 6,300,000 | 78,000 | $3.20 |
+| The same in a script with a token for every byte, which is the most there can be | 36 and 4 reviews | 2,450,000 | 78,000 | $0.29 |
 
 On AWS, each reply keeps one of the 40 copies busy while Claude writes, for 45 seconds at most, even if the student
 closes the page. At 8 seconds each, normal use adds about $0.65 a month, which is in the Lambda line above. With every

@@ -214,6 +214,8 @@ at most two follow-ups a question, and ends the round. The text of our questions
 - **Two a day.** One is used up when Claude first works on the interview. Rounds opened and left are free, and are
   deleted when the student opens the same round again. A hint on a question itself is written by us, and is free too.
 - **The ceiling.** 36 turns and hints in one interview, failed ones that may have cost us included, and 4 reviews.
+  All that was said can be 60,000 bytes. In English even the longest answers fit, but in other scripts a letter takes up
+  to 3 bytes. An answer that goes over it is refused before it costs anything, and a shorter one or the review still works.
 - **After the review** was asked for, the round takes no more answers, because the review has the right ones in it.
 
 `INTERVIEW_ERRORS` in the contract says what the page can offer for each code, and `message` says it to the student:
@@ -228,6 +230,7 @@ at most two follow-ups a question, and ends the round. The text of our questions
 | 409 `interview_over` | The round is finished, or its review was asked for |
 | 409 `interview_out_of_step` | The number of answers doesn't fit ours, as when it went on in another tab |
 | 429 `daily_limit`, `interview_full`, `interview_reviews_used` | One of the limits above |
+| 413 `interview_full` | This answer makes the conversation too long |
 | 404 `not_found` | We don't have this interview, or it is another student's |
 
 During a turn, the 503 codes can also come as the `failed` line of a reply that began with 200.

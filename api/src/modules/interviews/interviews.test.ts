@@ -423,6 +423,44 @@ describe('who can ask, and how often', () => {
     expect((await post(`/${id}/review`, { exchanges: said(1) })).statusCode).toBe(200)
   })
 
+  test('the longest interview anyone could type in English fits, with every answer at its full length', async () => {
+    const id = await begin('projects')
+    // Three long sentences of the interviewer and a long hint each time.
+    const long = Array.from({ length: MAX_EXCHANGES }, () => ({ asked: 'x'.repeat(600), hint: 'y'.repeat(300), answer: 'z'.repeat(MAX_SPOKEN) }))
+    for (let n = 1; n <= MAX_EXCHANGES; n++) expect(await turn(id, long.slice(0, n))).toMatchObject({ status: 200 })
+    expect((await row(id)).over).toBe(true)
+    expect((await post(`/${id}/review`, { exchanges: long })).json().error.code).toBe('interview_halfway')
+    expect(newest()).toContain('QUESTION 5')
+  })
+
+  test('in a script that takes three times the bytes, an answer that makes it too long costs nothing, and a shorter one or the review still works', async () => {
+    const id = await begin('projects')
+    const tamil = (count: number, last = MAX_SPOKEN) =>
+      Array.from({ length: count }, (_, i) => ({ asked: 'x', hint: null, answer: 'அ'.repeat(i === count - 1 ? last : MAX_SPOKEN) }))
+    for (let n = 1; n <= 6; n++) expect(await turn(id, tamil(n))).toMatchObject({ status: 200 })
+    const { calls, path } = await row(id)
+    expect(await turn(id, tamil(7))).toEqual({ status: 413, code: 'interview_full' })
+    for (const step of ['hint', 'review']) {
+      const res = await post(`/${id}/${step}`, { exchanges: tamil(step === 'hint' ? 6 : 7).map((e) => ({ ...e, hint: 'அ'.repeat(600) })), asked: 'x' })
+      expect(res.json().error.code, step).toBe('interview_full')
+    }
+    expect(sent).toHaveLength(6)
+    expect(await row(id)).toMatchObject({ calls, path, reviews: 0 })
+
+    expect(await turn(id, tamil(7, 1000))).toMatchObject({ status: 200 })
+    await post(`/${id}/review`, { exchanges: tamil(6) })
+    expect(newest()).toContain('QUESTION 2')
+    // From 100,000 tokens a request costs five times as much, and a token is a byte at the least.
+    for (const { system, messages } of sent) expect(Buffer.byteLength(system[0].text + messages[0].content)).toBeLessThan(100_000)
+  })
+
+  test('an answer made only of sums can’t fill the request with their results', async () => {
+    const id = await begin()
+    await turn(id, [{ asked: 'x', hint: null, answer: '1+1=3 '.repeat(500).trim() }])
+    expect(newest()).toContain('“1+1=3” is wrong: it comes to 2.')
+    expect(newest().length).toBeLessThan(10_000)
+  })
+
   test('turns can’t be skipped, or taken further back than the last one', async () => {
     const id = await begin()
     expect(await turn(id, said(2))).toEqual({ status: 409, code: 'interview_out_of_step' })
