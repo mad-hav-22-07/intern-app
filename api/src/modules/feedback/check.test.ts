@@ -26,7 +26,9 @@ const reply = (changes: Partial<Reply> = {}): Reply => ({
   next: 'Test the total from the sellers.',
   ...changes,
 })
-const check = (changes: Partial<Reply>) => toFeedback('Guesstimate', 'About 10,000 students and 2,000 staff.', ANSWER, reply(changes))!
+const checked = (answer: string, changes: Partial<Reply>, solutionOpened = false) =>
+  toFeedback('Guesstimate', 'About 10,000 students and 2,000 staff.', { answer, solutionOpened }, reply(changes))!
+const check = (changes: Partial<Reply>) => checked(ANSWER, changes)
 const stateOf = (changes: Partial<Reply>, id: string) => check(changes).parts.find((part) => part.id === id)!.state
 
 describe('words from the answer', () => {
@@ -70,6 +72,11 @@ test('praise for words the student never wrote is dropped', () => {
   expect(check({ works }).works).toEqual([works[1]])
 })
 
+test('the same words are not praised and criticised', () => {
+  const works = [{ quote: '40% matters most', why: 'You name the guess that decides it.' }]
+  expect(check({ works, problems: [problem({})] }).works).toEqual([])
+})
+
 test('quotation marks go when the student did not write the words, and stay for the case and for what to say', () => {
   const { problems: [one], standing } = check({
     standing: 'You say "all students buy" and "the 40% matters most".',
@@ -90,37 +97,77 @@ describe('sums', () => {
         part: 'sums',
         quote: 'Students: 10,000 x 40% x 1.5 = 8,000 cups',
         wrong: '10,000 × 40% × 1.5 comes to 6,000, not 8,000.',
-        why: expect.any(String),
-        fix: 'Write 6,000 here and redo each line that uses it. Then see whether “Total is about 11,400 cups” still holds.',
+        why: expect.stringContaining('what you build on this one is off too'),
+        fix: 'Write 6,000 here. Redo any line that uses it. Then see whether “Total is about 11,400 cups” still holds.',
         sum: '10,000 × 40% × 1.5 = 6,000',
       },
     ])
-    expect(standing).toBe('The split is sound. One of your sums is wrong.')
+    expect(standing).toBe('The split is sound. One of your sums is wrong, and later lines change with it.')
     expect(stateOf({ sums: [WRONG] }, 'sums')).toBe('needs work')
   })
 
   test('a big slip comes first, a small one last', () => {
     const problems = [problem({})]
     expect(check({ sums: [WRONG], problems }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
-    const small = toFeedback('Guesstimate', '', '7 x 8 = 60. No reason given.', reply({
+    const small = checked('7 x 8 = 60. No reason given.', {
       sums: [{ quote: '7 x 8 = 60', sum: '7 * 8', says: '60', leadsTo: '' }],
       problems: [problem({ quote: 'No reason given' })],
-    }))!
+    })
     expect(small.problems.map((p) => p.part)).toEqual(['assumptions', 'sums'])
+    expect(small.problems[1].why).not.toContain('build on')
   })
 
   test('a final answer that rests on a sum far off is not called good', () => {
     const states = (leadsTo: string) =>
-      toFeedback('Guesstimate', '', '31.1 cr / 8000 = 3,900\nAns: ~4000 loads', reply({
+      checked('31.1 cr / 8000 = 3,900\nAns: ~4000 loads', {
         sums: [{ quote: '31.1 cr / 8000 = 3,900', sum: '31.1 crore / 8000', says: '3,900', leadsTo }],
-      }))!.parts.find((part) => part.id === 'answer')!.state
+      }).parts.find((part) => part.id === 'answer')!.state
     expect([states('Ans: ~4000 loads'), states('')]).toEqual(['needs work', 'good'])
   })
 
   test('it is not called wrong when the right result stands in the same words', () => {
     const answer = '220 x 60 = 13,200 - 6000 = 7,200 a day'
     const misread = { quote: '220 x 60 = 13,200 - 6000 = 7,200', sum: '220 * 60', says: '7,200', leadsTo: '' }
-    expect(toFeedback('Business', '', answer, reply({ sums: [misread] }))!.problems).toEqual([])
+    expect(checked(answer, { sums: [misread] }).problems).toEqual([])
+  })
+
+  describe('the lines after a wrong one', () => {
+    const FARE = 'Flats: 300 x 4 = 900 people\n900 x 20% = 180 riders\n180 x 30 = 5,400\nSo about 5,000 a day'
+    const sums = [
+      { quote: '300 x 4 = 900', sum: '300 * 4', says: '900', leadsTo: 'So about 5,000 a day' },
+      { quote: '900 x 20% = 180', sum: '900 * 20%', says: '180', leadsTo: 'So about 5,000 a day' },
+      { quote: '180 x 30 = 5,400', sum: '180 * 30', says: '5,400', leadsTo: '' },
+    ]
+
+    test('are worked out again with the right result', () => {
+      expect(checked(FARE, { sums }).problems[0].fix).toBe(
+        'Write 1,200 here. With it, 1,200 × 20% = 240, then 240 × 30 = 7,200. Then see whether “So about 5,000 a day” still holds.',
+      )
+    })
+
+    test('a conclusion that was worked out again is not asked about', () => {
+      const [first, ...rest] = sums
+      expect(checked(FARE, { sums: [{ ...first, leadsTo: '180 x 30 = 5,400' }, ...rest] }).problems[0].fix).toMatch(/= 7,200\.$/)
+    })
+
+    test('are left alone when the number stood in the answer before, or when another sum is wrong too', () => {
+      const [first, second, third] = sums
+      const twice = checked(`There are 900 shops.\n${FARE}`, { sums })
+      const two = checked(FARE.replace('180 riders', '270 riders'), { sums: [first, { ...second, quote: '900 x 20% = 270', says: '270' }, third] })
+      for (const { problems } of [twice, two]) expect(problems[0].fix).toContain('Redo any line that uses it.')
+      expect(two.standing).toContain('2 of your sums are wrong.')
+    })
+  })
+
+  test('the model does not tell a wrong one again as another problem', () => {
+    const again = problem({ part: 'answer', quote: 'Total is about 11,400 cups', wrong: 'It rests on a step that is not shown.', sum: '10000 * 1.5 * 40%' })
+    expect(check({ sums: [WRONG], problems: [again, problem({})] }).problems.map((p) => p.part)).toEqual(['sums', 'assumptions'])
+  })
+
+  test('one that is mostly made of numbers the student does not have is not done for them, unless our solution is open', () => {
+    const ours = [problem({ sum: '500 * 3 * 7 - 40' })]
+    expect(check({ problems: ours }).problems[0].sum).toBeNull()
+    expect(checked(ANSWER, { problems: ours }, true).problems[0].sum).toBe('500 × 3 × 7 − 40 = 10,460')
   })
 
   test('the model has no say in whether one is right', () => {
@@ -143,6 +190,10 @@ describe('sums', () => {
 test('a part with a problem is never called good', () => {
   expect(stateOf({ problems: [problem({})] }, 'assumptions')).toBe('needs work')
   expect(stateOf({ problems: [problem({ part: 'check', quote: '' })] }, 'check')).toBe('missing')
+})
+
+test('a part is not called missing when its words are quoted', () => {
+  expect(stateOf({ problems: [problem({ part: 'check' })] }, 'check')).toBe('needs work')
 })
 
 test.each(['empty', 'unrelated'] as const)('an answer that is %s has every part missing and nothing that works', (attempt) => {

@@ -87,7 +87,7 @@ describe('feedback', () => {
     expect(feedback.standing).toBe('You count one group and stop. One of your sums is wrong.')
     expect(feedback.problems).toEqual([
       expect.objectContaining({ part: 'sums', wrong: '10,000 × 40% × 1.5 comes to 6,000, not 8,000.' }),
-      { part: 'split', quote: 'Nobody else buys tea', wrong: 'You leave out 2,000 staff.', why: 'They have no mess tea.', fix: 'Give staff a line.', sum: '2,000 × 60% × 2 = 2,400' },
+      { part: 'split', quote: 'Nobody else buys tea', wrong: 'You leave out 2,000 staff.', why: 'They have no mess tea.', fix: 'Give staff a line.', sum: null },
     ])
     expect(feedback.parts).toEqual([
       { id: 'split', label: 'Split', state: 'needs work' },
@@ -96,6 +96,11 @@ describe('feedback', () => {
       { id: 'answer', label: 'Final answer', state: 'missing' },
       { id: 'check', label: 'Cross-check', state: 'missing' },
     ])
+  })
+
+  test('has the working of a step that the student did not try only when our solution is open', async () => {
+    const sums = [false, true].map(async (solutionOpened) => (await post({ solutionOpened })).json().feedback.problems[1].sum)
+    expect(await Promise.all(sums)).toEqual([null, '2,000 × 60% × 2 = 2,400'])
   })
 
   test('neither the answer nor the feedback is kept or logged, only the count', async () => {

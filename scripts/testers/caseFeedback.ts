@@ -37,7 +37,7 @@ export function feedbackOn(asked: string): { status?: number; body: object; wait
   const reply = {
     attempt: empty ? 'empty' : 'real',
     sums,
-    problems: good || empty ? [] : [problem(ids[0], lines[0].slice(0, 90)), problem(ids[1], lines.at(-1)!.slice(0, 90), '10,000 * 40% * 1.5'), problem(ids[4], '')],
+    problems: good || empty ? [] : [problem(ids[0], lines[0].slice(0, 90)), problem(ids[1], lines.at(-1)!.slice(0, 90), '10,000 * 40%'), problem(ids[4], '')],
     works: good ? [{ quote: lines[0].slice(0, 90), why: `${STAND_IN} A real check says here what this line does well.` }] : [],
     parts: Object.fromEntries(ids.map((id, i) => [id, good ? 'good' : i === 4 ? 'missing' : i < 2 ? 'weak' : 'good'])),
     standing: empty ? 'There is no idea here to check yet.' : `${STAND_IN} A real check says here where your answer stands.`,
