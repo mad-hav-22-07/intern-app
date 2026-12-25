@@ -542,6 +542,19 @@ test('a result counts once, and theirs stays hidden until both have finished', a
   ])
 })
 
+test('a page from the release before can still hand in the score of a coding round, and only of that', async () => {
+  const url = await runningChallenge()
+  const mine = { score: 3, total: 5, durationSecs: 600 }
+  expect((await chen.send('POST', `${url}/result`, mine)).status).toBe(404)
+  expect((await asha.send('POST', `${url}/result`, mine)).body).toMatchObject({ status: 'accepted', mine, theirs: null })
+  expect((await asha.send('POST', `${url}/result`, { ...mine, score: 5 })).status).toBe(409)
+  expect((await bala.send('GET', '/api/friends/challenges')).body).toMatchObject([{ mine: null, theirs: null }])
+
+  const paper = (await challengeBala(0, 'e4')).body.id
+  await answer(bala, paper, 'accept')
+  expect((await asha.send('POST', `/api/friends/challenges/${paper}/result`, mine)).status).toBe(400)
+})
+
 test('a result needs an accepted challenge that has started and not expired', async () => {
   const result = { score: 1, total: 5, durationSecs: 60 }
   await befriend(asha, bala)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ExamPaper } from '@shared/contracts/exams'
-import type { Challenge } from '@shared/contracts/friends'
+import type { Challenge, ChallengeResult } from '@shared/contracts/friends'
 import { BackToList } from '@/components/exam/BackToList'
 import { unsent } from '@/components/exam/unsent'
 import { Button, buttonClass } from '@/components/ui/Button'
@@ -10,6 +10,7 @@ import { Missing, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { cn } from '@/lib/cn'
+import { OldScore } from './ChallengeOutcome'
 import { countdown, dayAndTime, isSoon, stageOf, statusLine, timeLimit } from './challengeState'
 import { findPaper, scoreLine, titleOf, type Paper } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
@@ -28,7 +29,8 @@ export function ChallengeLobby({
   const exams = useApi<ExamPaper[]>('/exams')
   const now = useNow()
   const { rollNo } = useApp().profile
-  const [saved] = useState(() => unsent(rollNo, id))
+  // Answers, or for a coding round the score that the release before left here.
+  const [saved] = useState(() => unsent<ChallengeResult>(rollNo, id))
 
   if (challenge === undefined || !exams.data) {
     const failed = error ?? exams.error
@@ -81,6 +83,8 @@ export function ChallengeLobby({
           <p>Your answers are saved in this browser but haven’t been sent yet.</p>
           <Button variant="primary" onClick={start}>Send your answers</Button>
         </div>
+      ) : saved && !mine ? (
+        <OldScore challenge={challenge} result={saved} />
       ) : (
         <div className="space-y-8">
           <Card className="grid min-h-44 grid-cols-[minmax(0,1fr)_20rem_minmax(0,1fr)] items-center gap-6 p-6">
