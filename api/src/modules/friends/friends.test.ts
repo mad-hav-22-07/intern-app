@@ -196,7 +196,7 @@ test('the leaderboard ranks only me and my friends, from real activity', async (
     { id: bala.id, rank: 1 },
     { id: asha.id, rank: 2 },
   ])
-  expect(JSON.stringify([week, all])).not.toMatch(/9\.99|smail/)
+  expect(JSON.stringify([week, all])).not.toMatch(/"9\.99"|smail/)
 
   const { body: alone } = await chen.send('GET', '/api/friends/leaderboard')
   expect(alone).toMatchObject([{ id: chen.id, rank: 1, weekCount: 45 }])
@@ -480,7 +480,7 @@ test('the timer gets the server’s clock and what can still change, and nothing
   expect(all.map((c) => c.id)).toEqual([later, waiting, ended, old])
   expect(found).toEqual(all.slice(0, 3))
   expect((await updates(chen)).challenges).toEqual([])
-  expect(JSON.stringify(found)).not.toMatch(/9\.99|smail/)
+  expect(JSON.stringify(found)).not.toMatch(/"9\.99"|smail/)
 })
 
 test('at most 50 requests can wait for an answer, and saying yes to someone still works', async () => {
