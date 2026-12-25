@@ -111,7 +111,6 @@ test('the tour and the guide leave out no page in the sidebar', async () => {
 test('without a Claude key neither the tour nor the guide promises anything that needs it', async () => {
   claudeIs(false)
   open()
-  await opened()
   await userEvent.keyboard('{ArrowRight}{ArrowRight}')
   await waitFor(() => expect(box()!.textContent).toContain('answer in writing, against the clock'))
   expect(box()!.textContent).not.toMatch(/\bAI\b/)

@@ -72,14 +72,15 @@ const ARROW = { right: ['-left-1.5', 'top'], below: ['-top-1.5', 'left'], above:
 export default function TourSteps({ onClose }: { onClose: () => void }) {
   const { dailyGoal } = useApp()
   const { role } = useRole()
+  const hasClaude = useHasClaude()
   const [wide] = useState(isWide)
+  const steps = stepsFor(role?.label ?? 'your role', dailyGoal, wide, hasClaude)
   /** What the steps point at, as far as the page has it. */
   const [targets, setTargets] = useState<string[]>()
-  const steps = stepsFor(role?.label ?? 'your role', dailyGoal, wide, useHasClaude())
 
   // On a phone the menu they point at opens together with the tour, so it isn't on the page any earlier.
   useLayoutEffect(() => {
-    setTargets(steps.map((step) => step.target).filter((target) => document.querySelector(target)))
+    setTargets(steps.map(({ target }) => target).filter((target) => document.querySelector(target)))
   }, [])
 
   return targets && <Steps steps={steps.filter((step) => targets.includes(step.target))} onClose={onClose} />
