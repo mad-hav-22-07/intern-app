@@ -342,3 +342,27 @@ test('a tick made while the database sleeps stays ticked, says why it takes long
   await act(() => vi.advanceTimersByTimeAsync(60_000))
   expect(writes()).toHaveLength(tries)
 })
+
+test('a tick that still waits when the student signs out leaves no message for the next one', async () => {
+  open()
+  await screen.findByText('signed in')
+  answer = full
+  await userEvent.click(screen.getByText('tick'))
+  await waitFor(() => expect(writes()).toHaveLength(1))
+  await act(async () => app.signOut())
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+  screen.getByText('login page')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(writes()).toHaveLength(1)
+})
+
+test('what is asked again because the student came back is not mentioned over their page', async () => {
+  open()
+  await screen.findByText('signed in')
+  vi.useFakeTimers()
+  answer = full
+  await comeBack()
+  await act(() => vi.advanceTimersByTimeAsync(5000))
+  expect(calls.length).toBeGreaterThan(2)
+  expect(screen.queryByText('The site is full right now')).toBeNull()
+})

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+import { SHOW_AFTER_MS, startWaiting } from '@/lib/waiting'
 import { Modal } from './Modal'
 
 afterEach(cleanup)
@@ -58,4 +59,16 @@ test('a click beside it closes it, but not the second click of the double click 
   screen.getByRole('dialog')
   fireEvent.click(backdrop, { detail: 1 })
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('says inside why a save takes long, because the note on the page is behind it', () => {
+  vi.useFakeTimers()
+  render(<Page />)
+  fireEvent.click(screen.getByText('Open'))
+  const waiting = startWaiting('waking')
+  act(() => void vi.advanceTimersByTime(SHOW_AFTER_MS))
+  expect(screen.getByRole('dialog').textContent).toContain('The site is starting up.')
+  act(() => waiting.end())
+  expect(screen.getByRole('dialog').textContent).not.toContain('starting up')
+  vi.useRealTimers()
 })

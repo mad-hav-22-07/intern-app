@@ -115,6 +115,7 @@ async function send(
   limitMs: number,
   stop: AbortSignal | undefined,
   cutOff: AbortSignal | undefined,
+  quiet = false,
 ): Promise<Response> {
   const payload = body === undefined ? undefined : JSON.stringify(body)
   const stops = [untilSignOut(), ...(stop ? [stop] : [])]
@@ -141,7 +142,7 @@ async function send(
         } else throw error
         const why = code === SITE_BUSY ? 'busy' : 'waking'
         if (waiting) waiting.now(why)
-        else waiting = startWaiting(why)
+        else if (!quiet) waiting = startWaiting(why)
         await pause(wait, stops)
       }
     }
@@ -154,12 +155,12 @@ let saves = 0
 /** True while a save waits for its turn or its answer, also after the student has left the page that sent it. */
 export const isSaving = () => saves > 0
 
-async function request<T>(method: string, path: string, body?: unknown, stop?: AbortSignal): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, stop?: AbortSignal, quiet?: boolean): Promise<T> {
   const isSave = method !== 'GET'
   if (isSave) saves++
   try {
     // A save that is on its way may arrive all the same, so it is left to finish.
-    const res = await send(method, path, body, TIMEOUT_MS, stop, isSave ? undefined : stop)
+    const res = await send(method, path, body, TIMEOUT_MS, stop, isSave ? undefined : stop, quiet)
     if (res.status === 204) return undefined as T
     return (await res.json().catch(() => null)) as T
   } finally {
@@ -186,8 +187,11 @@ async function* stream<T>(path: string, body: unknown, stop: AbortSignal): Async
 
 /** Paths start after `/api`: `api.get<Me>('/me')`. Response types live in `shared/contracts`. */
 export const api = {
-  /** `stop` is for when the student has left the page that needs it. */
-  get: <T>(path: string, stop?: AbortSignal) => request<T>('GET', path, undefined, stop),
+  /**
+   * `stop` is for when the student has left the page that needs it. `quiet` is for a check they didn't ask for: it
+   * waits its turn like the others, but the page doesn't mention it.
+   */
+  get: <T>(path: string, stop?: AbortSignal, quiet?: boolean) => request<T>('GET', path, undefined, stop, quiet),
   post: <T = void>(path: string, body?: unknown, stop?: AbortSignal) => request<T>('POST', path, body, stop),
   put: <T = void>(path: string, body?: unknown) => request<T>('PUT', path, body),
   patch: <T = void>(path: string, body?: unknown) => request<T>('PATCH', path, body),

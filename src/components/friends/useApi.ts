@@ -11,13 +11,16 @@ export function useApi<T>(path: string | null) {
   const [failure, setFailure] = useState<ApiError | null>(null)
   const latest = useRef(new AbortController())
 
-  const reload = useCallback(async () => {
+  const isShown = useRef(false)
+  isShown.current = loaded?.path === path
+
+  const load = useCallback(async (quiet: boolean) => {
     latest.current.abort()
     const { signal } = (latest.current = new AbortController())
     setFailure(null)
     if (path === null) return
     try {
-      const data = await api.get<T>(path, signal)
+      const data = await api.get<T>(path, signal, quiet)
       if (!signal.aborted) setLoaded({ path, data })
     } catch (e) {
       if (signal.aborted) return
@@ -25,15 +28,17 @@ export function useApi<T>(path: string | null) {
       if ((e as ApiError).status === 404) setLoaded(null)
     }
   }, [path])
+  const reload = useCallback(() => load(false), [load])
 
   useEffect(() => {
     void reload()
-    window.addEventListener('focus', reload)
+    const onFocus = () => void load(isShown.current)
+    window.addEventListener('focus', onFocus)
     return () => {
       latest.current.abort()
-      window.removeEventListener('focus', reload)
+      window.removeEventListener('focus', onFocus)
     }
-  }, [reload])
+  }, [load, reload])
 
   return {
     data: loaded?.data,

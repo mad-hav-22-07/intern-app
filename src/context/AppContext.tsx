@@ -114,7 +114,8 @@ function createActions(account: Account | null, signOut: () => void, showError: 
     save(change, send, settle).then(
       () => true,
       (error) => {
-        showError(messageOf(error))
+        // Stopped by signing out, so only the next student would read it.
+        if (!(error instanceof ApiError && error.code === 'stopped')) showError(messageOf(error))
         return false
       },
     )
@@ -188,7 +189,7 @@ function createActions(account: Account | null, signOut: () => void, showError: 
     importProgress: (items: BrowserProgress) =>
       save(unchanged, () => api.post<Me>('/me/import', { items }), (_, fresh) => fresh),
 
-    reload: async () => account?.refresh(() => api.get<Me>('/me')).catch(signOutIfExpired),
+    reload: async () => account?.refresh(() => api.get<Me>('/me', undefined, true)).catch(signOutIfExpired),
   }
 }
 

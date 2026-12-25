@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { useWhyWaiting, WAITING } from '@/lib/waiting'
 
 type Props = {
   onClose: () => void
@@ -23,6 +24,7 @@ export function Modal({ open, ...props }: Props & { open: boolean }) {
 function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
+  const why = useWhyWaiting()
   // Read before the first commit, because an autoFocus field takes focus during it.
   const [opener] = useState(() => document.activeElement)
 
@@ -99,8 +101,15 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
           </button>
         </div>
         {children && <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-6 max-lg:overscroll-contain max-sm:p-5 [@container(height<30rem)]:overflow-visible">{children}</div>}
+        <div role="status" className="shrink-0">
+          {why && (
+            <p className={cn('anim-fade mx-6 pb-6 pt-4 text-xs leading-relaxed text-muted max-sm:mx-5 max-sm:pb-5', !!children && 'border-t border-line-soft')}>
+              <span className="font-medium text-ink">{WAITING[why].title}.</span> {WAITING[why].text}
+            </p>
+          )}
+        </div>
         {footer && (
-          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-5 max-sm:pb-5', !children && 'pt-6')}>
+          <div className={cn('flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-5 max-sm:pb-5', !children && !why && 'pt-6')}>
             {footer}
           </div>
         )}

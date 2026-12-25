@@ -1,19 +1,18 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { subscribe, whyWaiting, type Why } from '@/lib/waiting'
+import { useWhyWaiting, WAITING } from '@/lib/waiting'
 
-const useWhyWaiting = () => useSyncExternalStore(subscribe, whyWaiting)
-
-const BUSY = 'Many students are here at the same moment. This page asks again by itself, so there is no need to reload.'
-
-/** Shown over a page while something on it is being sent again. It never takes a tap from what is under it. */
+/**
+ * Shown over a page while something on it is being sent again. It never takes a tap from what is under it. A dialog
+ * says the same inside, where this can't be read.
+ */
 export function WaitingNote() {
   const why = useWhyWaiting()
-  const note = why && NOTES[why]
+  const note = why && WAITING[why]
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-(--edge) max-lg:bottom-[calc(5rem+var(--safe-bottom)+var(--keyboard))]"
+      className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-(--edge) in-[body:has([aria-modal])]:hidden max-lg:bottom-[calc(5rem+var(--safe-bottom)+var(--keyboard))]"
     >
       {note && (
         <div className="anim-in max-w-md rounded-xl border border-line bg-surface px-4 py-3 shadow-float">
@@ -23,14 +22,6 @@ export function WaitingNote() {
       )}
     </div>
   )
-}
-
-const NOTES: Record<Why, { title: string; text: string }> = {
-  waking: {
-    title: 'The site is starting up',
-    text: 'Nobody has used it for a while, so this can take 30 seconds. There is no need to reload.',
-  },
-  busy: { title: 'The site is full right now', text: BUSY },
 }
 
 /** Shown while a signed-in student's data loads. Says nothing at first, since that is usually quick. */
@@ -50,7 +41,7 @@ export function AccountLoading() {
           {(why || seconds > 4) && (
             <p className="mt-1 text-xs leading-relaxed text-muted">
               {why === 'busy'
-                ? BUSY
+                ? WAITING.busy.text
                 : 'If nobody has used the site for a while, the database has to start up first. That can take 30 seconds.'}
             </p>
           )}

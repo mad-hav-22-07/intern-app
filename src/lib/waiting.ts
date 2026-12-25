@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 /** Why a request is being sent again by itself: no copy of the server was free, or the database is starting up. */
 export type Why = 'busy' | 'waking'
 
@@ -35,7 +37,20 @@ export function whyWaiting(): Why | null {
   return reasons.includes('waking') ? 'waking' : (reasons[0] ?? null)
 }
 
-export function subscribe(listener: () => void) {
+function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => void listeners.delete(listener)
+}
+export const useWhyWaiting = () => useSyncExternalStore(subscribe, whyWaiting)
+
+/** What to tell a student who is waiting. */
+export const WAITING: Record<Why, { title: string; text: string }> = {
+  waking: {
+    title: 'The site is starting up',
+    text: 'Nobody has used it for a while, so this can take 30 seconds. There is no need to reload.',
+  },
+  busy: {
+    title: 'The site is full right now',
+    text: 'Many students are here at the same moment. This page asks again by itself, so there is no need to reload.',
+  },
 }

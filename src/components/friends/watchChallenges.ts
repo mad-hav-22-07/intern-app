@@ -66,7 +66,7 @@ export function watchChallenges(
   const { sign, refresh, recheck, stop } = createAsker<Reply>({
     async ask() {
       leaving = new AbortController()
-      const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates', leaving.signal)
+      const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates', leaving.signal, true)
       return { offset: Date.parse(now) - Date.now(), challenges }
     },
     onReply({ offset, challenges }) {

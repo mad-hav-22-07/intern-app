@@ -13,10 +13,10 @@ const INPUT_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel']
 /**
  * Loads data, then refreshes it on window focus, every 30 seconds while the student is active in a
  * visible tab, and as soon as they come back from a break. `get` must keep its identity between renders; a new one means a new load.
- * It gets a signal that ends when its answer is no longer wanted. `merge` limits
+ * It gets a signal that ends when its answer is no longer wanted, and whether nobody is waiting for it. `merge` limits
  * what a background refresh may change on screen.
  */
-export function useLive<T>(get: (stop: AbortSignal) => Promise<T>, merge?: (shown: T, fresh: T) => T) {
+export function useLive<T>(get: (stop: AbortSignal, quiet: boolean) => Promise<T>, merge?: (shown: T, fresh: T) => T) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [busy, setBusy] = useState(true)
@@ -25,7 +25,7 @@ export function useLive<T>(get: (stop: AbortSignal) => Promise<T>, merge?: (show
   const writes = useRef(0)
 
   const load = useCallback(
-    async (background: boolean) => {
+    async (background: boolean, quiet = false) => {
       if (background && loading.current) return
       latest.current.abort()
       const { signal } = (latest.current = new AbortController())
@@ -39,7 +39,7 @@ export function useLive<T>(get: (stop: AbortSignal) => Promise<T>, merge?: (show
         // A response from before your own write would undo it on screen, so ask again.
         do {
           before = writes.current
-          fresh = await get(signal)
+          fresh = await get(signal, quiet)
           if (signal.aborted) return
         } while (before !== writes.current)
         setData((shown) => (background && shown && merge ? merge(shown, fresh) : fresh))
@@ -64,7 +64,7 @@ export function useLive<T>(get: (stop: AbortSignal) => Promise<T>, merge?: (show
     let lastInput = Date.now()
     const isIdle = () => Date.now() - lastInput >= IDLE_MS
     const refresh = () => {
-      if (document.visibilityState === 'visible') void load(true)
+      if (document.visibilityState === 'visible') void load(true, true)
     }
     const onTimer = () => {
       if (!isIdle()) refresh()
@@ -173,10 +173,10 @@ const applyToList = (list: PostList, change: Votable): PostList => ({
 })
 
 export function useForumList({ topic, range, sort, q, limit }: PostQuery) {
-  const get = useCallback(async (stop: AbortSignal): Promise<PostList> => {
+  const get = useCallback(async (stop: AbortSignal, quiet: boolean): Promise<PostList> => {
     const [posts, counts] = await Promise.all([
-      forumApi.listPosts({ topic, range, sort, q, limit }, stop),
-      forumApi.topicCounts(stop),
+      forumApi.listPosts({ topic, range, sort, q, limit }, stop, quiet),
+      forumApi.topicCounts(stop, quiet),
     ])
     return { posts, counts, newPosts: 0, hasMore: posts.length === limit }
   }, [topic, range, sort, q, limit])
@@ -194,7 +194,7 @@ const applyToThread = (thread: Thread, change: { id: string } & Partial<Votable 
 })
 
 export function useForumThread(postId: string) {
-  const live = useLive(useCallback((stop: AbortSignal) => forumApi.getThread(postId, stop), [postId]))
+  const live = useLive(useCallback((stop: AbortSignal, quiet: boolean) => forumApi.getThread(postId, stop, quiet), [postId]))
   const { data, write } = live
 
   const [sort, setSort] = useState<CommentSort>('best')
