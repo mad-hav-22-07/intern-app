@@ -407,7 +407,24 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
   Escape.
 - Put `tabular-nums` on numbers that change or line up, never on the whole page.
 - A grid or flex child that holds long text needs `min-w-0`, or it pushes the page sideways.
-- Below 1024 px wide, `LaptopOnly` hides the site but keeps it running, so nobody loses work by resizing.
+
+### Phones
+
+One site, with the same addresses and components, from 360 px up. There is one switch: Tailwind's `lg`, 1024 px.
+From there up it is the laptop's site. Below it, `max-lg:` changes sizes and places, and `useWide()` is false for the few
+things a phone gets instead of something else. Use the class when you can: it can't be wrong on the first paint.
+
+- **Menu.** `Nav.tsx` draws the sidebar, and on a phone the bar at the top: "Menu" opens every page, and the role
+  they prepare for is always beside it. The tour opens the menu, because what it points at is in there.
+- **Shared parts.** Each decides once how it becomes narrow. `Table` turns into rows, so give each `Td` its `label`, and
+  `main` to the one that names the row. `TopicNav` becomes a select, `FilterBar` puts two controls on a line, and
+  `Sideways` holds what has to stay wide and says that it scrolls.
+- **Lists.** Give the row `stack-row` and the part with the name `stack-main`: on an upright phone the rest goes below it.
+- **Fingers.** `src/index.css` makes buttons and fields 44 px high there. A small link gets `tap`, which adds the room
+  without moving anything. Text in fields is 16 px, or an iPhone zooms in.
+- **The phone's own parts.** Something sticky starts at `top-(--bar)`. Something fixed at the bottom stays above
+  `--safe-bottom` and `--keyboard`, which `src/lib/keyboard.ts` keeps for iPhones.
+- **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
 ## Where to change what
 
@@ -415,7 +432,7 @@ nobody uses it, and takes 15 to 30 seconds to wake, so `src/lib/api.ts` waits 40
 | --- | --- |
 | What the API accepts or returns | `shared/contracts/` first, then both sides |
 | A table | `api/src/db/schema.ts`, then `npm run db:generate` |
-| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and its group or `TITLES` in `src/components/layout/Shell.tsx` |
+| Add a page | `src/pages/`, a `<Route>` in `src/App.tsx`, and its group or `TITLES` in `src/components/layout/Nav.tsx` |
 | Add an API feature | A folder in `api/src/modules/`, and a line in its `index.ts` |
 | Study material | `src/data/roles.ts`; tracks in `quant.ts` and the files it imports |
 | Question bank links | `src/data/bank*.ts`, one file per subject, then `npm run check:links` |

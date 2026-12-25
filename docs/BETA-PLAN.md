@@ -1,6 +1,6 @@
 # Beta plan
 
-A laptop-only web app for a small group of testers, live on Thursday 31 December 2026.
+A web app for laptops and phones, for a small group of testers, live on Thursday 31 December 2026.
 
 ## In
 
@@ -20,8 +20,8 @@ A laptop-only web app for a small group of testers, live on Thursday 31 December
 
 ## Out
 
-AI resume review, camera proctoring, spoken mock interviews, direct messages, phone layouts, contest
-reminder emails, and our own code judge. Coding problems keep using the public Judge0 server. This repo is
+AI resume review, camera proctoring, spoken mock interviews, direct messages, an app to install,
+contest reminder emails, and our own code judge. Coding problems keep using the public Judge0 server. This repo is
 public, so a determined student can find the hidden tests and the mock paper answers in it. That is
 acceptable for practice, not for real exams.
 

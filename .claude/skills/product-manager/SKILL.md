@@ -28,7 +28,7 @@ three. Under each, write checks that a stranger could tick by using the site.
 ## 2. Hand out the work
 
 - **One owner per file.** List the files each builder may change. If two need the same file, one does it
-  and the other waits. The usual clashes are `src/components/layout/Shell.tsx`, `src/index.css`,
+  and the other waits. The usual clashes are `src/components/layout/Nav.tsx`, `src/index.css`,
   `src/components/ui/`, the route list, `api/src/db/schema.ts` and `shared/contracts/`.
 - **Shared shapes first.** Agree the contract, the addresses and the colour tokens before the builders
   who use them start. Only one builder at a time adds a migration.
@@ -61,7 +61,7 @@ what the owner asked.
 ## 4. Look at every page together
 
 Pages built by different people drift apart, and nobody sees it one page at a time. Photograph every
-page at 1280 and 1920 px as the same student, put four to a sheet, and read across:
+page at 360, 1280 and 1920 px as the same student, put four to a sheet, and read across:
 
 - Left edge, title height, filter position and the gap before the first row
 - The same thing with two names, such as "Mock exam" and "Mock exams"

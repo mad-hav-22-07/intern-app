@@ -38,7 +38,7 @@ anything until the user asks.
 - Everything clickable can be reached with Tab and used with Enter or Space, in reading order.
 - `outline-none` needs a visible replacement on the element, or `focus-within:` on its wrapper.
 - Controls that appear on hover also appear on `focus-visible` or `focus-within`.
-- `Shell.tsx` has no top bar, so a sticky table head uses `top-0`. With `top-16`, rows show above it.
+- A laptop has no top bar and a phone has one, so a sticky heading uses `top-(--bar)`. With `top-16`, rows show above it.
 - After an action removes the focused element (delete, close, next question), focus goes somewhere sensible.
 - `autoFocus` only on the single main input of a page or modal.
 
@@ -85,13 +85,20 @@ Find the code for each state and follow the data into it. A state you can't poin
 - Filters and search that a student would share or expect Back to undo live in the URL, as in
   `src/pages/Forum.tsx`.
 
+## Phones
+
+- Something a student can only find or do with the mouse over it.
+- A small link or a control of its own making without `tap`, `min-h-11` or a shared part. Buttons and fields have theirs.
+- `sticky top-0` instead of `top-(--bar)`, and something fixed at the bottom that ignores `--safe-bottom` or `--keyboard`.
+- A `grid-cols-*` for a laptop with no `max-lg:` beside it, and text that says "sidebar" or "laptop" on both.
+
 ## Don't flag
 
 - Missing focus rings on ordinary buttons and links: `src/index.css` sets `:focus-visible` for all.
 - Missing reduced-motion variants for CSS animations: `src/index.css` turns them off. Motion started
   from JavaScript, such as `scrollIntoView({ behavior: 'smooth' })`, does need its own check.
 - Lucide icons beside text without `aria-hidden`.
-- Phone layouts, touch and dark mode.
+- Dark mode.
 
 ## Output
 
@@ -113,7 +120,7 @@ No problems found
 ```
 
 Check every line number against the file before reporting it. Under "Check in the browser", list only
-what the code can't prove, such as focus order or wrapping at 1280px, with the exact steps. No
+what the code can't prove, such as focus order or wrapping at 360 and 1280 px, with the exact steps. No
 preamble, no praise, and no finding you can't tie to a line.
 
 Adapted from https://github.com/vercel-labs/web-interface-guidelines at 434b7f9, MIT.
