@@ -164,7 +164,7 @@ reads CloudWatch, and the API's role needs `cloudwatch:GetMetricData`, plus `log
 `logs:GetQueryResults` on its own log group. It asks the database only whether you are an admin, once every
 ten minutes, so looking at it doesn't keep the database awake.
 
-- The line says in `wakeMs` how long the request waited for the database to wake. Those requests are counted apart,
-  in `waking`, and so are the assistant's, which take as long as Claude writes. `delay` and `database` are the rest.
+- The line says in `wakeMs` how long the request waited for the database to wake. Those requests are in `waking`.
+  `delay` and `database` leave them out, and the assistant's too, which take as long as Claude writes.
 - `databaseFullMinutes` leaves out the 10 minutes after each wake, because Aurora then goes to its limit by itself.
 - The page marks a number only when something should be done, and says what. It judges speed from 20 requests up.
