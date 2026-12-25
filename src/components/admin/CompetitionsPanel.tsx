@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { istDate, istTime } from '@/data/competitions'
 import { ROLES, type RoleId } from '@/data/roles'
+import { isWide } from '@/hooks/useWide'
 import { api, type ApiError } from '@/lib/api'
 
 const HINTS: Partial<Record<keyof CompetitionInput, string>> = {
@@ -126,7 +127,7 @@ function CompetitionForm({
     >
       <form id="competition-form" noValidate onSubmit={save} className="space-y-4">
         <Field label="Name" error={errors.title}>
-          <Input autoFocus {...field('title')} />
+          <Input autoFocus={isWide()} {...field('title')} />
         </Field>
         <Field label="Official page" error={errors.url}>
           <Input type="url" placeholder="https://" {...field('url')} />
@@ -284,7 +285,7 @@ export default function CompetitionsPanel() {
 
   return (
     <section>
-      <div className="mb-8 flex items-center justify-between gap-6">
+      <div className="mb-8 flex items-center justify-between gap-6 max-sm:flex-col max-sm:items-start max-sm:gap-4">
         <p className="text-sm text-muted">
           Closed listings disappear by themselves. Codeforces and LeetCode contests are added automatically.
         </p>

@@ -19,7 +19,7 @@ const FEATURES = [
 
 function Stat({ label, value, detail }: { label: string; value: number; detail?: string }) {
   return (
-    <div className="border-l border-line pl-5 first:border-0 first:pl-0">
+    <div className="border-l border-line pl-5 first:border-0 first:pl-0 max-lg:border-0 max-lg:pl-0">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="mt-1 text-xl font-semibold">{count(value)}</dd>
       {detail && <dd className="mt-0.5 text-xs text-muted">{detail}</dd>}
@@ -41,7 +41,7 @@ export default function PeoplePanel() {
         <Button className="w-24" disabled={loading} onClick={() => void reload()}>
           {loading ? 'Reading…' : 'Refresh'}
         </Button>
-        <p className="pl-1 text-sm text-muted">
+        <p className="pl-1 text-sm text-muted max-sm:basis-full! max-sm:pl-0">
           Active means something counted toward the daily goal that day. Only looking around doesn’t count.
         </p>
       </FilterBar>
