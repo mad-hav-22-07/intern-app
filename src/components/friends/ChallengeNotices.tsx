@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import type { ExamPaper } from '@shared/contracts/exams'
@@ -9,9 +10,10 @@ import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { browserNotices } from '@/lib/browserNotices'
 import { ON_CLOCK, useOnClock } from '@/lib/onClock'
 import { isRaised, raise } from '@/lib/tabs'
+import { hasUnsaved } from '@/lib/unsaved'
 import { startLine, statusLine, timeLeft } from './challengeState'
 import { freeCorner } from './freeCorner'
-import { takeUnseen, unseen, type Notice, type NoticeKind } from './notices'
+import { takeUnseen, unseen, type Notice } from './notices'
 import { findPaper, minutesOf, scoreLine, titleOf } from './papers'
 import { useApi } from './useApi'
 
@@ -19,6 +21,8 @@ import { useApi } from './useApi'
 const ON_SCREEN = 'ipd.screen'
 /** How long a tab on screen leaves it to the one the student is in. */
 const POLITE_MS = 1000
+/** A box or the tour over the page. */
+const BOX = 'dialog[open], [role="dialog"]'
 
 const onVisibility = (listener: () => void) => {
   document.addEventListener('visibilitychange', listener)
@@ -39,20 +43,13 @@ function headline({ kind, challenge: { opponent, sentByMe, startsInMins } }: Not
     case 'accepted':
       return sentByMe ? `${them} accepted your challenge` : `You accepted ${them}’s challenge`
     case 'start':
-      return sentByMe && startsInMins === 0 ? `${them} accepted. You can start` : `Time to start your challenge with ${them}`
+      if (startsInMins !== 0) return `Time to start your challenge with ${them}`
+      return sentByMe ? `${them} accepted. You can start` : `You accepted ${them}’s challenge. You can start`
     case 'declined':
       return `${them} declined your challenge`
     case 'result':
       return `You and ${them} have both finished`
   }
-}
-
-const IN_SHORT: Record<NoticeKind, string> = {
-  start: 'ready to start',
-  asked: 'challenged you',
-  accepted: 'accepted',
-  result: 'both finished',
-  declined: 'declined',
 }
 
 /** What follows the paper's name. */
@@ -67,7 +64,7 @@ function terms({ kind, challenge: c }: Notice, now: number) {
  * while any tab has something on a clock, and only one tab shows each notice.
  */
 export default function ChallengeNotices({ say }: { say: (text: string) => void }) {
-  const { challenges = [], notices, offset, answer } = useChallenges()
+  const { challenges = [], notices, offset, answer, popupSlot } = useChallenges()
   const { rollNo } = useApp().profile
   const { pathname, search } = useLocation()
   const onClock = useOnClock()
@@ -77,13 +74,14 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const popup = useRef<HTMLElement>(null)
+  const hasAnswered = useRef(false)
 
   const params = new URLSearchParams(search)
   const inChallenge = pathname === '/mock-exam' ? params.get('challenge') : null
   // The start page of a challenge, and its result, already say all this.
   const isOnPage = (n: Notice) => n.challenge.id === inChallenge
   const shown = notices.filter((n) => open.includes(n.key) && !isOnPage(n))
-  // Several are only a link to the list.
+  // The list has the same buttons for each of several.
   const isListed = shown.length > 1 && pathname === '/friends' && params.get('tab') === 'challenges'
 
   const isNeeded = shown.length > 0 || unseen(rollNo, 'shown', notices).length > 0
@@ -107,6 +105,7 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
   useEffect(() => {
     if (!isReady || onClock) return
     let isCurrent = true
+    let untilClosed: MutationObserver | undefined
 
     const tell = async () => {
       if (browserNotices(rollNo) !== 'on' || (await isRaised(ON_SCREEN)) || !isCurrent) return
@@ -128,24 +127,39 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
 
     const show = async () => {
       if (!document.hasFocus()) await new Promise((resolve) => setTimeout(resolve, POLITE_MS))
-      // Changing it under the mouse could turn Accept into something else.
-      if (!isCurrent || popup.current?.matches(':hover, :focus-within')) return
+      if (!isCurrent) return
+      // Changing it under the mouse could turn Accept into something else, unless that is what they just pressed.
+      if (popup.current?.matches(':hover, :focus-within') && !hasAnswered.current) return
+      hasAnswered.current = false
       const fresh = (
         await navigator.locks.request('ipd.seen', () => takeUnseen(rollNo, 'shown', notices, challenges))
       ).filter((n) => !isOnPage(n))
       if (!fresh.length) return
+      // The same friend may send the same challenge again, and a screen reader reads only what has changed.
+      say('')
+      await new Promise((resolve) => setTimeout(resolve, 50))
       setError(null)
       setOpen((keys) => [...keys, ...fresh.map((n) => n.key)])
       const now = Date.now() + offset
       say(fresh.map((n) => `${headline(n)}. ${lineOf(n)} ${terms(n, now)}`).join(' '))
     }
 
-    void (async () => {
-      if ((await isRaised(ON_CLOCK)) || document.querySelector('dialog[open], [role="dialog"]') || !isCurrent) return
-      await (isHidden ? tell() : show())
-    })()
+    const start = async () => {
+      if ((await isRaised(ON_CLOCK)) || !isCurrent) return
+      if (isHidden) return tell()
+      if (!unseen(rollNo, 'shown', notices).length) return
+      if (!document.querySelector(BOX)) return show()
+      untilClosed = new MutationObserver(() => {
+        if (document.querySelector(BOX)) return
+        untilClosed!.disconnect()
+        void start()
+      })
+      untilClosed.observe(document.body, { childList: true, subtree: true, attributeFilter: ['open'] })
+    }
+    void start()
     return () => {
       isCurrent = false
+      untilClosed?.disconnect()
     }
   }, [notices, isReady, onClock, isHidden, inChallenge])
 
@@ -191,23 +205,27 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
     setBusy(challenge.id)
     setError(null)
     giveFocusBack()
-    await answer(challenge, verb).catch((e: Error) => setError(e.message))
+    hasAnswered.current = verb === 'accept'
+    await answer(challenge, verb).catch((e: Error) => {
+      hasAnswered.current = false
+      setError(e.message)
+    })
     setBusy(null)
   }
 
-  const [first] = shown
-  const isOne = shown.length === 1
-  return (
+  const [first, ...others] = shown
+  const box = (
     <section
       ref={popup}
       aria-label="Challenges"
       // So that a click here doesn't take the cursor out of what they were typing.
       onMouseDown={(e) => e.preventDefault()}
+      onKeyDown={(e) => e.key === 'Escape' && close()}
       className="anim-fade fixed z-40 w-88 rounded-2xl border border-line bg-surface p-5 shadow-float"
     >
       <div className="flex items-start gap-3">
         <h2 className="line-clamp-3 min-w-0 flex-1 wrap-anywhere text-sm font-semibold">
-          {isOne ? headline(first) : shown.length ? `${shown.length} updates on your challenges` : 'That didn’t work'}
+          {first ? headline(first) : 'That didn’t work'}
         </h2>
         <button
           type="button"
@@ -219,28 +237,18 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
         </button>
       </div>
 
-      {isOne && <Details notice={first} line={lineOf(first)} />}
-      {shown.length > 1 && (
-        <ul className="mt-1 space-y-1 text-sm">
-          {shown.slice(0, 3).map((n) => (
-            <li key={n.key} className="flex gap-3">
-              <span className="min-w-0 flex-1 truncate">{n.challenge.opponent.name}</span>
-              <span className="text-muted">{IN_SHORT[n.kind]}</span>
-            </li>
-          ))}
-          {shown.length > 3 && <li className="text-muted">and {shown.length - 3} more</li>}
-        </ul>
-      )}
+      {first && <Details notice={first} line={lineOf(first)} />}
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
 
-      {shown.length > 0 && (
+      {first && (
         <div className="mt-4 flex gap-2">
-          {!isOne ? (
-            <Link to="/friends?tab=challenges" onClick={close} className={buttonClass('primary', 'sm')}>See them all</Link>
-          ) : first.kind === 'asked' ? (
+          {first.kind === 'asked' ? (
             <>
-              <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => reply(first, 'accept')}>Accept</Button>
-              <Button size="sm" disabled={busy !== null} onClick={() => reply(first, 'decline')}>Decline</Button>
+              {/* Once answered the next one takes its place, and shouldn't get the second click of a double click. */}
+              <Button size="sm" variant="primary" disabled={busy !== null} onClick={(e) => e.detail < 2 && reply(first, 'accept')}>
+                Accept
+              </Button>
+              <Button size="sm" disabled={busy !== null} onClick={(e) => e.detail < 2 && reply(first, 'decline')}>Decline</Button>
             </>
           ) : first.kind === 'start' ? (
             <Link to={`/mock-exam?challenge=${first.challenge.id}`} className={buttonClass('primary', 'sm')}>Take the paper</Link>
@@ -255,8 +263,16 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
           )}
         </div>
       )}
+      {others.length > 0 && (
+        <p className="mt-4 truncate border-t border-line pt-3 text-xs">
+          <Link to="/friends?tab=challenges" onClick={close} className="link">
+            {others.length === 1 ? headline(others[0]) : `${others.length} more updates on your challenges`}
+          </Link>
+        </p>
+      )}
     </section>
   )
+  return popupSlot ? createPortal(box, popupSlot) : box
 }
 
 function Details({ notice, line }: { notice: Notice; line: string }) {
@@ -265,6 +281,9 @@ function Details({ notice, line }: { notice: Notice; line: string }) {
   return (
     <div className="mt-1 text-sm">
       <p className="wrap-anywhere tabular-nums">{line} {terms(notice, now)}</p>
+      {kind !== 'asked' && hasUnsaved() && (
+        <p className="mt-2 text-muted">What you wrote on this page isn’t saved. Copy or save it before you leave.</p>
+      )}
       {kind === 'result' && (
         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 tabular-nums">
           <dt>You</dt>

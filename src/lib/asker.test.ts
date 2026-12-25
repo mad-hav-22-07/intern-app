@@ -32,7 +32,8 @@ function open(tabs = browser()(), first: { hidden?: boolean; urgent?: boolean } 
   const state = { hidden: false, urgent: false, ...first }
   const ask = vi.fn(async () => 'reply')
   const onReply = vi.fn()
-  const asker = createAsker({ ask, onReply, isHidden: () => state.hidden, isUrgent: () => state.urgent, tabs })
+  const onFail = vi.fn()
+  const asker = createAsker({ ask, onReply, onFail, isHidden: () => state.hidden, isUrgent: () => state.urgent, tabs })
   /** How often it asks from now on, while `each` happens every second. */
   const asksIn = async (ms: number, each?: () => void) => {
     const before = ask.mock.calls.length
@@ -43,7 +44,7 @@ function open(tabs = browser()(), first: { hidden?: boolean; urgent?: boolean } 
     }
     return ask.mock.calls.length - before
   }
-  return { ...asker, state, ask, onReply, asksIn }
+  return { ...asker, state, ask, onReply, onFail, asksIn }
 }
 
 test('asks at once, then every 10 seconds while the student is using the page', async () => {
@@ -130,6 +131,41 @@ test('when the tab that was asking is closed, the other one takes over, and stop
   expect(await back.asksIn(25 * MINUTE)).toBe(50)
   await back.asksIn(6 * MINUTE)
   expect(await back.asksIn(60 * MINUTE)).toBe(0)
+})
+
+test('a laptop clock set back while the student is away or at work changes nothing for long', async () => {
+  const away = open()
+  await away.asksIn(41 * MINUTE)
+  vi.setSystemTime(Date.now() - 60 * MINUTE)
+  expect(await away.asksIn(5 * MINUTE, away.sign)).toBeGreaterThanOrEqual(30)
+  away.stop()
+
+  const page = open()
+  await page.asksIn(MINUTE, page.sign)
+  vi.setSystemTime(Date.now() - 90 * MINUTE)
+  await page.asksIn(32 * MINUTE)
+  expect(await page.asksIn(60 * MINUTE)).toBe(0)
+})
+
+test('a check of the clock never asks for a forgotten tab', async () => {
+  const page = open()
+  await page.asksIn(31 * MINUTE)
+  page.recheck()
+  expect(await page.asksIn(MINUTE)).toBe(0)
+  page.sign()
+  await page.asksIn(SECOND)
+  page.recheck()
+  expect(await page.asksIn(SECOND)).toBe(1)
+})
+
+test('when the very first question fails it says so, and asks again after 3 seconds', async () => {
+  const page = open()
+  page.ask.mockRejectedValueOnce(new Error('offline'))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(page.onFail).toHaveBeenCalledOnce()
+  expect(page.onReply).not.toHaveBeenCalled()
+  await page.asksIn(3 * SECOND)
+  expect(page.onReply).toHaveBeenCalledWith('reply')
 })
 
 test('a refresh gets a reply from after the change, not one that was already on its way', async () => {

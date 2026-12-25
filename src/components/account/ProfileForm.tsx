@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Field'
 import { BRANCHES } from '@/data/user'
 import { ApiError } from '@/lib/api'
+import { useUnsaved } from '@/lib/unsaved'
 
 const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year']
 const FIELDS = ['name', 'branch', 'year', 'cgpa'] as const
@@ -32,6 +33,7 @@ export function ProfileForm({
   const [saved, setSaved] = useState(false)
 
   const changed = FIELDS.some((f) => draft[f].trim() !== profile[f])
+  useUnsaved(changed)
 
   function edit(field: Field, value: string) {
     setDraft((d) => ({ ...d, [field]: value }))

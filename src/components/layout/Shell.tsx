@@ -23,6 +23,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
+import { WaitingCount } from '@/components/friends/WaitingCount'
 import { Tour } from '@/components/tour/TourSteps'
 import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
@@ -114,20 +115,6 @@ function NavGroup({ label, children }: { label: string; children: ReactNode }) {
       <p className="px-2.5 pb-1 text-2xs text-nav-muted">{label}</p>
       {children}
     </div>
-  )
-}
-
-function FriendsRow() {
-  const { waiting } = useChallenges()
-  return (
-    <NavRow {...FRIENDS}>
-      {waiting > 0 && (
-        <span className="ml-auto min-w-5 rounded-full bg-nav-accent px-1.5 text-center text-2xs font-semibold tabular-nums text-accent-fg">
-          {waiting}
-          <span className="sr-only"> {waiting === 1 ? 'challenge' : 'challenges'} to answer or start</span>
-        </span>
-      )}
-    </NavRow>
   )
 }
 
@@ -272,6 +259,7 @@ function Account({ onSignOut }: { onSignOut: () => void }) {
 
 export default function Shell() {
   const { isAdmin, signOut } = useApp()
+  const { setPopupSlot } = useChallenges()
   const [confirmOut, setConfirmOut] = useState(false)
   const { pathname } = useLocation()
   const place = usePlace()
@@ -307,7 +295,7 @@ export default function Shell() {
           <NavRow {...ASSISTANT} />
           <NavGroup label="People">
             <NavRow {...FORUM} />
-            <FriendsRow />
+            <NavRow {...FRIENDS}><WaitingCount /></NavRow>
           </NavGroup>
           {isAdmin && <NavRow {...ADMIN} />}
         </nav>
@@ -317,6 +305,9 @@ export default function Shell() {
           <Account onSignOut={() => setConfirmOut(true)} />
         </div>
       </aside>
+
+      {/* Between the sidebar and the page, so the keyboard reaches the popup without passing either. */}
+      <div ref={setPopupSlot} />
 
       <main id="content" tabIndex={-1} className="pl-60 outline-none">
         <div className="mx-auto max-w-[90rem] px-12 py-10">

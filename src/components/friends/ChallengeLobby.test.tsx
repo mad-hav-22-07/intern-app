@@ -5,7 +5,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Challenge } from '@shared/contracts/friends'
 import { ChallengeLobby } from './ChallengeLobby'
 
-const challenges = vi.hoisted(() => ({ now: 0, challenges: undefined as Challenge[] | undefined, answer: vi.fn() }))
+const challenges = vi.hoisted(() => ({
+  now: 0,
+  offset: 0,
+  challenges: undefined as Challenge[] | undefined,
+  error: null as string | null,
+  answer: vi.fn(),
+  refresh: vi.fn(),
+}))
 vi.mock('@/context/AppContext', () => ({ useApp: () => ({ profile: { rollNo: 'ZZ24B101' } }) }))
 vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => challenges, useNow: () => challenges.now }))
 
@@ -43,7 +50,7 @@ afterEach(() => {
 const onStart = vi.fn()
 const page = () => <ChallengeLobby id="c1" onStart={onStart} />
 function show(secondsLeft: number, part?: Partial<Challenge>) {
-  Object.assign(challenges, { now: start - secondsLeft * 1000, challenges: part && [challenge(part)] })
+  Object.assign(challenges, { now: start - secondsLeft * 1000, error: null, challenges: part && [challenge(part)] })
   return render(page(), { wrapper: MemoryRouter })
 }
 
@@ -71,6 +78,24 @@ test('no countdown and no button until the server’s clock is known', async () 
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
   screen.getByLabelText('Loading')
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+test('if the first news of challenges fails, it says so and can be tried again', async () => {
+  const { rerender } = show(400)
+  challenges.error = 'Can’t reach the server.'
+  rerender(page())
+  expect((await screen.findByRole('alert')).textContent).toContain('Can’t reach the server.')
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(challenges.refresh).toHaveBeenCalledOnce()
+})
+
+test('after a friend declines, the sender can go and pick someone else', async () => {
+  show(400, { status: 'declined' })
+  expect((await screen.findByRole('link', { name: 'Challenge someone else' })).getAttribute('href')).toBe('/friends')
+  cleanup()
+  show(400, { status: 'declined', sentByMe: false })
+  await screen.findByText('You declined', { selector: ':not([role])' })
+  expect(screen.queryByRole('link', { name: 'Challenge someone else' })).toBeNull()
 })
 
 test('a friend can answer here, and is told if it didn’t work', async () => {

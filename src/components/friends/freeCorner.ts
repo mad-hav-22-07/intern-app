@@ -10,11 +10,11 @@ export function freeCorner(popup: HTMLElement, current: number) {
   const { offsetWidth: width, offsetHeight: height } = popup
   const right = document.documentElement.clientWidth - width - GAP
   const bottom = window.innerHeight - height - GAP
-  // The two on the left are beside the sidebar, and at the edge of the pages that have none.
+  // The editor pages have none.
+  const hasSidebar = document.querySelector('nav[aria-label="Main"]') !== null
   const corners = [
     { left: right, top: bottom, cost: 0 },
-    { left: SIDEBAR + GAP, top: bottom, cost: 0 },
-    { left: GAP, top: bottom, cost: 0 },
+    { left: hasSidebar ? SIDEBAR + GAP : GAP, top: bottom, cost: 0 },
     // Next to the title of the page, so only when the others are much worse.
     { left: right, top: GAP, cost: 3 },
   ]

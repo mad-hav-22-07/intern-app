@@ -18,6 +18,7 @@ import type { ProjectQuestion } from '@/data/projectQuestions'
 import type { Role, RoleId } from '@/data/roles'
 import { drawProjectRound, PROJECT_ROUND, slotsFor, swapQuestion, type ProjectRound } from '@/lib/projectRound'
 import { clock } from '@/lib/time'
+import { useUnsaved } from '@/lib/unsaved'
 
 type Answer = { question: string; answer: string }
 
@@ -81,6 +82,7 @@ function Session({ round, onSwap }: SessionProps) {
   const current = questions[answers.length]
   const finished = current === undefined
   const seconds = useTimeLeft(round.minutes, !finished)
+  useUnsaved(finished && !copied)
   const started = answers.length > 0 || draft.trim() !== ''
   const back = <BackLink to="/mock-interview">Mock interviews</BackLink>
 

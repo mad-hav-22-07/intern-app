@@ -25,7 +25,7 @@ export function Gate({
     <>
       <BackToList inChallenge={inChallenge} />
       <PageHeader title={title} sub={sub} />
-      <div className="max-w-3xl space-y-8">
+      <div className="space-y-8">
         {children}
         <section>
           <SectionTitle>Before you start</SectionTitle>

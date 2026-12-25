@@ -27,10 +27,19 @@ export type Live = Reply & {
   hasNew: boolean
 }
 
+/** How far the laptop's clock may drift from its stopwatch, which nobody can set. */
+const MAX_DRIFT_MS = 2000
+const drift = () => Date.now() - performance.now()
+
 /** Publishes the student's challenges on every reply, and when one starts or closes. */
-export function watchChallenges({ id, rollNo }: { id: string; rollNo: string }, publish: (live: Live) => void) {
+export function watchChallenges(
+  { id, rollNo }: { id: string; rollNo: string },
+  publish: (live: Live) => void,
+  onFail: (error: unknown) => void,
+) {
   let latest: Reply = { offset: 0, challenges: [] }
   let hasReply = false
+  let lastDrift = drift()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function update() {
@@ -53,7 +62,7 @@ export function watchChallenges({ id, rollNo }: { id: string; rollNo: string }, 
   }
 
   const tabs = joinTabs<Reply>(`ipd.challenges.${id}`)
-  const { sign, refresh, stop } = createAsker<Reply>({
+  const { sign, refresh, recheck, stop } = createAsker<Reply>({
     async ask() {
       const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates')
       return { offset: Date.parse(now) - Date.now(), challenges }
@@ -65,6 +74,7 @@ export function watchChallenges({ id, rollNo }: { id: string; rollNo: string }, 
       hasReply = true
       update()
     },
+    onFail,
     isHidden: () => document.hidden,
     isUrgent() {
       const now = Date.now() + latest.offset
@@ -82,6 +92,17 @@ export function watchChallenges({ id, rollNo }: { id: string; rollNo: string }, 
 
   return {
     refresh,
+    /** Shows what the server answered to a change, without asking again. */
+    put(challenge: Challenge) {
+      latest = { ...latest, challenges: latest.challenges.map((c) => (c.id === challenge.id ? challenge : c)) }
+      update()
+    },
+    /** Asks for the server's time again if the laptop's clock was changed, or the laptop has slept. */
+    checkClock() {
+      if (Math.abs(drift() - lastDrift) < MAX_DRIFT_MS) return
+      lastDrift = drift()
+      recheck()
+    },
     stop() {
       stop()
       clearTimeout(timer)

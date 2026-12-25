@@ -73,7 +73,8 @@ export type Challenge = z.infer<typeof challenge>
 export const challengeInput = z.object({
   opponentId: uuid,
   examId: z.string().max(80).regex(/^[\w-]+$/),
-  startsInMins: z.literal(START_DELAYS),
+  /** Always sent. Optional only so that the server can tell pages opened before it existed to reload. */
+  startsInMins: z.literal(START_DELAYS).optional(),
 })
 export type ChallengeInput = z.infer<typeof challengeInput>
 

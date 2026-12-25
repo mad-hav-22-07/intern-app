@@ -11,6 +11,7 @@ import { EmptyState, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useRole } from '@/context/useRole'
 import { useCompanies } from '@/data/bluebook'
 import { STOPPED, useAssistant, type Exchange } from '@/hooks/useAssistant'
+import { useUnsaved } from '@/lib/unsaved'
 
 /** Questions stand in the margin and replies beside them, like an interview in print. The box lines up with the replies. */
 const COLUMNS = 'grid grid-cols-[13rem_minmax(0,44rem)] gap-x-10'
@@ -49,6 +50,7 @@ export default function Assistant() {
   const { companies } = useCompanies()
   const { on, error, retry, exchanges, replying, questionsLeft: left, ask, stop, clear } = useAssistant()
   const [question, setQuestion] = useState('')
+  useUnsaved(question.trim() !== '')
   const box = useRef<HTMLTextAreaElement>(null)
   const readingAlong = useRef(true)
 

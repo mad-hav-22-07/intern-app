@@ -21,6 +21,8 @@ const canSignIn = isCognitoConfigured || isDevSignIn
 
 let expiresAt = 0
 let refreshing: Promise<void> | null = null
+/** Run when Cognito refuses the saved login, whichever part of the site happened to ask first. */
+let onRefused = () => {}
 
 export const hasLogin = () => localStorage.getItem(LOGIN_KEY) !== null
 
@@ -49,8 +51,10 @@ async function refreshSession(saved: string) {
     // The student may have signed out while this was on its way.
     if (localStorage.getItem(LOGIN_KEY) === saved) startSession(tokens)
   } catch (error) {
-    if (error instanceof CognitoError && /^(NotAuthorized|UserNotFound)/.test(error.code)) endSession()
-    else throw new Error(explain(error))
+    if (error instanceof CognitoError && /^(NotAuthorized|UserNotFound)/.test(error.code)) {
+      endSession()
+      onRefused()
+    } else throw new Error(explain(error))
   }
 }
 
@@ -72,12 +76,9 @@ export async function restore(): Promise<boolean> {
 
 /** Refreshes the token while the site is open, and follows a sign-in or sign-out in another tab. */
 export function watchSession(onSignedOut: () => void): () => void {
-  const check = async () => {
-    if (!hasLogin()) return
-    // A failed refresh is tried again on the next check, minutes before the token runs out.
-    const signedIn = await restore().catch(() => true)
-    if (!signedIn) onSignedOut()
-  }
+  onRefused = onSignedOut
+  // A failed refresh is tried again on the next check, minutes before the token runs out.
+  const check = () => void restore().catch(() => undefined)
   const onStorage = (e: StorageEvent) => {
     if (e.key === LOGIN_KEY) window.location.reload()
   }
@@ -85,6 +86,7 @@ export function watchSession(onSignedOut: () => void): () => void {
   document.addEventListener('visibilitychange', check)
   window.addEventListener('storage', onStorage)
   return () => {
+    onRefused = () => {}
     clearInterval(timer)
     document.removeEventListener('visibilitychange', check)
     window.removeEventListener('storage', onStorage)

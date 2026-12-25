@@ -122,6 +122,18 @@ test('a revoked login signs out, but a dropped connection does not', async () =>
   expect(auth.hasLogin()).toBe(false)
 })
 
+test('a login that has ended signs the tab out, even if another part of the site finds out first', async () => {
+  localStorage.setItem('ipd.login.v1', 'refresh1')
+  answer = () => refused('NotAuthorizedException', 'Refresh Token has expired')
+  const { auth } = await loadAuth()
+  const onSignedOut = vi.fn()
+  const stop = auth.watchSession(onSignedOut)
+  // As every request does, the timer for challenges included.
+  await auth.restore()
+  expect(onSignedOut).toHaveBeenCalledOnce()
+  stop()
+})
+
 test('signing out while a refresh is on its way stays signed out', async () => {
   localStorage.setItem('ipd.login.v1', 'refresh1')
   const { auth, session } = await loadAuth()

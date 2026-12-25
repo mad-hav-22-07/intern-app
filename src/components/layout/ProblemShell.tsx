@@ -1,7 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { WaitingCount } from '@/components/friends/WaitingCount'
 import { buttonClass } from '@/components/ui/Button'
+import { useChallenges } from '@/context/ChallengesContext'
 import { cn } from '@/lib/cn'
 
 type Origin = { source: string; title: string; url: string }
@@ -42,6 +44,7 @@ export function ProblemShell({
   statement: ReactNode
   solver: ReactNode
 }) {
+  const { waiting } = useChallenges()
   useEffect(() => {
     document.title = `${title} · Internship Prep`
   }, [title])
@@ -58,6 +61,11 @@ export function ProblemShell({
           </span>
         )}
         <span className="flex-1" />
+        {waiting > 0 && (
+          <Link to="/friends?tab=challenges" className={cn(onDark, 'flex h-8 shrink-0 items-center gap-2 px-2 text-xs')}>
+            Friends <WaitingCount />
+          </Link>
+        )}
         {origin && (
           <a
             href={origin.url}

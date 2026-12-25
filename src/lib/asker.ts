@@ -1,6 +1,8 @@
 const FAST_MS = 10_000
 /** In a background tab, with nobody at the page, or after a failure. */
 const SLOW_MS = 30_000
+/** When the very first question fails there is nothing to show, so the second one comes sooner. */
+const RETRY_MS = 3_000
 const IN_USE_MS = 60_000
 /** The live database sleeps after 5 minutes without questions. A forgotten tab must let it. */
 export const GIVE_UP_MS = 30 * 60_000
@@ -21,12 +23,14 @@ export type News<T> = { reply: T; lastSign: number }
 export function createAsker<T>({
   ask,
   onReply,
+  onFail,
   isHidden,
   isUrgent,
   tabs,
 }: {
   ask: () => Promise<T>
   onReply: (reply: T) => void
+  onFail: (error: unknown) => void
   isHidden: () => boolean
   /** Whether something may change at any moment, so that it shouldn't slow down in a tab on screen. */
   isUrgent: () => boolean
@@ -35,24 +39,41 @@ export function createAsker<T>({
   let timer: ReturnType<typeof setTimeout> | undefined
   let asking: Promise<void> | null = null
   let stopped = false
-  let failed = false
+  let hasReply = false
+  /** Failures in a row. */
+  let fails = 0
   let outdated = false
   let wasHidden = isHidden()
   let lastAsk = Date.now()
   let lastSign = Date.now()
 
-  const isForgotten = () => Date.now() - lastSign >= GIVE_UP_MS
+  /** How long the student has been away. */
+  function idleMs() {
+    // The laptop's clock was set back since. Left alone, that would count as being here until it catches up.
+    lastSign = Math.min(lastSign, Date.now())
+    return Date.now() - lastSign
+  }
+  const isForgotten = () => idleMs() >= GIVE_UP_MS
+
+  function rest() {
+    clearTimeout(timer)
+    timer = undefined
+  }
 
   function plan() {
-    clearTimeout(timer)
+    rest()
     wasHidden = isHidden()
     if (stopped || asking || isForgotten()) return
-    const inUse = Date.now() - lastSign < IN_USE_MS
-    const every = !wasHidden && !failed && (inUse || isUrgent()) ? FAST_MS : SLOW_MS
+    const inUse = idleMs() < IN_USE_MS
+    const usual = !wasHidden && !fails && (inUse || isUrgent()) ? FAST_MS : SLOW_MS
+    const every = fails === 1 && !hasReply ? RETRY_MS : usual
     // A laptop's clock can be set back, so never more than one turn.
     const wait = Math.min(every, Math.max(0, lastAsk + every - Date.now()))
     // After the laptop has slept, a timer fires long after its time.
-    timer = setTimeout(() => !isForgotten() && void start(false), wait)
+    timer = setTimeout(() => {
+      timer = undefined
+      if (!isForgotten()) void start(false)
+    }, wait)
   }
 
   async function run(wait: boolean) {
@@ -61,12 +82,14 @@ export function createAsker<T>({
       outdated = false
       try {
         const reply = await tabs.alone(ask, patient)
-        failed = false
+        fails = 0
         if (reply === undefined || outdated || stopped) continue
+        hasReply = true
         onReply(reply)
         tabs.tell({ reply, lastSign })
-      } catch {
-        failed = true
+      } catch (error) {
+        fails++
+        if (!stopped) onFail(error)
       }
     } while (outdated && !stopped)
     lastAsk = Date.now()
@@ -75,15 +98,21 @@ export function createAsker<T>({
   }
 
   function start(wait: boolean) {
-    clearTimeout(timer)
+    rest()
     return (asking ??= run(wait))
+  }
+
+  function refresh() {
+    outdated = asking !== null
+    return start(true)
   }
 
   tabs.hear((news) => {
     if (stopped) return
     lastAsk = Date.now()
     lastSign = Math.max(lastSign, news.lastSign)
-    failed = false
+    fails = 0
+    hasReply = true
     onReply(news.reply)
     plan()
   })
@@ -93,18 +122,19 @@ export function createAsker<T>({
   return {
     /** The student moved, typed, clicked, or changed tabs. */
     sign() {
-      const wasInUse = Date.now() - lastSign < IN_USE_MS
+      const wasInUse = idleMs() < IN_USE_MS
       lastSign = Date.now()
-      if (!wasInUse || isHidden() !== wasHidden) plan()
+      if (!timer || !wasInUse || isHidden() !== wasHidden) plan()
     },
     /** After a change: resolves once a reply from after this moment has arrived, or failed to. */
-    refresh() {
-      outdated = asking !== null
-      return start(true)
+    refresh,
+    /** The same for a page that may have been left alone, where nobody needs the answer. */
+    recheck() {
+      if (!isForgotten()) void refresh()
     },
     stop() {
       stopped = true
-      clearTimeout(timer)
+      rest()
     },
   }
 }

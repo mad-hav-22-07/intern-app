@@ -270,7 +270,10 @@ test('challenges are for friends, and start one of the offered minutes after acc
     expect((await asha.send('POST', '/api/friends/challenges', body)).status).toBe(400)
   }
   const old = { opponentId: bala.id, examId: 'cr2', startsAt: inHours(2) }
-  expect((await asha.send('POST', '/api/friends/challenges', old)).status).toBe(400)
+  expect(await asha.send('POST', '/api/friends/challenges', old)).toMatchObject({
+    status: 400,
+    body: { error: { message: 'This page is out of date. Reload it, then send the challenge again.' } },
+  })
   expect(await t.db.select().from(challenges)).toEqual([])
 })
 
@@ -417,6 +420,20 @@ test('a friend can only have five challenges open with you, so yours stay in the
 
   await t.db.update(challenges).set({ startsAt: inHours(-25) })
   expect((await send(9)).status).toBe(200)
+})
+
+test('declining doesn’t let a friend send five more at once, but an hour later they can', async () => {
+  await befriend(asha, bala)
+  const sendAndDecline = async () => {
+    const { status, body } = await challengeBala()
+    if (status === 200) await answer(bala, body.id, 'decline')
+    return status
+  }
+  const statuses = []
+  for (let i = 0; i < 6; i++) statuses.push(await sendAndDecline())
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429])
+  await t.db.update(challenges).set({ createdAt: inMins(-61) })
+  expect(await sendAndDecline()).toBe(200)
 })
 
 test('one with a fixed time keeps it when it is accepted, and closes 24 hours after it', async () => {

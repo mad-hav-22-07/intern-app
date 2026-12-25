@@ -12,6 +12,7 @@ import { countReplies, type CommentNode } from '@/components/forum/replies'
 import { useApp } from '@/context/AppContext'
 import { useAction } from '@/hooks/useForum'
 import { timeAgo } from '@/lib/time'
+import { useUnsaved } from '@/lib/unsaved'
 import { cn } from '@/lib/cn'
 
 /** Deeper replies stop indenting, or a long argument would run off the page. */
@@ -75,6 +76,9 @@ export function CommentBox({
     if (body.trim()) localStorage.setItem(draftKey, JSON.stringify({ body, anonymous }))
     else localStorage.removeItem(draftKey)
   }, [draftKey, body, anonymous])
+
+  // An edit has no draft.
+  useUnsaved(!draftKey && body !== initial)
 
   const tooLong = body.length > COMMENT_MAX
   const valid = Boolean(body.trim()) && !tooLong && !busy

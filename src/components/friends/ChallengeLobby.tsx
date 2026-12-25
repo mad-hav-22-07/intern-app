@@ -82,7 +82,7 @@ export function ChallengeLobby({
           <Button variant="primary" onClick={start}>Send your answers</Button>
         </div>
       ) : (
-        <div className="max-w-4xl space-y-8">
+        <div className="space-y-8">
           <Card className="grid min-h-44 grid-cols-[minmax(0,1fr)_20rem_minmax(0,1fr)] items-center gap-6 p-6">
             <Side name="You" note={mine ? scoreLine(examId, mine) : roleOf(challenge, sentByMe)} />
             <div className="flex flex-col items-center gap-2 text-center">
@@ -154,7 +154,7 @@ function Middle({
   const { answer } = useChallenges()
   const { busy, error, run } = useAction(async () => {})
   const stage = stageOf(challenge, now)
-  const { id, startsAt, startsInMins, mine } = challenge
+  const { id, startsAt, startsInMins, mine, sentByMe, status } = challenge
 
   if (stage === 'upcoming' && isSoon(startsAt!, now)) {
     return (
@@ -187,6 +187,9 @@ function Middle({
       )}
       <p className="text-sm tabular-nums text-muted">{timeLimit(challenge, now)}</p>
       <ActionError message={error} />
+      {stage === 'past' && sentByMe && (status === 'declined' || !startsAt) && (
+        <Link to="/friends" className={buttonClass('secondary', 'sm')}>Challenge someone else</Link>
+      )}
       {mine && <Link to={`/attempts/${id}`} className={buttonClass('secondary', 'sm')}>Review your answers</Link>}
     </>
   )

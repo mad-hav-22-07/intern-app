@@ -134,9 +134,11 @@ when. "Solved" on the leaderboard means our own coding and SQL problems, not tic
 
 **One page per challenge.** `/mock-exam?challenge=<id>` (`ChallengeLobby.tsx`) goes from waiting for the friend, through
 the countdown, to the start button and the scores, without a reload. Sending a challenge from anywhere leads there, and
-so does accepting one that starts now. Before the start no screen gives its day or clock time, except for challenges
-sent before migration 0003, whose `startsInMins` is null. No countdown is drawn until the first reply has brought the
-server's clock, and `useNow()` ticks on the server's whole seconds, so two laptops change together.
+so does accepting one that starts now, unless the page has unsaved work: a form or text that would be lost says so
+with `useUnsaved()` (`src/lib/unsaved.ts`), and then the popup offers the paper instead. Before the start no screen
+gives its day or clock time, except for challenges sent before migration 0003, whose `startsInMins` is null. No
+countdown is drawn until the first reply has brought the server's clock, and `useNow()` ticks on the server's whole
+seconds, so two laptops change together.
 
 **Being told about a challenge.** `ChallengesProvider` in `src/context/ChallengesContext.tsx` is around every
 signed-in page. The sidebar count, the popup, the list and the start page all read `useChallenges()`, so they never
@@ -145,14 +147,16 @@ disagree, and `useNow()`, which is the server's clock.
 - *Asking.* `src/lib/asker.ts` asks for `/friends/challenges/updates` every 10 seconds while the student uses the page
   or a challenge is waiting or about to start, and every 30 seconds otherwise or in a background tab. After 30
   minutes without a sign of the student it stops, so the live database can sleep. Tabs pass their replies on to each
-  other (`src/lib/tabs.ts`), so several ask no more than one. Don't add a second timer: read the provider.
+  other (`src/lib/tabs.ts`), so several ask no more than one. Don't add a second timer: read the provider. If the
+  laptop's clock is changed under a countdown, it asks at once.
 - *What counts as news* is in `notices.ts`. It also remembers in the browser, per student, what was shown. In a
   browser the student hasn't used before, only what they can still answer or start is shown.
 - *Showing it.* `ChallengeNotices.tsx` loads only when there is something to show, because naming a paper needs every
-  coding problem. It waits while any tab has a clock running. Everything with a clock uses `useTimeLeft`, which
+  coding problem. The most pressing notice is shown in full, and the others are a link to the list. It waits while any
+  tab has a clock running, and in its own tab while a box is open. Everything with a clock uses `useTimeLeft`, which
   says so through `src/lib/onClock.ts`.
 - *The browser's own notifications* are off until the student presses the button on the Challenges tab or in the
-  profile. They only come while the site is open in a background tab.
+  profile. They only come while the site is open in a background tab, and wait only for a clock.
 
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public

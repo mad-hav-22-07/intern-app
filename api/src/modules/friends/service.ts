@@ -374,6 +374,7 @@ export async function createChallenge(
   me: string,
   { opponentId, examId, startsInMins }: ChallengeInput,
 ): Promise<Challenge> {
+  if (startsInMins === undefined) throw badRequest('This page is out of date. Reload it, then send the challenge again.')
   const id = await db.transaction(async (tx) => {
     // Makes copies sent at the same moment take turns, so the second one finds the first.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for('no key update')
@@ -397,6 +398,8 @@ export async function createChallenge(
       )
       .where(and(between(me, opponentId), eq(friendships.status, 'accepted')))
       .limit(1)
+      // Unfriending waits for this, and then withdraws the new challenge too.
+      .for('key share', { of: friendships })
     if (!friend) throw notFound('Friend')
     if (friend.sentId) return friend.sentId
 
@@ -409,12 +412,13 @@ export async function createChallenge(
       mine: and(
         eq(challenges.challengerId, me),
         eq(challenges.opponentId, opponentId),
-        ne(challenges.status, 'declined'),
+        // Each one pops up on the friend's screen, so declining doesn't make room for another at once.
+        or(ne(challenges.status, 'declined'), gt(challenges.createdAt, new Date(now - HOUR_MS))),
         gt(challenges.startsAt, new Date(now - DAY_MS)),
         lt(tx.$count(challengeResults, eq(challengeResults.challengeId, challenges.id)), 2),
       ),
       max: MAX_OPEN,
-      message: `${MAX_OPEN} challenges you sent ${friend.name} are still open. Wait until you’ve both finished one, or one closes.`,
+      message: `${MAX_OPEN} challenges you sent ${friend.name} are still open or were declined in the last hour. Wait until you’ve both finished one or one closes, or an hour after a decline.`,
     })
     return sent.id
   })
