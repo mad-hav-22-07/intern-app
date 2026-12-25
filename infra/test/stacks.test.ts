@@ -75,10 +75,18 @@ describe('the database', () => {
         StorageEncrypted: true,
         DeletionProtection: true,
         BackupRetentionPeriod: 7,
-        ServerlessV2ScalingConfiguration: { MinCapacity: 0, MaxCapacity: 2, SecondsUntilAutoPause: 300 },
+        ServerlessV2ScalingConfiguration: { MinCapacity: 0, MaxCapacity: 2, SecondsUntilAutoPause: 1800 },
       }),
     })
     expect(stacks.dataStack.terminationProtection).toBe(true)
+  })
+
+  test('the Server tab says when it sleeps, and how many copies there can be', () => {
+    const tab = readFileSync('src/components/admin/ServerPanel.tsx', 'utf8')
+    const [cluster] = Object.values(stacks.data.findResources('AWS::RDS::DBCluster'))
+    const minutes = cluster.Properties.ServerlessV2ScalingConfiguration.SecondsUntilAutoPause / 60
+    expect(tab).toContain(`it sleeps after ${minutes} minutes without visitors`)
+    expect(tab).toContain(`We allow ${COPIES!.api}, `)
   })
 
   test('has no way in or out of its network', () => {
