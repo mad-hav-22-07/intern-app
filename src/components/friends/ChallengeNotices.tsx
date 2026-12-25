@@ -9,18 +9,16 @@ import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { browserNotices } from '@/lib/browserNotices'
 import { ON_CLOCK, useOnClock } from '@/lib/onClock'
 import { isRaised, raise } from '@/lib/tabs'
-import { clock } from '@/lib/time'
-import { dayAndTime, opensWhen, startWhen, statusLine } from './challengeState'
+import { startLine, statusLine, timeLeft } from './challengeState'
 import { freeCorner } from './freeCorner'
 import { takeUnseen, unseen, type Notice, type NoticeKind } from './notices'
-import { findPaper, scoreLine, titleOf } from './papers'
+import { findPaper, minutesOf, scoreLine, titleOf } from './papers'
 import { useApi } from './useApi'
 
 /** Raised by every tab of the site that is on screen. */
 const ON_SCREEN = 'ipd.screen'
 /** How long a tab on screen leaves it to the one the student is in. */
 const POLITE_MS = 1000
-const HOUR_MS = 3_600_000
 
 const onVisibility = (listener: () => void) => {
   document.addEventListener('visibilitychange', listener)
@@ -30,8 +28,7 @@ const onVisibility = (listener: () => void) => {
 /** "Quant paper 3, 60 min" */
 function paperLine(exams: ExamPaper[], { examId }: Challenge) {
   const paper = findPaper(exams, examId)
-  if (!paper) return titleOf(paper)
-  return `${titleOf(paper)}, ${(paper.kind === 'mcq' ? paper.exam : paper.round).minutes} min`
+  return paper ? `${titleOf(paper)}, ${minutesOf(paper)} min` : titleOf(paper)
 }
 
 function headline({ kind, challenge: { opponent, sentByMe, startsInMins } }: Notice) {
@@ -58,19 +55,11 @@ const IN_SHORT: Record<NoticeKind, string> = {
   declined: 'declined',
 }
 
-/** What follows the paper's name, in a sentence that stays true for a while. */
+/** What follows the paper's name. */
 function terms({ kind, challenge: c }: Notice, now: number) {
-  if (kind === 'asked') return `Starts ${startWhen(c, now)}.`
-  if (kind === 'accepted') return `Starts ${opensWhen(c.startsAt!, now)}.`
-  if (kind === 'start') return `Open until ${dayAndTime(c.closesAt, now)}.`
+  if (kind === 'asked' || kind === 'accepted') return `${startLine(c, now)}.`
+  if (kind === 'start') return `You have ${timeLeft(c.closesAt, now)} to take it.`
   return kind === 'result' ? `${statusLine(c, now)}.` : ''
-}
-
-function Countdown({ challenge }: { challenge: Challenge }) {
-  const now = useNow()
-  const left = Date.parse(challenge.startsAt!) - now
-  if (left > HOUR_MS) return `Starts ${startWhen(challenge, now)}.`
-  return <span className="tabular-nums">Starts in {clock(Math.max(0, Math.ceil(left / 1000)))}.</span>
 }
 
 /**
@@ -271,13 +260,11 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
 }
 
 function Details({ notice, line }: { notice: Notice; line: string }) {
-  const { offset } = useChallenges()
+  const now = useNow()
   const { kind, challenge: c } = notice
   return (
     <div className="mt-1 text-sm">
-      <p className="wrap-anywhere">
-        {line} {kind === 'accepted' ? <Countdown challenge={c} /> : terms(notice, Date.now() + offset)}
-      </p>
+      <p className="wrap-anywhere tabular-nums">{line} {terms(notice, now)}</p>
       {kind === 'result' && (
         <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 tabular-nums">
           <dt>You</dt>

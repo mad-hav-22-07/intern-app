@@ -70,12 +70,19 @@ const under = (path: string, to: string) => path === to || (to !== '/' && path.s
 
 const titleFor = (path: string) => TITLES.find(([to]) => under(path, to))?.[1] ?? 'Not found'
 
+/** The page the student is on. A friend's challenge opens at a Mock exams address, but belongs to Friends. */
+function usePlace() {
+  const { pathname, search } = useLocation()
+  return pathname === '/mock-exam' && new URLSearchParams(search).has('challenge') ? FRIENDS.to : pathname
+}
+
 const onNav = 'outline-offset-[-2px] outline-nav-accent transition-colors duration-150'
 
 function NavRow({ to, label, icon: Icon, also, children }: NavItem & { children?: ReactNode }) {
   const { pathname } = useLocation()
-  const isPage = pathname === to
-  const isCurrent = under(pathname, to) || (!!also && under(pathname, also))
+  const place = usePlace()
+  const isCurrent = under(place, to) || (!!also && under(place, also))
+  const isPage = isCurrent && pathname === to
   const link = useRef<HTMLAnchorElement>(null)
 
   // In a very short window the list scrolls, and the current page could be out of sight.
@@ -267,11 +274,12 @@ export default function Shell() {
   const { isAdmin, signOut } = useApp()
   const [confirmOut, setConfirmOut] = useState(false)
   const { pathname } = useLocation()
+  const place = usePlace()
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = `${titleFor(pathname)} · Internship Prep`
-  }, [pathname])
+    document.title = `${titleFor(place)} · Internship Prep`
+  }, [pathname, place])
 
   return (
     <div className="min-h-dvh">

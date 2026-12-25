@@ -27,7 +27,7 @@ export default function Friends() {
 
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useChallengeList()
-  const { waiting, refresh } = useChallenges()
+  const { waiting } = useChallenges()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
@@ -137,11 +137,6 @@ export default function Friends() {
             onClose={() => {
               setDraft(null)
               showTab(tab)
-            }}
-            onSent={() => {
-              setDraft(null)
-              showTab('challenges')
-              void refresh()
             }}
           />
         </Suspense>

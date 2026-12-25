@@ -1,22 +1,21 @@
 import type { StartedExam } from '@shared/contracts/exams'
 import type { Challenge, FriendsOverview } from '@shared/contracts/friends'
+import type { Me } from '@shared/contracts/me'
 import { eq } from 'drizzle-orm'
 import { challenges } from '../../../api/src/db/schema'
+import { DAY_MS } from '../../../api/src/limits'
 import { lacks, same, shows } from '../check'
 import { answerPaper, PAPER, QUESTIONS } from '../paper'
 import type { Feature, Person } from '../visit'
+import { FIVE_MINUTES, isTold, popup } from './challengeStart'
 
 const LIST = '/friends?tab=challenges'
 const main = (who: Person) => who.page.getByRole('main')
-const popup = (who: Person) => who.page.getByRole('region', { name: 'Challenges' })
 const friendsLink = (who: Person) => who.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Friends/ })
-
-/** An open page hears of something new within 10 seconds. */
-const isTold = (who: Person) => popup(who).waitFor({ timeout: 20_000 })
 
 async function openPaper(who: Person) {
   await who.go(LIST)
-  await who.page.getByRole('button', { name: 'Take the paper' }).click()
+  await who.page.getByRole('link', { name: /^Take the paper: / }).click()
   await who.page.getByRole('button', { name: 'Start', exact: true }).click()
   await shows(main(who), `Question 1 of ${QUESTIONS}`)
 }
@@ -39,12 +38,12 @@ export const challenge: Feature = {
       const first = form.getByLabel('Paper').locator('optgroup').first()
       same(await first.getAttribute('label'), 'SDE', 'the first group of papers:')
       await form.getByLabel('Paper').selectOption({ label: `${PAPER}, 20 min` })
-      await form.getByLabel('Starts').selectOption({ label: 'In 5 min' })
+      await form.getByText('In 5 min').click()
       await form.getByRole('button', { name: 'Send challenge' }).click()
-      await shows(main(asha), 'Waiting for Bala Tester to accept')
-      await shows(main(asha), '5 min after Bala Tester accepts')
+      await shows(main(asha), 'Starts 5 min after Bala Tester accepts')
       const sent = (await asha.api('GET', '/friends/challenges')).json<Challenge[]>()
       id = sent.find((c) => c.status === 'pending')!.id
+      await asha.go('/')
     })
     await check('Bala is told on Home, where he already was, and Friends in the sidebar shows 1', async () => {
       await isTold(bala)
@@ -63,14 +62,16 @@ export const challenge: Feature = {
     await check('Bala accepts, which starts the five minutes, and neither can start before they are over', async () => {
       await bala.go(LIST)
       await bala.page.getByRole('button', { name: 'Accept', exact: true }).click()
-      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), /Accepted\. Opens in [45] min/)
-      same(await bala.page.getByRole('button', { name: 'Take the paper' }).isDisabled(), true, 'the start button is off:')
+      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), FIVE_MINUTES)
+      await lacks(main(bala), 'Take the paper')
       same((await begin(bala)).status, 409, 'answer')
-      await shows(popup(bala), /You accepted Asha Tester’s challenge .* Starts in 4:\d\d/)
+      await shows(popup(bala), 'You accepted Asha Tester’s challenge')
+      await shows(popup(bala), FIVE_MINUTES)
     })
     await check('Asha is told that he accepted, with the same countdown', async () => {
       await isTold(asha)
-      await shows(popup(asha), /Bala Tester accepted your challenge .* Starts in 4:\d\d/)
+      await shows(popup(asha), 'Bala Tester accepted your challenge')
+      await shows(popup(asha), FIVE_MINUTES)
       await popup(asha).getByRole('button', { name: 'Close' }).click()
     })
     await check('Chitra can’t open their challenge', async () => {
@@ -147,6 +148,17 @@ export const challenge: Feature = {
       await shows(main(asha), /You won You: 8\/8/)
       await lacks(main(asha), 'Take the paper')
       same((await begin(bala)).status, 409, 'answer')
+    })
+    await check('A challenge from before, with a fixed time, still shows its day and time and can be accepted', async () => {
+      const { friends } = (await asha.api('GET', '/friends')).json<FriendsOverview>()
+      const them = friends.find((f) => f.name === 'Bala Tester')!.id
+      const me = (await asha.api('GET', '/me')).json<Me>().profile.id
+      const startsAt = new Date(Date.now() + DAY_MS)
+      await db.insert(challenges).values({ challengerId: me, opponentId: them, examId: 'e3', startsAt })
+      await bala.go(LIST)
+      const row = bala.page.getByRole('row').filter({ hasText: 'Starts tomorrow, ' })
+      await row.getByRole('button', { name: 'Accept', exact: true }).click()
+      await row.getByRole('link', { name: /^Go to start page/ }).waitFor()
     })
   },
 }

@@ -65,7 +65,10 @@ export function ChallengesProvider({ children }: { children: ReactNode }) {
       try {
         const { startsInMins } = await api.post<Challenge>(`/friends/challenges/${challenge.id}/${verb}`)
         await refresh()
-        if (verb === 'accept' && startsInMins === 0) await navigate(`/mock-exam?challenge=${challenge.id}`)
+        if (verb === 'accept' && startsInMins === 0) {
+          const startPage = `/mock-exam?challenge=${challenge.id}`
+          await navigate(startPage, { replace: location.pathname + location.search === startPage })
+        }
       } catch (error) {
         // A refusal usually means that what is on screen is out of date.
         void refresh()
@@ -96,13 +99,23 @@ export function useChallenges() {
   return ctx
 }
 
-/** The server's time, every second. A laptop's own clock can be minutes out. */
+/**
+ * The server's time, every second. A laptop's own clock can be minutes out. It ticks on the server's whole
+ * seconds, so that two countdowns on a page, or on two laptops, change together.
+ */
 export function useNow() {
   const { offset } = useChallenges()
   const [, tick] = useReducer((n: number) => n + 1, 0)
   useEffect(() => {
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [])
+    let timer: ReturnType<typeof setTimeout>
+    const plan = () => {
+      timer = setTimeout(() => {
+        tick()
+        plan()
+      }, 1000 - ((Date.now() + offset) % 1000))
+    }
+    plan()
+    return () => clearTimeout(timer)
+  }, [offset])
   return Date.now() + offset
 }

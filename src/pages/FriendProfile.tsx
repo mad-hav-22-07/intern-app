@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { uuid } from '@shared/contracts/common'
 import { FRIEND_WEEKS, type FriendProfile } from '@shared/contracts/friends'
 import { ActivityWall } from '@/components/account/StreakPanel'
@@ -49,7 +49,6 @@ function Numbers({ streak, bestStreak, activity, weekCount, solved }: FriendProf
 export default function FriendProfilePage() {
   const { userId = '' } = useParams()
   const { state } = useLocation()
-  const navigate = useNavigate()
   const myId = useApp().profile.id
   // `/friends/leaderboard` and others are API routes too, so only ask for something that is an id.
   const isId = uuid.safeParse(userId).success
@@ -142,11 +141,7 @@ export default function FriendProfilePage() {
 
       {challenging && (
         <Suspense fallback={null}>
-          <ChallengeModal
-            friends={[data]}
-            onClose={() => setChallenging(false)}
-            onSent={() => navigate('/friends?tab=challenges')}
-          />
+          <ChallengeModal friends={[data]} onClose={() => setChallenging(false)} />
         </Suspense>
       )}
     </>

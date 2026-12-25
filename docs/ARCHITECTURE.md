@@ -129,8 +129,14 @@ loses its text when deleted, and keeps its place.
 students are one row in `friendships`, whoever asked first. "Finished" and "expired" aren't stored: they
 are worked out from the results and the time. The other person's score stays hidden until both have
 finished. `starts_at` holds when a challenge was sent until the friend accepts, and then the start, so one
-rule closes both after 24 hours. `challengeState.ts` decides what each person sees. "Solved" on the
-leaderboard means our own coding and SQL problems, not ticks in the question bank.
+rule closes both after 24 hours. `challengeState.ts` decides what each person sees, and has every sentence about
+when. "Solved" on the leaderboard means our own coding and SQL problems, not ticks in the question bank.
+
+**One page per challenge.** `/mock-exam?challenge=<id>` (`ChallengeLobby.tsx`) goes from waiting for the friend, through
+the countdown, to the start button and the scores, without a reload. Sending a challenge from anywhere leads there, and
+so does accepting one that starts now. Before the start no screen gives its day or clock time, except for challenges
+sent before migration 0003, whose `startsInMins` is null. No countdown is drawn until the first reply has brought the
+server's clock, and `useNow()` ticks on the server's whole seconds, so two laptops change together.
 
 **Being told about a challenge.** `ChallengesProvider` in `src/context/ChallengesContext.tsx` is around every
 signed-in page. The sidebar count, the popup, the list and the start page all read `useChallenges()`, so they never

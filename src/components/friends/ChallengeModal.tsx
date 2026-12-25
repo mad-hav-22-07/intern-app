@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { Person } from '@shared/contracts/common'
 import type { ExamPaper } from '@shared/contracts/exams'
 import { START_DELAYS, type Challenge, type ChallengeInput } from '@shared/contracts/friends'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
+import { useChallenges } from '@/context/ChallengesContext'
 import { useRole } from '@/context/useRole'
 import { ROLES } from '@/data/roles'
 import { api } from '@/lib/api'
@@ -12,20 +14,22 @@ import { findPaper, ROUNDS } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
 import { useApi } from './useApi'
 
+/** Once sent, it opens the challenge's start page. */
 export default function ChallengeModal({
   friends,
   opponentId,
   examId,
   onClose,
-  onSent,
 }: {
   friends: Person[]
   opponentId?: string
+  /** The paper picked on Mock exams. */
   examId?: string
   onClose: () => void
-  onSent: () => void
 }) {
   const { role } = useRole()
+  const { refresh } = useChallenges()
+  const navigate = useNavigate()
   const [opponent, setOpponent] = useState(opponentId ?? friends[0].id)
   const { data: exams, error: loadError, reload } = useApi<ExamPaper[]>('/exams')
   const [choice, setChoice] = useState(examId)
@@ -47,8 +51,10 @@ export default function ChallengeModal({
     setError(null)
     const input: ChallengeInput = { opponentId: opponent, examId: paper, startsInMins }
     try {
-      await api.post<Challenge>('/friends/challenges', input)
-      onSent()
+      const { id } = await api.post<Challenge>('/friends/challenges', input)
+      void refresh()
+      // Going back leads to Mock exams, and not to this form again.
+      await navigate(`/mock-exam?challenge=${id}`, { replace: examId !== undefined })
     } catch (e) {
       setError((e as Error).message)
       setSending(false)
@@ -96,20 +102,29 @@ export default function ChallengeModal({
               ))}
             </Select>
           </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium">Starts, once your friend accepts</span>
-            <Select
-              value={startsInMins}
-              onChange={(e) => setStartsInMins(Number(e.target.value) as ChallengeInput['startsInMins'])}
-            >
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-medium">Starts</legend>
+            <div className="grid grid-cols-4 gap-2">
               {START_DELAYS.map((mins) => (
-                <option key={mins} value={mins}>{mins ? `In ${mins} min` : 'Now'}</option>
+                <label
+                  key={mins}
+                  className="grid h-10 cursor-pointer place-items-center rounded-xl border border-line text-sm transition-colors duration-150 hover:border-control has-checked:border-mark has-checked:bg-mark-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark"
+                >
+                  <input
+                    type="radio"
+                    name="starts"
+                    className="sr-only"
+                    checked={startsInMins === mins}
+                    onChange={() => setStartsInMins(mins)}
+                  />
+                  {mins ? `In ${mins} min` : 'Now'}
+                </label>
               ))}
-            </Select>
-          </label>
-          <p className="text-xs text-muted">
-            Your friend has 24 hours to accept. You can each take the paper once, any time in the 24 hours after it
-            starts. You both get the same questions, and scores stay hidden until you’ve both finished.
+            </div>
+          </fieldset>
+          <p aria-live="polite" className="wrap-anywhere text-sm text-muted">
+            Starts {startsInMins ? `${startsInMins} min after` : 'when'} {friends.find((f) => f.id === opponent)?.name}{' '}
+            accepts. You then each have 24 hours to take it.
           </p>
           <ActionError message={error} />
         </form>

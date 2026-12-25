@@ -149,7 +149,7 @@ test('after accepting a later one the countdown is right on a laptop whose clock
   open()
   await userEvent.click(within(await popup()).getByRole('button', { name: 'Accept' }))
   await screen.findByRole('heading', { name: 'You accepted Bala Iyer’s challenge' })
-  within(await popup()).getByText(/^Starts in (5:00|4:5\d)\.$/)
+  within(await popup()).getByText(/ Starts in (5:00|4:5\d)\.$/)
 })
 
 test('declining removes it', async () => {
