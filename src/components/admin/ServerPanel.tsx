@@ -59,6 +59,9 @@ function rowsOf(stats: ServerStats): Row[] {
   })
   const amount = (n: number | null) => (n === null ? null : count(n))
   const fullMinutes = live?.databaseFullMinutes ?? 0
+  const isFull = fullMinutes >= FULL_MINUTES
+  const isDatabaseSlow = isSlow(database, SLOW_DATABASE)
+  const slowestAddress = 'look into the slowest address in the table below, apart from the assistant.'
 
   return [
     {
@@ -72,7 +75,7 @@ function rowsOf(stats: ServerStats): Row[] {
       ...wait(delay, requests ? 'None to time' : 'No requests'),
       todo:
         isSlow(delay, SLOW_MEDIAN, SLOW_TAIL) &&
-        'If “Waiting for the database” is marked too, start there. If not, look into the slowest address in the table below.',
+        (isDatabaseSlow ? 'The database is why: see “Waiting for the database”.' : `To fix it, ${slowestAddress}`),
       meaning: `How long a typical request takes. Under ${time(SLOW_MEDIAN)} is normal, with the slowest 5% under ${time(SLOW_TAIL)}. Waking the database and the assistant’s replies take longer by nature, so they aren’t counted.`,
     },
     {
@@ -80,14 +83,16 @@ function rowsOf(stats: ServerStats): Row[] {
       value: amount(errors),
       todo:
         Boolean(errors) &&
-        'Someone saw an error. The table below shows which address failed: that is what to fix. If none has errors, the server crashed or ran out of time, and its log in CloudWatch says why.',
+        (stats.routes?.some((r) => r.errors > 0)
+          ? 'Someone saw an error. The table below shows which address failed: that is what to fix.'
+          : 'Someone saw an error because the server crashed or ran out of time. Its log in CloudWatch says why.'),
       meaning: 'Requests that failed because of us. 0 is normal.',
     },
     {
       name: 'Told to slow down',
       value: amount(refused),
       meaning:
-        'Requests over a limit, such as 240 a minute from one student or the assistant’s questions for a day. The limits did their job, so there is nothing to do.',
+        'Requests over a limit, such as 240 a minute from one student or the assistant’s questions for a day. The site asks them to wait, so there is nothing to do.',
     },
     ...(live
       ? [
@@ -105,8 +110,8 @@ function rowsOf(stats: ServerStats): Row[] {
       name: 'Waiting for the database',
       ...wait(database, 'Not used'),
       todo:
-        isSlow(database, SLOW_DATABASE) &&
-        'If “Database size” is marked too, start there. If not, one address asks too much of the database: look into the slowest in the table below.',
+        isDatabaseSlow &&
+        (isFull ? 'The database is full: see “Database size”.' : `Some address asks too much of the database: ${slowestAddress}`),
       meaning: `The part of the delay spent on the database. Under ${time(SLOW_DATABASE)} is normal. Waking it is counted apart.`,
     },
     ...(live
@@ -129,7 +134,7 @@ function rowsOf(stats: ServerStats): Row[] {
             value: live.databaseUnits === null ? null : `${live.databaseUnits} units`,
             detail: live.databasePercent === null ? undefined : `${Math.round(live.databasePercent)}% of its limit`,
             todo:
-              fullMinutes >= FULL_MINUTES &&
+              isFull &&
               `Visitors kept it at its limit and busy for ${fullMinutes} minutes in a row, so pages may have been slow. Raise serverlessV2MaxCapacity in infra/data-stack.ts and release. Each unit costs $0.18 an hour while it is used.`,
             meaning: `The most it grew to. It grows and shrinks by itself, up to a limit we set. For some minutes after waking it always goes to 100% to get itself ready. It is marked only if visitors keep it busy there for ${FULL_MINUTES} minutes.`,
           },
