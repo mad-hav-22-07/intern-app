@@ -31,7 +31,7 @@ const isNumeric = (table: CaseTable) =>
 const keepTogether = (text: string) => text.replace(/([=≈]) | (?=lakh|crore)/g, '$1\u00a0')
 
 function DataTable({ table }: { table: CaseTable }) {
-  const value = cn('pl-6', isNumeric(table) && 'text-right tabular-nums')
+  const value = cn('pl-6 max-sm:pl-4', isNumeric(table) && 'text-right tabular-nums')
   return (
     <Sideways>
       <table className={cn('w-full text-left text-sm', !table.head && 'border-t border-line')}>
@@ -46,7 +46,7 @@ function DataTable({ table }: { table: CaseTable }) {
         )}
         <tbody>
           {table.rows.map(([label, ...values]) => (
-            <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap')}>
+            <tr key={label} className={cn('align-top', isNumeric(table) && 'whitespace-nowrap max-sm:[&>th]:whitespace-normal')}>
               <th scope="row" className="border-b border-line-soft py-3 font-normal [tr:last-child>&]:border-b-0">{label}</th>
               {values.map((text, i) => <Td key={i} className={value}>{text}</Td>)}
             </tr>
@@ -130,7 +130,7 @@ function CasePage({ item }: { item: Case }) {
         </section>
 
         <section className="lg:sticky lg:top-8 lg:row-span-2">
-          <div className="mb-2 flex h-8 items-center gap-3">
+          <div className="mb-2 flex h-8 items-center gap-3 max-lg:h-11">
             <h2 id="answer" className="flex-1 text-base font-semibold">Your answer</h2>
             {timing && <TimeLeft minutes={minutes} />}
             <Button size="sm" onClick={() => setTiming((on) => !on)}>
