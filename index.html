@@ -9,9 +9,50 @@
     <!-- The live site fills this in. On a laptop it stays empty. -->
     <meta name="cognito-client-id" content="" />
     <title>Internship Prep</title>
+    <!-- Reloads, at most twice, when the main script or stylesheet doesn't arrive: a busy server refused it, or a release
+         removed it. The rules in infra/content-security-policy.ts allow only this script, by its hash. -->
+    <script>
+      {
+        const KEY = 'ipd.reloads.main'
+        const show = (id) => {
+          for (const part of document.body.children) part.hidden = part.id !== id
+        }
+        const ask = (url) =>
+          fetch(url, { signal: AbortSignal.timeout(10000) })
+            .then(async (reply) => (await reply.text(), reply.status))
+            .catch(() => 0)
+        const parsed = new Promise((done) => addEventListener('DOMContentLoaded', done))
+        let settled = false
+
+        addEventListener('error', async ({ target }) => {
+          if (settled || !target.matches?.('[src^="/assets/"], [href^="/assets/"][rel="stylesheet"]')) return
+          settled = true
+          await parsed
+          show('trying')
+          const reloads = Number(sessionStorage.getItem(KEY))
+          for (const seconds of reloads < 2 ? [1, 2, 4] : []) {
+            await new Promise((done) => setTimeout(done, seconds * (reloads + 1) * (500 + Math.random() * 1000)))
+            if ([200, 404].includes(await ask(target.src ?? target.href)) && (await ask(location.href)) === 200) {
+              sessionStorage.setItem(KEY, reloads + 1)
+              location.reload()
+              return
+            }
+          }
+          sessionStorage.removeItem(KEY)
+          show('gave-up')
+        }, true)
+
+        addEventListener('load', () => {
+          if (!settled) sessionStorage.removeItem(KEY)
+          settled = true
+        })
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <p id="trying" role="alert" hidden class="p-6 text-sm">The site is taking longer than usual to load. It will try again by itself.</p>
+    <p id="gave-up" role="alert" hidden class="p-6 text-sm">The site didn’t load. Wait a minute, then <a href="" class="link tap">reload the page</a>.</p>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

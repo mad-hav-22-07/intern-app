@@ -12,6 +12,7 @@ import { daily } from './daily'
 import { forum } from './forum'
 import { friends } from './friends'
 import { interviewer } from './interviewer'
+import { missingFiles } from './missingFiles'
 import { mockExam } from './mockExam'
 import { mockInterview } from './mockInterview'
 import { phone } from './phone'
@@ -50,6 +51,7 @@ export const features: Feature[] = [
   challengeStart,
   admin,
   privacy,
+  missingFiles,
   phone,
   phoneStudy,
   phoneKeyboard,

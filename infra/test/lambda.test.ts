@@ -326,6 +326,9 @@ test.each(['/', '/forum', '/forum/some-post', '/assets', '/apiary', '//assets/x.
     const reply = await send('GET', path)
     expect(reply).toMatchObject(PAGE)
     expect(reply.body).toContain('<div id="root"></div>')
+    // The client id put in the page must not have touched the script that the rules allow by its hash.
+    const script = /<script>([^]*?)<\/script>/.exec(String(reply.body))![1]
+    expect(CONTENT_SECURITY_POLICY).toContain(`'sha256-${createHash('sha256').update(script).digest('base64')}'`)
     expect(reply.body).toContain(`<meta name="cognito-client-id" content="${CLIENT}" />`)
   },
 )

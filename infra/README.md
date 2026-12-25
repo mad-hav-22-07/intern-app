@@ -69,8 +69,9 @@ See what it has cost on the [Cost](https://platform.claude.com/spending/cost) pa
 2. `AWS_PROFILE=internapp npm run release -- --yes` deploys the database and accounts, updates the tables, deploys the
    API with the site in it, and checks the live address.
 
-The address stays the same from release to release, unless `internapp-app` is deleted and made again. A tab that was open
-during a release may say "This page didn't load" on the next page it opens. **Reload** on that page puts it right.
+The address stays the same from release to release, unless `internapp-app` is deleted and made again. The old
+files are gone at once, so a tab that was open during a release reloads itself, a second or two later, on the next page
+it opens.
 
 If a step fails, it stops there and says why. Fix that and run it again. If the very first deploy of a stack fails,
 AWS keeps a half-made one that has to be cleared before another try, and the release says how.

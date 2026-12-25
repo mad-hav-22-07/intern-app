@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build as bundle } from 'esbuild'
 import { afterEach, expect, test, vi } from 'vitest'
 import { build } from 'vite'
+import { CONTENT_SECURITY_POLICY } from '../../infra/content-security-policy'
 
 /* Signing in without a password, and codes shown on the page, must stop at the laptop. */
 
@@ -32,6 +34,18 @@ test.each([
 test('a development build does have it, so the test above looks for the right words', async () => {
   const code = await site('development', { VITE_COGNITO_REGION: '', VITE_COGNITO_CLIENT_ID: '' })
   for (const mark of LAPTOP_ONLY) expect(code).toMatch(mark)
+}, 90_000)
+
+test('the live page has one script written in it, and the security rules allow exactly that one', async () => {
+  const code = await site('production', { VITE_COGNITO_REGION: '', VITE_COGNITO_CLIENT_ID: '' })
+  const page = code.slice(code.indexOf('<!doctype html>'), code.indexOf('</html>'))
+  // A browser reads the line endings of a Windows laptop as plain ones.
+  const written = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([^]*?)<\/script>/g)].map(([, script]) => script.replaceAll('\r\n', '\n'))
+  const hashes = written.map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`)
+  expect(hashes).toHaveLength(1)
+  const scripts = CONTENT_SECURITY_POLICY.split('; ').find((rule) => rule.startsWith('script-src'))
+  // If this fails after a change to the script in index.html, put the new hash in infra/content-security-policy.ts.
+  expect(scripts).toBe(`script-src 'self' 'unsafe-eval' ${hashes[0]}`)
 }, 90_000)
 
 test('the Lambda bundle has no laptop sign-in', async () => {

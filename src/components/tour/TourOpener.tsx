@@ -4,7 +4,8 @@ import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { hasSeenTour, onStartTour, rememberTour } from './tour'
 
-const TourSteps = lazy(() => import('./TourSteps'))
+// Without its file there is no tour. An error here would take down the page behind it, even a paper.
+const TourSteps = lazy(() => import('./TourSteps').catch(() => ({ default: () => undefined })))
 
 /**
  * Opens by itself on a student's first visit to Home with a role, and from `startTour()` on any page. On a phone
