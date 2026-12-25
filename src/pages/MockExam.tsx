@@ -100,8 +100,8 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
         <p className="mt-0.5 text-xs text-muted">{contentsOf(paper, borrowed)}</p>
       </div>
       {/* Fixed widths, so these line up all the way down the page. */}
-      <span className="w-16 shrink-0 text-xs tabular-nums text-muted">{minutes} min</span>
-      <span className="w-28 shrink-0 text-xs tabular-nums">
+      <span className="w-16 shrink-0 text-xs max-sm:w-auto tabular-nums text-muted">{minutes} min</span>
+      <span className="w-28 shrink-0 text-xs tabular-nums max-sm:w-auto max-sm:empty:hidden">
         {kept ? (
           <Link to={`/attempts/${kept.id}`} aria-label={`${missing}: open your last try at ${title}`} className="link tap">
             {missing}
@@ -112,7 +112,7 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
           </Link>
         )}
       </span>
-      <span className="flex w-44 shrink-0 justify-end gap-3 max-sm:-ml-3 max-sm:w-full max-sm:justify-start">
+      <span className="flex w-44 shrink-0 justify-end gap-3 max-sm:ml-auto max-sm:w-auto max-sm:gap-1">
         {isUnsent ? (
           <Link to={`?paper=${id}`} aria-label={`Send your answers: ${title}`} className={buttonClass('primary', 'sm')}>
             Send your answers
