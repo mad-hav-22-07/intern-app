@@ -7,12 +7,14 @@ import { Button } from '@/components/ui/Button'
 import { SearchField, Select } from '@/components/ui/Field'
 import { EmptyState, FilterBar, PageHeader } from '@/components/ui/Page'
 import { RowGroup } from '@/components/ui/RowGroup'
+import { Tabs } from '@/components/ui/Tabs'
 import { useApp } from '@/context/AppContext'
 import { dayKey, daysUntil, istDate, istTime, relativeLabel, weekLabel, type Competition } from '@/data/competitions'
 import { ROLE_MAP } from '@/data/roles'
 import { useContests } from '@/hooks/useContests'
 import { useFilterParams } from '@/hooks/useFilterParams'
 import { useShownRole } from '@/hooks/useShownRole'
+import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 
 function duration(mins: number) {
@@ -40,19 +42,19 @@ function Row({
     showRoles && c.roles.map((r) => ROLE_MAP[r].label).join(', '),
   ]
   return (
-    <li className="stack-row flex items-start gap-6 py-3">
-      <div className="w-40 shrink-0 text-xs tabular-nums max-sm:w-full">
+    <li className="flex items-start gap-6 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-4 max-sm:gap-y-1.5">
+      <div className="w-40 shrink-0 text-xs tabular-nums max-sm:w-auto">
         <p className="text-sm">{istDate(c.startsAt)}, {istTime(c.startsAt)}</p>
         <p className={cn('mt-0.5', soon ? 'font-medium text-warn' : 'text-muted')}>
           {running ? 'Running now' : soon ? `${c.timeLabel} ${relativeLabel(c.startsAt).toLowerCase()}` : c.timeLabel}
         </p>
       </div>
-      <div className="stack-main min-w-0 flex-1 wrap-anywhere">
+      <div className="min-w-0 flex-1 wrap-anywhere">
         <p className="text-sm">
           <a href={c.url} target="_blank" rel="noopener noreferrer" className="tap font-medium hover:underline">
             {c.title}
           </a>
-          {c.projected && <span className="ml-2 text-xs text-muted">Expected, not announced yet</span>}
+          {c.projected && <span className="ml-2 text-xs text-muted max-sm:ml-0 max-sm:block">Expected, not announced yet</span>}
         </p>
         <p className="mt-0.5 text-xs text-muted">{facts.filter(Boolean).join(' · ')}</p>
         {c.prize && <p className="mt-0.5 text-xs">Prize: {c.prize}</p>}
@@ -61,7 +63,7 @@ function Row({
         size="sm"
         aria-pressed={added}
         aria-label={added ? `Remove ${c.title} from my calendar` : `Add ${c.title} to my calendar`}
-        className={cn('w-20', added && 'border-mark/40! bg-mark-soft! text-mark!')}
+        className={cn('w-20 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:w-17', added && 'border-mark/40! bg-mark-soft! text-mark!')}
         onClick={onToggle}
       >
         {added ? 'Added' : 'Add'}
@@ -76,6 +78,9 @@ export default function Competitions() {
   const { params, set } = useFilterParams()
   const { shown, addressOf } = useShownRole(params)
   const [day, setDay] = useState<string | null>(null)
+  const wide = useWide()
+  /** On a phone the calendar would be below the whole list, so there it is one or the other. */
+  const inCalendar = !wide && params.get('view') === 'calendar'
 
   const text = params.get('q') ?? ''
   const tag = params.get('type') ?? ''
@@ -101,6 +106,12 @@ export default function Competitions() {
   // Saved ids we can't show yet, because the list they belong to hasn't arrived.
   const waiting = registered.length > mine.length && (loading || Boolean(problem))
 
+  const pickDay = (picked: string | null) => {
+    setDay(picked)
+    if (!picked || !inCalendar) return
+    set({ view: '' })
+    window.scrollTo(0, 0)
+  }
   const clear = (profile = '') => {
     set({ q: '', type: '', profile })
     setDay(null)
@@ -159,43 +170,60 @@ export default function Competitions() {
         title="Competitions"
         sub="Contests, hackathons and case competitions you can still enter. Times are in IST."
       />
-      <FilterBar
-        count={loading && all.length ? 'Loading the rest…' : list.length ? `${list.length} open` : undefined}
-      >
-        <SearchField label="Search competitions" className="w-64" value={text} onChange={(q) => set({ q })} />
-        <RoleSelect shown={shown?.id} onChange={(id) => set({ profile: addressOf(id) })} />
-        <div className="w-40">
-          <Select aria-label="Type" value={tag} onChange={(e) => set({ type: e.target.value })}>
-            <option value="">Any type</option>
-            {tags.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </Select>
+      {!wide && (
+        <div className="mb-6">
+          <Tabs
+            label="View"
+            value={inCalendar ? 'calendar' : 'list'}
+            onChange={(v) => set({ view: v === 'list' ? '' : v })}
+            items={[
+              { value: 'list', label: 'Open' },
+              { value: 'calendar', label: 'My calendar', count: mine.length || undefined },
+            ]}
+          />
         </div>
-        {day && (
-          <Button variant="ghost" onClick={() => setDay(null)}>
-            {istDate(`${day}T12:00:00+05:30`)} only <X className="size-3.5" />
-          </Button>
-        )}
-      </FilterBar>
+      )}
+      {!inCalendar && (
+        <FilterBar
+          count={loading && all.length ? 'Loading the rest…' : list.length ? `${list.length} open` : undefined}
+        >
+          <SearchField label="Search competitions" className="w-64" value={text} onChange={(q) => set({ q })} />
+          <RoleSelect shown={shown?.id} onChange={(id) => set({ profile: addressOf(id) })} />
+          <div className="w-40">
+            <Select aria-label="Type" value={tag} onChange={(e) => set({ type: e.target.value })}>
+              <option value="">Any type</option>
+              {tags.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </Select>
+          </div>
+          {day && (
+            <Button variant="ghost" onClick={() => setDay(null)}>
+              {istDate(`${day}T12:00:00+05:30`)} only <X className="size-3.5" />
+            </Button>
+          )}
+        </FilterBar>
+      )}
 
-      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-x-14 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
           {problem && !loading && (
             <div className="mb-6">
               <LoadError message={problem} onRetry={refresh} />
             </div>
           )}
-          <div className="[&>section:first-child>h3]:pt-0">{body}</div>
+          {!inCalendar && <div className="[&>section:first-child>h3]:pt-0">{body}</div>}
         </div>
-        <MyCalendar
-          open={matching}
-          mine={mine}
-          waiting={waiting}
-          day={day}
-          onDay={setDay}
-          onRemove={toggleRegistered}
-        />
+        {(wide || inCalendar) && (
+          <MyCalendar
+            open={matching}
+            mine={mine}
+            waiting={waiting}
+            day={day}
+            onDay={pickDay}
+            onRemove={toggleRegistered}
+          />
+        )}
       </div>
     </>
   )

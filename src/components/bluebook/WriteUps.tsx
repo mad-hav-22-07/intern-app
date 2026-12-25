@@ -42,7 +42,7 @@ export function WriteUps({ filters: { params, set } }: { filters: ReturnType<typ
       <FilterBar count={found ? pages(found.length) : undefined}>
         <SearchField
           label="Search write-ups and guides"
-          className="w-64"
+          className="w-64 max-lg:w-72"
           value={text}
           onChange={(q) => set({ q, kind: '' })}
         />
@@ -69,7 +69,7 @@ export function WriteUps({ filters: { params, set } }: { filters: ReturnType<typ
           <div className="space-y-12">
             {parts.map((part, i) => (
               <section key={part}>
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex items-baseline justify-between gap-4 max-sm:flex-col max-sm:gap-0.5">
                   <h2 className="text-xl font-semibold">{PARTS[part]}</h2>
                   <p className="shrink-0 text-xs tabular-nums text-muted">
                     {i === 0 && 'On other sites, not from our Blue Book'}

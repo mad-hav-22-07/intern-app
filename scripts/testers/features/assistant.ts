@@ -1,6 +1,7 @@
 import type { Company } from '@shared/contracts/bluebook'
-import { gone, same, shows, textOf } from '../check'
-import type { Feature } from '../visit'
+import { gone, Mismatch, same, shows, textOf } from '../check'
+import { misfits } from '../fits'
+import { PHONE, type Feature } from '../visit'
 
 export const assistant: Feature = {
   name: 'Assistant',
@@ -68,6 +69,43 @@ export const assistant: Feature = {
       await page.reload()
       await page.getByRole('list', { name: 'Questions to start with' }).waitFor()
       same(await chat.getByRole('listitem').count(), 0, 'messages after a reload:')
+    })
+
+    const { page: phone, go } = await open('bala', PHONE)
+    const field = phone.getByRole('textbox')
+    const send = phone.getByRole('button', { name: 'Send', exact: true })
+    await check('On a phone the box and Send stay in sight with the keyboard open', async () => {
+      await go(`/assistant?company=${optiver.id}`)
+      await shows(phone.getByRole('main'), `About ${optiver.name}`)
+      same(await misfits(phone), [], 'what is wrong before the first question:')
+      await field.tap()
+      // What an Android keyboard leaves of the window.
+      const height = PHONE.height - 300
+      await phone.setViewportSize({ ...PHONE, height })
+      await field.fill('What are the rounds at Optiver? '.repeat(8))
+      for (const part of [field, send]) {
+        const { y, height: h } = (await part.boundingBox())!
+        if (y < 56 || y + h > height) throw new Mismatch('the box and Send between the bar and the keyboard', `${y} to ${y + h} of ${height}`, phone)
+      }
+      await field.fill('What are the rounds at Optiver?')
+      await send.tap()
+      await phone.setViewportSize(PHONE)
+      await shows(phone.getByRole('log'), 'against the clock')
+      same(await field.evaluate((el) => el === document.activeElement), false, 'the keyboard still open:')
+      same(await misfits(phone), [], 'what is wrong after a reply:')
+    })
+    await check('A reply longer than the phone stops with its question at the top, and New chat is below it', async () => {
+      const lines = Array.from({ length: 40 }, (_, i) => `- Point ${i + 1} of a long reply\\n`)
+      const body = [...lines.map((text) => `{"type":"text","text":"${text}"}`), '{"type":"done","questionsLeftToday":9}'].join('\n')
+      await phone.route('**/api/assistant', (route) => route.fulfill({ body, contentType: 'application/x-ndjson' }))
+      await field.fill('Tell me everything')
+      await field.press('Enter')
+      await shows(phone.getByRole('log'), 'Point 40')
+      const { y } = (await phone.getByText('Tell me everything').boundingBox())!
+      if (y < 56 || y > 120) throw new Mismatch('the question just under the bar', `it is at ${y}`, phone)
+      await phone.unroute('**/api/assistant')
+      await phone.getByRole('button', { name: 'New chat' }).tap()
+      await phone.getByRole('list', { name: 'Questions to start with' }).waitFor()
     })
   },
 }
