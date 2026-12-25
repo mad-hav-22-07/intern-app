@@ -238,7 +238,10 @@ that it is down and that JavaScript still works, and nothing counts against them
 - **SQL rows are sorted before comparing**, because SQLite promises no order. They aren't de-duplicated, so
   a join that repeats rows still fails.
 - **Fullscreen can only start from a click**, which is why a round opens on a start screen. Some browsers
-  offer it and then refuse, so the round asks for it back only if it was really given.
+  offer it and then refuse, so the round asks for it back only if it was really given. iPhones have none: the round
+  runs without it and says so before it starts.
+- **On a phone,** opening another app or locking the screen counts like switching tabs, because the browser reports
+  them the same way. So the round keeps the screen on, or reading for a minute would count (`src/lib/proctor.ts`).
 - **The editor** (`CodeEditor.tsx`) is an invisible textarea over a coloured copy of the same text. Both
   need the same font, line height, padding and wrapping, or the cursor drifts. Edits go through
   `execCommand`, which is the only way to keep Ctrl+Z working. Escape leaves the editor, since Tab indents.
@@ -424,6 +427,7 @@ things a phone gets instead of something else. Use the class when you can: it ca
   without moving anything. Text in fields is 16 px, or an iPhone zooms in.
 - **The phone's own parts.** Something sticky starts at `top-(--bar)`. Something fixed at the bottom stays above
   `--safe-bottom` and `--keyboard`, which `src/lib/keyboard.ts` keeps for iPhones.
+- **When a press swaps the page** for another at the same address, such as a paper for its result, call `phoneToTop()`.
 - **On its side,** a phone is 360 px high or less. `low:` is for that, and for a phone with its keyboard open.
 
 ## Where to change what
