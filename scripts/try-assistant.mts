@@ -3,10 +3,10 @@
 // It needs ANTHROPIC_API_KEY in .env.local, and spends one to three US cents of that account's API credits.
 import { randomUUID } from 'node:crypto'
 import type { AssistantInput, ChatTurn } from '../shared/contracts/assistant'
+import { claudeKey } from '../api/src/ai/key'
 import { openLocalDb } from '../api/src/db/client'
 import { users } from '../api/src/db/schema'
 import type { Usage } from '../api/src/modules/assistant/claude'
-import { claudeKey } from '../api/src/modules/assistant/key'
 import { answer, DAILY_LIMIT } from '../api/src/modules/assistant/service'
 import { loadBluebook } from '../api/src/modules/bluebook/seed'
 import { seedCompetitions } from '../api/src/modules/competitions/seed'

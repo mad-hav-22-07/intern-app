@@ -299,13 +299,18 @@ export const bluebookEntries = pgTable(
   (t) => [index('bluebook_entries_search_idx').using('gin', t.search)],
 )
 
-/** Counts AI questions per student per day, to cap the bill. */
+/** Counts what each student has used of the AI per day, to cap the bill. Each column has its own limit. */
 export const aiUsage = pgTable(
   'ai_usage',
   {
     userId: userId(),
     day: date('day', { mode: 'string' }).notNull(),
+    /** Questions to the assistant. */
     count: integer('count').notNull().default(0),
+    /** Written cases checked. */
+    checks: integer('checks').notNull().default(0),
+    /** Checks that failed after the model may have worked on them. They use up nothing the student sees. */
+    failedChecks: integer('failed_checks').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 )

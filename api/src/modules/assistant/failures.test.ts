@@ -6,8 +6,7 @@ import { errorEvent, eventsOf, streamOf } from '../../../test/claude'
 import { buildApp } from '../../app'
 import { verifyDevToken } from '../../auth'
 import { openLocalDb } from '../../db/client'
-import { TO_STUDENT } from './failure'
-import { DAILY_LIMIT } from './service'
+import { DAILY_LIMIT, TO_STUDENT } from './service'
 
 /* The API as it runs on Lambda, with the key in Secrets Manager. Only the two servers it calls are stand-ins. */
 
@@ -114,7 +113,7 @@ test.each<[string, Given, string, forLog: string, number]>([
   ['a key for something else', { claude: refused(403) }, TO_STUDENT.broken, 'may not be used', FREE],
   ['a wrong model name', { claude: refused(404) }, TO_STUDENT.broken, 'no model with the name', FREE],
   ['a request Claude does not take', { claude: refused(400) }, TO_STUDENT.broken, 'refused the request', FREE],
-  ['a rate limit', { claude: refused(429) }, TO_STUDENT.busy, 'Too many questions', FREE],
+  ['a rate limit', { claude: refused(429) }, TO_STUDENT.busy, 'Too many requests', FREE],
   ['an overloaded service', { claude: refused(529) }, TO_STUDENT.busy, 'overloaded', FREE],
   ['an error at Claude', { claude: refused(500) }, TO_STUDENT.unreachable, 'error of its own', FREE],
   ['no connection', { claude: () => Promise.reject(new TypeError('fetch failed', { cause: new Error(`${QUESTION} sk-ant-first`) })) }, TO_STUDENT.unreachable, 'couldn’t be reached', FREE],

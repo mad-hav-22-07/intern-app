@@ -1,8 +1,8 @@
 import { Readable } from 'node:stream'
 import { assistantInput, assistantStatus, type AssistantEvent } from '@shared/contracts/assistant'
+import { claudeKey } from '../../ai/key'
 import type { Module } from '../../app'
 import { loadBluebook } from '../bluebook/seed'
-import { claudeKey } from './key'
 import { answer, statusFor } from './service'
 
 /** Lambda stops at 45 seconds. This leaves time to say so before it does. */

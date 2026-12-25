@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { ClaudeFailure, TO_STUDENT, toFailure } from './failure'
+import { AiFailure, toFailure } from '../../ai/failure'
 import { TOOLS, type Look } from './tools'
 
 const MODEL = 'claude-haiku-5-5'
@@ -52,7 +52,7 @@ export type Conversation = {
   signal: AbortSignal
 }
 
-/** Gives the reply piece by piece, and what it took at the end. Throws a `ClaudeFailure` when Claude is the problem. */
+/** Gives the reply piece by piece, and what it took at the end. Throws a `AiFailure` when Claude is the problem. */
 export async function* converse({
   apiKey,
   context,
@@ -109,10 +109,10 @@ export async function* converse({
 
     const { stop_reason: stop } = message
     if (stop === 'end_turn' && written) return usage
-    if (stop === 'refusal') throw new ClaudeFailure('Claude declined to answer this question.', TO_STUDENT.declined, true)
-    if (stop === 'max_tokens') throw new ClaudeFailure('The reply reached its length limit.', TO_STUDENT.long, true)
+    if (stop === 'refusal') throw new AiFailure('Claude declined to answer this question.', 'declined', true)
+    if (stop === 'max_tokens') throw new AiFailure('The reply reached its length limit.', 'long', true)
     if (stop !== 'tool_use' || usage.requests === MAX_REQUESTS) {
-      throw new ClaudeFailure('Claude stopped before the answer was finished.', TO_STUDENT.halfway, true, { stop })
+      throw new AiFailure('Claude stopped before the answer was finished.', 'halfway', true, { stop })
     }
 
     const results: Anthropic.ToolResultBlockParam[] = []
