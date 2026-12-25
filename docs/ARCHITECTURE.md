@@ -127,8 +127,9 @@ loses its text when deleted, and keeps its place.
 **Friends and challenges.** `src/components/friends/` and `api/src/modules/friends/service.ts`. Two
 students are one row in `friendships`, whoever asked first. "Finished" and "expired" aren't stored: they
 are worked out from the results and the time. The other person's score stays hidden until both have
-finished. `challengeState.ts` decides what each person sees. "Solved" on the leaderboard means our own
-coding and SQL problems, not ticks in the question bank.
+finished. `starts_at` holds when a challenge was sent until the friend accepts, and then the start, so one
+rule closes both after 24 hours. `challengeState.ts` decides what each person sees. "Solved" on the
+leaderboard means our own coding and SQL problems, not ticks in the question bank.
 
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Challenge } from '@shared/contracts/friends'
-import { dayAndTime, stageOf, statusLine } from './challengeState'
+import { dayAndTime, stageOf, startWhen, statusLine } from './challengeState'
 
 const start = new Date(2026, 11, 26, 21, 0)
 const at = (hours: number) => start.getTime() + hours * 3_600_000
@@ -11,6 +11,7 @@ const make = (over: Partial<Challenge>): Challenge => ({
   opponent: { id: 'b', name: 'Bala Iyer', rollNo: 'EE23B002', branch: '', targetRoles: [] },
   sentByMe: true,
   examId: 'e1',
+  startsInMins: 0,
   startsAt: start.toISOString(),
   closesAt: new Date(at(24)).toISOString(),
   status: 'accepted',
@@ -30,6 +31,14 @@ test('a pending challenge waits on the right person', () => {
   expect(stageOf(make({ status: 'pending' }), at(-1))).toBe('sent')
   expect(stageOf(make({ status: 'pending', sentByMe: false }), at(-1))).toBe('answer')
   expect(stageOf(make({ status: 'pending', sentByMe: false }), at(25))).toBe('past')
+})
+
+test('an unanswered challenge says how long after accepting it starts', () => {
+  const when = (over: Partial<Challenge>) => startWhen(make({ status: 'pending', startsAt: null, ...over }), at(0))
+  expect(when({})).toBe('when Bala Iyer accepts')
+  expect(when({ startsInMins: 5 })).toBe('5 min after Bala Iyer accepts')
+  expect(when({ startsInMins: 5, sentByMe: false })).toBe('5 min after you accept')
+  expect(startWhen(make({ status: 'pending', startsInMins: null }), at(-1))).toBe('today, 9:00\u00a0pm')
 })
 
 test('an accepted challenge says when its paper opens', () => {

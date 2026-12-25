@@ -6,7 +6,7 @@ import { unsent } from '@/components/exam/unsent'
 import { Button } from '@/components/ui/Button'
 import { Missing, PageHeader } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
-import { dayAndTime, stageOf, statusLine } from './challengeState'
+import { stageOf, startWhen, statusLine } from './challengeState'
 import { findPaper, scoreLine, type Paper } from './papers'
 import { LoadError, RowSkeletons } from './Status'
 import { useApi, useNow } from './useApi'
@@ -66,8 +66,8 @@ export function ChallengeLobby({
     <Lobby
       title={title}
       sub={`With ${challenge.opponent.name}, ${minutes} minutes. ${
-        Date.parse(challenge.startsAt) > now ? 'Starts' : 'Started'
-      } ${dayAndTime(challenge.startsAt, now)}.`}
+        challenge.startsAt && Date.parse(challenge.startsAt) <= now ? 'Started' : 'Starts'
+      } ${startWhen(challenge, now)}.`}
     >
       {saved && paper.kind === 'mcq' ? (
         <>

@@ -8,7 +8,7 @@ export function stageOf(c: Challenge, now: number): Stage {
   if (c.status === 'pending') return c.sentByMe ? 'sent' : 'answer'
   if (c.status !== 'accepted') return 'past'
   if (c.mine) return 'waiting'
-  return now >= Date.parse(c.startsAt) ? 'ready' : 'upcoming'
+  return c.startsAt && now >= Date.parse(c.startsAt) ? 'ready' : 'upcoming'
 }
 
 export function statusLine(c: Challenge, now: number): string {
@@ -19,7 +19,7 @@ export function statusLine(c: Challenge, now: number): string {
     case 'sent':
       return `Waiting for ${them} to accept`
     case 'upcoming':
-      return `Accepted. Opens ${opensWhen(c.startsAt, now)}`
+      return `Accepted. Opens ${opensWhen(c.startsAt!, now)}`
     case 'ready':
       return `Open until ${dayAndTime(c.closesAt, now)}`
     case 'waiting':
@@ -42,6 +42,13 @@ function outcome({ status, mine, theirs, sentByMe, opponent }: Challenge): strin
 function opensWhen(startsAt: string, now: number): string {
   const minutes = Math.ceil((Date.parse(startsAt) - now) / 60_000)
   return minutes < 60 ? `in ${minutes} min` : dayAndTime(startsAt, now)
+}
+
+/** "today, 9:00 pm", or "5 min after Bala accepts" until there is a start time. */
+export function startWhen({ startsAt, startsInMins, sentByMe, opponent }: Challenge, now: number): string {
+  if (startsAt) return dayAndTime(startsAt, now)
+  const accepted = sentByMe ? `${opponent.name} accepts` : 'you accept'
+  return startsInMins ? `${startsInMins} min after ${accepted}` : `when ${accepted}`
 }
 
 /** "today, 9:00 pm" · "Sat, 2 Jan, 9:30 am" */

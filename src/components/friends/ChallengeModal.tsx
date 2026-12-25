@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { Person } from '@shared/contracts/common'
 import type { ExamPaper } from '@shared/contracts/exams'
-import type { Challenge, ChallengeInput } from '@shared/contracts/friends'
+import { START_DELAYS, type Challenge, type ChallengeInput } from '@shared/contracts/friends'
 import { Button } from '@/components/ui/Button'
-import { Input, Select } from '@/components/ui/Field'
+import { Select } from '@/components/ui/Field'
 import { Modal } from '@/components/ui/Modal'
 import { useRole } from '@/context/useRole'
 import { ROLES } from '@/data/roles'
@@ -11,14 +11,6 @@ import { api } from '@/lib/api'
 import { findPaper, ROUNDS } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
 import { useApi } from './useApi'
-
-const MINUTE = 60_000
-
-/** The value a `datetime-local` field wants: local time, no zone. */
-function localValue(ms: number) {
-  const t = new Date(ms)
-  return new Date(ms - t.getTimezoneOffset() * MINUTE).toISOString().slice(0, 16)
-}
 
 export default function ChallengeModal({
   friends,
@@ -45,10 +37,7 @@ export default function ChallengeModal({
   })).sort((a, b) => Number(b.id === role?.id) - Number(a.id === role?.id))
   const [first] = [...byRole[0].exams, ...byRole[0].rounds]
   const paper = exams && choice && findPaper(exams, choice) ? choice : first?.id
-  // The next quarter hour that leaves a friend at least ten minutes to accept.
-  const [start, setStart] = useState(() =>
-    localValue(Math.ceil((Date.now() + 10 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE),
-  )
+  const [startsInMins, setStartsInMins] = useState<ChallengeInput['startsInMins']>(START_DELAYS[0])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -56,11 +45,7 @@ export default function ChallengeModal({
     e.preventDefault()
     setSending(true)
     setError(null)
-    const input: ChallengeInput = {
-      opponentId: opponent,
-      examId: paper,
-      startsAt: new Date(start).toISOString(),
-    }
+    const input: ChallengeInput = { opponentId: opponent, examId: paper, startsInMins }
     try {
       await api.post<Challenge>('/friends/challenges', input)
       onSent()
@@ -112,18 +97,19 @@ export default function ChallengeModal({
             </Select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium">Start time, within 14 days</span>
-            <Input
-              type="datetime-local"
-              required
-              value={start}
-              min={localValue(Date.now())}
-              onChange={(e) => setStart(e.target.value)}
-            />
+            <span className="mb-1.5 block text-xs font-medium">Starts, once your friend accepts</span>
+            <Select
+              value={startsInMins}
+              onChange={(e) => setStartsInMins(Number(e.target.value) as ChallengeInput['startsInMins'])}
+            >
+              {START_DELAYS.map((mins) => (
+                <option key={mins} value={mins}>{mins ? `In ${mins} min` : 'Now'}</option>
+              ))}
+            </Select>
           </label>
           <p className="text-xs text-muted">
-            The paper opens at the start time, even if your friend accepts sooner. You can each take it once, any time in
-            the 24 hours after that. You both get the same questions, and scores stay hidden until you’ve both finished.
+            Your friend has 24 hours to accept. You can each take the paper once, any time in the 24 hours after it
+            starts. You both get the same questions, and scores stay hidden until you’ve both finished.
           </p>
           <ActionError message={error} />
         </form>

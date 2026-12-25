@@ -8,7 +8,7 @@ import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { api } from '@/lib/api'
-import { dayAndTime, stageOf, statusLine } from './challengeState'
+import { stageOf, startWhen, statusLine } from './challengeState'
 import { findPaper, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
 import { ActionError, LoadError, RowSkeletons } from './Status'
@@ -34,7 +34,7 @@ export default function Challenges({
     return (
       <EmptyState
         title="No challenges yet"
-        sub="Pick a friend, a mock exam and a start time. You both take the same paper, and see each other’s score once you’ve both finished."
+        sub="Pick a friend, a mock exam and when it starts. You both take the same paper, and see each other’s score once you’ve both finished."
         action={onNew && <Button onClick={onNew}>Pick a friend and a paper</Button>}
       />
     )
@@ -138,7 +138,7 @@ export function ChallengeTable({
             <tr key={c.id}>
               {!oneFriend && <Td><PersonName person={c.opponent} linked /></Td>}
               <Td className="wrap-anywhere">{titleOf(findPaper(exams, c.examId))}</Td>
-              <Td className="tabular-nums text-muted first-letter:uppercase">{dayAndTime(c.startsAt, now)}</Td>
+              <Td className="wrap-anywhere tabular-nums text-muted first-letter:uppercase">{startWhen(c, now)}</Td>
               <Td>
                 <p className="wrap-anywhere">{statusLine(c, now)}</p>
                 {c.mine && (

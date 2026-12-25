@@ -25,6 +25,7 @@ const challenge: Challenge = {
   opponent: { id: 'b', name: 'Bala Iyer', rollNo: 'EE23B002', branch: '', targetRoles: [] },
   sentByMe: true,
   examId: 'cr2',
+  startsInMins: 0,
   startsAt: new Date(Date.now() - 1000).toISOString(),
   closesAt: new Date(Date.now() + 86_400_000).toISOString(),
   status: 'accepted',

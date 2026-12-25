@@ -34,6 +34,9 @@ export const leaderboardQuery = z.object({ range: z.enum(['week', 'all']).defaul
 export const leaderboardRow = friend.extend({ rank: z.number().int(), isMe: z.boolean() })
 export type LeaderboardRow = z.infer<typeof leaderboardRow>
 
+/** Minutes from the moment a friend accepts to the start. The form offers these, and the server takes no other. */
+export const START_DELAYS = [0, 5, 10, 30] as const
+
 export const CHALLENGE_STATUSES = ['pending', 'accepted', 'declined', 'finished', 'expired'] as const
 
 export const challengeResult = z
@@ -51,8 +54,14 @@ export const challenge = z.object({
   sentByMe: z.boolean(),
   /** A paper's id from `GET /exams`, or a coding round's from `src/data/`. */
   examId: z.string(),
-  startsAt: isoTime,
-  /** Nobody can start after this. A round already under way can still be handed in for three hours. */
+  /** Minutes from accepting to the start. Null for the older ones, which were sent with a fixed start time. */
+  startsInMins: z.number().int().nonnegative().nullable(),
+  /** Null until it is accepted, except for the older ones. */
+  startsAt: isoTime.nullable(),
+  /**
+   * Nobody can start after this. A round already under way can still be handed in for three hours. Until a
+   * challenge is accepted, this is when it can no longer be.
+   */
   closesAt: isoTime,
   status: z.enum(CHALLENGE_STATUSES),
   mine: challengeResult.nullable(),
@@ -64,9 +73,21 @@ export type Challenge = z.infer<typeof challenge>
 export const challengeInput = z.object({
   opponentId: uuid,
   examId: z.string().max(80).regex(/^[\w-]+$/),
-  startsAt: isoTime,
+  startsInMins: z.literal(START_DELAYS),
 })
 export type ChallengeInput = z.infer<typeof challengeInput>
+
+/** What the site asks for on a timer. */
+export const challengeUpdates = z.object({
+  /**
+   * The server's clock as the reply left. Compare it with the laptop's clock when the reply arrives, and count
+   * down by the difference: a laptop can be minutes out.
+   */
+  now: isoTime,
+  /** Every challenge that can still change, and those that ended in about the last day. Latest start first. */
+  challenges: z.array(challenge),
+})
+export type ChallengeUpdates = z.infer<typeof challengeUpdates>
 
 /** How far back a friend can see your daily counts. */
 export const FRIEND_WEEKS = 12

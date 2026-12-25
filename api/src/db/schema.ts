@@ -208,7 +208,10 @@ export const challenges = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     examId: text('exam_id').notNull(),
+    /** Until a friend accepts, this is when it was sent, so either way the challenge closes 24 hours after it. */
     startsAt: time('starts_at').notNull(),
+    /** Null in rows from when the sender picked a fixed time. Accepting one of those leaves `startsAt` alone. */
+    startsInMins: integer('starts_in_mins'),
     status: text('status').$type<'pending' | 'accepted' | 'declined'>().notNull().default('pending'),
     createdAt: createdAt(),
   },

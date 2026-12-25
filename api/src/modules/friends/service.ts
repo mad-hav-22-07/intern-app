@@ -6,6 +6,7 @@ import {
   type Challenge,
   type ChallengeInput,
   type ChallengeResult,
+  type ChallengeUpdates,
   type Friend,
   type FriendProfile,
   type FriendRequest,
@@ -21,7 +22,6 @@ import { activityDays, challengeResults, challenges, friendships, peopleSearches
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../errors'
 import { DAY_MS, HOUR_MS, limitRows } from '../../limits'
 
-const MAX_DAYS_AHEAD = 14
 /** What one day can add to the week's total, because the browser can tick anything. */
 const MAX_A_DAY = 50
 const MAX_WAITING = 50
@@ -30,11 +30,14 @@ const SEARCHES_AN_HOUR = 100
 /** From one student to the same friend. The list shows 100, so more would hide everyone else's. */
 const MAX_OPEN = 5
 
-/** Nobody can begin a challenge more than 24 hours after its start time. */
+/** Nobody can begin a challenge more than 24 hours after its start time, or accept one 24 hours after it was sent. */
 const closeTime = (startsAt: Date) => new Date(startsAt.getTime() + DAY_MS)
 
 /** How long after that a result still counts. The longest round takes two hours. */
 const HAND_IN_MS = 3 * HOUR_MS
+
+/** Long enough to try again after the site gives up on a reply, which takes 40 seconds. */
+const RETRY_MS = 2 * 60_000
 
 const person = {
   id: users.id,
@@ -281,13 +284,15 @@ async function loadChallenges(db: Db, me: string, where?: SQL, extraMs = 0): Pro
   return rows.map(({ challenge: c, opponent, mine, theirs }) => {
     const finished = Boolean(mine && theirs)
     const closesAt = closeTime(c.startsAt)
+    const hasStart = c.startsInMins === null || c.status === 'accepted'
     const expired = Date.now() >= closesAt.getTime() + extraMs
     return {
       id: c.id,
       opponent,
       sentByMe: c.challengerId === me,
       examId: c.examId,
-      startsAt: c.startsAt.toISOString(),
+      startsInMins: c.startsInMins,
+      startsAt: hasStart ? c.startsAt.toISOString() : null,
       closesAt: closesAt.toISOString(),
       status: finished ? 'finished' : c.status !== 'declined' && expired ? 'expired' : c.status,
       mine,
@@ -297,6 +302,13 @@ async function loadChallenges(db: Db, me: string, where?: SQL, extraMs = 0): Pro
 }
 
 export const listChallenges = (db: Db, me: string) => loadChallenges(db, me)
+
+/** Nothing about a challenge changes more than 27 hours after `startsAt`, so two days also covers how it ended. */
+export async function getChallengeUpdates(db: Db, me: string): Promise<ChallengeUpdates> {
+  const found = await loadChallenges(db, me, gt(challenges.startsAt, new Date(Date.now() - 2 * DAY_MS)))
+  // Read last, because waiting for a sleeping database can take 30 seconds.
+  return { now: new Date().toISOString(), challenges: found }
+}
 
 export async function getChallenge(db: Db, me: string, id: string, extraMs = 0): Promise<Challenge> {
   const [found] = await loadChallenges(db, me, eq(challenges.id, id), extraMs)
@@ -353,37 +365,44 @@ export async function getProfile(db: Db, me: string, userId: string): Promise<Fr
   }
 }
 
-export async function createChallenge(db: Db, me: string, input: ChallengeInput): Promise<Challenge> {
-  const { opponentId, examId } = input
-  const startsAt = new Date(input.startsAt)
-  const wait = startsAt.getTime() - Date.now()
-  if (wait <= 0) throw badRequest('Pick a start time in the future.')
-  if (wait > MAX_DAYS_AHEAD * DAY_MS) throw badRequest(`Pick a start time within ${MAX_DAYS_AHEAD} days.`)
-
-  // Sending the same challenge twice, say after a lost reply, finds the first one.
-  const [friend] = await db
-    .select({ person, sentId: challenges.id })
-    .from(friendships)
-    .innerJoin(users, eq(users.id, opponentId))
-    .leftJoin(
-      challenges,
-      and(
-        eq(challenges.challengerId, me),
-        eq(challenges.opponentId, opponentId),
-        eq(challenges.examId, examId),
-        eq(challenges.startsAt, startsAt),
-        ne(challenges.status, 'declined'),
-      ),
-    )
-    .where(and(between(me, opponentId), eq(friendships.status, 'accepted')))
-    .limit(1)
-  if (!friend) throw notFound('Friend')
-  if (friend.sentId) return getChallenge(db, me, friend.sentId)
-
+/**
+ * Sending the same challenge again finds the first one while it waits for an answer. For two minutes it also
+ * does if the friend has accepted, because the reply to the first may have been lost.
+ */
+export async function createChallenge(
+  db: Db,
+  me: string,
+  { opponentId, examId, startsInMins }: ChallengeInput,
+): Promise<Challenge> {
   const id = await db.transaction(async (tx) => {
+    // Makes copies sent at the same moment take turns, so the second one finds the first.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, me)).for('no key update')
+    const now = Date.now()
+    const [friend] = await tx
+      .select({ name: users.name, sentId: challenges.id })
+      .from(friendships)
+      .innerJoin(users, eq(users.id, opponentId))
+      .leftJoin(
+        challenges,
+        and(
+          eq(challenges.challengerId, me),
+          eq(challenges.opponentId, opponentId),
+          eq(challenges.examId, examId),
+          eq(challenges.startsInMins, startsInMins),
+          or(
+            and(eq(challenges.status, 'pending'), gt(challenges.startsAt, new Date(now - DAY_MS))),
+            and(eq(challenges.status, 'accepted'), gt(challenges.createdAt, new Date(now - RETRY_MS))),
+          ),
+        ),
+      )
+      .where(and(between(me, opponentId), eq(friendships.status, 'accepted')))
+      .limit(1)
+    if (!friend) throw notFound('Friend')
+    if (friend.sentId) return friend.sentId
+
     const [sent] = await tx
       .insert(challenges)
-      .values({ challengerId: me, opponentId, examId, startsAt })
+      .values({ challengerId: me, opponentId, examId, startsInMins, startsAt: new Date(now) })
       .returning({ id: challenges.id })
     await limitRows(tx, me, {
       table: challenges,
@@ -391,43 +410,44 @@ export async function createChallenge(db: Db, me: string, input: ChallengeInput)
         eq(challenges.challengerId, me),
         eq(challenges.opponentId, opponentId),
         ne(challenges.status, 'declined'),
-        gt(challenges.startsAt, new Date(Date.now() - DAY_MS)),
+        gt(challenges.startsAt, new Date(now - DAY_MS)),
+        lt(tx.$count(challengeResults, eq(challengeResults.challengeId, challenges.id)), 2),
       ),
       max: MAX_OPEN,
-      message: `You’ve sent ${friend.person.name} ${MAX_OPEN} challenges that haven’t closed yet. Wait for one to close.`,
+      message: `${MAX_OPEN} challenges you sent ${friend.name} are still open. Wait until you’ve both finished one, or one closes.`,
     })
     return sent.id
   })
-  return {
-    id,
-    opponent: friend.person,
-    sentByMe: true,
-    examId,
-    startsAt: startsAt.toISOString(),
-    closesAt: closeTime(startsAt).toISOString(),
-    status: 'pending',
-    mine: null,
-    theirs: null,
-  }
+  return getChallenge(db, me, id)
 }
 
+/** One statement checks that it is still unanswered and open, so only the first answer counts and sets the start. */
 export async function answerChallenge(
   db: Db,
   me: string,
   id: string,
   answer: 'accepted' | 'declined',
 ): Promise<Challenge> {
+  const sent = await getChallenge(db, me, id)
+  if (sent.sentByMe) throw forbidden('Only the person you challenged can answer it.')
+  const now = Date.now()
+  const startsAt =
+    answer === 'accepted' && sent.startsInMins !== null ? new Date(now + sent.startsInMins * 60_000) : undefined
+  await db
+    .update(challenges)
+    .set({ status: answer, startsAt })
+    .where(
+      and(
+        eq(challenges.id, id),
+        eq(challenges.opponentId, me),
+        eq(challenges.status, 'pending'),
+        gt(challenges.startsAt, new Date(now - DAY_MS)),
+      ),
+    )
   const found = await getChallenge(db, me, id)
-  if (found.sentByMe) throw forbidden('Only the person you challenged can answer it.')
   if (found.status === answer) return found
   if (found.status === 'expired') throw conflict('This challenge has expired.')
-  const rows = await db
-    .update(challenges)
-    .set({ status: answer })
-    .where(and(eq(challenges.id, id), eq(challenges.opponentId, me), eq(challenges.status, 'pending')))
-    .returning({ id: challenges.id })
-  if (!rows.length) throw conflict('You’ve already answered this challenge.')
-  return { ...found, status: answer }
+  throw conflict(`You’ve already ${found.status === 'declined' ? 'declined' : 'accepted'} this challenge.`)
 }
 
 const NOT_OPEN: Partial<Record<Challenge['status'], string>> = {
@@ -437,9 +457,10 @@ const NOT_OPEN: Partial<Record<Challenge['status'], string>> = {
 }
 
 export function checkOpen(found: Challenge) {
+  if (found.status === 'expired' && !found.startsAt) throw conflict('Nobody accepted this challenge within 24 hours.')
   const reason = NOT_OPEN[found.status]
   if (reason) throw conflict(reason)
-  if (Date.parse(found.startsAt) > Date.now()) throw conflict('This challenge hasn’t started yet.')
+  if (!found.startsAt || Date.parse(found.startsAt) > Date.now()) throw conflict('This challenge hasn’t started yet.')
 }
 
 /** Sending the same result again is a retry and succeeds. A different one is refused. */

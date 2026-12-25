@@ -105,7 +105,7 @@ export async function addTesters(db: Db) {
   await ask('bala', 'POST', `/friends/requests/${incoming[0].id}/accept`)
   await ask('chitra', 'POST', '/friends/requests', { userId: ids.asha })
 
-  // Straight into the database, because the API takes only challenges that start in the future.
+  // Straight into the database, because one sent through the API can’t have started two days ago.
   const startsAt = new Date(Date.now() - 2 * DAY_MS)
   const [{ challengeId }] = await db
     .insert(challenges)

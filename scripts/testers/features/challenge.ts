@@ -32,18 +32,20 @@ export const challenge: Feature = {
       const first = form.getByLabel('Paper').locator('optgroup').first()
       same(await first.getAttribute('label'), 'SDE', 'the first group of papers:')
       await form.getByLabel('Paper').selectOption({ label: `${PAPER}, 20 min` })
+      await form.getByLabel('Starts').selectOption({ label: 'In 5 min' })
       await form.getByRole('button', { name: 'Send challenge' }).click()
       await shows(main(asha), 'Waiting for Bala Tester to accept')
+      await shows(main(asha), '5 min after Bala Tester accepts')
       const sent = (await asha.api('GET', '/friends/challenges')).json<Challenge[]>()
       id = sent.find((c) => c.status === 'pending')!.id
     })
     await check("Nobody can take it before Bala accepts", async () => {
       same((await begin(asha)).status, 409, 'answer')
     })
-    await check('Bala accepts, but neither can start before the start time', async () => {
+    await check('Bala accepts, which starts the five minutes, and neither can start before they are over', async () => {
       await bala.go(LIST)
       await bala.page.getByRole('button', { name: 'Accept', exact: true }).click()
-      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), /Accepted\. Opens in \d+ min/)
+      await shows(bala.page.getByRole('row').filter({ hasText: PAPER }).first(), /Accepted\. Opens in [45] min/)
       same(await bala.page.getByRole('button', { name: 'Take the paper' }).isDisabled(), true, 'the start button is off:')
       same((await begin(bala)).status, 409, 'answer')
     })
@@ -51,7 +53,7 @@ export const challenge: Feature = {
       same((await begin(chitra)).status, 404, 'answer')
     })
     await check('At the start time both get the same questions, without the answers', async () => {
-      // Moves the start to now, because the form only takes whole minutes at least one ahead.
+      // Moves the start to now, so that nobody waits five minutes.
       await db.update(challenges).set({ startsAt: new Date(Date.now() - 1000) }).where(eq(challenges.id, id))
       const [hers, his] = [await begin(asha), await begin(bala)]
       same(his.json<StartedExam>().questions, hers.json<StartedExam>().questions, 'Asha’s questions')

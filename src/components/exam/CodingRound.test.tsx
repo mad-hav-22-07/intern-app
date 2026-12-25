@@ -36,6 +36,7 @@ const challenge: Challenge = {
   opponent: { id: 'b', name: 'Bala Iyer', rollNo: 'ZZ24B102', branch: '', targetRoles: [] },
   sentByMe: true,
   examId: 'r1',
+  startsInMins: 0,
   startsAt: '2026-12-24T10:00:00.000Z',
   closesAt: '2026-12-25T10:00:00.000Z',
   status: 'accepted',
