@@ -396,8 +396,9 @@ PGlite on a laptop allows things that Aurora's Data API refuses: answers over 1 
 64 KB, and lists as values. That is why the forum list cuts long posts, big saves go 500 rows at a time, and
 target roles are stored as JSON. The `drizzle-postgres` skill has the full list. Aurora also sleeps after
 30 minutes without use and takes 15 to 30 seconds to wake. The API says so at once, and `src/lib/api.ts` asks again for a
-minute, while `WaitingNote` tells the student why (`src/lib/waiting.ts`). The sign-in page starts waking it as soon as it
-opens (`src/lib/wake.ts`).
+minute, while `WaitingNote`, or the open dialog, tells the student why (`src/lib/waiting.ts`). Pass `quiet` to `api.get`
+for a check they didn't ask for, such as one on a timer, or the note covers what they are doing. The sign-in page starts
+waking the database as soon as it opens (`src/lib/wake.ts`).
 
 ## Styling
 
@@ -445,9 +446,12 @@ twice, and after that says what to do.
 - **The main script or stylesheet:** the script in `index.html`. Nothing else runs yet, so it can't be a file of its own.
   The security rules allow it by its hash, and `npm test` fails until `infra/content-security-policy.ts` has the new one.
 - **A page's file:** `ErrorBoundary`, with `src/lib/missingFile.ts`. It reloads only where the page is already gone, stops
-  when the student goes elsewhere, and waits for saves on their way.
+  when the student goes elsewhere, and waits for saves and replies from Claude on their way. What only the open tab knows,
+  such as the assistant's chat, needs `beforeReload()`.
 - **A part of a page** that loads later, with `lazy()`: if a student could be writing on that page, catch its failure as
   `TourOpener.tsx` does. Without that the whole page goes, and what they wrote with it.
+- **Code or data that a part of a page needs,** with `import()`: wrap it in `loadPart()`, which asks again, and show an error
+  with a retry if it fails, as `useTrackProgress.ts` does.
 
 `npm run test:features -- missing` checks all of this.
 
