@@ -63,6 +63,11 @@ export async function buildApp(
         error: { code: 'invalid', message: field ? `${field}: ${first.message}` : (first.message ?? 'Invalid request.') },
       })
     }
+    // The student closed the page or stopped the reply before its first word, so nobody is left to answer.
+    if (reply.raw.destroyed && (error as { code?: string }).code === 'ERR_STREAM_PREMATURE_CLOSE') {
+      request.log.info('The student left before the reply began')
+      return reply.hijack()
+    }
     const status = (error as { statusCode?: number }).statusCode ?? 500
     if (status < 500) {
       return reply.code(status).send({ error: { code: 'bad_request', message: (error as Error).message } })
