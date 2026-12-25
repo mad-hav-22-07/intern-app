@@ -1,7 +1,7 @@
 # API
 
 Every path starts with `/api`. Request and response shapes are the Zod schemas in `shared/contracts/`,
-named in the last column. Every route except `GET /api/health` needs `Authorization: Bearer <token>`,
+named in the last column. Every route except `GET /api/health` and `POST /api/wake` needs `Authorization: Bearer <token>`,
 or the same value as `x-login`, which the site uses because CloudFront, planned for the public launch, replaces `Authorization`.
 
 On your laptop, `dev.me23b000` is a valid token for that roll number, and any other works the same way:
@@ -18,6 +18,9 @@ message is safe to show. Days are calendar days in India, decided by the server.
 
 Each student gets 240 requests a minute, and 100 people searches an hour. After that the answer is 429.
 Live, each running copy of the API counts for itself, so the real limit can be higher.
+
+`POST /api/wake` is what the sign-in page calls once when it opens, to start the sleeping live database early. It takes
+nothing, always answers 204, and asks the database at most once a minute from each copy, whoever calls.
 
 ## `/me` (contract: `me.ts`)
 

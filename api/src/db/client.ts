@@ -61,6 +61,23 @@ export async function openAuroraDb(config: AuroraConfig): Promise<Db> {
   })
 }
 
+/** Long enough for Aurora to hear the call. It keeps waking after we stop listening. */
+const CALL_MS = 5000
+
+/** Starts a sleeping Aurora with a question that reads nothing, and doesn't wait until it is awake. */
+export async function auroraWaker({ database, resourceArn, secretArn }: AuroraConfig): Promise<() => Promise<void>> {
+  const { DatabaseResumingException, ExecuteStatementCommand, RDSDataClient } = await import('@aws-sdk/client-rds-data')
+  const client = new RDSDataClient({ maxAttempts: 1 })
+  return async () => {
+    const question = new ExecuteStatementCommand({ database, resourceArn, secretArn, sql: 'select 1' })
+    try {
+      await client.send(question, { abortSignal: AbortSignal.timeout(CALL_MS) })
+    } catch (error) {
+      if (!(error instanceof DatabaseResumingException)) throw error
+    }
+  }
+}
+
 /** Creates or updates the live tables. The API never does this, so every deploy runs it first. */
 export async function migrateAurora(db: Db) {
   const { migrate } = await import('drizzle-orm/aws-data-api/pg/migrator')

@@ -145,7 +145,7 @@ function rowsOf(stats: ServerStats): Row[] {
             todo:
               waking?.stillAsleep &&
               'Nobody has got through to the database since the last request gave up. Wait two minutes and press Refresh. If this is still marked, the database isn’t waking: open it in RDS, in the AWS console, and look at its events.',
-            meaning: `To save money it sleeps after 5 minutes without visitors. A page left open counts as one for the first 30 minutes. The next visitor waits up to about 30 s.${
+            meaning: `To save money it sleeps after 30 minutes without visitors. A page left open counts as one for the first 30 minutes. The next visitor waits up to about 30 s.${
               waking?.stillAsleep
                 ? ''
                 : ' That is normal after a quiet spell, so there is nothing to do. After more than a day asleep the first try can fail, and the second then works.'

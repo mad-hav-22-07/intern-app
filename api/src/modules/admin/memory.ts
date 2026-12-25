@@ -8,8 +8,8 @@ export type ServerNumbers = {
 
 export const RANGE_SECONDS: Record<ServerRange, number> = { hour: 3600, day: 86_400, week: 604_800 }
 
-/** Left out of the numbers: this tab is slow on AWS, and health checks do no work. */
-export const IGNORED_ROUTES = ['GET /api/admin/server', 'GET /api/health']
+/** Left out of the numbers: this tab is slow on AWS, and nobody waits for the other two. */
+export const IGNORED_ROUTES = ['GET /api/admin/server', 'GET /api/health', 'POST /api/wake']
 
 /** Anyone can send thousands to made-up addresses. They answer at once and would hide a slow server. */
 const isIgnored = (route: string) => IGNORED_ROUTES.includes(route) || route.endsWith(UNKNOWN_ADDRESS)
