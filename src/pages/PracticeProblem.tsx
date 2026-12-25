@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ProblemStatement, SolverPane, score, useSolver } from '@/components/exam/ProblemPanel'
 import { ProblemShell } from '@/components/layout/ProblemShell'
-import { NoProblem } from '@/components/study/NoProblem'
+import { NoProblemAlone } from '@/components/study/NoProblem'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { PROBLEM_MAP } from '@/data/coding'
@@ -23,7 +23,7 @@ export default function PracticeProblem() {
   }, profile.rollNo)
 
   const problem = problemId ? PROBLEM_MAP[problemId] : undefined
-  if (!problem) return <main className="px-12 py-10 max-lg:px-(--edge)"><NoProblem /></main>
+  if (!problem) return <NoProblemAlone />
 
   return (
     <ProblemShell
