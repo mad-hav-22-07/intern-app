@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { PageHeader } from '@/components/ui/Page'
@@ -18,7 +19,9 @@ const prepare = (hasClaude: boolean): Part[] => [
   { to: '/practice', name: 'Practice', line: `Code and SQL that we check, and cases with ${hasClaude ? 'AI feedback' : 'a worked solution'}` },
   { to: '/questions', name: 'Question bank', line: 'Questions on other sites, by topic, to tick once solved' },
   { to: '/mock-exam', name: 'Mock exams', line: 'Timed papers and coding rounds, alone or against a friend' },
-  { to: '/mock-interview', name: 'Mock interviews', line: hasClaude ? 'An AI interviewer asks, follows up and reviews your answers' : 'Rounds of questions to answer in writing, against the clock' },
+  ...(INTERVIEWS_OPEN
+    ? [{ to: '/mock-interview', name: 'Mock interviews', line: hasClaude ? 'An AI interviewer asks, follows up and reviews your answers' : 'Rounds of questions to answer in writing, against the clock' }]
+    : []),
   { to: '/attempts', name: 'My attempts', line: 'Papers you finished: the questions and your answers' },
 ]
 const companies = (hasClaude: boolean): Part[] => [

@@ -5,6 +5,8 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import Shell from '@/components/layout/Shell'
 import Guide from '@/pages/Guide'
 
+vi.mock('@shared/interviewsOpen', () => ({ INTERVIEWS_OPEN: true }))
+
 const app = {
   isAdmin: true,
   profile: { id: 'u1', rollNo: 'ZZ24B101', name: 'Asha Tester', targetRoles: ['quant'] as string[] },

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { LeaderboardRow } from '@shared/contracts/friends'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { Select } from '@/components/ui/Field'
 import { FilterBar } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
@@ -57,7 +58,7 @@ export function Leaderboard() {
           </Table>
           <p className="mt-6 max-w-[80ch] text-xs text-muted">
             Last 7 days counts everything logged, today included: study material, problems, daily questions, mock exams
-            and interviews, and forum posts under your name. Problems solved is the all-time total from Practice. A streak is days in a
+            {INTERVIEWS_OPEN && ' and interviews,'} and forum posts under your name. Problems solved is the all-time total from Practice. A streak is days in a
             row with something logged. Equal numbers share a rank.
           </p>
         </>

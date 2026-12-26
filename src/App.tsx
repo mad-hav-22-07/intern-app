@@ -1,5 +1,6 @@
 import { Suspense, lazy, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { AuthPage } from '@/components/account/AuthPage'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { Loading } from '@/components/layout/Loading'
@@ -83,7 +84,7 @@ export default function App() {
             <Route path="/practice/case/:caseId" element={<PracticeCase />} />
             <Route path="/questions" element={<QuestionBank />} />
             <Route path="/mock-exam" element={<MockExam />} />
-            <Route path="/mock-interview" element={<MockInterview />} />
+            <Route path="/mock-interview" element={INTERVIEWS_OPEN ? <MockInterview /> : <Navigate to="/" replace />} />
             <Route path="/material" element={<Material />} />
             <Route path="/attempts" element={<Attempts />} />
             <Route path="/attempts/:id" element={<Attempt />} />

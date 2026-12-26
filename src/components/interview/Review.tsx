@@ -170,10 +170,12 @@ export function Review({ interview, label }: { interview: Interview; label: stri
                 <p className="mt-2 text-sm">
                   {failure ? failure.message : 'The page was closed before it arrived. Ask for it again.'} Your answers are below.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  {failure?.offer !== 'new interview' && <Button variant="primary" onClick={ask}>Get my review</Button>}
-                  <Link to="/mock-interview" className={buttonClass()}>Choose another round</Link>
-                </div>
+                {failure?.offer !== 'nothing' && (
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    {failure?.offer !== 'new interview' && <Button variant="primary" onClick={ask}>Get my review</Button>}
+                    <Link to="/mock-interview" className={buttonClass()}>Choose another round</Link>
+                  </div>
+                )}
               </>
             )}
           </div>

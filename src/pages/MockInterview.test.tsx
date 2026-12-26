@@ -165,6 +165,25 @@ test('without credits it offers the fixed questions, and keeps the answer', asyn
   screen.getByRole('button', { name: 'Next question' })
 })
 
+test('when interviews close in the middle of one, the page says so, keeps every word and offers nothing that would fail', async () => {
+  answers.turns = answers.review = () => refusal('interview_closed', 'Mock interviews are closed.', 403)
+  open()
+  await begin()
+  await send('My answer')
+  await screen.findByText('Mock interviews are closed.')
+  expect(box().value).toBe('My answer')
+  expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+
+  delete answers.turns
+  await userEvent.type(box(), ' again')
+  await userEvent.keyboard('{Control>}{Enter}{/Control}')
+  await waitFor(() => expect(turns()).toHaveLength(2))
+  await say({ type: 'text', text: 'That’s all.' }, { type: 'done', next: null })
+  await screen.findByText(/Mock interviews are closed\./)
+  screen.getByText('My answer again')
+  expect(screen.queryByRole('button', { name: 'Get my review' })).toBeNull()
+})
+
 test('a hint stands under the box, goes with the answer and can be had once', async () => {
   open()
   await begin()
