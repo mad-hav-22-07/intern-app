@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AddressField,
@@ -12,19 +12,29 @@ import {
 import { AuthHeading } from '@/components/account/AuthPage'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
-import { isDevSignIn, requestPasswordReset, resetPassword, toEmail } from '@/lib/auth'
+import { isDevSignIn, requestPasswordReset, resetPassword, resetUnderWay, toEmail } from '@/lib/auth'
 
 export default function ResetPassword() {
   const { signIn } = useApp()
   const nav = useNavigate()
-  const [address, setAddress] = useState((useLocation().state as { address?: string } | null)?.address ?? '')
+  const opened = (useLocation().state as { address?: string } | null)?.address
+  const [saved] = useState(() => {
+    const reset = resetUnderWay.read()
+    return reset && (!opened || toEmail(opened) === toEmail(reset.address)) ? reset : null
+  })
+  const [address, setAddress] = useState(saved?.address ?? opened ?? '')
   /** When the last code was asked for. Null while the student is still typing their address. */
-  const [sentAt, setSentAt] = useState<number | null>(null)
+  const [sentAt, setSentAt] = useState(saved?.sentAt ?? null)
   const [devCode, setDevCode] = useState<string>()
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (sentAt) resetUnderWay.save({ address, sentAt })
+    else resetUnderWay.forget()
+  }, [address, sentAt])
 
   async function sendCode() {
     const result = await requestPasswordReset(address)
@@ -37,6 +47,7 @@ export default function ResetPassword() {
   async function changePassword() {
     const result = await resetPassword(address, code, password)
     if (!result.ok) return setError(result.error)
+    resetUnderWay.forget()
     const entered = await signIn(address, password)
     if (entered.ok) nav('/', { replace: true })
     else nav('/login', { replace: true, state: { address } })

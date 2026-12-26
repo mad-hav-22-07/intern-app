@@ -202,6 +202,23 @@ export async function signIn(id: string, password: string): Promise<AuthResult> 
  */
 export type PendingSignUp = { email: string; username: string; tempPassword: string }
 
+const HOUR_MS = 3_600_000
+
+/**
+ * What a sent code was asked for, until it stops working. Reading it in the mail app can make a phone drop the page.
+ * It stays in this tab and never holds the code or a password the student chose.
+ */
+const underWay = <T extends { sentAt: number }>(key: string, lastsMs: number) => ({
+  read(): T | null {
+    const saved: T | null = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    return saved && Date.now() - saved.sentAt < lastsMs ? saved : null
+  },
+  save: (value: T) => sessionStorage.setItem(key, JSON.stringify(value)),
+  forget: () => sessionStorage.removeItem(key),
+})
+export const signUpUnderWay = underWay<{ pending: PendingSignUp; step: 'code' | 'details'; sentAt: number }>('ipd.signup', 24 * HOUR_MS)
+export const resetUnderWay = underWay<{ address: string; sentAt: number }>('ipd.reset', HOUR_MS)
+
 /** Emails a code. Every address gets one, so the reply never says who has an account. */
 export async function startSignUp(
   address: string,

@@ -63,6 +63,11 @@ export const signIn: Feature = {
       await press(page, 'Send code')
       code = await codeOn(page)
     })
+    await check('Her phone drops the page while she reads the email, and it opens at the code again', async () => {
+      await page.reload()
+      await shows(heading, 'Check your email')
+      await shows(page.getByRole('main'), `${ROLL}@smail.iitm.ac.in`)
+    })
     await check('A wrong code is refused', async () => {
       await typeInto(page, 'Code from the email', code === '111111' ? '222222' : '111111')
       await press(page, 'Continue')
@@ -114,7 +119,9 @@ export const signIn: Feature = {
       await press(page, 'Forgot password?')
       await shows(heading, 'Reset your password')
       await press(page, 'Send code')
-      await typeInto(page, 'Code from the email', await codeOn(page))
+      code = await codeOn(page)
+      await page.reload()
+      await typeInto(page, 'Code from the email', code)
       await typeInto(page, 'New password', SECOND)
       await press(page, 'Set password and sign in')
       await shows(heading, 'Which roles are you preparing for?')

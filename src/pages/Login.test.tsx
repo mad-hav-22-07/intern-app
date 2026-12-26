@@ -43,15 +43,16 @@ beforeEach(async () => {
         <Login />
       </MemoryRouter>,
     )
-  const { unmount } = open()
+  open()
   reopen = () => {
-    unmount()
+    cleanup()
     open()
   }
 })
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
@@ -88,6 +89,25 @@ test('asks for the code first, and for a name and password only once it is right
   await press('Continue')
   expect(field('Password')).toBeTruthy()
   expect(field('Full name')).toBeTruthy()
+})
+
+test('a page that reloads while the code is read opens at the code again, for the same sign-up', async () => {
+  await askForCode()
+  reopen()
+  screen.getByRole('heading', { name: 'Check your email' })
+  screen.getByText('zz24b201@smail.iitm.ac.in')
+  await userEvent.type(field(CODE)!, '123456')
+  await press('Continue')
+  reopen()
+  await userEvent.type(field('Full name')!, 'Asha Rao')
+  await userEvent.type(field('Password')!, 'monsoon2026')
+  expect(JSON.stringify(sessionStorage)).not.toMatch(/123456|monsoon2026/)
+  await press('Create account')
+  expect(calls.map((c) => c.action)).toEqual([
+    'SignUp', 'ConfirmSignUp', 'InitiateAuth', 'UpdateUserAttributes', 'ChangePassword', 'InitiateAuth',
+  ])
+  expect(calls[1].body.Username).toBe(calls[0].body.Username)
+  expect(sessionStorage).toHaveLength(0)
 })
 
 test('losing the connection on the last step keeps what was typed, and trying again finishes', async () => {

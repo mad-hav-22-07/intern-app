@@ -18,6 +18,7 @@ import {
   finishSignUp,
   isDevSignIn,
   resendCode,
+  signUpUnderWay,
   startSignUp,
   toEmail,
   type PendingSignUp,
@@ -31,19 +32,24 @@ export default function Login() {
   const nav = useNavigate()
   const opened = useLocation().state as { from?: string; address?: string; signUp?: boolean } | null
 
-  const [step, setStep] = useState<Step>(opened?.signUp ? 'address' : 'signin')
-  const [address, setAddress] = useState(opened?.address ?? '')
+  const [saved] = useState(signUpUnderWay.read)
+  const [step, setStep] = useState<Step>(saved?.step ?? (opened?.signUp ? 'address' : 'signin'))
+  const [address, setAddress] = useState(saved?.pending.email ?? opened?.address ?? '')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
-  const [pending, setPending] = useState<PendingSignUp | null>(null)
-  const [sentAt, setSentAt] = useState(0)
+  const [pending, setPending] = useState<PendingSignUp | null>(saved?.pending ?? null)
+  const [sentAt, setSentAt] = useState(saved?.sentAt ?? 0)
   const [devCode, setDevCode] = useState<string>()
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(wakeDatabase, [])
+  useEffect(() => {
+    if (pending && (step === 'code' || step === 'details')) signUpUnderWay.save({ pending, step, sentAt })
+    else signUpUnderWay.forget()
+  }, [pending, step, sentAt])
 
   function goTo(next: Step) {
     setStep(next)
@@ -55,7 +61,10 @@ export default function Login() {
 
   async function enter() {
     const result = await signIn(address, password)
-    if (result.ok) return nav(opened?.from ?? '/', { replace: true })
+    if (result.ok) {
+      signUpUnderWay.forget()
+      return nav(opened?.from ?? '/', { replace: true })
+    }
     goTo('signin')
     setError(result.error)
   }
@@ -120,7 +129,7 @@ export default function Login() {
           Step 2 of 3. We’ve sent a 6-digit code to{' '}
           <span className="wrap-anywhere font-medium text-nav-ink">{pending.email}</span>.
         </AuthHeading>
-        {isDevSignIn && <DevCode code={devCode} />}
+        {isDevSignIn && devCode && <DevCode code={devCode} />}
         <CodeField key={sentAt} value={code} onChange={setCode} />
         <FormError>{error}</FormError>
         <Note>{note}</Note>
