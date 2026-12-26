@@ -92,13 +92,17 @@ Find the code for each state and follow the data into it. A state you can't poin
 - `sticky top-0` instead of `top-(--bar)`, and something fixed at the bottom that ignores `--safe-bottom` or `--keyboard`.
 - A `grid-cols-*` for a laptop with no `max-lg:` beside it, and text that says "sidebar" or "laptop" on both.
 
+## Dark mode
+
+- `bg-white`, `text-black`, a hex value or a `dark:` class in a component. The tokens in `src/index.css` change with the theme.
+- A token used against its name, such as `text-surface` on a coloured button: it is white in light and nearly black in dark.
+
 ## Don't flag
 
 - Missing focus rings on ordinary buttons and links: `src/index.css` sets `:focus-visible` for all.
 - Missing reduced-motion variants for CSS animations: `src/index.css` turns them off. Motion started
   from JavaScript, such as `scrollIntoView({ behavior: 'smooth' })`, does need its own check.
 - Lucide icons beside text without `aria-hidden`.
-- Dark mode.
 
 ## Output
 
