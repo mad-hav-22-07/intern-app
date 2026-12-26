@@ -29,8 +29,11 @@ export const SECURITY_HEADERS = {
 /** Every kind of file the site has. The build stops at one that isn't here. */
 export const TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+  '.zip': 'application/zip',
 }
 
 /** One folder each, filled by `scripts/build-site.mts`. `identity` holds what is compressed already. */

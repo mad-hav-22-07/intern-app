@@ -72,7 +72,7 @@ export const LANG_SPECS = [
   {
     id: 'python',
     label: 'Python 3',
-    judge0: [109, 100, 92, 71],
+    // No judge0 entry: Python runs in this browser, in src/lib/python.ts.
     highlightAs: 'python',
     build: pythonDriver,
     starter: (sig) =>

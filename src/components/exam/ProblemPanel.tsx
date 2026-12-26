@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
+import { Progress } from '@/components/ui/Progress'
 import { Tabs } from '@/components/ui/Tabs'
 import type { CodingProblem } from '@/data/coding'
 import { useWide } from '@/hooks/useWide'
@@ -18,6 +19,7 @@ import {
   type Lang,
 } from '@/lib/harness'
 import { runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/judge'
+import { DOWNLOAD_MB, pythonStage, watchPython, whyNoPython } from '@/lib/python'
 import { cn } from '@/lib/cn'
 import { CodeEditor } from './CodeEditor'
 import { Statement } from './Statement'
@@ -236,6 +238,28 @@ function CaseRow({
   )
 }
 
+/** The first run in Python downloads it, which can take a minute on a slow connection. */
+function PythonWait() {
+  const stage = useSyncExternalStore(watchPython, pythonStage)
+  if (stage.at === 'run') return <p role="status" className="text-sm text-muted">Running your code.</p>
+  if (stage.at === 'start') return <p role="status" className="text-sm text-muted">Starting Python.</p>
+  return (
+    <div className="max-w-xl space-y-2 text-sm">
+      <p role="status" className="font-semibold">Downloading Python</p>
+      <div role="progressbar" aria-label="Python downloaded" aria-valuenow={stage.percent}>
+        <Progress value={stage.percent} />
+      </div>
+      <p className="tabular-nums">
+        {stage.percent}% of {DOWNLOAD_MB} MB
+      </p>
+      <p className="text-muted">
+        Your code runs when this is done, and stays as you wrote it. This browser keeps the download, so the next runs
+        start quickly.
+      </p>
+    </div>
+  )
+}
+
 const langKey = (owner: string) => `ipd.lang.${owner}`
 
 /** JavaScript for a new student, because it needs no outside service. */
@@ -368,6 +392,7 @@ export function SolverPane({
   const picker = useRef<HTMLDivElement>(null)
   const label = LANGS.find((l) => l.id === lang)!.label
   const down = useServiceDown(!isLocal(lang))
+  const noPython = lang === 'python' ? whyNoPython() : null
   // The result says the same, and why.
   const saysSoBelow = bottomTab === 'result' && !!panel?.report?.judgeDown
 
@@ -438,14 +463,14 @@ export function SolverPane({
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-(--edge) py-1.5">{options}</div>
       )}
 
-      {down && !saysSoBelow && (
+      {(down || noPython) && !saysSoBelow && (
         <div
           role="status"
           className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-4 py-3 max-lg:px-(--edge) max-sm:flex-col max-sm:items-start max-sm:gap-3"
         >
           <p className="max-w-prose text-sm">
-            <span className="font-semibold">{label} can’t run right now.</span> The outside service that runs it is down.
-            JavaScript works, and your {label} code stays here.
+            <span className="font-semibold">{label} can’t run {noPython ? 'here' : 'right now'}.</span>{' '}
+            {noPython ?? 'The outside service that runs it is down.'} JavaScript works, and your {label} code stays here.
           </p>
           <Button size="sm" className="shrink-0" onClick={toJavaScript}>
             Switch to JavaScript
@@ -534,6 +559,8 @@ export function SolverPane({
             </div>
           ) : !panel ? (
             <p className="text-sm text-muted">Run checks the examples. Submit also checks the hidden cases.</p>
+          ) : panel.running && lang === 'python' ? (
+            <PythonWait />
           ) : panel.running ? (
             <p role="status" className="text-sm text-muted">
               {isLocal(lang) ? 'Running your code.' : 'Running your code on the judge. This can take a few seconds.'}

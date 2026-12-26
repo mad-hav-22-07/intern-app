@@ -11,8 +11,9 @@ import {
   type Signature,
 } from './harness'
 import { DEFAULT_CPP_STANDARD } from './drivers'
+import { runPython } from './python'
 
-// JavaScript runs in a Web Worker in this tab. Every other language, and SQL, goes to a Judge0 server.
+// JavaScript and Python run in Web Workers in this tab. Every other language, and SQL, goes to a Judge0 server.
 // When that server fails, the result is `judge-down` and never a wrong answer.
 
 export type Verdict =
@@ -98,7 +99,7 @@ function getWorkerUrl() {
   return workerUrl
 }
 
-type RawRun = { stdout: string; runtimeError?: string; timedOut?: boolean; judgeDown?: string; compileError?: string }
+export type RawRun = { stdout: string; runtimeError?: string; timedOut?: boolean; judgeDown?: string; compileError?: string }
 
 function runLocal(program: string, stdin: string): Promise<RawRun> {
   return new Promise((resolve) => {
@@ -146,8 +147,8 @@ function note(down: boolean) {
   for (const tell of watchers) tell()
 }
 
-/** Runs one line of ours, because the service can list its languages while it refuses every program. */
-export const askService = () => runRemote(SPEC.python.judge0!, 'print(1)')
+/** Runs one line of our Python, because the service can list its languages while it refuses every program. */
+export const askService = () => runRemote([109, 100, 92, 71], 'print(1)')
 
 let languageIds: Promise<Set<number>> | null = null
 
@@ -233,7 +234,9 @@ export async function runCases(
   const ids = SPEC[lang].judge0
   const raw = ids
     ? await runRemote(ids, program, { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
-    : await runLocal(program, stdin)
+    : lang === 'python'
+      ? await runPython(program, stdin)
+      : await runLocal(program, stdin)
 
   const isCompared = (i: number) => cases[i].expected !== undefined
 
