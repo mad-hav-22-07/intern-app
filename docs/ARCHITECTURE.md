@@ -467,9 +467,16 @@ waking the database as soon as it opens (`src/lib/wake.ts`).
 ## Styling
 
 - Every colour is a variable in the first `:root` block of `src/index.css`. Use the Tailwind names made
-  from them, such as `text-muted` and `bg-accent`. The `nav` ones are for the sidebar and other dark areas.
+  from them, such as `text-muted` and `bg-accent`. The `nav` ones are for the sidebar and other areas that are dark in
+  both themes.
+- **Light and dark.** `:root[data-theme='dark']`, below that block, gives the same variables their dark values. So a
+  component never asks which theme it is in, and never uses `dark:` or `bg-white`. `raised` is the chosen one of a few, as
+  in `Tabs`. `paper` stays white, behind company logos. The script in `index.html` sets the theme before the first paint and
+  `src/lib/theme.ts` keeps it. The choice is saved in the browser as `ipd.theme`. With nothing saved it follows the device.
+- `src/lib/palette.test.ts` fails when text is too faint in either theme or a new colour has no dark value. When you put
+  text on a background it wasn't on before, add the pair there.
 - `accent` (marigold) is for the main button and the current place. It is too light for text or thin lines on
-  white, so links use the `link` class, and progress, choices and focus use `mark`. `correct` (green) only means
+  a light page, so links use the `link` class, and progress, choices and focus use `mark`. `correct` (green) only means
   correct, solved or done: a done box is `<Tick tone="correct">`, and a filter is a plain `<Tick>`.
 - Only code has other colours, in the `--code-` variables.
 - The last frame of an animation must not set `transform`, not even to `none`. It would trap every

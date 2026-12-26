@@ -27,6 +27,7 @@ import { profile } from './profile'
 import { python } from './python'
 import { questionBank } from './questionBank'
 import { signIn } from './signIn'
+import { theme } from './theme'
 import { tour } from './tour'
 import { tracker } from './tracker'
 import { twoTabs } from './twoTabs'
@@ -36,6 +37,7 @@ export const features: Feature[] = [
   signIn,
   tour,
   profile,
+  theme,
   daily,
   questionBank,
   tracker,

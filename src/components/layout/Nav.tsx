@@ -32,6 +32,7 @@ import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
+import { ThemeChoice } from '@/components/ui/ThemeChoice'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { ROLE_MAP } from '@/data/roles'
@@ -268,6 +269,10 @@ function Account() {
         <Link to="/guide" className={menuItem}>
           <Compass className="size-4 text-muted" /> Site guide
         </Link>
+        {/* The menu stays open, so that they can compare. */}
+        <div onClick={(e) => e.stopPropagation()}>
+          <ThemeChoice className="my-1.5" />
+        </div>
         <button type="button" onClick={() => setConfirmOut(true)} className={menuItem}>
           <LogOut className="size-4 text-muted" /> Log out
         </button>

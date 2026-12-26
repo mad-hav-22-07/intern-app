@@ -7,6 +7,7 @@ import { LoadError } from '@/components/friends/Status'
 import { Checkbox } from '@/components/ui/Field'
 import { PageHeader } from '@/components/ui/Page'
 import { Progress } from '@/components/ui/Progress'
+import { ThemeChoice } from '@/components/ui/ThemeChoice'
 import { useApp } from '@/context/AppContext'
 import { COMMON_SECTION, RESUME_SECTION, ROLES, ROLE_MAP, type Resource } from '@/data/roles'
 import { useLeaving } from '@/hooks/useLeaving'
@@ -160,6 +161,12 @@ export default function ProfilePage() {
         }
       >
         <BrowserNotices inProfile />
+      </Section>
+      <Section
+        title="Light or dark"
+        sub="Device follows the setting of your laptop or phone. Your choice is kept in this browser only."
+      >
+        <ThemeChoice className="lg:max-w-72" />
       </Section>
       <Section title="Study material" sub="How much of each role’s list you’ve done.">
         <StudyProgress />
