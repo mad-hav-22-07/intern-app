@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { FriendsOverview } from '@shared/contracts/friends'
 import { AddFriend } from '@/components/friends/AddFriend'
@@ -28,7 +28,10 @@ export default function Friends() {
 
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useChallengeList()
-  const { waiting, refresh } = useChallenges()
+  const { waiting, friendRequests, refresh } = useChallenges()
+  useEffect(() => {
+    if (overview.data && overview.data.incoming.length !== friendRequests) void overview.reload()
+  }, [friendRequests])
   const wide = useWide()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.

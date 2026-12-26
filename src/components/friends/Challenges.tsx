@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { keptRound } from '@/components/exam/endedRounds'
+import { isOver, openPaper } from '@/components/exam/unsent'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
-import { dayAndTime, stageOf, statusLine, timeLimit } from './challengeState'
+import { dayAndTime, stageOf, statusLine, timeLeft, timeLimit } from './challengeState'
 import { findPaper, minutesOf, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
 import { ActionError, LoadError, RowSkeletons } from './Status'
@@ -67,6 +68,19 @@ export default function Challenges({
     if (keptRound(rollNo, c.id)) {
       return <Link to={`/attempts/${c.id}`} className={buttonClass('secondary', 'sm')}>Open your round</Link>
     }
+    const underWay = openPaper(rollNo, c.id)
+    if (underWay) {
+      const label = isOver(underWay) ? 'Send your answers' : 'Carry on'
+      return (
+        <Link
+          to={`/mock-exam?challenge=${c.id}`}
+          aria-label={`${label}: ${underWay.paper.title} with ${c.opponent.name}`}
+          className={buttonClass('secondary', 'sm')}
+        >
+          {label}
+        </Link>
+      )
+    }
     const isOpen = stage === 'ready' || stage === 'upcoming' || stage === 'sent'
     return isOpen && findPaper(exams, c.examId) && (
       <Link
@@ -119,7 +133,6 @@ export function ChallengeTable({
   /** Heads the column that says how each one stands or ended. */
   outcome?: string
 }) {
-  const { rollNo } = useApp().profile
   /** How long the paper takes, and afterwards when it was. */
   const paperNote = (c: Challenge) => {
     if (stageOf(c, now) === 'past') return c.startsAt && `Started ${dayAndTime(c.startsAt, now)}`
@@ -147,14 +160,7 @@ export function ChallengeTable({
                 <p className="text-xs tabular-nums text-muted">{paperNote(c)}</p>
               </Td>
               <Td label={outcome} className="tabular-nums max-sm:basis-full">
-                {!c.mine && keptRound(rollNo, c.id) ? (
-                  <p>Your score hasn’t been sent yet</p>
-                ) : (
-                  <>
-                    <p className="wrap-anywhere">{statusLine(c, now)}</p>
-                    <p className="text-xs text-muted">{timeLimit(c, now)}</p>
-                  </>
-                )}
+                <Standing challenge={c} now={now} />
                 {c.mine && (
                   <p className="text-xs text-muted">You: {scoreLine(c.examId, c.mine)}</p>
                 )}
@@ -168,5 +174,20 @@ export function ChallengeTable({
         </tbody>
       </Table>
     </section>
+  )
+}
+
+function Standing({ challenge: c, now }: { challenge: Challenge; now: number }) {
+  const { rollNo } = useApp().profile
+  const underWay = c.mine ? null : openPaper(rollNo, c.id)
+  if (!c.mine && keptRound(rollNo, c.id)) return <p>Your score hasn’t been sent yet</p>
+  if (underWay && isOver(underWay)) return <p>Your answers haven’t been sent yet</p>
+  // This laptop's clock, not the server's: it is the one the paper runs on.
+  const endsAt = underWay && new Date(underWay.startedAt + underWay.paper.minutes * 60_000).toISOString()
+  return (
+    <>
+      <p className="wrap-anywhere">{endsAt ? 'Under way' : statusLine(c, now)}</p>
+      <p className="text-xs text-muted">{endsAt ? `${timeLeft(endsAt, Date.now())} left` : timeLimit(c, now)}</p>
+    </>
   )
 }

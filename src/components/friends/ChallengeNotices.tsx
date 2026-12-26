@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import type { ExamPaper } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
+import { openPaper } from '@/components/exam/unsent'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
@@ -80,9 +81,9 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
 
   const params = new URLSearchParams(search)
   const inChallenge = pathname === '/mock-exam' ? params.get('challenge') : null
-  // The start page of a challenge, and its result, already say all this.
-  const isOnPage = (n: Notice) => n.challenge.id === inChallenge
-  const shown = notices.filter((n) => open.includes(n.key) && !isOnPage(n))
+  // The start page of a challenge, and its result, already say all this. A paper under way needs no start.
+  const isKnown = (n: Notice) => n.challenge.id === inChallenge || openPaper(rollNo, n.challenge.id) !== null
+  const shown = notices.filter((n) => open.includes(n.key) && !isKnown(n))
   // The list has the same buttons for each of several.
   const isListed = shown.length > 1 && pathname === '/friends' && params.get('tab') === 'challenges'
 
@@ -131,7 +132,7 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
       hasAnswered.current = false
       const fresh = (
         await navigator.locks.request('ipd.seen', () => takeUnseen(rollNo, 'shown', notices, challenges))
-      ).filter((n) => !isOnPage(n))
+      ).filter((n) => !isKnown(n))
       if (!fresh.length) return
       // The same friend may send the same challenge again, and a screen reader reads only what has changed.
       say('')
