@@ -52,7 +52,7 @@ export function Tabs<T extends string>({
             className={cn(
               'whitespace-nowrap rounded-lg text-xs font-medium transition-colors duration-150',
               size === 'sm' ? 'px-2.5 py-1' : 'px-3.5 py-1.5 max-sm:px-2',
-              active ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink',
+              active ? 'bg-raised text-ink shadow-card' : 'text-muted hover:text-ink',
             )}
           >
             {it.label}

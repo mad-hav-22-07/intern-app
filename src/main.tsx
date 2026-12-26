@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppProvider } from '@/context/AppContext'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { watchKeyboard } from '@/lib/keyboard'
+import { watchTheme } from '@/lib/theme'
 import App from './App'
 import './index.css'
 
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
   },
 ])
 
+watchTheme()
 watchKeyboard()
 
 createRoot(document.getElementById('root')!).render(

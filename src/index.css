@@ -17,6 +17,8 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-raised: var(--raised);
+  --color-paper: var(--paper);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
   --color-ink: var(--ink);
@@ -83,6 +85,10 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f7f5f6;
+  /* The chosen one of a few, lying on `line-soft`. */
+  --raised: #ffffff;
+  /* Behind company logos, which are drawn for white. The same in both themes. */
+  --paper: #ffffff;
   --line: #e4dee1;
   --line-soft: #efebed;
   --ink: #2a1c22;
@@ -97,6 +103,7 @@
   --correct: #1f7347;
   --correct-soft: rgba(31, 115, 71, 0.08);
   --correct-fg: #ffffff;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
   --warn: #8c4a06;
   --danger: #b3261e;
   --selection: #ffd98c;
@@ -124,7 +131,59 @@
   /* Kept up to date by lib/keyboard.ts. */
   --keyboard: 0px;
 
+  --code-key: #8b2c5a;
+  --code-str: #8f4a00;
+  --code-num: #20618f;
+  --code-com: #6b5d64;
+
   color-scheme: light;
+}
+
+/*
+ * Dark. `index.html` sets `data-theme` before the first paint, and lib/theme.ts keeps it. The same bark, lit less: what
+ * is nearer is lighter, since a shadow can't be seen. `mark`, `correct` and `danger` are light here, so text on them is dark.
+ */
+:root[data-theme='dark'] {
+  --bg: #191216;
+  --surface: #21181d;
+  --surface-2: #2b2026;
+  --raised: #46363f;
+  --line: #41323a;
+  --line-soft: #30242a;
+  --ink: #f1e9ed;
+  --muted: #b3a3ab;
+  --accent: #f2a81d;
+  --accent-dim: #ffbd45;
+  --accent-soft: #3f2e12;
+  --accent-fg: #2a1c22;
+  --mark: #d8b4c4;
+  --mark-soft: rgba(216, 180, 196, 0.12);
+  --mark-fg: #2a1c22;
+  --correct: #72c598;
+  --correct-soft: rgba(114, 197, 152, 0.12);
+  --correct-fg: #12261b;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232a1c22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+  --warn: #eda75c;
+  --danger: #f4938a;
+  --selection: #6e4d14;
+  --control: #8f7d86;
+  --scrim: rgba(8, 4, 6, 0.65);
+
+  --nav: #2a1b22;
+  --nav-2: #37252e;
+  --nav-line: #4b3540;
+  --nav-on: #573d49;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 20px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.55);
+
+  --code-key: #ee9cc3;
+  --code-str: #eeb06a;
+  --code-num: #8cc4ec;
+  --code-com: #a4939c;
+
+  color-scheme: dark;
 }
 
 @media (width < 64rem) {
@@ -266,7 +325,7 @@
   .tick:checked {
     border-color: var(--mark);
     background-color: var(--mark);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+    background-image: var(--tick);
   }
   .tick-correct:checked {
     border-color: var(--correct);
@@ -356,13 +415,6 @@
 }
 
 /* Code is the one place other hues appear. */
-:root {
-  --code-key: #8b2c5a;
-  --code-str: #8f4a00;
-  --code-num: #20618f;
-  --code-com: #6b5d64;
-}
-
 .tk-key { color: var(--code-key); font-weight: 500; }
 .tk-str { color: var(--code-str); }
 .tk-num { color: var(--code-num); }

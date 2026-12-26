@@ -35,7 +35,8 @@ export function CompanyLogo({
   return (
     <span
       className={cn(
-        'grid shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface',
+        'grid shrink-0 place-items-center overflow-hidden rounded-lg border border-line',
+        showImage ? 'bg-paper' : 'bg-surface',
         className,
       )}
       style={{ width: size, height: size }}

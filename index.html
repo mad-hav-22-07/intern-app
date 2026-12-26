@@ -46,6 +46,13 @@
           if (!settled) sessionStorage.removeItem(KEY)
           settled = true
         })
+
+        // Before the first paint, so a dark page never starts white. lib/theme.ts does the same after that.
+        const chosen = localStorage.getItem('ipd.theme')
+        if (chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('[name="theme-color"]').content = '#2a1b22'
+        }
       }
     </script>
   </head>
