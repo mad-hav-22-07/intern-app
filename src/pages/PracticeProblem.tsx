@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ProblemStatement, SolverPane, score, useSolver } from '@/components/exam/ProblemPanel'
+import { useDrafts } from '@/components/exam/useDrafts'
 import { ProblemShell } from '@/components/layout/ProblemShell'
 import { NoProblemAlone } from '@/components/study/NoProblem'
 import { useApp } from '@/context/AppContext'
@@ -20,7 +21,7 @@ export default function PracticeProblem() {
     setJustSolved(p.id)
     // toggleDone also counts toward today, so solving again must not call it.
     if (!done.includes(p.id)) toggleDone(p.id)
-  }, profile.rollNo)
+  }, profile.rollNo, useDrafts(profile.rollNo))
 
   const problem = problemId ? PROBLEM_MAP[problemId] : undefined
   if (!problem) return <NoProblemAlone />

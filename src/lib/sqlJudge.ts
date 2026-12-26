@@ -38,7 +38,7 @@ async function runAndGrade(setup: string[], query: string, want: string[][]): Pr
   const raw = await runRemote(SQLITE_IDS, [...setup, OUTPUT_FORMAT, query].join('\n'))
   const nothing = { columns: [], rows: [] }
   if (raw.judgeDown) {
-    const judgeDown = `${raw.judgeDown} SQL needs it. Coding problems in JavaScript still work, because they run in this browser.`
+    const judgeDown = `${raw.judgeDown} SQL can’t run without it.`
     return { ...nothing, verdict: 'judge-down', judgeDown }
   }
   if (raw.timedOut) return { ...nothing, verdict: 'timeout' }

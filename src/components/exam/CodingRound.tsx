@@ -24,6 +24,8 @@ import { LeaveGuard } from './LeaveGuard'
 import { awaitJudge, mark, type Marks } from './marks'
 import { ProblemStatement, SolverPane, score, useSolver } from './ProblemPanel'
 import { RoundReport } from './RoundReport'
+import { useDrafts } from './useDrafts'
+import { useServiceDown } from './useServiceDown'
 import { useTimeLeft } from './useTimeLeft'
 
 /** The clock, fullscreen gate and violation counter. Solving is in `ProblemPanel.tsx`, the report in `RoundReport.tsx`. */
@@ -57,7 +59,8 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
     const { passed, total } = score(report)
     // toggleDone also counts toward today, so solving again must not call it.
     if (passed === total && !done.includes(p.id)) toggleDone(p.id)
-  })
+  }, profile.rollNo, useDrafts())
+  const down = useServiceDown(phase === 'gate')
   const problem = problems[idx]
 
   const keep = (next: EndedRound) => {
@@ -145,6 +148,13 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
           <p className="max-w-prose rounded-xl bg-surface-2 px-4 py-3 text-sm">
             <span className="font-semibold">A laptop is better for this round.</span> You type code against the clock, and
             that is slow on a phone. You can still take it here.
+          </p>
+        )}
+        {down && (
+          <p role="status" className="max-w-prose rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            <span className="font-semibold">Only JavaScript runs right now.</span> The outside service that runs the other
+            languages is down. If you submit in one of them, this round has no score until the service is back
+            {challenge && `, and ${challenge.opponent.name} doesn’t get your score before that`}.
           </p>
         )}
         {earlier && (
@@ -308,6 +318,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
           <SolverPane
             problem={problem}
             solver={solver}
+            inRound
             blockPaste={round.blockPaste}
             onBlockedPaste={proctor.countBlockedPaste}
             className="flex"

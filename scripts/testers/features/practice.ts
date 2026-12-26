@@ -30,8 +30,8 @@ export const practice: Feature = {
       await page.getByRole('link', { name: 'Pair Sum', exact: true }).click()
       await shows(page.getByRole('heading', { level: 1 }), 'Pair Sum')
     })
-    await check('A wrong answer in JavaScript is marked wrong', async () => {
-      await language.selectOption('JavaScript')
+    await check('Her editor opens in JavaScript, and a wrong answer is marked wrong', async () => {
+      same(await language.inputValue(), 'javascript', 'the language:')
       await editor.fill(WRONG)
       await submit.click()
       await shows(main, 'Wrong answer')
@@ -68,11 +68,12 @@ export const practice: Feature = {
       await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: /^More cases/ }).click()
       await main.getByRole('link', { name: 'Close the loss-making centre?', exact: true }).waitFor()
     })
-    await check('A SQL problem opens with its tables and editor (not run here)', async () => {
+    await check('A SQL problem opens with its tables and editor, and says that SQL can’t run (the service is out of reach here)', async () => {
       await asha.go('/practice?type=sql')
       await main.getByRole('link', { name: 'Shortlisted Companies', exact: true }).click()
       await shows(main, 'Expected output')
       await page.getByLabel('SQL query').waitFor()
+      await shows(main, 'SQL can’t run right now')
     })
   },
 }
