@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
+import type { Competition } from '@/data/competitions'
 import { TRACK_MAP, trackItemIds } from '@/data/quant'
 import Home from './Home'
 
@@ -11,17 +12,20 @@ const app = {
   setProfile,
   done: [] as string[],
   solvedDaily: [],
-  registered: [],
+  registered: [] as string[],
   streak: { todayCount: 0 },
   dailyGoal: 3,
 }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
-vi.mock('@/hooks/useContests', () => ({ useContests: () => ({ all: [], loading: false, error: 'Can’t reach the server.', refresh }) }))
+let contests: Competition[] = []
+vi.mock('@/hooks/useContests', () => ({ useContests: () => ({ all: contests, loading: false, error: 'Can’t reach the server.', refresh }) }))
 const refresh = vi.fn()
 afterEach(() => {
   cleanup()
   app.profile.targetRoles = []
   app.done = []
+  app.registered = []
+  contests = []
 })
 
 test('choosing roles saves once, and says so when it fails', async () => {
@@ -57,4 +61,17 @@ test('deadlines that failed to load can be tried again', async () => {
   expect(screen.getByRole('alert').textContent).toBe('Can’t reach the server.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(refresh).toHaveBeenCalledTimes(1)
+})
+
+test('a saved contest of another role opens among those of every role', () => {
+  const contest = (id: string, roles: Competition['roles']): Competition => ({
+    id, title: `Round ${id}`, org: 'Org', source: 'Unstop', url: '', tag: 'Case Comp', roles, durationMins: null, prize: null, team: null, startsAt: new Date(Date.now() + 86_400_000).toISOString(), timeLabel: 'Starts',
+  })
+  app.profile.targetRoles = ['consult']
+  app.registered = ['1']
+  contests = [contest('1', ['sde']), contest('2', ['consult'])]
+  render(<Home />, { wrapper: MemoryRouter })
+  const address = (name: RegExp) => screen.getByRole('link', { name }).getAttribute('href')
+  expect(address(/^Round 1/)).toBe('/competitions?q=Round%201&profile=all')
+  expect(address(/^Round 2/)).toBe('/competitions?q=Round%202')
 })
