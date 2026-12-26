@@ -5,23 +5,28 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
 import { CONTENT_SECURITY_POLICY } from '../content-security-policy'
 import { DataStack } from '../data-stack'
-import { COPIES, REGION, SIGN_UPS_PER_DAY } from '../settings'
+import { COPIES, REGION, REQUESTS, SIGN_UPS_PER_DAY, SITE_HOST } from '../settings'
 
-function build(copies: typeof COPIES = COPIES) {
+const CERTIFICATE = 'arn:aws:acm:ap-south-1:000000000000:certificate/1'
+
+function build(copies: typeof COPIES = COPIES, certificate?: string, moved?: boolean) {
   const app = new App({ context: { '@aws-cdk/core:bootstrapQualifier': 'internapp' } })
   const env = { region: REGION }
   const data = new DataStack(app, 'internapp-data', { env, terminationProtection: true, copies })
-  const site = new AppStack(app, 'internapp-app', { env, data, copies })
+  const site = new AppStack(app, 'internapp-app', { env, data, copies, certificate, moved })
   Tags.of(app).add('project', 'internapp')
   return { dataStack: data, data: Template.fromStack(data), site: Template.fromStack(site) }
 }
 
 let stacks: ReturnType<typeof build>
+/** The site with its own address, before pages at the old one lead there. */
+let named: Template
 beforeAll(() => {
   stacks = build()
+  named = build(COPIES, CERTIFICATE).site
 })
 
-const all = () => [stacks.data, stacks.site]
+const all = () => [stacks.data, stacks.site, named]
 const resources = (template: Template) => Object.entries(template.toJSON().Resources as Record<string, Resource>)
 type Resource = { Type: string; Properties: Record<string, any>; DeletionPolicy?: string; UpdateReplacePolicy?: string }
 
@@ -44,7 +49,7 @@ describe('other projects in the account', () => {
   })
 
   test('everything that can have a tag has ours', () => {
-    const untaggable = /Policy|Permission|Url$|UserPoolClient|Association|SecretTargetAttachment/
+    const untaggable = /Policy|Permission|Url$|UserPoolClient|Association|SecretTargetAttachment|ApiGateway::(Resource|Method|Deployment|GatewayResponse|BasePathMapping)$/
     for (const template of all()) {
       for (const [name, { Type, Properties }] of resources(template)) {
         if (untaggable.test(Type)) continue
@@ -224,8 +229,78 @@ describe('the site', () => {
   test('has the function’s address, without the slash at its end, and nothing in front of it', () => {
     const [name] = Object.keys(stacks.site.findResources('AWS::Lambda::Url'))
     const host = { 'Fn::Select': [2, { 'Fn::Split': ['/', { 'Fn::GetAtt': [name, 'FunctionUrl'] }] }] }
-    expect(stacks.site.toJSON().Outputs).toEqual({ SiteUrl: { Value: { 'Fn::Join': ['', ['https://', host]] } } })
-    expect(resources(stacks.site).filter(([, r]) => /CloudFront|S3/.test(r.Type))).toEqual([])
+    const Value = { 'Fn::Join': ['', ['https://', host]] }
+    expect(stacks.site.toJSON().Outputs).toEqual({ SiteUrl: { Value }, FunctionUrl: { Value } })
+    expect(resources(stacks.site).filter(([, r]) => /CloudFront|S3|ApiGateway/.test(r.Type))).toEqual([])
+  })
+
+  describe('at its own address', () => {
+    const only = (type: string) => {
+      const found = Object.values(named.findResources(`AWS::ApiGateway::${type}`))
+      expect(found, type).toHaveLength(1)
+      return found[0].Properties
+    }
+
+    test('is reached through our own API and by no other name', () => {
+      expect(only('RestApi')).toMatchObject({
+        Name: 'internapp-app-gateway',
+        DisableExecuteApiEndpoint: true,
+        EndpointConfiguration: { Types: ['REGIONAL'] },
+      })
+      expect(only('DomainName')).toMatchObject({
+        DomainName: SITE_HOST, RegionalCertificateArn: CERTIFICATE, SecurityPolicy: 'TLS_1_2', EndpointConfiguration: { Types: ['REGIONAL'] },
+      })
+      // Without a base path, the stage's name is not in any address.
+      expect(only('BasePathMapping')).not.toHaveProperty('BasePath')
+      const { SiteUrl, FunctionUrl, DomainUrl, DomainTarget, ...others } = named.toJSON().Outputs
+      expect(others).toEqual({})
+      expect(DomainUrl.Value).toBe(`https://${SITE_HOST}`)
+      expect(JSON.stringify(DomainTarget)).toContain('RegionalDomainName')
+      expect(SiteUrl).toEqual(FunctionUrl)
+    })
+
+    test('passes everything to the same function, in pieces, and waits longer than the function may take', () => {
+      const methods = Object.values(named.findResources('AWS::ApiGateway::Method')).map((m) => m.Properties)
+      expect(methods).toHaveLength(2)
+      const [api] = Object.values(named.findResources('AWS::Lambda::Function'))
+      for (const { HttpMethod, AuthorizationType, Integration } of methods) {
+        expect({ HttpMethod, AuthorizationType }).toEqual({ HttpMethod: 'ANY', AuthorizationType: 'NONE' })
+        expect(Integration).toMatchObject({ Type: 'AWS_PROXY', ResponseTransferMode: 'STREAM' })
+        expect(JSON.stringify(Integration.Uri)).toContain('/response-streaming-invocations')
+        expect(Integration.TimeoutInMillis).toBeGreaterThan(api.Properties.Timeout * 1000)
+      }
+      expect(only('Resource').PathPart).toBe('{proxy+}')
+      const doors = Object.values(named.findResources('AWS::Lambda::Permission')).map((p) => p.Properties)
+      const fromGateway = doors.filter((d) => d.Principal === 'apigateway.amazonaws.com')
+      expect(doors).toHaveLength(4)
+      expect(fromGateway).toHaveLength(2)
+      for (const { SourceArn } of fromGateway) expect(JSON.stringify(SourceArn)).toMatch(/:execute-api:.*{"Ref":"Gateway/)
+    })
+
+    test('lets through all that Lambda takes, and no more', () => {
+      expect(REQUESTS.aSecond).toBe(COPIES!.api * 10)
+      expect(only('Stage').MethodSettings).toEqual([
+        { HttpMethod: '*', ResourcePath: '/*', DataTraceEnabled: false, ThrottlingRateLimit: REQUESTS.aSecond, ThrottlingBurstLimit: REQUESTS.atOnce },
+      ])
+    })
+
+    test('changes no setting that other projects share', () => {
+      for (const type of ['Account', 'UsagePlan', 'ApiKey', 'VpcLink']) named.resourceCountIs(`AWS::ApiGateway::${type}`, 0)
+    })
+
+    test('says what Lambda answered when it gives no answer of ours, and keeps its own status', () => {
+      const { ResponseType, StatusCode, ResponseTemplates } = only('GatewayResponse')
+      // A status here would be on every 5xx, also after something was saved.
+      expect({ ResponseType, StatusCode }).toEqual({ ResponseType: 'DEFAULT_5XX', StatusCode: undefined })
+      expect(JSON.parse(ResponseTemplates['application/json'])).toEqual({ message: expect.any(String), lambda: '$context.integrationStatus' })
+    })
+
+    test('takes over the pages of the old address only when that is turned on, and only once it is there', () => {
+      const movedTo = (template: Template) => Object.values(template.findResources('AWS::Lambda::Function'))[0].Properties.Environment.Variables.MOVED_TO
+      const moved = build(COPIES, CERTIFICATE, true).site
+      expect([named, build(COPIES, undefined, true).site, moved].map(movedTo)).toEqual([undefined, undefined, SITE_HOST])
+      expect(moved.toJSON().Outputs.SiteUrl.Value).toBe(`https://${SITE_HOST}`)
+    })
   })
 
   test('lets the browser reach every address the code calls', () => {

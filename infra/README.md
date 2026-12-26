@@ -32,6 +32,46 @@ Run every command in a terminal, from the main folder of the project, one at a t
     Outputs. Copy three values into `.env.local`: `DatabaseName` as `DB_NAME`, `ClusterArn` as `DB_CLUSTER_ARN` and
     `SecretArn` as `DB_SECRET_ARN`. Then run `AWS_PROFILE=internapp npm run make-admin -- <your roll> --live`.
 
+## Our own address: prep.tensors.in
+
+`tensors.in` is registered at GoDaddy, and its DNS is on Netlify, where another website runs. So AWS can't add records
+for us. The release prints each one, and Madhav adds it by hand. A subdomain isn't bought or registered: it exists as soon
+as its record does. Leave every other record in Netlify as it is.
+
+The site goes on working at its old address (`….lambda-url.ap-south-1.on.aws`) all this time. To see where things stand,
+run `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing, and prints the record that is needed next.
+
+1. **Prepare the account again,** once: `AWS_PROFILE=internapp npm --prefix infra run bootstrap`. A release may not touch
+   API Gateway before that, and leaves the new address out.
+2. **Add the first record.** It proves to AWS that the domain is ours, so that AWS makes the certificate, which is what lets
+   browsers open the address with `https`. In Netlify, open **Domains**, then `tensors.in`, then **Add new record**, and
+   copy the type, name and value the release printed. Leave this record there for good, because AWS looks for it again
+   whenever it renews the certificate. If a release says that there is no certificate yet, it asks for one and prints the record.
+3. **Release again** once AWS has seen it, usually within half an hour. AWS gives up after 72 hours, and the release then
+   says how to ask again. If it is still waiting after a few hours, look in Netlify for a `CAA` record on `tensors.in`: if
+   there is one, it has to allow `amazon.com` too. There was none on 26 December 2026.
+   This release puts the site live first and then connects the address. If the second part fails, AWS undoes only that
+   part, and the next release tries it again.
+4. **Add the second record** that this release prints. It leads `prep` to our site.
+5. **Release a third time** once the address opens. It checks the new address like the old one. That can take an hour,
+   because whoever asked for the address before the record was there is told "no such address" for that long.
+6. **Try everything there:** `npm run test:live -- https://prep.tensors.in`.
+7. **Move everyone.** Set `MOVED` to `true` in `settings.ts` and release. Whoever opens a page at the old address then lands
+   on the same page at the new one. A tab that is still open there goes on working until its next reload.
+
+Invite people only after step 7. A browser keeps its sign-in, drafts and unsent papers for one address, so whoever used the
+old one signs in again and doesn't find those drafts. What is saved to the account is there. Always give the
+whole link, with `https://`, because API Gateway doesn't answer `http://`.
+
+**To go back,** set `MOVED` to `false` and release. Pages at the old address then open there again. The new address goes
+on working beside it, so leave both records and the stacks as they are. If the new address itself is down, the old one
+still answers, and only step 7 sends people away from it.
+
+**Never release a version from before all this,** one without `MOVED` in `settings.ts`, once the address is connected. It would
+delete the address, and a new one needs another second record in Netlify. Only a release from here on refuses to do that.
+
+AWS renews the certificate by itself, about twice a year, as long as the first record is there.
+
 ## The Claude key
 
 The assistant, the feedback on practice cases and the interviewer in mock interviews are Claude Haiku 5.5, through the
@@ -82,7 +122,8 @@ AWS keeps a half-made one that has to be cleared before another try, and the rel
 
 For when a release breaks something that can't be fixed quickly.
 
-1. Put the last good commit in a folder of its own: `git worktree add ../intern-app-before <commit>`, then
+1. If `prep.tensors.in` is connected, the commit must have `MOVED` in `infra/settings.ts`. An older one deletes that address.
+   Put the last good commit in a folder of its own: `git worktree add ../intern-app-before <commit>`, then
    `cd ../intern-app-before`.
 2. `npm ci`, then `npm --prefix infra ci`.
 3. `AWS_PROFILE=internapp npm run release -- --plan`, read it, and then the same with `--yes`.
@@ -117,6 +158,8 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
   project's.
 - A user pool or CloudFront site of another project that has no `project` tag could be marked as ours, but only if
   someone wrote its id into our files.
+- An API in API Gateway is ours by its tag, and AWS can't limit who gets a tag. One of another project could be marked as
+  ours, but only by a command of its own: our files can't name it. A release can also read the settings of the others' APIs.
 - CDK's lookup role can read most of the account and change nothing. Anyone in the account who may take on roles can
   use it. That is how CDK makes it.
 
@@ -127,8 +170,16 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
 | `internapp-permissions` | The most that a release and our functions may do in the shared account | Almost never |
 | `internapp-toolkit` | The bucket and roles CDK deploys with | Almost never |
 | `internapp-data` | The database with its password and private network, the user pool, the function and small table that limit sign-ups, and the secret for the Claude key | Rarely. It can't be deleted by accident |
-| `internapp-app` | One Lambda function, open to the internet at its own address. It answers `/api` and sends the site's files | Every release |
+| `internapp-domain` | The certificate for `prep.tensors.in`. On its own, because making it waits for a record in Netlify | Never |
+| `internapp-app` | One Lambda function, which answers `/api` and sends the site's files, open to the internet at its own address. In front of it, once there is a certificate, API Gateway with `prep.tensors.in` | Every release |
 
+- **API Gateway only passes things on.** Both addresses reach the same function, and `api/src/gateway.ts` gives the two kinds
+  of request one form, so sign-in, limits and security headers are the same. Limits count by student, and nothing trusts an IP
+  address or the name of the host. It has to be a REST API, the only kind that sends Claude's reply on as it is written.
+- **At most 400 requests a second** through API Gateway, and 800 at once: `REQUESTS` in `settings.ts`, which says why.
+- **When all copies are busy,** Lambda says so with a 429 at the old address. API Gateway makes it a 500 and gives the
+  same answer when our code broke off part-way, perhaps after saving. So we have it add Lambda's own status, as `lambda`.
+  The site asks again for a page or a list after any of these, but sends a save again only if `lambda` is 429.
 - **No CloudFront yet,** because AWS Support has to verify the account before it may be used, which can take days.
 - **The login travels as `x-login`, and every change with a hash of its body,** because CloudFront may be put in front
   for the public launch, and it would need both.
@@ -142,8 +193,8 @@ your own `internapp-admin` sign-in, which can still do everything. AWS has no wa
 - **Before many people arrive at once,** open the forum yourself a minute earlier. That wakes the database. Each reply
   that Claude is writing keeps one of the 40 copies busy. When all are busy, pages and files are refused too. The site
   repeats its own requests up to 3 times, and reloads itself up to twice for a refused file. Someone whose page itself was
-  refused sees AWS's own error and has to reload. Tell a group so before it comes: "If you see an error with 'Rate
-  Exceeded', reload the page."
+  refused sees a short error in curly brackets and has to reload. Tell a group so before it comes: "If you see a line of
+  text in curly brackets, reload the page."
 - **30 new accounts a day, for everyone together.** `SIGN_UPS_PER_DAY` in `settings.ts` stops a script from starting
   thousands of made-up accounts, which Cognito would charge for. It doesn't stop a stranger from using up the 30, and
   then nobody can sign up until midnight in India. It doesn't count emails for a repeated code or a forgotten
@@ -170,12 +221,13 @@ the whole account, so the table counts them only where it says so.
 | [Database requests](https://aws.amazon.com/rds/aurora/pricing/) (Data API) | $0.397 per million | $0 | $0.45 |
 | [Database password and Claude key](https://aws.amazon.com/secrets-manager/pricing/) | $0.40 each, and $0.05 per 10,000 reads | $0.80 | $0.80 |
 | [Lambda](https://aws.amazon.com/lambda/pricing/) | $0.0000133334 per GB-second, and $0.20 per million requests | $0 | $1.40 |
+| [API Gateway](https://aws.amazon.com/api-gateway/pricing/), in front of `prep.tensors.in` | $3.50 per million requests | $0 | $1.05 |
 | [Logs and the Server tab](https://aws.amazon.com/cloudwatch/pricing/) | $0.67 per GB written, $0.03 per GB kept, $0.01 per 1,000 numbers read | $0 | $0.18 |
 | [Data sent out of Lambda](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer), at the EC2 rate | $0.1093 per GB after 100 GB a month free for the whole account. Data coming in is free | $0 | $0 inside the free allowance, or about $0.35 |
 | [Uploaded releases in S3](https://aws.amazon.com/s3/pricing/) | $0.025 per GB, $0.005 per 1,000 uploads | $0.01 | $0.02 |
 | [Accounts](https://aws.amazon.com/cognito/pricing/) (Cognito Lite) | $0.0055 a student after 10,000 free | $0 | $0 inside the free allowance, or $0.11 |
 | [Sign-up limit](https://aws.amazon.com/dynamodb/pricing/on-demand/) (DynamoDB) | $0.71 per million writes | $0 | $0 |
-| **Total** | | **about $0.95** | **about $26 to $38** |
+| **Total** | | **about $0.95** | **about $27 to $39** |
 
 The 20-tester column is a guess, not a measurement: 200 requests a day each and normal use of Claude, with 5
 questions to the database per request, and the database in use 4 hours a day for 30 days at 0.5 to 1 unit.
@@ -273,7 +325,7 @@ AWS never stops at an amount by itself. Only the first one below has a ceiling. 
 | Something keeps the database awake all month | $66 at half a unit, $263 at the 2 units it can't go above |
 | Someone without an account opens the sign-in page all month to wake the database | About $95, by waiting each time until it sleeps again, because it works hardest just after waking. Asking more often costs less: it then stays awake at half a unit, and each copy of the API asks it once a minute at most, which adds under $10 |
 | Someone downloads our largest file as fast as our 40 copies allow, 400 times a second | About $540 a day, and about $13,000 if nobody stops it for a month. It also uses up the free 100 GB the other projects share |
-| Someone sends the API 400 requests a second all month | About $2,850: $1,380 for the time, $210 for the requests, $140 for the data and up to about $1,100 for the log. Lambda refuses anything faster, and refusing is free |
+| Someone sends the API 400 requests a second all month | About $2,850: $1,380 for the time, $210 for the requests, $140 for the data and up to about $1,100 for the log. Lambda refuses anything faster, and refusing is free. Through `prep.tensors.in` it is about $3,100 more for API Gateway |
 | Someone floods sign-up all month | About $600, mostly for the table that counts sign-ups. No extra accounts are made |
 
 ### Switch the site off

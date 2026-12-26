@@ -3,8 +3,9 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
 import { DataStack } from '../data-stack'
-import { APP, DATA, DEPLOY_POLICIES, FUNCTION_LIMIT, NEVER, PERMISSIONS, PermissionsStack } from '../permissions-stack'
-import { COPIES, REGION } from '../settings'
+import { DomainStack } from '../domain-stack'
+import { APP, DATA, DEPLOY_POLICIES, DOMAIN, FUNCTION_LIMIT, GATEWAY, NEVER, PERMISSIONS, PermissionsStack } from '../permissions-stack'
+import { COPIES, REGION, SITE_HOST } from '../settings'
 
 /* Works out AWS's yes or no from the policies themselves, for everything a deploy does. */
 
@@ -13,7 +14,8 @@ const app = new App()
 const env = { account: ACCOUNT, region: REGION }
 const permissionsStack = new PermissionsStack(app, PERMISSIONS, { env, othersNetworks: ['vpc-shop', 'vpc-blog'] })
 const data = new DataStack(app, DATA, { env, copies: COPIES })
-const ours = [data, new AppStack(app, APP, { env, data, copies: COPIES })]
+const certificate = `arn:aws:acm:${REGION}:${ACCOUNT}:certificate/1`
+const ours = [data, new AppStack(app, APP, { env, data, copies: COPIES, certificate }), new DomainStack(app, DOMAIN, { env })]
 Tags.of(app).add('project', 'internapp')
 const permissions = Template.fromStack(permissionsStack)
 const templates = ours.map((stack) => Template.fromStack(stack))
@@ -40,8 +42,8 @@ type Facts = Record<string, string | undefined>
 function holds(condition: Statement['Condition'], facts: Facts) {
   return Object.entries(condition ?? {}).every(([operator, wanted]) =>
     Object.entries(wanted).every(([key, value]) => {
-      expect(['StringEquals', 'StringEqualsIfExists', 'ArnEquals']).toContain(operator)
-      if (facts[key] === undefined) return operator === 'StringEqualsIfExists'
+      expect(['StringEquals', 'StringEqualsIfExists', 'ArnEquals', 'ForAllValues:StringEquals']).toContain(operator)
+      if (facts[key] === undefined) return operator === 'StringEqualsIfExists' || operator === 'ForAllValues:StringEquals'
       // The only reference in a condition is the limit's own address.
       const allowed = [value].flat().map((v) => (typeof v === 'string' ? v : LIMIT))
       return allowed.includes(facts[key])
@@ -62,6 +64,9 @@ const allows = (statements: Statement[], action: string, resource: string, facts
 
 const at = (service: string, resource: string) => `arn:aws:${service}:${REGION}:${ACCOUNT}:${resource}`
 const global = (service: string, resource: string) => `arn:aws:${service}::${ACCOUNT}:${resource}`
+const gateway = (path: string) => `arn:aws:apigateway:${REGION}::/${path}`
+/** A thing inside our API, and the same in another project's. AWS counts the API's tags as its own. */
+const inApi = (path = ''): [string, string] => [gateway(`restapis/a1${path}`), gateway(`restapis/b2${path}`)]
 
 /** Nothing on it yet, and our tag in the request. */
 const NEW: Facts = { 'aws:RequestTag/project': 'internapp', 'iam:PermissionsBoundary': LIMIT }
@@ -216,6 +221,55 @@ const NEEDS: Record<string, Need> = {
       'cognito-idp:CreateUserPoolClient cognito-idp:DescribeUserPoolClient cognito-idp:ListUserPoolClientSecrets ' +
       'cognito-idp:UpdateUserPoolClient cognito-idp:DeleteUserPoolClient',
   },
+  'AWS::CertificateManager::Certificate': {
+    on: [at('acm', 'certificate/1'), at('acm', 'certificate/2')],
+    create: 'acm:AddTagsToCertificate acm:DescribeCertificate',
+    later:
+      'acm:DescribeCertificate acm:ListTagsForCertificate acm:AddTagsToCertificate acm:RemoveTagsFromCertificate ' +
+      'acm:UpdateCertificateOptions acm:DeleteCertificate',
+    read: 'acm:RequestCertificate',
+  },
+  // The schemas name every kind of request for each. These are the ones that API Gateway's own list has for them.
+  'AWS::ApiGateway::RestApi': {
+    on: inApi(),
+    create: '',
+    later: 'apigateway:PATCH apigateway:PUT apigateway:DELETE',
+  },
+  'AWS::ApiGateway::Resource': {
+    on: inApi('/resources/r1'),
+    create: '',
+    later: 'apigateway:POST apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::Method': {
+    on: inApi('/resources/r1/methods/ANY/integration'),
+    create: '',
+    later: 'apigateway:PUT apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::GatewayResponse': {
+    on: inApi('/gatewayresponses/DEFAULT_5XX'),
+    create: '',
+    later: 'apigateway:PUT apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::Deployment': {
+    on: inApi('/deployments'),
+    create: '',
+    later: 'apigateway:POST apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::Stage': {
+    on: inApi('/stages/live'),
+    create: '',
+    later: 'apigateway:POST apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::DomainName': {
+    on: [gateway(`domainnames/${SITE_HOST}`), gateway('domainnames/shop.example')],
+    create: 'apigateway:GET',
+    later: 'apigateway:GET apigateway:PATCH apigateway:DELETE',
+  },
+  'AWS::ApiGateway::BasePathMapping': {
+    on: [gateway(`domainnames/${SITE_HOST}/basepathmappings/(none)`), gateway('domainnames/shop.example/basepathmappings/(none)')],
+    create: 'apigateway:POST',
+    later: 'apigateway:GET apigateway:PATCH apigateway:DELETE',
+  },
   // From here on: not in our stacks now, but the public launch will put CloudFront in front.
   'AWS::S3::Bucket': {
     on: [`arn:aws:s3:::${APP}-files-x`, 'arn:aws:s3:::shop'],
@@ -286,6 +340,8 @@ test('it finds its files, its own version number and its first role from AWS', (
   expect(allows(deploy, 'ssm:GetParameters', at('ssm', 'parameter/cdk-bootstrap/internapp/version'))).toBe(true)
   const linked = global('iam', 'role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS')
   expect(allows(deploy, 'iam:CreateServiceLinkedRole', linked, facts)).toBe(true)
+  const forGateway = global('iam', 'role/aws-service-role/ops.apigateway.amazonaws.com/AWSServiceRoleForAPIGateway')
+  expect(allows(deploy, 'iam:CreateServiceLinkedRole', forGateway, { 'iam:AWSServiceName': 'ops.apigateway.amazonaws.com' })).toBe(true)
   expect(allows(deploy, 'iam:PassRole', NEEDS['AWS::IAM::Role'].on[0], { 'iam:PassedToService': 'lambda.amazonaws.com' })).toBe(true)
   for (const group of ['cluster-pg:default.aurora-postgresql17', 'pg:default.aurora-postgresql17', 'og:default:aurora-postgresql-17']) {
     expect(allows(deploy, 'rds:CreateDBInstance', at('rds', group))).toBe(true)
@@ -305,6 +361,30 @@ test('another project’s network can’t be changed, even with no tag on it', (
   }
   for (const action of ['CreateTags', 'ModifyVpcAttribute', 'DeleteVpc', 'CreateSecurityGroup']) {
     expect(allows(deploy, `ec2:${action}`, at('ec2', 'vpc/vpc-blog'), OURS)).toBe(false)
+  }
+})
+
+test('it can ask for a certificate for our address and for no other', () => {
+  const ask = (host: string) => allows(deploy, 'acm:RequestCertificate', '*', { 'acm:DomainNames': host })
+  expect([SITE_HOST, 'tensors.in', '*.tensors.in', 'shop.example'].map(ask)).toEqual([true, false, false, false])
+})
+
+test('it can make an API with our name, read it, tag it and see that it is gone, and nothing that is shared', () => {
+  const name = (value: string) => ({ 'apigateway:Request/ApiName': value })
+  expect(allows(deploy, 'apigateway:POST', gateway('restapis'), name(GATEWAY))).toBe(true)
+  expect(allows(deploy, 'apigateway:POST', gateway('restapis'), name('shop'))).toBe(false)
+  for (const action of ['POST', 'AddCertificateToDomain']) expect(allows(deploy, `apigateway:${action}`, gateway('domainnames'))).toBe(true)
+  expect(allows(deploy, 'apigateway:AddCertificateToDomain', gateway('domainnames/shop.example'))).toBe(false)
+  expect(allows(deploy, 'apigateway:GET', gateway('restapis/a1'))).toBe(true)
+  const tags = gateway('tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Frestapis%2Fa1')
+  expect(allows(deploy, 'apigateway:PUT', tags, NEW)).toBe(true)
+  expect(allows(deploy, 'apigateway:PUT', tags, { 'aws:RequestTag/project': 'shop' })).toBe(false)
+  const everything: Statement[] = [{ Effect: 'Allow', Action: '*', Resource: '*' }, ...policy(NEVER)]
+  for (const path of ['account', 'usageplans', 'apikeys', 'vpclinks', 'apis', 'apis/h1', 'domainnames/shop.example', `domainnames/${SITE_HOST}fo`]) {
+    for (const action of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(allows(deploy, `apigateway:${action}`, gateway(path), OURS), path).toBe(false)
+      expect(allows(everything, `apigateway:${action}`, gateway(path), OURS), path).toBe(false)
+    }
   }
 })
 
@@ -335,7 +415,7 @@ test('some things stay refused, whatever else a role is given later', () => {
     ['iam:CreatePolicyVersion', LIMIT],
   ]
   expect(never.filter(([action, resource]) => allows(everything, action, resource)).map(([action]) => action)).toEqual([])
-  for (const stack of [DATA, APP]) {
+  for (const stack of [DATA, APP, DOMAIN]) {
     for (const action of ['CreateChangeSet', 'ExecuteChangeSet', 'DeleteChangeSet', 'DeleteStack', 'UpdateTerminationProtection']) {
       expect(allows(everything, `cloudformation:${action}`, at('cloudformation', `stack/${stack}/1`))).toBe(true)
     }

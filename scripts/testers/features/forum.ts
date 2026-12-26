@@ -3,7 +3,7 @@ import { lacks, Mismatch, same, shows } from '../check'
 import { TESTERS } from '../people'
 import type { Feature, Person } from '../visit'
 
-const NAMED = 'How long should a resume be?'
+const NAMED = 'Is a 100% score enough, or C++ too?'
 const SECRET = 'My first interview went badly'
 
 const main = (who: Person) => who.page.getByRole('main')
@@ -36,7 +36,7 @@ export const forum: Feature = {
     })
     await check('Bala finds it by searching, with her name on it', async () => {
       await bala.go('/forum')
-      await bala.page.getByLabel('Search posts').fill('resume')
+      await bala.page.getByLabel('Search posts').fill('100% C++ enough,')
       await bala.page.getByRole('link', { name: NAMED }).click()
       await shows(topOf(bala), 'Asha Tester (ZZ24B101)')
     })

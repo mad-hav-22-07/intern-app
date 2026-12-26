@@ -56,19 +56,23 @@ async function sendOnce(method: string, path: string, payload: string | undefine
 
   if (res.ok) return res
   const text = await res.text().catch(() => null)
-  const error = errorIn(text)
-  // Every refusal of ours has an `error`. Without one, Lambda refused it before our code ran.
-  if (res.status === 429 && text !== null && !error) {
+  const { error, lambda } = bodyOf(text)
+  // Every refusal of ours has an `error`. Without one, Lambda refused it before our code ran, or API Gateway did in front
+  // of it. When Lambda has no room, API Gateway answers a 5xx with Lambda's own status in `lambda`. It does so too when our
+  // code broke off, perhaps after saving, so then only a request that changes nothing may go again.
+  const refused = res.status === 429 || (lambda !== undefined && (lambda === '429' || method === 'GET'))
+  if (refused && text !== null && !error) {
     throw new ApiError(429, SITE_BUSY, 'Too many students are using the site right now. Wait a minute and try again.')
   }
   throw new ApiError(res.status, error?.code ?? 'unknown', error?.message ?? 'Something broke on our side. Try again.')
 }
 
-function errorIn(text: string | null): ApiErrorBody['error'] | undefined {
+/** `lambda` is only in the answers that `infra/app-stack.ts` has API Gateway give by itself. */
+function bodyOf(text: string | null): Partial<ApiErrorBody> & { lambda?: string } {
   try {
-    return (JSON.parse(text ?? '') as Partial<ApiErrorBody> | null)?.error
+    return JSON.parse(text ?? '') ?? {}
   } catch {
-    return undefined
+    return {}
   }
 }
 

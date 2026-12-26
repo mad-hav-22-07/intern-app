@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -23,6 +23,11 @@ type World = {
   losses?: string[]
   /** What the sign-up function answers. */
   signUp?: unknown
+  outputs?: Record<string, string>
+  /** What the site's stack gives out as well, once it is deployed with our own address. */
+  connects?: Record<string, string>
+  /** The account was prepared before API Gateway came into the permissions. */
+  oldSetUp?: boolean
   /** The first command that contains this text fails. */
   failAt?: string
 }
@@ -42,8 +47,12 @@ else if (line.startsWith('aws ec2 describe-vpcs')) say({ Vpcs: Array.from({ leng
 else if (line.startsWith('aws service-quotas get-service-quota --service-code vpc --quota-code L-F678F1CE')) say({ Quota: { Value: 5 } })
 else if (line.startsWith('aws rds describe-orderable-db-instance-options --engine aurora-postgresql --engine-version 17.7 --db-instance-class db.serverless'))
   say({ OrderableDBInstanceOptions: world.zones.length ? [{ AvailabilityZones: world.zones.map((Name) => ({ Name })) }] : [] })
-else if (line.startsWith('aws cloudformation describe-stack-resources')) say({ StackResources: world.resources })
-else if (line.startsWith('aws lambda invoke')) {
+else if (line.startsWith('aws cloudformation get-template --stack-name internapp-permissions ')) {
+  say({ TemplateBody: { Resources: { DeployTagged: { Action: world.oldSetUp ? 'acm:DescribeCertificate' : 'apigateway:POST' } } } })
+} else if (line.startsWith('aws cloudformation describe-stack-resources')) say({ StackResources: world.resources })
+else if (line.startsWith('aws acm describe-certificate --certificate-arn arn:aws:acm:1 ')) {
+  say({ Certificate: { DomainValidationOptions: [{ ResourceRecord: { Name: '_a1.prep.tensors.in.', Type: 'CNAME', Value: '_b2.acm-validations.aws.' } }] } })
+} else if (line.startsWith('aws lambda invoke')) {
   const event = JSON.parse(process.argv[process.argv.indexOf('--payload') + 1])
   if (!line.includes('--function-name internapp-data-PreSignUp1 ') || event.request.userAttributes.email.endsWith('@smail.iitm.ac.in')) process.exit(1)
   writeFileSync(process.argv[process.argv.indexOf('--payload') + 2], JSON.stringify(world.signUp))
@@ -60,8 +69,9 @@ else if (line.startsWith('aws lambda invoke')) {
     console.error('\\u001b[31mFound ' + losses.length + ' destructive change(s) (--fail-on=destructive):\\n' + losses.map((l) => '  ' + l).join('\\n') + '\\n\\u001b[39m')
     process.exit(1)
   }
-  const deployed = /cdk --app=cdk.out deploy (\\S+)/.exec(line)?.[1]
-  if (deployed) writeFileSync(process.env.WORLD, JSON.stringify({ ...world, stacks: [...world.stacks, deployed] }))
+  const [, folder, deployed] = /cdk --app=(\\S+) deploy (\\S+)/.exec(line) ?? []
+  const outputs = { ...world.outputs, ...(deployed === 'internapp-app' && folder === 'cdk.out' && world.connects) }
+  if (deployed) writeFileSync(process.env.WORLD, JSON.stringify({ ...world, outputs, stacks: [...world.stacks, deployed] }))
 }
 `
 
@@ -78,6 +88,9 @@ beforeEach(async () => {
   }
   writeFileSync(join(folder, 'package.json'), '{"type":"commonjs"}')
   site = createServer((request, response) => {
+    if (wrong.moved && request.url!.startsWith('/forum') && request.headers.host!.startsWith('127.')) {
+      return response.writeHead(302, { location: `${wrong.moved}${request.url}` }).end()
+    }
     if (request.url === '/api/health') return response.end('{"ok":true}')
     if (request.method === 'POST') return response.writeHead(401).end('{"error":{"code":"signed_out"}}')
     if (request.url === '/assets/index-a_B-1.js') {
@@ -103,33 +116,45 @@ const SIGN_UP = {
   PhysicalResourceId: 'internapp-data-PreSignUp1',
   ResourceStatus: 'CREATE_COMPLETE',
 }
+const CERTIFICATE = {
+  LogicalResourceId: 'Certificate1',
+  ResourceType: 'AWS::CertificateManager::Certificate',
+  PhysicalResourceId: 'arn:aws:acm:1',
+  ResourceStatus: 'CREATE_IN_PROGRESS',
+}
+const portOf = () => (site.address() as AddressInfo).port
+/** What the site's stack gives out once our own address is connected. The stand-in answers for both. */
+const connected = () => ({ DomainUrl: `http://localhost:${portOf()}`, DomainTarget: 'd-1.execute-api.ap-south-1.amazonaws.com' })
 
 async function start(script: string, changes: World = {}, typed = 'yes\n', env: Record<string, string> = {}, flags: string[] = []) {
-  const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}`
+  const url = `http://127.0.0.1:${portOf()}`
   const world = {
     arn: 'arn:aws:iam::000000000000:user/internapp-admin',
     freeCopies: 1000,
     stacks: ['internapp-toolkit'],
-    status: {},
-    resources: [SIGN_UP],
+    resources: [SIGN_UP, CERTIFICATE],
     networks: 1,
     zones: ['ap-south-1a', 'ap-south-1b', 'ap-south-1c'],
     losses: [],
     signUp: { errorType: 'Error', errorMessage: 'Accounts are limited to roll-number @smail.iitm.ac.in addresses.', trace: [] },
+    ...changes,
+    status: { 'internapp-domain': 'CREATE_IN_PROGRESS', ...changes.status },
     outputs: {
       DatabaseName: 'internapp',
       ClusterArn: 'cluster',
       SecretArn: 'secret',
       ClientId: 'client1',
       SiteUrl: url,
+      FunctionUrl: url,
+      ...changes.outputs,
     },
-    ...changes,
   }
   const files = { WORLD: join(folder, 'world.json'), DONE: join(folder, 'done.txt') }
   writeFileSync(files.WORLD, JSON.stringify(world))
   writeFileSync(files.DONE, '')
   const { AWS_REGION: _r, AWS_DEFAULT_REGION: _d, AWS_PROFILE: _p, AWS_ACCESS_KEY_ID: _k, ...clean } = process.env
   const child = spawn(process.execPath, ['--import', 'tsx', script, ...flags], {
+    // Packages are found from here, also for a copy of the script that is somewhere else.
     cwd: join(process.cwd(), 'infra'),
     env: { ...clean, ...files, PATH: `${folder}${delimiter}${process.env.PATH}`, CHECK_WAIT_MS: '1', ...env },
   })
@@ -141,6 +166,7 @@ async function start(script: string, changes: World = {}, typed = 'yes\n', env: 
   return { code, said, done: readFileSync(files.DONE, 'utf8').trim().split('\n').filter(Boolean) }
 }
 
+const NEW_DOMAIN = 'npx cdk --app=cdk.out diff internapp-domain --exclusively --method=template --fail-on=destructive'
 const diffs = (data: string, app: string) => [
   `npx cdk --app=cdk.out diff internapp-data --exclusively --method=${data} --fail-on=destructive`,
   `npx cdk --app=cdk.out diff internapp-app --exclusively --method=${app} --fail-on=destructive`,
@@ -151,9 +177,13 @@ const DEPLOYED = [
   'DB_NAME=internapp npm run db:live',
   'npx cdk --app=cdk.out deploy internapp-app --exclusively --require-approval=never',
 ]
-const SHOWN = [...BUILT, ...diffs('template', 'template')]
-const IN_ORDER = [...SHOWN, ...DEPLOYED]
-const LIVE = ['internapp-toolkit', 'internapp-data', 'internapp-app']
+const ASKED = [
+  'npx cdk --app=cdk.out deploy internapp-domain --exclusively --require-approval=never --method=prepare-change-set --change-set-name=internapp-certificate',
+  'aws cloudformation execute-change-set --stack-name=internapp-domain --change-set-name=internapp-certificate',
+]
+const SHOWN = [...BUILT, ...diffs('template', 'template'), NEW_DOMAIN]
+const IN_ORDER = [...SHOWN, ...DEPLOYED, ...ASKED]
+const LIVE = ['internapp-toolkit', 'internapp-data', 'internapp-app', 'internapp-domain']
 
 test('a release does every step in order, and the same again the second time', async () => {
   const first = await start('release.ts')
@@ -188,7 +218,7 @@ test.each(['no\n', '\n', ''])('typing %j changes nothing', async (typed) => {
 
 test('it stops where a step fails', async () => {
   const { code, said, done } = await start('release.ts', { failAt: 'db:live' })
-  expect(done).toEqual(IN_ORDER.slice(0, 6))
+  expect(done).toEqual(IN_ORDER.slice(0, 7))
   expect(said).toContain('"Updating the database tables" failed, and nothing after it ran.')
   expect(code).toBe(1)
 })
@@ -382,6 +412,128 @@ test.each([
   expect(said).toContain(`this check failed: ${what}`)
   expect(said).not.toContain('It is live')
   expect(code).toBe(1)
+})
+
+/* Our own address, in the order it comes to life. */
+
+const RECORD = ['  Type:  CNAME', '  Name:  _a1.prep', '  Value: _b2.acm-validations.aws']
+const POINTS = ['  Type:  CNAME', '  Name:  prep', '  Value: d-1.execute-api.ap-south-1.amazonaws.com']
+const records = (said: string) => said.split('\n').filter((line) => /^  (Type|Name|Value): /.test(line))
+const ready = (outputs = {}): World => ({
+  stacks: LIVE,
+  status: { 'internapp-domain': 'CREATE_COMPLETE' },
+  outputs: { CertificateArn: 'arn:aws:acm:1', ...outputs },
+})
+
+test('the first release asks for the certificate without waiting for it, and shows the record that proves the domain', async () => {
+  const { code, said, done } = await start('release.ts')
+  expect(done.slice(-2)).toEqual(ASKED)
+  expect(records(said)).toEqual(RECORD)
+  expect(said).toContain('its list then shows _a1.prep.tensors.in.')
+  expect(code).toBe(0)
+})
+
+test('while the certificate waits, the site is released without the address and the record is shown again', async () => {
+  for (const flags of [['--plan'], ['--yes']]) {
+    const { code, said, done } = await run(flags, { stacks: LIVE })
+    expect(done).toEqual([...BUILT, ...diffs('change-set', 'auto'), ...(flags[0] === '--yes' ? DEPLOYED : [])])
+    expect(records(said)).toEqual(RECORD)
+    expect(code).toBe(0)
+  }
+})
+
+test('a certificate that never came does not stop the site, and is said how to clear', async () => {
+  const { code, said } = await run(['--yes'], { stacks: LIVE, status: { 'internapp-domain': 'ROLLBACK_COMPLETE' } })
+  expect(code).toBe(0)
+  expect(commands(said)).toEqual([
+    'aws cloudformation delete-stack --stack-name internapp-domain',
+    'aws cloudformation wait stack-delete-complete --stack-name internapp-domain',
+  ])
+})
+
+const CONNECTS = [...BUILT.slice(0, 2), `${BUILT[2]} --context=certificate=arn:aws:acm:1`, 'npx cdk synth --quiet --output=cdk.out/site']
+const SITE_FIRST = 'npx cdk --app=cdk.out/site deploy internapp-app --exclusively --require-approval=never'
+
+test('with the certificate the site goes live first, then the address is connected, and the record that leads to it is shown', async () => {
+  const plan = await run(['--plan'], ready())
+  expect(plan.said).toContain('The release connects the address')
+  // Nobody has added the record yet, so nothing answers there.
+  const { code, said, done } = await run(['--yes'], { ...ready(), connects: { ...connected(), DomainUrl: 'http://127.0.0.1:9' } })
+  expect(done).toEqual([...CONNECTS, ...diffs('change-set', 'auto'), ...DEPLOYED.slice(0, 2), SITE_FIRST, DEPLOYED[2]])
+  expect(records(said)).toEqual(POINTS)
+  expect(said).toContain(`It is live at http://127.0.0.1:${portOf()}`)
+  expect(code).toBe(0)
+})
+
+test('when API Gateway fails, the new version of the site is live and checked all the same', async () => {
+  const { code, said, done } = await run(['--yes'], { ...ready(), failAt: '--app=cdk.out deploy internapp-app' })
+  expect(done.at(-1)).toBe(SITE_FIRST)
+  expect(said).toMatch(/A saved change reaches the API[^\n]+ works[^]+The site is live at [^]+"Connecting prep.tensors.in" failed/)
+  expect(code).toBe(1)
+})
+
+test('without the permissions for API Gateway the site goes out without the address, and it says what to run', async () => {
+  for (const flags of [['--plan'], ['--yes']]) {
+    const { code, said, done } = await run(flags, { ...ready(), oldSetUp: true })
+    expect(done).toEqual([...BUILT, ...diffs('change-set', 'auto'), ...(flags[0] === '--yes' ? DEPLOYED : [])])
+    expect(said).toContain('Run this once: npm --prefix infra run bootstrap')
+    expect(code).toBe(0)
+  }
+})
+
+test.each(['ROLLBACK_IN_PROGRESS', 'DELETE_IN_PROGRESS', 'DELETE_FAILED'])('no record is asked for while the certificate is in %s', async (state) => {
+  const { code, said } = await run(['--yes'], { stacks: LIVE, status: { 'internapp-domain': state } })
+  expect(records(said)).toEqual([])
+  expect(said).toContain(`is in ${state}. Add no record now.`)
+  expect(code).toBe(0)
+})
+
+test('once the address answers it is checked like the first one, and the next step is the live test', async () => {
+  const { code, said, done } = await run(['--yes'], { ...ready(connected()), oldSetUp: true })
+  expect(done).toEqual([...CONNECTS.slice(0, 3), ...diffs('change-set', 'auto'), ...DEPLOYED])
+  expect(said).toContain(`npm run test:live -- ${connected().DomainUrl}`)
+  expect(said.split('A saved change reaches the API')).toHaveLength(3)
+  expect(records(said)).toEqual([])
+  expect(code).toBe(0)
+})
+
+test('a release never takes away an address that is in use', async () => {
+  for (const world of [{ stacks: LIVE.slice(0, 3) }, { stacks: LIVE, status: { 'internapp-domain': 'DELETE_FAILED' } }]) {
+    const { code, said, done } = await run(['--yes'], { ...world, outputs: connected() })
+    expect({ code, done }).toEqual({ code: 1, done: [] })
+    expect(said).toContain('this release would take it off')
+  }
+})
+
+/** The release with MOVED turned on in its settings. */
+async function runMoved(world: World) {
+  const copy = join(folder, 'infra')
+  mkdirSync(copy)
+  writeFileSync(join(copy, 'package.json'), '{"type":"module"}')
+  for (const name of ['release.ts', 'aws.ts', 'settings.ts']) {
+    const text = readFileSync(join(process.cwd(), 'infra', name), 'utf8')
+    writeFileSync(join(copy, name), name === 'settings.ts' ? text.replace(/MOVED = \w+/, 'MOVED = true') : text)
+  }
+  return start(join(copy, 'release.ts'), world, '', {}, ['--yes'])
+}
+
+test('the site moves only to an address that answers', async () => {
+  const { code, said, done } = await runMoved(ready({ ...connected(), DomainUrl: 'http://127.0.0.1:9' }))
+  expect({ code, done }).toEqual({ code: 1, done: [] })
+  expect(said).toContain("that doesn't answer")
+})
+
+test('after the move the old address must lead to the same page at the new one', async () => {
+  const { DomainUrl } = connected()
+  const world = ready({ ...connected(), SiteUrl: DomainUrl })
+  const stays = await runMoved(world)
+  expect(stays.said).toContain('this check failed: A page at the old address leads to the new one')
+  expect(stays.code).toBe(1)
+  rmSync(join(folder, 'infra'), { recursive: true })
+  wrong = { moved: DomainUrl }
+  const { code, said } = await runMoved(world)
+  expect(said).toContain(`It is live at ${DomainUrl}`)
+  expect(code).toBe(0)
 })
 
 test('the setup is made under our own names, with its limits first', async () => {

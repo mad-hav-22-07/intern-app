@@ -1,4 +1,4 @@
-import type { APIGatewayProxyEventV2, Context } from 'aws-lambda'
+import type { APIGatewayProxyEvent, APIGatewayProxyEventV2, Context } from 'aws-lambda'
 import { createHash, createSign, generateKeyPairSync, randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import http, { createServer } from 'node:http'
@@ -26,7 +26,7 @@ const keys = createServer((request, response) => {
   response.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' }] }))
 })
 
-type Handler = (event: APIGatewayProxyEventV2, out: Writable, context: Context) => Promise<void>
+type Handler = (event: APIGatewayProxyEventV2 | APIGatewayProxyEvent, out: Writable, context: Context) => Promise<void>
 let handler: Handler
 
 /* What Lambda gives a function that streams, from its own source: https://github.com/aws/aws-lambda-nodejs-runtime-interface-client */
@@ -144,10 +144,16 @@ function login(roll: string, changes: object = {}, key = privateKey) {
   return `${text}.${createSign('RSA-SHA256').update(text).sign(key, 'base64url')}`
 }
 
-type Asked = { token?: string; body?: object; headers?: Record<string, string> }
+type Asked = { token?: string; body?: object; headers?: Record<string, string>; to?: Handler }
+
+function queryOf(search: string) {
+  const query: Record<string, string[]> = {}
+  for (const [name, value] of new URLSearchParams(search)) (query[name] ??= []).push(value)
+  return query
+}
 
 /** One request as Lambda gets it from the function's address. */
-async function send(method: string, path: string, { token, body, headers }: Asked = {}, out = new Wire()) {
+async function send(method: string, path: string, { token, body, headers, to = handler }: Asked = {}, out = new Wire()) {
   const [rawPath, rawQueryString = ''] = path.split('?')
   const text = body && JSON.stringify(body)
   const event: APIGatewayProxyEventV2 = {
@@ -155,7 +161,10 @@ async function send(method: string, path: string, { token, body, headers }: Aske
     routeKey: '$default',
     rawPath,
     rawQueryString,
-    ...(rawQueryString && { queryStringParameters: Object.fromEntries(new URLSearchParams(rawQueryString)) }),
+    // Lambda puts a comma between values of the same name.
+    ...(rawQueryString && {
+      queryStringParameters: Object.fromEntries(Object.entries(queryOf(rawQueryString)).map(([name, values]) => [name, values.join(',')])),
+    }),
     headers: {
       host: 'abc.lambda-url.ap-south-1.on.aws',
       'x-amz-content-sha256': createHash('sha256').update(text ?? '').digest('hex'),
@@ -181,7 +190,48 @@ async function send(method: string, path: string, { token, body, headers }: Aske
     ...(text && { body: Buffer.from(text).toString('base64') }),
     isBase64Encoded: Boolean(text),
   }
-  await handler(event, out, { awsRequestId: randomUUID() } as Context)
+  await to(event, out, { awsRequestId: randomUUID() } as Context)
+  return readReply(out)
+}
+
+const SITE = 'prep.tensors.in'
+const inCapitals = (name: string) => name.replace(/(^|-)[a-z]/g, (part) => part.toUpperCase())
+
+/**
+ * The same request as API Gateway gives it to Lambda: header names as the browser wrote them, and everything twice.
+ * https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html
+ */
+async function sendToSite(method: string, address: string, { token, body, headers, to = handler }: Asked = {}, out = new Wire()) {
+  const [path, search = ''] = address.split('?')
+  const text = body && JSON.stringify(body)
+  const single = {
+    Host: SITE,
+    'X-Forwarded-For': '203.0.113.7',
+    ...(token && { 'x-login': `Bearer ${token}` }),
+    ...(text && { 'Content-Type': 'application/json' }),
+    ...Object.fromEntries(Object.entries(headers ?? {}).map(([name, value]) => [inCapitals(name), value])),
+  }
+  const query = queryOf(search)
+  const event = {
+    resource: path === '/' ? '/' : '/{proxy+}',
+    path,
+    httpMethod: method,
+    headers: single,
+    multiValueHeaders: Object.fromEntries(Object.entries(single).map(([name, value]) => [name, [value]])),
+    queryStringParameters: search ? Object.fromEntries(Object.entries(query).map(([name, values]) => [name, values.at(-1)!])) : null,
+    multiValueQueryStringParameters: search ? query : null,
+    pathParameters: path === '/' ? null : { proxy: path.slice(1) },
+    stageVariables: null,
+    requestContext: {
+      accountId: '000000000000', apiId: 'a1', authorizer: null, domainName: SITE, domainPrefix: 'prep', httpMethod: method,
+      identity: { sourceIp: '203.0.113.7', userAgent: 'Mozilla/5.0' } as APIGatewayProxyEvent['requestContext']['identity'],
+      path, protocol: 'HTTP/1.1', requestId: randomUUID(), requestTimeEpoch: 1798711200000, resourceId: 'r1',
+      resourcePath: path === '/' ? '/' : '/{proxy+}', stage: 'live',
+    },
+    body: text ?? null,
+    isBase64Encoded: false,
+  } satisfies APIGatewayProxyEvent
+  await to(event, out, { awsRequestId: randomUUID() } as Context)
   return readReply(out)
 }
 
@@ -432,4 +482,138 @@ test('the site answers while the database sleeps, and writes nothing to the log'
     aurora.sleep(0)
     log.mockRestore()
   }
+})
+
+/* The same function behind API Gateway, at the site's own address. */
+
+/** Without what is new in every answer: the count of requests left, and its clock. */
+const lasting = ({ headers, ...rest }: Reply) => ({
+  ...rest,
+  headers: Object.fromEntries(Object.entries(headers).filter(([name]) => !/^(date|x-ratelimit-.+)$/.test(name))),
+})
+
+test('both addresses answer the same, whatever is asked', async () => {
+  const token = login('zz24b110')
+  const [script, font] = [built('br')[0], built('identity')[0]]
+  const br = { 'accept-encoding': 'gzip, deflate, br, zstd' }
+  const asked: [string, string, Asked?][] = [
+    ...['/', '/forum', '/forum?q=a&q=b', '/live', '/live/forum', '//assets/x.js', '/../lambda.mjs', '/%2e%2e/x', '/%zz', '/\u0000', '/caf\u00e9', '/a%20b/%F0%9F%99%82']
+      .map((path): [string, string] => ['GET', path]),
+    ['HEAD', '/forum'], ['POST', '/forum', { body: {} }], ['DELETE', '/'],
+    ['GET', `/assets/${script}`, { headers: br }], ['GET', `/assets/${script}`, { headers: { 'accept-encoding': 'gzip' } }], ['GET', `/assets/${script}`],
+    ['HEAD', `/assets/${script}`, { headers: br }], ['GET', `/assets/${font}`, { headers: br }],
+    ['GET', '/assets/nothing-here.js'], ['GET', '/assets/..%2f..%2flambda.mjs'], ['GET', '/live/assets/x.js'],
+    ['GET', '/api/health'], ['HEAD', '/api/health'], ['GET', '/api'], ['GET', '/api/%zz'], ['GET', '/live/api/health'], ['OPTIONS', '/api/health'],
+    ['GET', '/api/me'], ['GET', '/api/me', { token }], ['GET', '/api/me', { headers: { authorization: `Bearer ${token}` } }],
+    ['GET', '/api/me', { token: 'nope' }], ['GET', '/api/nothing-here', { token }],
+    ['GET', '/api/forum/posts?q=optiver,+first%20%26%20last&sort=new', { token }], ['GET', '/api/forum/posts?limit=many', { token }],
+    ['GET', '/api/forum/posts?sort=new&sort=top', { token }], ['GET', '/api/forum/posts/not-an-id', { token }],
+    ['POST', '/api/forum/posts', { token, body: { title: '' } }], ['POST', '/api/forum/posts', { token }],
+    ['PATCH', '/api/me/profile', { token, body: { name: 'R\u00e9sum\u00e9 \ud83d\ude42' } }],
+    ['POST', '/api/forum/posts', { token, body: { title: 'x'.repeat(300_000) } }],
+  ]
+  for (const [method, path, more] of asked) {
+    const [old, own] = [await send(method, path, more), await sendToSite(method, path, more)]
+    expect(lasting(own), `${method} ${path}`).toEqual(lasting(old))
+  }
+})
+
+test('a header sent twice is one value with a comma, and a login sent twice is no login', async () => {
+  const token = login('zz24b110')
+  const headers = { 'x-login': [`Bearer ${token}`], 'X-Login': [`Bearer ${token}`] }
+  const out = new Wire()
+  const event = {
+    httpMethod: 'GET', path: '/api/me', multiValueHeaders: headers, multiValueQueryStringParameters: null, body: null, isBase64Encoded: false,
+    requestContext: { requestId: randomUUID(), identity: { sourceIp: '203.0.113.7' } },
+  }
+  await handler(event as unknown as APIGatewayProxyEvent, out, { awsRequestId: randomUUID() } as Context)
+  expect(readReply(out).statusCode).toBe(401)
+  const [script] = built('br')
+  const accepts = { ...event, path: `/assets/${script}`, multiValueHeaders: { 'Accept-Encoding': ['gzip', 'br'] } }
+  const file = new Wire()
+  await handler(accepts as unknown as APIGatewayProxyEvent, file, { awsRequestId: randomUUID() } as Context)
+  expect(readReply(file).headers['content-encoding']).toBe('br')
+})
+
+test('through API Gateway a change is saved and found again, and a reply from Claude still leaves in pieces', async () => {
+  const token = login('zz24b111')
+  const title = 'Is 75% enough, or C++ too? \ud83d\ude42'
+  const body = { title, body: 'For Optiver.', topic: 'general', flair: 'Question', isAnonymous: false }
+  expect((await sendToSite('POST', '/api/forum/posts', { token, body })).statusCode).toBe(200)
+  const found = await sendToSite('GET', `/api/forum/posts?q=${encodeURIComponent('75% enough, C++')}`, { token })
+  expect(JSON.parse(found.body)).toMatchObject([{ title }])
+
+  const realFetch = globalThis.fetch
+  async function* slowly() {
+    for (const event of eventsOf({ text: ['First half', ' and second half.'] })) {
+      if (event.includes('second half')) await new Promise((resolve) => setTimeout(resolve, 150))
+      yield event
+    }
+  }
+  globalThis.fetch = async () => streamOf(slowly())
+  try {
+    const out = new Wire()
+    const reply = await sendToSite('POST', '/api/assistant', { token, body: { question: 'how do I prepare for a group task', history: [] } }, out)
+    expect(reply.headers['content-type']).toBe('application/x-ndjson; charset=utf-8')
+    const at = (words: string) => out.parts.find((part) => part.bytes.includes(words))!.at
+    expect(at('second half') - at('First half')).toBeGreaterThan(75)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test('one limit counts a student at both addresses', async () => {
+  const token = login('zz24b112')
+  let last: number | undefined
+  for (let i = 0; i < 241; i++) last = (await (i % 2 ? send : sendToSite)('GET', '/api/competitions', { token })).statusCode
+  expect(last).toBe(429)
+})
+
+/* Once the site has moved. */
+
+let moved: Handler
+beforeAll(async () => {
+  process.env.MOVED_TO = SITE
+  const again = '../../dist-api/lambda.mjs?moved'
+  ;({ handler: moved } = await import(again))
+  delete process.env.MOVED_TO
+})
+
+test.each([
+  ['/', '/'],
+  ['/forum/some-post?q=a%20b&range=all', '/forum/some-post?q=a%20b&range=all'],
+  ['/caf\u00e9', '/caf%C3%A9'],
+  ['/a%2Fb%zz', '/a%2Fb%zz'],
+  ['//evil.example/x', '//evil.example/x'],
+  ['/\\evil.example', '//evil.example'],
+  ['/\t/evil.example', '//evil.example'],
+  ['.evil.example', '/.evil.example'],
+  ['@evil.example', '/@evil.example'],
+  [':8443/x', '/:8443/x'],
+  ['https://evil.example/', '/https://evil.example/'],
+  ['/x\r\nset-cookie: a=b', '/xset-cookie:%20a=b'],
+  ['/x#y', '/x%23y'],
+])('%j at the old address leads to the same page at ours, and never to another site', async (path, there) => {
+  for (const method of ['GET', 'HEAD']) {
+    const reply = await send(method, path, { to: moved })
+    expect(reply).toMatchObject({ statusCode: 302, body: '', headers: { location: `https://${SITE}${there}`, 'cache-control': 'no-store' } })
+    expect(new URL(reply.headers.location).host).toBe(SITE)
+    expect(reply.headers).toHaveProperty('strict-transport-security')
+  }
+})
+
+test('after the move, open tabs at the old address keep their files, their requests and their own checks', async () => {
+  const to = moved
+  expect(await send('GET', `/assets/${built('br')[0]}`, { to })).toMatchObject({ statusCode: 200 })
+  expect(await send('GET', '/assets/nothing-here.js', { to })).toMatchObject({ statusCode: 404 })
+  expect(await send('GET', '/api/me', { to, token: login('zz24b110') })).toMatchObject({ statusCode: 200 })
+  expect(await send('POST', '/forum', { to, body: {} })).toMatchObject({ statusCode: 405 })
+  expect(await send('GET', '/forum', { to, headers: { 'sec-fetch-mode': 'cors' } })).toMatchObject(PAGE)
+  expect(await send('GET', '/forum', { to, headers: { 'sec-fetch-mode': 'navigate' } })).toMatchObject({ statusCode: 302 })
+  // At its own address the site never sends anyone on, which would go round for ever.
+  for (const path of ['/', '/forum', '//evil.example']) expect(await sendToSite('GET', path, { to })).toMatchObject(PAGE)
+})
+
+test('before the move the old address shows its pages itself', async () => {
+  expect(await send('GET', '/forum')).toMatchObject(PAGE)
 })

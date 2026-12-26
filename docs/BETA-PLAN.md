@@ -35,7 +35,8 @@ acceptable for practice, not for real exams.
 | Sign-in | A stand-in for Cognito that shows the code on the page, or any roll number with no password | Cognito |
 | Assistant, feedback on cases and the interviewer | Not switched on, unless you add a Claude key | Claude Haiku 5.5 through the Claude API |
 
-Everything on AWS is in Mumbai (`ap-south-1`). CloudFront may come in front for the public launch. What students ask
+Everything on AWS is in Mumbai (`ap-south-1`). The site's address is https://prep.tensors.in, once the steps in
+`infra/README.md` are done. CloudFront may come in front for the public launch. What students ask
 the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
 So does an answer to a practice case, when the student asks to have it checked, and what they type in a mock
 interview with Claude.

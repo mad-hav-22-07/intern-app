@@ -3,7 +3,16 @@ import { extname } from 'node:path'
 import { CONTENT_SECURITY_POLICY } from '../../infra/content-security-policy'
 
 /** What we read of a request to the function's address. */
-export type UrlEvent = { rawPath: string; headers: Record<string, string>; requestContext: { http: { method: string } } }
+export type UrlEvent = {
+  version: string
+  rawPath: string
+  rawQueryString: string
+  queryStringParameters?: Record<string, string>
+  headers: Record<string, string>
+  body?: string
+  isBase64Encoded: boolean
+  requestContext: { requestId: string; http: { method: string; sourceIp: string } }
+}
 
 type SiteReply = { statusCode: number; headers: Record<string, string>; body: string | Buffer }
 

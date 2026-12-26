@@ -14,7 +14,12 @@ import type {
 import { api } from '@/lib/api'
 
 export const listPosts = (query: PostQuery, stop: AbortSignal, quiet: boolean) =>
-  api.get<ForumPost[]>(`/forum/posts?${new URLSearchParams({ ...query, limit: String(query.limit) })}`, stop, quiet)
+  // A space as %20, because AWS doesn't say whether API Gateway reads a plus as one.
+  api.get<ForumPost[]>(
+    `/forum/posts?${String(new URLSearchParams({ ...query, limit: String(query.limit) })).replaceAll('+', '%20')}`,
+    stop,
+    quiet,
+  )
 export const topicCounts = (stop: AbortSignal, quiet: boolean) =>
   api.get<TopicCounts>('/forum/topics', stop, quiet)
 
