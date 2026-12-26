@@ -165,9 +165,15 @@ function ask(worker: Worker, job: Job): Promise<RawRun> {
       resolve({ stdout: out.join('\n'), ...extra })
     }
 
-    // Counted in ticks, which stop with the worker while a phone is locked.
+    // While a phone is locked the worker stands still. That is one long gap between ticks, and counts as one second.
     let left = LIMIT_MS
-    const clock = setInterval(() => (left -= TICK_MS) <= 0 && finish({ timedOut: true }), TICK_MS)
+    let before = performance.now()
+    const clock = setInterval(() => {
+      const now = performance.now()
+      left -= Math.min(now - before, 1000)
+      before = now
+      if (left <= 0) finish({ timedOut: true })
+    }, TICK_MS)
 
     const broke = () =>
       finish({ runtimeError: 'Python itself stopped. That usually means calls nested too deep, or too much memory.' })
