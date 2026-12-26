@@ -280,7 +280,8 @@ The multiple-choice papers live on the server, in `api/src/modules/exams/`.
   again. Don't deploy new questions while people are testing.
 
 A paper under way is kept in the browser too, with its start time, so a reload carries on at the same question and the
-clock keeps running (`openPaper` in `src/components/exam/unsent.ts`).
+clock keeps running (`openPaper` in `src/components/exam/unsent.ts`). That copy is the only one: with the paper open in
+two tabs, every change and the end of the time start from it, and once it is gone the other tab has handed the paper in.
 
 Finished work is kept in the browser until the server has it, so a lost connection doesn't lose a paper: answers in
 `src/components/exam/unsent.ts`, coding rounds in `endedRounds.ts` beside it. A coding round is judged in the
