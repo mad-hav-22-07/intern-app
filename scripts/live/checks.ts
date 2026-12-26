@@ -210,11 +210,13 @@ export async function competitions({ check, open }: LiveVisit) {
 export async function judge({ check, open }: LiveVisit) {
   const divya = await open('divya')
   const { page } = divya
+  // None of these may need it.
+  await page.route('https://ce.judge0.com/**', (route) => route.abort())
   const submit = () => page.getByRole('button', { name: 'Submit', exact: true }).click()
   const verdict = (text: RegExp) => main(page).getByText(text).first().waitFor({ timeout: JUDGE_MS })
   const solve = async (work: () => Promise<void>) => {
     await work()
-    await verdict(/^(Accepted|Not accepted|Wrong answer|The outside service that runs code .*)$/i)
+    await verdict(/^(Accepted|Not accepted|Wrong answer|Your (code|query) was not run)$/i)
     await shows(main(page), 'Accepted')
   }
 
@@ -230,7 +232,7 @@ export async function judge({ check, open }: LiveVisit) {
     await page.getByLabel('SQL query').fill(SQL_SOLUTIONS['sq-shortlisted-companies'])
     await solve(submit)
   })
-  await check('JavaScript does too', async () => {
+  await check('JavaScript runs there too', async () => {
     await divya.go('/practice/cp-pair-sum')
     await page.getByLabel('Language').selectOption('JavaScript')
     await page.getByLabel(/^Code editor/).fill(SOLUTIONS['cp-pair-sum'].javascript!)

@@ -197,10 +197,10 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
   }
   console.log(`\nNot checked:
   The emailed code. Create an account with your own roll number and enter the code you get.
-  Coding languages other than Python, SQL and JavaScript.
+  TypeScript, and the languages that need the outside service: C++, Java, Go, Rust and C#.
   ${INTERVIEWS_OPEN ? "Claude in a mock interview and its review, and Claude's check of a case. Do one of each by hand." : "Claude's check of a case. Do one by hand."}
   The tour, both students handing in a challenge, and the page of a finished coding round.`)
-  if (!isLive) console.log('  AWS and other sites. This was a rehearsal: Cognito, Claude, the judge, the logos and the contest lists were stand-ins.')
+  if (!isLive) console.log('  AWS and other sites. This was a rehearsal: Cognito, Claude, the logos and the contest lists were stand-ins.')
 
   if (failed.length || !removal.done) {
     const wrong = removal.done ? failed : [...failed, 'Removing the test accounts']

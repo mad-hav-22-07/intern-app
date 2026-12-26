@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { BrowserContext, Route } from 'playwright-core'
+import type { BrowserContext } from 'playwright-core'
 import { join } from 'node:path'
 import { openLocalDb, type Db } from '../../api/src/db/client'
 import { DAY_MS } from '../../api/src/limits'
@@ -49,19 +48,6 @@ function standInAccounts(api: string, removed: Set<string>): Accounts {
   }
 }
 
-/** Runs a program the way the public judge would, with what this laptop has. */
-function runHere(route: Route) {
-  const { source_code, stdin = '' } = route.request().postDataJSON()
-  return new Promise<void>((resolve) => {
-    const child = execFile('python3', ['-c', source_code], { timeout: 10_000 }, (error, stdout, stderr) => {
-      const status = error ? { id: 11, description: 'Runtime Error' } : { id: 3, description: 'Accepted' }
-      const json = { stdout, stderr, compile_output: null, message: null, status }
-      void route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } }).then(resolve, () => resolve())
-    })
-    child.stdin!.end(stdin)
-  })
-}
-
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
 async function outside(context: BrowserContext) {
@@ -70,7 +56,7 @@ async function outside(context: BrowserContext) {
   await context.route(
     (url) => url.hostname !== '127.0.0.1',
     (route) => {
-      const { hostname, pathname } = new URL(route.request().url())
+      const { hostname } = new URL(route.request().url())
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
       if (hostname === 'www.google.com') return route.fulfill({ body: PIXEL, contentType: 'image/png' })
       if (hostname === 'codeforces.com') {
@@ -81,8 +67,6 @@ async function outside(context: BrowserContext) {
         const contest = { title: 'Weekly Contest 999', startTime: start, duration: 5400 }
         return route.fulfill({ json: { data: { topTwoContests: [contest] } }, headers })
       }
-      if (hostname === 'ce.judge0.com' && pathname === '/languages') return route.fulfill({ json: [{ id: 109 }], headers })
-      if (hostname === 'ce.judge0.com') return runHere(route)
       return route.abort()
     },
   )
