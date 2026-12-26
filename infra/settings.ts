@@ -1,4 +1,6 @@
 export const REGION = 'ap-south-1'
+/** The site's own address. The DNS of tensors.in is on Netlify, where Madhav adds our records by hand. */
+export const SITE_HOST = 'prep.tensors.in'
 /** Aurora needs a network in two of them. */
 export const ZONES = [`${REGION}a`, `${REGION}b`]
 

@@ -1,10 +1,12 @@
 import { LegacyStackSynthesizer, Stack, type StackProps } from 'aws-cdk-lib'
 import { Effect, ManagedPolicy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import type { Construct } from 'constructs'
+import { SITE_HOST } from './settings'
 
-/** The names of our two stacks. CloudFormation starts the name of nearly everything it makes with them. */
+/** The names of our stacks. CloudFormation starts the name of nearly everything it makes with them. */
 export const DATA = 'internapp-data'
 export const APP = 'internapp-app'
+export const DOMAIN = 'internapp-domain'
 export const PERMISSIONS = 'internapp-permissions'
 
 /** The most a function of ours can ever do, whatever its own role says. */
@@ -175,6 +177,22 @@ export class PermissionsStack extends Stack {
         ],
         resources: ['*'],
       }),
+      // A certificate has no address until it exists, so asking for one is limited by the name it is for.
+      new PolicyStatement({
+        actions: ['acm:RequestCertificate'],
+        resources: ['*'],
+        conditions: { 'ForAllValues:StringEquals': { 'acm:DomainNames': [SITE_HOST] } },
+      }),
+      new PolicyStatement({
+        actions: ['acm:DescribeCertificate', 'acm:ListTagsForCertificate', 'acm:AddTagsToCertificate'],
+        resources: this.at('acm', 'certificate/*'),
+        conditions: notAnothers,
+      }),
+      new PolicyStatement({
+        actions: ['acm:DeleteCertificate', 'acm:RemoveTagsFromCertificate', 'acm:UpdateCertificateOptions'],
+        resources: this.at('acm', 'certificate/*'),
+        conditions: oursOnly,
+      }),
       new PolicyStatement({
         actions: [
           'cognito-idp:CreateUserPool', 'cloudfront:CreateDistribution', 'cloudfront:CreateFunction',
@@ -265,7 +283,7 @@ export class PermissionsStack extends Stack {
             ...Object.values(this.byName).flat(),
             this.uploads,
             `${this.uploads}/*`,
-            ...this.at('cloudformation', `stack/${DATA}/*`, `stack/${APP}/*`),
+            ...this.at('cloudformation', `stack/${DATA}/*`, `stack/${APP}/*`, `stack/${DOMAIN}/*`),
           ],
         },
       ),

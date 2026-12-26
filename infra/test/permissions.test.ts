@@ -3,8 +3,9 @@ import { Template } from 'aws-cdk-lib/assertions'
 import { describe, expect, test } from 'vitest'
 import { AppStack } from '../app-stack'
 import { DataStack } from '../data-stack'
-import { APP, DATA, DEPLOY_POLICIES, FUNCTION_LIMIT, NEVER, PERMISSIONS, PermissionsStack } from '../permissions-stack'
-import { COPIES, REGION } from '../settings'
+import { DomainStack } from '../domain-stack'
+import { APP, DATA, DEPLOY_POLICIES, DOMAIN, FUNCTION_LIMIT, NEVER, PERMISSIONS, PermissionsStack } from '../permissions-stack'
+import { COPIES, REGION, SITE_HOST } from '../settings'
 
 /* Works out AWS's yes or no from the policies themselves, for everything a deploy does. */
 
@@ -13,7 +14,7 @@ const app = new App()
 const env = { account: ACCOUNT, region: REGION }
 const permissionsStack = new PermissionsStack(app, PERMISSIONS, { env, othersNetworks: ['vpc-shop', 'vpc-blog'] })
 const data = new DataStack(app, DATA, { env, copies: COPIES })
-const ours = [data, new AppStack(app, APP, { env, data, copies: COPIES })]
+const ours = [data, new AppStack(app, APP, { env, data, copies: COPIES }), new DomainStack(app, DOMAIN, { env })]
 Tags.of(app).add('project', 'internapp')
 const permissions = Template.fromStack(permissionsStack)
 const templates = ours.map((stack) => Template.fromStack(stack))
@@ -40,8 +41,8 @@ type Facts = Record<string, string | undefined>
 function holds(condition: Statement['Condition'], facts: Facts) {
   return Object.entries(condition ?? {}).every(([operator, wanted]) =>
     Object.entries(wanted).every(([key, value]) => {
-      expect(['StringEquals', 'StringEqualsIfExists', 'ArnEquals']).toContain(operator)
-      if (facts[key] === undefined) return operator === 'StringEqualsIfExists'
+      expect(['StringEquals', 'StringEqualsIfExists', 'ArnEquals', 'ForAllValues:StringEquals']).toContain(operator)
+      if (facts[key] === undefined) return operator === 'StringEqualsIfExists' || operator === 'ForAllValues:StringEquals'
       // The only reference in a condition is the limit's own address.
       const allowed = [value].flat().map((v) => (typeof v === 'string' ? v : LIMIT))
       return allowed.includes(facts[key])
@@ -216,6 +217,14 @@ const NEEDS: Record<string, Need> = {
       'cognito-idp:CreateUserPoolClient cognito-idp:DescribeUserPoolClient cognito-idp:ListUserPoolClientSecrets ' +
       'cognito-idp:UpdateUserPoolClient cognito-idp:DeleteUserPoolClient',
   },
+  'AWS::CertificateManager::Certificate': {
+    on: [at('acm', 'certificate/1'), at('acm', 'certificate/2')],
+    create: 'acm:AddTagsToCertificate acm:DescribeCertificate',
+    later:
+      'acm:DescribeCertificate acm:ListTagsForCertificate acm:AddTagsToCertificate acm:RemoveTagsFromCertificate ' +
+      'acm:UpdateCertificateOptions acm:DeleteCertificate',
+    read: 'acm:RequestCertificate',
+  },
   // From here on: not in our stacks now, but the public launch will put CloudFront in front.
   'AWS::S3::Bucket': {
     on: [`arn:aws:s3:::${APP}-files-x`, 'arn:aws:s3:::shop'],
@@ -308,6 +317,11 @@ test('another project’s network can’t be changed, even with no tag on it', (
   }
 })
 
+test('it can ask for a certificate for our address and for no other', () => {
+  const ask = (host: string) => allows(deploy, 'acm:RequestCertificate', '*', { 'acm:DomainNames': host })
+  expect([SITE_HOST, 'tensors.in', '*.tensors.in', 'shop.example'].map(ask)).toEqual([true, false, false, false])
+})
+
 test('CloudFormation’s own tags can go on first', () => {
   expect(allows(deploy, 'ec2:CreateTags', at('ec2', 'vpc/vpc-1'))).toBe(true)
   expect(allows(deploy, 'ec2:CreateTags', at('ec2', 'vpc/vpc-1'), ANOTHERS)).toBe(false)
@@ -335,7 +349,7 @@ test('some things stay refused, whatever else a role is given later', () => {
     ['iam:CreatePolicyVersion', LIMIT],
   ]
   expect(never.filter(([action, resource]) => allows(everything, action, resource)).map(([action]) => action)).toEqual([])
-  for (const stack of [DATA, APP]) {
+  for (const stack of [DATA, APP, DOMAIN]) {
     for (const action of ['CreateChangeSet', 'ExecuteChangeSet', 'DeleteChangeSet', 'DeleteStack', 'UpdateTerminationProtection']) {
       expect(allows(everything, `cloudformation:${action}`, at('cloudformation', `stack/${stack}/1`))).toBe(true)
     }
