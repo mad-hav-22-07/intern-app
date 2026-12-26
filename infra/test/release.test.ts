@@ -122,6 +122,17 @@ const CERTIFICATE = {
   PhysicalResourceId: 'arn:aws:acm:1',
   ResourceStatus: 'CREATE_IN_PROGRESS',
 }
+/** A copy of the release with MOVED set in its settings, so that these tests don't depend on what it is today. */
+function withMoved(moved: boolean) {
+  const copy = join(folder, 'infra')
+  mkdirSync(copy, { recursive: true })
+  writeFileSync(join(copy, 'package.json'), '{"type":"module"}')
+  for (const name of ['release.ts', 'aws.ts', 'settings.ts']) {
+    const text = readFileSync(join(process.cwd(), 'infra', name), 'utf8')
+    writeFileSync(join(copy, name), name === 'settings.ts' ? text.replace(/MOVED = \w+/, `MOVED = ${moved}`) : text)
+  }
+  return join(copy, 'release.ts')
+}
 const portOf = () => (site.address() as AddressInfo).port
 /** What the site's stack gives out once our own address is connected. The stand-in answers for both. */
 const connected = () => ({ DomainUrl: `http://localhost:${portOf()}`, DomainTarget: 'd-1.execute-api.ap-south-1.amazonaws.com' })
@@ -153,7 +164,7 @@ async function start(script: string, changes: World = {}, typed = 'yes\n', env: 
   writeFileSync(files.WORLD, JSON.stringify(world))
   writeFileSync(files.DONE, '')
   const { AWS_REGION: _r, AWS_DEFAULT_REGION: _d, AWS_PROFILE: _p, AWS_ACCESS_KEY_ID: _k, ...clean } = process.env
-  const child = spawn(process.execPath, ['--import', 'tsx', script, ...flags], {
+  const child = spawn(process.execPath, ['--import', 'tsx', script === 'release.ts' ? withMoved(false) : script, ...flags], {
     // Packages are found from here, also for a copy of the script that is somewhere else.
     cwd: join(process.cwd(), 'infra'),
     env: { ...clean, ...files, PATH: `${folder}${delimiter}${process.env.PATH}`, CHECK_WAIT_MS: '1', ...env },
@@ -505,17 +516,7 @@ test('a release never takes away an address that is in use', async () => {
   }
 })
 
-/** The release with MOVED turned on in its settings. */
-async function runMoved(world: World) {
-  const copy = join(folder, 'infra')
-  mkdirSync(copy)
-  writeFileSync(join(copy, 'package.json'), '{"type":"module"}')
-  for (const name of ['release.ts', 'aws.ts', 'settings.ts']) {
-    const text = readFileSync(join(process.cwd(), 'infra', name), 'utf8')
-    writeFileSync(join(copy, name), name === 'settings.ts' ? text.replace(/MOVED = \w+/, 'MOVED = true') : text)
-  }
-  return start(join(copy, 'release.ts'), world, '', {}, ['--yes'])
-}
+const runMoved = (world: World) => start(withMoved(true), world, '', {}, ['--yes'])
 
 test('the site moves only to an address that answers', async () => {
   const { code, said, done } = await runMoved(ready({ ...connected(), DomainUrl: 'http://127.0.0.1:9' }))
@@ -529,7 +530,6 @@ test('after the move the old address must lead to the same page at the new one',
   const stays = await runMoved(world)
   expect(stays.said).toContain('this check failed: A page at the old address leads to the new one')
   expect(stays.code).toBe(1)
-  rmSync(join(folder, 'infra'), { recursive: true })
   wrong = { moved: DomainUrl }
   const { code, said } = await runMoved(world)
   expect(said).toContain(`It is live at ${DomainUrl}`)
