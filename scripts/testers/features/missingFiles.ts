@@ -27,6 +27,9 @@ function countLoads(page: Page) {
 /** Unlike `shows`, this waits on through a reload. */
 const opens = (page: Page, title: string) => page.getByRole('heading', { name: title, exact: true }).first().waitFor()
 
+/** The link to Friends also says how many requests wait. */
+const linkTo = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) }).first()
+
 /** With its stylesheet the page is in our own typeface. */
 async function hasStyle(page: Page) {
   const font = await page.evaluate<string>('getComputedStyle(document.body).fontFamily')
@@ -39,7 +42,7 @@ export const missingFiles: Feature = {
     const asha = await open('asha')
     const { page } = asha
     const main = page.getByRole('main')
-    const menu = (name: string) => page.getByRole('link', { name, exact: true }).first()
+    const menu = (name: string) => linkTo(page, name)
 
     for (const [where, size] of [['a laptop', undefined], ['a phone', PHONE]] as const) {
       await check(`On ${where}, when the main script, the stylesheet or a page's file is refused once, the page opens by itself`, async () => {
@@ -150,7 +153,7 @@ export const missingFiles: Feature = {
       await bala.page.route('**/api/forum/votes', (route) => (votes++ ? route.fallback() : refuse(route)))
       await refuseFile(bala.page, 'Friends')
       await bala.page.getByRole('button', { name: 'Upvote' }).first().click()
-      await bala.page.getByRole('link', { name: 'Friends', exact: true }).first().click()
+      await linkTo(bala.page, 'Friends').click()
       await opens(bala.page, 'Friends')
       const { score } = (await asha.api('GET', `/forum/posts/${id}`)).json<Thread>().post
       same(score, 1, 'score of the post:')
@@ -159,7 +162,7 @@ export const missingFiles: Feature = {
       const again = await open('asha')
       const its = again.page
       const press = (name: string) => its.getByRole('button', { name, exact: true }).click()
-      const go = (name: string) => its.getByRole('link', { name, exact: true }).first().click()
+      const go = (name: string) => linkTo(its, name).click()
       /** Holds the next reply back until the site would have reloaded, and leaves for a page whose file is refused. */
       const leaveDuring = async (path: string, send: () => Promise<void>, next: string) => {
         const loads = countLoads(its)

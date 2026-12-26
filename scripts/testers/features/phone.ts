@@ -104,7 +104,8 @@ export const phone: Feature = {
       await page.setViewportSize(PHONE)
       await asha.go('/material?role=sde')
       await menu.tap()
-      const names = await links.allInnerTexts()
+      // The link to Friends also says how many requests wait.
+      const names = (await links.allInnerTexts()).map((text) => text.split('\n')[0])
       same(names.length, 12, 'pages in the menu:')
       same(await misfits(page, '#menu'), [], 'what is wrong with the menu:')
       await menu.tap()
