@@ -24,6 +24,8 @@ reason to change a consistent screen.
 
 **Colour**
 - Every colour is a token in `src/index.css`. If none fits, the design is wrong or the token belongs there.
+- There are two themes, light and dark. The tokens change, the component doesn't: no `dark:`, no `white` or `black`.
+  Look at every change in both. In dark, what is nearer is lighter, because a shadow barely shows.
 - The accent means "you can act here" or "you are here": the main button, the line under a link, the current page.
   Not headings, icons, numbers or borders. One main button per view.
 - Green means correct or solved, always with a tick or a word. Never a button, a link or navigation.

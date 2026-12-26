@@ -8,7 +8,7 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   // The JavaScript judge builds the student's code with `new Function`, in a worker made from a Blob.
   // The hash is of the one script written in `index.html`. After changing that, `npm test` says the new one.
-  "script-src 'self' 'unsafe-eval' 'sha256-7gNeAhqhsZVJsAVzH9+xMEwt/kYdao7ulfVmWlr7LEI='",
+  "script-src 'self' 'unsafe-eval' 'sha256-Znd4ou/lI5IMVO3LxF411edQOu8D6dFWgd+qbH9mhdc='",
   'worker-src blob:',
   "style-src 'self'",
   "font-src 'self'",

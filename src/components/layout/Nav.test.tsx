@@ -64,6 +64,15 @@ test('Escape closes the menu and gives the focus back to its button', async () =
   expect(document.activeElement).toBe(button())
 })
 
+test('choosing Dark leaves the account menu open', async () => {
+  open()
+  await userEvent.click(button())
+  await userEvent.click(screen.getByRole('button', { name: /^Account: / }))
+  await userEvent.click(screen.getByText('Dark'))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy()
+})
+
 test('a paper opened from far down its list starts at the top, and a filter or going back moves nothing', async () => {
   const toTop = vi.spyOn(window, 'scrollTo')
   const router = createMemoryRouter(

@@ -33,7 +33,7 @@ const PEOPLE: Part[] = [
   { to: '/forum', name: 'Forum', line: 'Questions and interview write-ups, by name or anonymous' },
   { to: '/friends', name: 'Friends', line: 'Streaks, a leaderboard and mock exam challenges' },
 ]
-const YOU: Part[] = [{ to: '/profile', name: 'Profile and settings', line: 'Your roles, daily goal, streak and notifications' }]
+const YOU: Part[] = [{ to: '/profile', name: 'Profile and settings', line: 'Your roles, daily goal, streak and notifications, and a light or dark site' }]
 const ADMIN: Part = { to: '/admin', name: 'Admin', line: 'Reported posts, competitions, people and the server' }
 
 function Group({ title, parts }: { title: string; parts: Part[] }) {
