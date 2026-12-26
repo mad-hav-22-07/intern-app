@@ -196,7 +196,7 @@ function DueSoon({ role }: { role: Role }) {
                     </span>
                   </p>
                   <Link
-                    to="/competitions"
+                    to={`/competitions?q=${encodeURIComponent(c.title)}`}
                     className={cn('group min-w-0 flex-1 py-3.5 outline-offset-[-2px]', i > 0 && 'border-t border-line-soft')}
                   >
                     <span className="line-clamp-2 wrap-anywhere text-sm font-medium group-hover:underline">{c.title}</span>

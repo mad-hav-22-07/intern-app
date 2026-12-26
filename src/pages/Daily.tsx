@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check } from 'lucide-react'
+import { useDrafts } from '@/components/exam/useDrafts'
 import { NoRole } from '@/components/study/NoRole'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Textarea } from '@/components/ui/Field'
 import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
@@ -72,10 +74,13 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
 }
 
 function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
-  const { solvedDaily, markDailySolved } = useApp()
+  const { solvedDaily, markDailySolved, profile } = useApp()
   const key = solveKey(role)
   const solved = solvedDaily.includes(key)
   const related = useMemo(() => relatedPractice(role), [role])
+
+  const drafts = useDrafts(profile.rollNo)
+  const draft = `daily.${key}`
 
   const [showHint, setShowHint] = useState(false)
   const [showApproach, setShowApproach] = useState(false)
@@ -111,6 +116,17 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           </ol>
         )}
 
+        {!item.questions && (
+          <Textarea
+            aria-label="Your answer"
+            rows={6}
+            placeholder="Write your answer. It stays in this browser, and nobody marks it."
+            className="mt-5 max-w-[65ch]"
+            value={drafts.read(draft) ?? ''}
+            onChange={(e) => drafts.write(draft, e.target.value)}
+          />
+        )}
+
         <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
           {solved ? (
             <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
@@ -127,14 +143,19 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
                 </Button>
               )}
             </>
-          ) : (
-            <Button variant="primary" onClick={() => markDailySolved(key)}>
-              Mark as done
+          ) : null}
+          {item.approach && (
+            <Button
+              variant={solved || showApproach || item.questions ? 'secondary' : 'primary'}
+              aria-expanded={showApproach}
+              onClick={() => setShowApproach(!showApproach)}
+            >
+              {showApproach ? 'Hide the answer' : 'Show a strong answer'}
             </Button>
           )}
-          {item.approach && (
-            <Button aria-expanded={showApproach} onClick={() => setShowApproach(!showApproach)}>
-              {showApproach ? 'Hide the answer' : 'Show a strong answer'}
+          {!solved && !item.questions && (
+            <Button variant={item.approach && !showApproach ? 'secondary' : 'primary'} onClick={() => markDailySolved(key)}>
+              Mark as done
             </Button>
           )}
           {item.hint && !item.questions && (

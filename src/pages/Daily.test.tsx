@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { dailyFor } from '@/lib/daily'
 import Daily from './Daily'
 
-const app = { profile: { id: 'u1', targetRoles: ['fmcg'] }, solvedDaily: [] as string[], markDailySolved: vi.fn() }
+const app = { profile: { id: 'u1', rollNo: 'ZZ24B101', targetRoles: ['fmcg'] }, solvedDaily: [] as string[], markDailySolved: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 
 beforeEach(() => {
@@ -62,4 +62,13 @@ test('a set that did not save can be saved again', async () => {
   await wait(3000)
   fireEvent.click(screen.getByRole('button', { name: 'Save again' }))
   expect(app.markDailySolved.mock.calls[1]).toEqual(app.markDailySolved.mock.calls[0])
+})
+
+test('an answer written in words is there again after a reload', () => {
+  app.profile.targetRoles = ['consult']
+  const { unmount } = render(page)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Start from households' } })
+  unmount()
+  render(page)
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Start from households')
 })
