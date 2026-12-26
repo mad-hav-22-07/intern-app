@@ -119,6 +119,32 @@ test('a friend’s challenge opens whatever the current role is', async () => {
   screen.getByRole('button', { name: 'Start' })
 })
 
+test('a paper or a challenge under way is carried on with, without its rules or its lobby', async () => {
+  const underWay = (exam: ExamPaper, startedAt: number, of?: Challenge) => ({
+    paper: exam,
+    challenge: of,
+    started: { seed: 's1', version: 'v1', questions: [{ text: 'How many?', options: ['1', '2'] }] },
+    startedAt,
+    idx: 0,
+    picked: [1],
+    flagged: [],
+    visited: [0],
+  })
+  localStorage.setItem('ipd.paper.ZZ24B101.e1', JSON.stringify(underWay(exams[0], Date.now())))
+  localStorage.setItem('ipd.paper.ZZ24B101.c1', JSON.stringify(underWay(exams[2], Date.now(), challenge)))
+  open()
+  expect((await screen.findByRole('link', { name: 'Carry on: CS fundamentals' })).getAttribute('href')).toBe('/mock-exam?paper=e1')
+  cleanup()
+
+  open('?paper=e1')
+  await screen.findByText('How many?')
+  cleanup()
+
+  open('?challenge=c1')
+  await screen.findByText('How many?')
+  screen.getByText('Challenge with Bala Iyer. 1 of 1 answered.')
+})
+
 test('every borrowed paper belongs to another role', () => {
   const roleOf = new Map([...exams, ...ROUNDS].map((p) => [p.id, p.role]))
   for (const [role, ids] of Object.entries(BORROWED_PAPERS)) {

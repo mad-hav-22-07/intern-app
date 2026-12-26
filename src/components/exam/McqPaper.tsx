@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Flag } from 'lucide-react'
-import type { ExamPaper, ExamQuestion, ExamSubmission, StartedExam } from '@shared/contracts/exams'
+import type { ExamPaper, ExamSubmission, StartedExam } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Button } from '@/components/ui/Button'
@@ -17,21 +17,25 @@ import { LeaveGuard } from './LeaveGuard'
 import { McqResult } from './McqResult'
 import { QuestionText } from './QuestionText'
 import { TimeLeft } from './TimeLeft'
-import { keepUnsent, unsent } from './unsent'
+import { forgetOpen, keepOpen, keepUnsent, openPaper, unsent, type OpenPaper } from './unsent'
 import { useTimeLeft } from './useTimeLeft'
 
-/** One attempt at a paper. If an earlier attempt was never sent, it goes straight to sending that. */
+/** With less than this for each question, the next one comes by itself. */
+const QUICK_SECS = 15
+const isQuick = ({ minutes, questionCount }: ExamPaper) => (minutes * 60) / questionCount < QUICK_SECS
+
+/** One attempt at a paper. It carries on with one under way, and goes straight to sending one that never was. */
 export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: Challenge }) {
   const { profile } = useApp()
   const challengeId = challenge?.id
   const slot = challengeId ?? paper.id
   const [submission, setSubmission] = useState(() => unsent<ExamSubmission>(profile.rollNo, slot))
+  const [open, setOpen] = useState(() => openPaper(profile.rollNo, slot))
   // The lobby of a challenge has already asked.
-  const [begun, setBegun] = useState(challenge !== undefined)
-  const [started, setStarted] = useState<StartedExam | null>(null)
+  const [begun, setBegun] = useState(challenge !== undefined || open !== null)
   const [error, setError] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
-  const loading = begun && submission === null
+  const loading = begun && submission === null && open === null
 
   useEffect(() => {
     if (!loading) return
@@ -39,11 +43,15 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
     setError(null)
     // Nothing is saved by it, so it can stop with the page.
     api.post<StartedExam>(`/exams/${paper.id}/start`, { challengeId }, leaving.signal).then(
-      (exam) => !leaving.signal.aborted && setStarted(exam),
+      (started) => {
+        if (leaving.signal.aborted) return
+        const picked = started.questions.map(() => null)
+        setOpen({ paper, challenge, started, startedAt: Date.now(), idx: 0, picked, flagged: [], visited: [0] })
+      },
       (e: Error) => !leaving.signal.aborted && setError(e.message),
     )
     return () => leaving.abort()
-  }, [paper.id, challengeId, tries, loading])
+  }, [paper, challenge, challengeId, tries, loading])
 
   if (submission) return <McqResult paper={paper} submission={submission} />
 
@@ -56,7 +64,8 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
           'The clock starts when you press Start. When it runs out, whatever you have answered is marked.',
           'Each right answer is one mark, and a wrong one costs nothing here.',
           'You can skip a question, flag it, and come back in any order.',
-          'If you leave before submitting, your answers are lost.',
+          ...(isQuick(paper) ? ['Picking an answer brings up the next question. On a keyboard, 1 to 4 pick one too.'] : []),
+          'If you leave or the page reloads, your answers stay in this browser, but the clock keeps running.',
           'Afterwards you see the answer to every question and why, and it stays in My attempts.',
         ]}
         start="Start"
@@ -68,7 +77,7 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
     )
   }
 
-  if (!started) {
+  if (!open) {
     return (
       <>
         <BackToList inChallenge={challenge !== undefined} />
@@ -79,48 +88,45 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
   }
 
   const finish = (answers: ExamSubmission['answers'], durationSecs: number) => {
-    const { seed, version } = started
+    const { seed, version } = open.started
     const finished = { seed, version, answers, durationSecs, challengeId }
     keepUnsent(profile.rollNo, slot, finished)
+    forgetOpen(profile.rollNo, slot)
     setSubmission(finished)
     phoneToTop()
   }
-  return (
-    <Live
-      questions={started.questions}
-      minutes={paper.minutes}
-      title={paper.title}
-      opponent={challenge?.opponent.name}
-      onFinish={finish}
-    />
-  )
+  return <Live open={open} onFinish={finish} />
 }
 
 function Live({
-  questions,
-  minutes,
-  title,
-  opponent,
+  open,
   onFinish,
 }: {
-  questions: ExamQuestion[]
-  minutes: number
-  title: string
-  opponent?: string
+  open: OpenPaper
   onFinish: (answers: ExamSubmission['answers'], durationSecs: number) => void
 }) {
-  const [idx, setIdx] = useState(0)
-  const [picked, setPicked] = useState<(number | null)[]>(() => questions.map(() => null))
-  const [flagged, setFlagged] = useState<number[]>([])
+  const { paper, challenge, started, startedAt } = open
+  const { minutes } = paper
+  const { questions } = started
+  const { rollNo } = useApp().profile
+  const [idx, setIdx] = useState(open.idx)
+  const [picked, setPicked] = useState(open.picked)
+  const [flagged, setFlagged] = useState(open.flagged)
   // Questions opened, including those left blank.
-  const [visited, setVisited] = useState([0])
-  const seconds = useTimeLeft(minutes)
+  const [visited, setVisited] = useState(open.visited)
+  const seconds = useTimeLeft(minutes, true, startedAt)
   const [confirm, setConfirm] = useState(false)
   const wide = useWide()
   /** Only on a phone, where all the questions are in a dialog. */
   const [listing, setListing] = useState(false)
   const column = useRef<HTMLDivElement>(null)
-  const shownIdx = useRef(0)
+  const shownIdx = useRef(idx)
+
+  // Before the time is up is looked at, since that forgets it.
+  useEffect(
+    () => keepOpen(rollNo, { paper, challenge, started, startedAt, idx, picked, flagged, visited }),
+    [rollNo, paper, challenge, started, startedAt, idx, picked, flagged, visited],
+  )
 
   const submit = () => onFinish(picked, minutes * 60 - seconds)
   useEffect(() => {
@@ -131,6 +137,21 @@ function Live({
     setIdx(i)
     setVisited((v) => (v.includes(i) ? v : [...v, i]))
   }
+
+  const pick = (i: number) => {
+    setPicked((all) => all.map((p, at) => (at === idx ? i : p)))
+    if (isQuick(paper) && idx < questions.length - 1) go(idx + 1)
+  }
+
+  useEffect(() => {
+    if (!isQuick(paper) || confirm) return
+    const onKey = (e: KeyboardEvent) => {
+      const i = ['1', '2', '3', '4'].indexOf(e.key)
+      if (i >= 0 && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) pick(i)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [idx, confirm])
 
   // On a phone each question starts at the same place, under the clock.
   useEffect(() => {
@@ -194,10 +215,10 @@ function Live({
 
   return (
     <>
-      <LeaveGuard title="Leave this paper?" sub="Your answers will be lost, and starting again draws new questions." />
+      <LeaveGuard title="Leave this paper?" sub="Your answers stay in this browser, but the clock keeps running. Open the paper again to carry on." />
       <PageHeader
-        title={title}
-        sub={`${opponent ? `Challenge with ${opponent}. ` : ''}${answered} of ${questions.length} answered.`}
+        title={paper.title}
+        sub={`${challenge ? `Challenge with ${challenge.opponent.name}. ` : ''}${answered} of ${questions.length} answered.`}
         actions={wide && <TimeLeft seconds={seconds} />}
       />
 
@@ -232,7 +253,7 @@ function Live({
               return (
                 <button
                   key={i}
-                  onClick={() => setPicked((all) => all.map((p, at) => (at === idx ? i : p)))}
+                  onClick={() => pick(i)}
                   aria-pressed={isPicked}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors duration-150',

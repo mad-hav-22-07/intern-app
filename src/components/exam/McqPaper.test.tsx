@@ -44,12 +44,13 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
-function open() {
+function open(taken = paper) {
   const router = createMemoryRouter([
-    { path: '/', element: <McqPaper paper={paper} /> },
+    { path: '/', element: <McqPaper paper={taken} /> },
     { path: '/practice', element: <p>Practice page</p> },
   ])
   return { ...render(<RouterProvider router={router} />), router }
@@ -82,6 +83,55 @@ test('answers survive a lost connection and a reload, then get marked', async ()
   expect(sent(3)).toMatchObject(['/api/exams/e1/submit', { seed: 's1', version: 'v1', answers: [1, null] }])
   expect(localStorage).toHaveLength(0)
   expect(app.logActivity.mock.calls).toEqual([['mock-exam']])
+})
+
+test('a page that reloads carries on at the same question, with the answers and the time that is left', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  const first = open()
+  await begin()
+  await userEvent.click(await screen.findByRole('button', { name: /8$/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  first.unmount()
+  vi.advanceTimersByTime(10 * 60_000)
+
+  const second = open()
+  screen.getByRole('heading', { name: 'Question 2 of 2' })
+  screen.getByRole('button', { name: 'Question 1, answered' })
+  expect(screen.getByRole('timer').textContent).toContain('20:00')
+  expect(fetch).toHaveBeenCalledTimes(1)
+  second.unmount()
+
+  // The rules say that what is answered is marked when the time runs out.
+  vi.advanceTimersByTime(60 * 60_000)
+  open()
+  await screen.findByText('Two cubed is eight.')
+  expect(sent(1)).toMatchObject(['/api/exams/e1/submit', { answers: [1, null], durationSecs: 1800 }])
+  expect(localStorage).toHaveLength(0)
+})
+
+test('a paper left blank until its time ran out starts afresh', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  fetch.mockResolvedValue(reply(200, started))
+  const first = open()
+  await begin()
+  await screen.findByRole('button', { name: /8$/ })
+  first.unmount()
+  vi.advanceTimersByTime(60 * 60_000)
+  open()
+  screen.getByRole('button', { name: 'Start' })
+})
+
+test('in a paper with seconds for each question, an answer brings up the next one, by mouse or by key', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started))
+  open({ ...paper, minutes: 0.2 })
+  await begin()
+  await screen.findByRole('heading', { name: 'Question 1 of 2' })
+  await userEvent.keyboard('2')
+  screen.getByRole('heading', { name: 'Question 2 of 2' })
+  await userEvent.click(screen.getByRole('button', { name: /FIFO$/ }))
+  screen.getByRole('heading', { name: 'Question 2 of 2' })
+  screen.getByText('2 of 2 answered.')
 })
 
 test('a paper that can no longer be marked says why and is not kept', async () => {

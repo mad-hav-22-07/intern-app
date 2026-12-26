@@ -111,7 +111,7 @@ export function ChallengeLobby({
                 <li>You both get the same {paper.kind === 'mcq' ? 'questions' : 'problems'}, and can each hand in once.</li>
                 <li>
                   {paper.kind === 'mcq'
-                    ? `Your ${paper.exam.minutes} minutes begin when you press Start, not before.`
+                    ? `Your ${paper.exam.minutes} minutes begin when you press Start, and keep running if you leave.`
                     : `The next page has the rules. Your ${paper.round.minutes} minutes begin when you start the round there.`}
                 </li>
                 <li>You see each other’s score once you have both finished.</li>

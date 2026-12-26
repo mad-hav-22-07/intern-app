@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { ExamPaper, StartedExam } from '@shared/contracts/exams'
+import type { Challenge } from '@shared/contracts/friends'
 import { ApiError, api } from '@/lib/api'
 
 /** Where `endedRounds.ts` keeps a coding round. Here, because that file needs every coding problem's data. */
@@ -16,6 +18,33 @@ export const keepUnsent = (rollNo: string, slot: string, work: object) =>
   localStorage.setItem(key(rollNo, slot), JSON.stringify(work))
 
 export const forgetUnsent = (rollNo: string, slot: string) => localStorage.removeItem(key(rollNo, slot))
+
+/** A paper whose clock is running. A phone drops a page it needs the memory of, and must not lose the answers with it. */
+export type OpenPaper = {
+  paper: ExamPaper
+  challenge?: Challenge
+  started: StartedExam
+  startedAt: number
+  idx: number
+  picked: (number | null)[]
+  flagged: number[]
+  visited: number[]
+}
+
+const openKey = (rollNo: string, slot: string) => `ipd.paper.${rollNo}.${slot}`
+
+export const isOver = ({ paper, startedAt }: OpenPaper) => Date.now() >= startedAt + paper.minutes * 60_000
+
+/** The slot is the one of `unsent`. Alone, a paper left blank until the time ran out counts as never taken. */
+export function openPaper(rollNo: string, slot: string): OpenPaper | null {
+  const open: OpenPaper | null = JSON.parse(localStorage.getItem(openKey(rollNo, slot)) ?? 'null')
+  return open && !open.challenge && isOver(open) && open.picked.every((p) => p === null) ? null : open
+}
+
+export const keepOpen = (rollNo: string, open: OpenPaper) =>
+  localStorage.setItem(openKey(rollNo, open.challenge?.id ?? open.paper.id), JSON.stringify(open))
+
+export const forgetOpen = (rollNo: string, slot: string) => localStorage.removeItem(openKey(rollNo, slot))
 
 /**
  * Sends finished work as soon as it is shown. The browser has kept a copy, and `onSettled` is told once that

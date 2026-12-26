@@ -7,7 +7,7 @@ import { BackToList } from '@/components/exam/BackToList'
 import { CodingRound } from '@/components/exam/CodingRound'
 import { isJudged, keptRound, keptRounds } from '@/components/exam/endedRounds'
 import { McqPaper } from '@/components/exam/McqPaper'
-import { unsent } from '@/components/exam/unsent'
+import { isOver, openPaper, unsent } from '@/components/exam/unsent'
 import { ChallengeLobby } from '@/components/friends/ChallengeLobby'
 import { findPaper, ROUNDS, type Paper } from '@/components/friends/papers'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
@@ -36,8 +36,11 @@ export default function MockExam() {
 }
 
 function ChallengePaper({ id }: { id: string }) {
-  const [started, setStarted] = useState<{ challenge: Challenge; paper: Paper } | null>(null)
   const { rollNo } = useApp().profile
+  const [started, setStarted] = useState<{ challenge: Challenge; paper: Paper } | null>(() => {
+    const open = openPaper(rollNo, id)
+    return open?.challenge ? { challenge: open.challenge, paper: { kind: 'mcq', exam: open.paper } } : null
+  })
   const [isEnded] = useState(() => keptRound(rollNo, id) !== null)
   if (isEnded) return <Navigate to={`/attempts/${id}`} replace />
   if (!started) {
@@ -96,7 +99,8 @@ function contentsOf(paper: Paper, borrowed: boolean) {
 function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSummary; borrowed: boolean }) {
   const { rollNo } = useApp().profile
   const { id, title, minutes } = infoOf(paper)
-  const isUnsent = paper.kind === 'mcq' && unsent(rollNo, id) !== null
+  const open = paper.kind === 'mcq' ? openPaper(rollNo, id) : null
+  const isUnsent = paper.kind === 'mcq' && (unsent(rollNo, id) !== null || (open !== null && isOver(open)))
   const kept = keptRounds(rollNo).find((r) => !r.challenge && r.round.id === id)
   const missing = kept && isJudged(kept) ? 'Not sent yet' : 'Not judged yet'
 
@@ -123,6 +127,10 @@ function PaperRow({ paper, last, borrowed }: { paper: Paper; last?: AttemptSumma
         {isUnsent ? (
           <Link to={`?paper=${id}`} aria-label={`Send your answers: ${title}`} className={buttonClass('primary', 'sm')}>
             Send your answers
+          </Link>
+        ) : open ? (
+          <Link to={`?paper=${id}`} aria-label={`Carry on: ${title}`} className={buttonClass('primary', 'sm')}>
+            Carry on
           </Link>
         ) : (
           <>
