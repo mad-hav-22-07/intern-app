@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
+import { useAnswerCheck } from '@/components/feedback/useAnswerCheck'
 import { NoRole } from '@/components/study/NoRole'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -73,6 +74,25 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
   )
 }
 
+/** A guesstimate, which Claude can check like those in Practice. `children` are the buttons that come after it. */
+function Guesstimate({
+  children,
+  ...answer
+}: Omit<Parameters<typeof useAnswerCheck>[0], 'children'> & { children: (checkIsNext: boolean) => ReactNode }) {
+  const { checkIsNext, answerBox, feedback } = useAnswerCheck({
+    ...answer,
+    'aria-label': 'Your answer',
+    placeholder: 'How you would split the problem, what you assume, then the sums.',
+  })
+  return (
+    <>
+      <div className="mt-5 max-w-[65ch]">{answerBox}</div>
+      {feedback && <div className="mt-8">{feedback}</div>}
+      {children(checkIsNext)}
+    </>
+  )
+}
+
 function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   const { solvedDaily, markDailySolved, profile } = useApp()
   const key = solveKey(role)
@@ -99,6 +119,46 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
     return () => clearTimeout(t)
   }, [allAnswered, solved, markDailySolved, key])
 
+  const actions = (checkIsNext: boolean) => (
+    <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
+      {solved ? (
+        <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
+          <Check className="size-4" /> Done. Counted toward today.
+        </p>
+      ) : item.questions ? (
+        <>
+          <p className="text-sm text-muted">
+            {answeredCount} of {total} answered
+          </p>
+          {unsaved && (
+            <Button size="sm" onClick={() => markDailySolved(key)}>
+              Save again
+            </Button>
+          )}
+        </>
+      ) : null}
+      {item.approach && (
+        <Button
+          variant={solved || showApproach || item.questions || checkIsNext ? 'secondary' : 'primary'}
+          aria-expanded={showApproach}
+          onClick={() => setShowApproach(!showApproach)}
+        >
+          {showApproach ? 'Hide the answer' : 'Show a strong answer'}
+        </Button>
+      )}
+      {!solved && !item.questions && (
+        <Button variant={checkIsNext || (item.approach && !showApproach) ? 'secondary' : 'primary'} onClick={() => markDailySolved(key)}>
+          Mark as done
+        </Button>
+      )}
+      {item.hint && !item.questions && (
+        <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
+          {showHint ? 'Hide the hint' : 'Show a hint'}
+        </Button>
+      )}
+    </div>
+  )
+
   return (
     <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Card className="p-8 max-sm:p-5">
@@ -116,54 +176,31 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           </ol>
         )}
 
-        {!item.questions && (
-          <Textarea
-            aria-label="Your answer"
-            rows={6}
-            placeholder="Write your answer. It stays in this browser, and nobody marks it."
-            className="mt-5 max-w-[65ch]"
-            value={drafts.read(draft) ?? ''}
+        {item.kind === 'guesstimate' ? (
+          <Guesstimate
+            caseId={item.id}
+            savedAs={draft}
+            answer={drafts.read(draft) ?? ''}
             onChange={(e) => drafts.write(draft, e.target.value)}
-          />
+            solutionOpen={showApproach}
+          >
+            {actions}
+          </Guesstimate>
+        ) : (
+          <>
+            {!item.questions && (
+              <Textarea
+                aria-label="Your answer"
+                rows={6}
+                placeholder="Write your answer. It stays in this browser, and nobody marks it."
+                className="mt-5 max-w-[65ch]"
+                value={drafts.read(draft) ?? ''}
+                onChange={(e) => drafts.write(draft, e.target.value)}
+              />
+            )}
+            {actions(false)}
+          </>
         )}
-
-        <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
-          {solved ? (
-            <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
-              <Check className="size-4" /> Done. Counted toward today.
-            </p>
-          ) : item.questions ? (
-            <>
-              <p className="text-sm text-muted">
-                {answeredCount} of {total} answered
-              </p>
-              {unsaved && (
-                <Button size="sm" onClick={() => markDailySolved(key)}>
-                  Save again
-                </Button>
-              )}
-            </>
-          ) : null}
-          {item.approach && (
-            <Button
-              variant={solved || showApproach || item.questions ? 'secondary' : 'primary'}
-              aria-expanded={showApproach}
-              onClick={() => setShowApproach(!showApproach)}
-            >
-              {showApproach ? 'Hide the answer' : 'Show a strong answer'}
-            </Button>
-          )}
-          {!solved && !item.questions && (
-            <Button variant={item.approach && !showApproach ? 'secondary' : 'primary'} onClick={() => markDailySolved(key)}>
-              Mark as done
-            </Button>
-          )}
-          {item.hint && !item.questions && (
-            <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
-              {showHint ? 'Hide the hint' : 'Show a hint'}
-            </Button>
-          )}
-        </div>
 
         {showHint && (
           <p className="anim-in mt-5 max-w-[65ch] rounded-xl bg-surface-2 px-4 py-3 text-sm">

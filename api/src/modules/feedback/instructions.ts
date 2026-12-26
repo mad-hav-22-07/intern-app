@@ -1,5 +1,8 @@
 import type { CaseKind, CaseText, PracticeCase } from '@/data/cases'
 
+export type Case = Pick<PracticeCase, 'title' | 'kind'> & { minutes?: number }
+export type Text = Omit<CaseText, 'followUps'>
+
 /* What the model is told. Any model can be given these two texts: nothing here is about Claude. */
 
 const RULES = `You check the written answer of a student at IIT Madras who is practising a case for internship interviews. Be the interviewer who wants them to do better next week: critical, specific and fair. The student reads your words, then rewrites the answer.
@@ -101,17 +104,17 @@ const table = ({ head, rows }: NonNullable<CaseText['tables']>[number]) =>
 const numbered = (lines: string[]) => lines.map((line, i) => `${i + 1}. ${line}`).join('\n')
 
 /** The case as the student sees it. */
-export const caseAsShown = ({ prompt, tables = [] }: CaseText) => [prompt, ...tables.map(table)].join('\n\n')
+export const caseAsShown = ({ prompt, tables = [] }: Text) => [prompt, ...tables.map(table)].join('\n\n')
 
 export type Prompt = { system: string; user: string }
 
 /** Everything the model gets. Never add anything about who is asking. */
-export function promptFor({ title, kind, minutes }: PracticeCase, text: CaseText, answer: string, solutionOpened: boolean): Prompt {
+export function promptFor({ title, kind, minutes }: Case, text: Text, answer: string, solutionOpened: boolean): Prompt {
   const { looksFor, example } = GUIDES[kind]
   return {
     system: `${RULES}\n\n${looksFor}\n\nAN EXAMPLE, FROM ANOTHER CASE\nLearn the form and the tone from it. Its facts have nothing to do with the case that you get.\n${example}`,
     user: `<case>
-${title}. An interviewer gives it ${minutes} minutes.
+${title}.${minutes ? ` An interviewer gives it ${minutes} minutes.` : ''}
 
 ${caseAsShown(text)}
 </case>
@@ -119,11 +122,7 @@ ${caseAsShown(text)}
 <our_solution>
 ${numbered(text.solution)}
 </our_solution>
-
-<common_mistakes>
-${numbered(text.mistakes)}
-</common_mistakes>
-
+${text.mistakes.length ? `\n<common_mistakes>\n${numbered(text.mistakes)}\n</common_mistakes>\n` : ''}
 The student ${solutionOpened ? 'has our solution open' : 'has NOT opened our solution, so don’t give it away'}.
 
 <student_answer>

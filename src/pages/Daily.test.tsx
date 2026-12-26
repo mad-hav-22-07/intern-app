@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { CaseFeedback } from '@shared/contracts/feedback'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { DAILY } from '@/data/daily'
 import { dailyFor } from '@/lib/daily'
 import Daily from './Daily'
 
@@ -17,6 +19,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
@@ -71,4 +74,68 @@ test('an answer written in words is there again after a reload', () => {
   unmount()
   render(page)
   expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Start from households')
+})
+
+describe('a guesstimate', () => {
+  const ANSWER = 'Screens: 200 seats x 4 shows x 30% = 240 tickets a day.'
+  const FEEDBACK: CaseFeedback = {
+    standing: 'You stop at the tickets.',
+    parts: [{ id: 'answer', label: 'Final answer', state: 'needs work' }],
+    problems: [{ part: 'answer', quote: '240 tickets a day', wrong: 'This is not revenue.', why: 'It was asked for.', fix: 'Multiply by a price.', sum: null }],
+    works: [],
+    next: 'Read the question again before you stop.',
+  }
+  let sent: unknown[]
+  let answerTo: () => Response
+
+  beforeEach(() => {
+    app.profile.targetRoles = ['consult']
+    // Only the date, because a request takes real time.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
+    while (dailyFor('consult')!.kind !== 'guesstimate') vi.setSystemTime(Date.now() + 86_400_000)
+    sent = []
+    answerTo = () => Response.json({ feedback: FEEDBACK, checksLeftToday: 9 })
+    vi.stubGlobal('fetch', async (_url: string, { method, body }: RequestInit) => {
+      if (method === 'GET') return Response.json({ on: true, checksLeftToday: 10 })
+      sent.push(JSON.parse(String(body)))
+      return answerTo()
+    })
+  })
+  const box = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Your answer' })
+  const checkIt = async () => {
+    render(page)
+    fireEvent.change(box(), { target: { value: ANSWER } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Check my answer' }))
+  }
+
+  test('is checked, and shows each problem with its fix. Six days later the same question starts empty', async () => {
+    await checkIt()
+    await screen.findByText('Multiply by a price.')
+    expect(sent).toEqual([{ caseId: dailyFor('consult')!.id, answer: ANSWER, solutionOpened: false }])
+    screen.getByText('This is not revenue.')
+    cleanup()
+
+    vi.setSystemTime(Date.now() + DAILY.consult.length * 86_400_000)
+    render(page)
+    await screen.findByRole('button', { name: 'Check my answer' })
+    expect(box().value).toBe('')
+    expect(screen.queryByText('This is not revenue.')).toBeNull()
+  })
+
+  test('keeps the answer when the check fails, and says why', async () => {
+    answerTo = () => Response.json({ error: { code: 'feedback_spent', message: 'The credits are used up.' } }, { status: 503 })
+    await checkIt()
+    await screen.findByText('The credits are used up.')
+    expect(box().value).toBe(ANSWER)
+    screen.getByRole('button', { name: 'Show a strong answer' })
+  })
+})
+
+test('a case without figures says that nobody marks it, and offers no check', () => {
+  app.profile.targetRoles = ['consult']
+  while (dailyFor('consult')!.kind !== 'case') vi.setSystemTime(Date.now() + 86_400_000)
+  render(page)
+  screen.getByText(/^Case of the day/)
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').placeholder).toContain('nobody marks it')
+  expect(screen.queryByRole('button', { name: 'Check my answer' })).toBeNull()
 })

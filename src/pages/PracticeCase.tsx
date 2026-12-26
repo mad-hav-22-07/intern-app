@@ -3,10 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
-import { AnswerBox, type AnswerBoxHandle } from '@/components/feedback/AnswerBox'
-import { CaseFeedback } from '@/components/feedback/CaseFeedback'
-import { CheckAnswer } from '@/components/feedback/CheckAnswer'
-import { marksIn } from '@/components/feedback/marks'
+import { useAnswerCheck } from '@/components/feedback/useAnswerCheck'
 import { NoProblem } from '@/components/study/NoProblem'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
@@ -17,9 +14,7 @@ import { Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { CASES, caseTexts, type CaseTable, type PracticeCase as Case } from '@/data/cases'
-import { useFeedback } from '@/hooks/useFeedback'
 import { cn } from '@/lib/cn'
-import { useNoInterruptions } from '@/lib/onClock'
 import { linksAround } from '@/lib/practiceTopics'
 import { clock } from '@/lib/time'
 
@@ -84,16 +79,14 @@ function CasePage({ item }: { item: Case }) {
   const isDone = done.includes(id)
   const solutionOpen = opened > followUps.length
 
-  const answer = drafts.read(id) ?? ''
-  const feedback = useFeedback(id)
-  const { checked, checking, canCheck } = feedback
-  useNoInterruptions(checking)
-  const upToDate = checked?.answer.trim() === answer.trim()
-  const marks = marksIn(answer, checked?.feedback.problems.map(({ quote }) => quote) ?? [])
-  /** Only one button on the page stands out: checking the answer first, then going on. */
-  const checkIsNext = canCheck && !checking && !upToDate && !solutionOpen
-  const answerBox = useRef<AnswerBoxHandle>(null)
-  const feedbackHeading = useRef<HTMLHeadingElement>(null)
+  const { checkIsNext, answerBox, feedback } = useAnswerCheck({
+    caseId: id,
+    answer: drafts.read(id) ?? '',
+    solutionOpen,
+    onChange: (e) => drafts.write(id, e.target.value),
+    'aria-labelledby': 'answer',
+    placeholder: 'How you would split the problem, what you assume, then the sums.',
+  })
 
   const newest = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -137,40 +130,11 @@ function CasePage({ item }: { item: Case }) {
               {timing ? 'Stop timer' : `Start a ${minutes}-minute timer`}
             </Button>
           </div>
-          <AnswerBox
-            ref={answerBox}
-            value={answer}
-            marks={marks}
-            onChange={(e) => drafts.write(id, e.target.value)}
-            aria-labelledby="answer"
-            aria-describedby="answer-note"
-            placeholder="How you would split the problem, what you assume, then the sums."
-          />
-          <CheckAnswer
-            answer={answer}
-            feedback={feedback}
-            upToDate={upToDate}
-            isNext={checkIsNext}
-            noteId="answer-note"
-            onCheck={() => feedback.check(answer, solutionOpen)}
-            onRefuse={() => answerBox.current?.focus()}
-            onRead={() => {
-              feedbackHeading.current?.focus({ preventScroll: true })
-              feedbackHeading.current?.scrollIntoView()
-            }}
-          />
+          {answerBox}
         </section>
 
         <div className="space-y-10">
-          {checked && (
-            <CaseFeedback
-              feedback={checked.feedback}
-              isOld={!upToDate}
-              canFind={(n) => marks.some((mark) => mark.n === n)}
-              onFind={(n) => answerBox.current?.select(marks.find((mark) => mark.n === n)!)}
-              heading={feedbackHeading}
-            />
-          )}
+          {feedback}
           <section>
             <h2 className="text-base font-semibold">Follow-up questions</h2>
             <p className="mt-1 text-xs text-muted">

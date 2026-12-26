@@ -7,6 +7,7 @@ import { busy, STAND_IN, type Whole } from './standIn'
 const ON_REQUEST: Record<string, Whole> = {
   '[busy]': busy,
   '[cut off]': { body: messageOf('{"standing":"You', 'max_tokens'), wait: 500 },
+  '[no credit]': { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, wait: 500 },
   '[declined]': { body: messageOf('', 'refusal'), wait: 500 },
   '[slow]': { body: messageOf(''), wait: 60_000 },
 }
@@ -16,7 +17,8 @@ export function feedbackOn(asked: string): Whole {
   const answer = asked.slice(asked.indexOf('<student_answer>') + 16, asked.lastIndexOf('</student_answer>')).trim()
   for (const [words, reply] of Object.entries(ON_REQUEST)) if (answer.includes(words)) return reply
 
-  const { kind } = CASES.find((c) => asked.startsWith(`<case>\n${c.title}. `))!
+  // What isn't a case from Practice is a guesstimate from today's question.
+  const kind = CASES.find((c) => asked.startsWith(`<case>\n${c.title}. `))?.kind ?? 'Guesstimate'
   const ids = CASE_PARTS[kind].map((part) => part.id)
   const lines = answer.split('\n').map((line) => line.trim()).filter((line) => line.length > 3)
   if (!lines.length) lines.push(answer)
