@@ -296,7 +296,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         <span
           className={cn(
             'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold tabular-nums',
-            low ? 'bg-surface text-danger' : 'bg-nav-2',
+            low ? 'bg-nav-low text-nav-low-fg' : 'bg-nav-2',
           )}
         >
           <Clock className="size-3.5" />
