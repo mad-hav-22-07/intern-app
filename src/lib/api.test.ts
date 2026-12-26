@@ -162,6 +162,30 @@ test('after three more tries the student hears that the site is full, not that s
   expect(fetch).toHaveBeenCalledTimes(4)
 })
 
+/** What API Gateway says by itself when Lambda gives it nothing to pass on. `lambda` is the status Lambda gave it. */
+const noAnswer = (lambda: string, status = 500) => () =>
+  new Response(JSON.stringify({ message: 'The site could not answer.', lambda }), { status })
+
+test('through API Gateway, a save goes again only when Lambda had no room for it', async () => {
+  const full = answers(noAnswer('429'), noAnswer('429', 504), saved)
+  expect(await outcome(api.post('/me/activity', { kind: 'manual' }))).toEqual({ value: { saved: true } })
+  expect(full.fetch).toHaveBeenCalledTimes(3)
+  // It ran and broke off, or AWS left the status out. The save may be there already.
+  for (const lambda of ['200', '', '-', '$context.integrationStatus']) {
+    const unsure = answers(noAnswer(lambda), saved)
+    expect(await outcome(api.post('/me/activity', { kind: 'manual' }))).toMatchObject({ code: 'unknown' })
+    expect(unsure.fetch).toHaveBeenCalledTimes(1)
+  }
+})
+
+test('through API Gateway, a request that changes nothing goes again after any answer that is not ours', async () => {
+  for (const refusal of [noAnswer('429'), noAnswer('200', 502), noAnswer(''), () => new Response('{"message":"Too Many Requests"}', { status: 429 })]) {
+    const { fetch } = answers(refusal, saved)
+    expect(await outcome(api.get('/me'))).toEqual({ value: { saved: true } })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  }
+})
+
 test.each([
   ['shortest', 0, [500, 1500, 3000]],
   ['longest', 1, [3000, 9000, 18_000]],
