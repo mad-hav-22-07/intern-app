@@ -1,5 +1,6 @@
 import type { CaseFeedback, FeedbackInput, FeedbackReply, FeedbackStatus } from '@shared/contracts/feedback'
 import { CASES, caseTexts } from '@/data/cases'
+import { DAILY } from '@/data/daily'
 import { AiFailure, refusal, type Log, type Voice, type Why } from '../../ai/failure'
 import { claimUse, returnUse, usesLeft } from '../../ai/usage'
 import { indiaDay } from '../../day'
@@ -7,7 +8,7 @@ import type { Db } from '../../db/client'
 import { AppError, notFound } from '../../errors'
 import { toFeedback } from './check'
 import type { Marker, Usage } from './claude'
-import { caseAsShown, promptFor, type Prompt } from './instructions'
+import { caseAsShown, promptFor, type Case, type Prompt, type Text } from './instructions'
 
 export const DAILY_LIMIT = 10
 /** A failed check gives the student theirs back, but may have cost us, so these run out as well. */
@@ -27,10 +28,15 @@ export const TO_STUDENT: Record<Why, string> = {
 }
 const VOICE: Voice = { code: 'feedback', inLog: 'No feedback on a case.', toStudent: TO_STUDENT }
 
-async function findCase(caseId: string) {
+/** A case from Practice, or a guesstimate that is today's question on some days. */
+async function findCase(caseId: string): Promise<{ item: Case; text: Text }> {
   const item = CASES.find((c) => c.id === caseId)
-  if (!item) throw notFound('Case')
-  return { item, text: (await caseTexts(item.kind))[caseId] }
+  if (item) return { item, text: (await caseTexts(item.kind))[caseId] }
+  // Its short cases have no figures, and the rules for a business case would mark that against the student.
+  const daily = DAILY.consult.find(({ id, kind }) => id === caseId && kind === 'guesstimate')
+  if (!daily) throw notFound('Case')
+  const { title, prompt, approach = [] } = daily
+  return { item: { title, kind: 'Guesstimate' }, text: { prompt, solution: approach, mistakes: [] } }
 }
 
 export async function promptForCase({ caseId, answer, solutionOpened }: FeedbackInput): Promise<Prompt> {
