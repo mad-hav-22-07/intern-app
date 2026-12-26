@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { gone, Mismatch, same, shows } from '../check'
 import type { Feature } from '../visit'
 
@@ -8,7 +9,7 @@ const NEW_STUDENT = 'dev.zz24b106'
 const STEPS = [
   'You’re preparing for Consulting',
   'Study material and Question bank',
-  'Practice and Mock interviews',
+  INTERVIEWS_OPEN ? 'Practice and Mock interviews' : 'Practice',
   'Mock exams and My attempts',
   'Blue Book and Competitions',
   'Assistant',
@@ -103,7 +104,7 @@ export const tour: Feature = {
       await shows(heading, 'Site guide')
       await gone(box, 'tour')
       const links = page.getByRole('main').getByRole('link')
-      same(await links.count(), 14, 'links:')
+      same(await links.count(), INTERVIEWS_OPEN ? 14 : 13, 'links:')
       const addresses = await Promise.all((await links.all()).map((link) => link.getAttribute('href')))
       for (const address of addresses) {
         await page.goto(address!)

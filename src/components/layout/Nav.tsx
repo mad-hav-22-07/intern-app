@@ -25,6 +25,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { WaitingCount } from '@/components/friends/WaitingCount'
 import { TourOpener } from '@/components/tour/TourOpener'
 import { startTour } from '@/components/tour/tour'
@@ -46,7 +47,7 @@ const PREPARE: NavItem[] = [
   { to: '/practice', label: 'Practice', icon: Code2 },
   { to: '/questions', label: 'Question bank', icon: Library },
   { to: '/mock-exam', label: 'Mock exams', icon: FileCheck2 },
-  { to: '/mock-interview', label: 'Mock interviews', icon: Mic },
+  ...(INTERVIEWS_OPEN ? [{ to: '/mock-interview', label: 'Mock interviews', icon: Mic }] : []),
   { to: '/attempts', label: 'My attempts', icon: History },
 ]
 const COMPANIES: NavItem[] = [
@@ -167,7 +168,8 @@ function RoleSwitcher({ className, panelClass }: { className?: string; panelClas
   )
 }
 
-const twoAcross = 'max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-1.5'
+/** With an odd number the last one takes the whole row, like Home and Assistant. */
+const twoAcross = 'max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-1.5 max-sm:*:last:odd:col-span-2'
 
 /** The switcher and the pages it changes, in one panel, so it is clear what a role applies to. */
 function Prepare({ hasSwitcher }: { hasSwitcher: boolean }) {

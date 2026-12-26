@@ -1,4 +1,5 @@
 import type { RoleId } from '@shared/contracts/common'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { CASES } from '@/data/cases'
 import { CODING_PROBLEMS, CODING_ROUNDS } from '@/data/coding'
 import { EXAM_TEMPLATES, toRound } from '@/data/examTemplates'
@@ -18,7 +19,9 @@ export const MATERIAL_KINDS = {
   sql: { name: 'SQL problems', about: 'the same for SQL, whatever the role' },
   cases: { name: 'practice cases', about: 'guesstimates, business and product cases, whatever the role' },
   bank: { name: 'question bank', about: 'published interview questions, by topic. Give a topic to get titles' },
-  mocks: { name: 'mock papers and interviews', about: 'timed papers, coding rounds and mock interviews' },
+  mocks: INTERVIEWS_OPEN
+    ? { name: 'mock papers and interviews', about: 'timed papers, coding rounds and mock interviews' }
+    : { name: 'mock papers', about: 'timed papers and coding rounds' },
 }
 
 type Item = { title: string; difficulty: string; topics: string[] }
@@ -67,6 +70,6 @@ export const MATERIAL: Record<keyof typeof MATERIAL_KINDS, (role: RoleId, topic?
       ...[...EXAM_TEMPLATES.map(toRound), ...CODING_ROUNDS]
         .filter((r) => r.role === role)
         .map((r) => `Coding round: ${r.title}, ${r.problemIds.length} ${r.problemIds.length === 1 ? 'problem' : 'problems'} in ${r.minutes} minutes (${r.difficulty})`),
-      ...ROUNDS[role].map((r) => `Mock interview: ${r.label}, ${r.minutes} minutes. ${r.desc}`),
+      ...(INTERVIEWS_OPEN ? ROUNDS[role] : []).map((r) => `Mock interview: ${r.label}, ${r.minutes} minutes. ${r.desc}`),
     ].filter(about(topic)),
 }

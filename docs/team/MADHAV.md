@@ -48,7 +48,8 @@ Paste this into Claude to start a task:
       AWS, as "The Claude key" in `infra/README.md` says. It is paid from your own Claude account and needs no
       release.
       Done when: `npm run try:assistant` and `npm run try:feedback` give right answers, and on the live site the chat
-      answers as it writes, a case gets feedback and an interview gets a review.
+      answers as it writes and a case gets feedback. Mock interviews are closed for now. Once they are open again, an
+      interview gets a review.
 - [ ] **Deployments.** A merge to `beta` updates the test site. `main` goes live after you approve.
       Done when: a small text change merged to `beta` shows on the test site without you doing anything.
 - [ ] **Try the live site when it has been asleep.** Close every tab of it, leave it for an hour, then open it and sign in.

@@ -209,6 +209,10 @@ The API keeps neither the answer nor the feedback, only the count.
 
 ## `/interviews` (contract: `interviews.ts`)
 
+**Closed for now.** While `INTERVIEWS_OPEN` in `shared/interviewsOpen.ts` is false, every route here answers 403
+`interview_closed` to anyone signed in, before it reads or counts anything. So nobody can spend Claude credits through
+them. The rest of this section is about when they are open.
+
 | Route | Does | In → out |
 | --- | --- | --- |
 | `GET /interviews` | Whether there is a Claude key, and how many interviews are left today | → `interviewStatus` |
@@ -236,6 +240,7 @@ at most two follow-ups a question, and ends the round. The text of our questions
 
 | Status and code | What happened |
 | --- | --- |
+| 403 `interview_closed` | Mock interviews are closed. Only a tab opened before that still asks |
 | 503 `interview_off`, `interview_broken`, `interview_spent` | There is no key, it or the request is refused, or the credits are used up |
 | 503 `interview_busy`, `interview_unreachable` | Claude has too much to do, or couldn't be reached |
 | 503 `interview_slow`, `interview_halfway`, `interview_long` | It took over 36 seconds, broke off, or got too long |

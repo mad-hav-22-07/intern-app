@@ -9,6 +9,8 @@ import { openLocalDb } from '../src/db/client'
 import { inMemory, type ServerNumbers } from '../src/modules/admin/memory'
 import { eventsOf, streamOf } from './claude'
 
+vi.mock('@shared/interviewsOpen', () => ({ INTERVIEWS_OPEN: true }))
+
 /* A student who closes the page while Claude writes. Only a real connection can close, so this one listens. */
 
 const headers = { authorization: 'Bearer dev.zz24b201', 'content-type': 'application/json' }

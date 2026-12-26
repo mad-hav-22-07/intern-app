@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { LoadError } from '@/components/friends/Status'
 import { ResourceLink } from '@/components/study/ResourceLink'
 import { Button, buttonClass } from '@/components/ui/Button'
@@ -18,7 +19,7 @@ import { cn } from '@/lib/cn'
 import { dailyFor, solveKey } from '@/lib/daily'
 import { KIND, useResourceState, type ResourceState } from '@/lib/useResourceState'
 
-const COUNTS = 'Today’s question, a solved problem, a ticked item, a mock exam or interview, or a forum post under your name each count as one.'
+const COUNTS = `Today’s question, a solved problem, a ticked item, a mock exam${INTERVIEWS_OPEN ? ' or interview' : ''}, or a forum post under your name each count as one.`
 
 function DailyGoal() {
   const { streak, dailyGoal } = useApp()

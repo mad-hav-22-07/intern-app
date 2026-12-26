@@ -18,6 +18,8 @@ import { aiUsage, interviews } from '../../db/schema'
 import { claudeInterviewer } from './claude'
 import { BUSY_MS, MAX_CALLS, MAX_REVIEWS, TO_STUDENT, turn as nextTurn } from './service'
 
+vi.mock('@shared/interviewsOpen', () => ({ INTERVIEWS_OPEN: true }))
+
 const NOTE = vi.hoisted(() => ({
   answer: 'The secret result is 6.',
   strong: ['Names the secret states'],

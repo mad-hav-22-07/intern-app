@@ -4,6 +4,7 @@ import type { AttemptSummary } from '@shared/contracts/attempts'
 import type { Company } from '@shared/contracts/bluebook'
 import type { ForumPost } from '@shared/contracts/forum'
 import type { FriendsOverview } from '@shared/contracts/friends'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { gone, Mismatch, same, shows } from '../check'
 import { misfits, SIZES } from '../fits'
 import { PHONE, type Feature, type Person } from '../visit'
@@ -39,7 +40,7 @@ const VIEWS = [
   '/friends?tab=challenges',
   '/blue-book?view=numbers',
   '/blue-book?view=links',
-  '/mock-interview?tab=questions',
+  ...(INTERVIEWS_OPEN ? ['/mock-interview?tab=questions'] : []),
   '/attempts?role=consult',
 ]
 const ADMIN_VIEWS = ['/admin', '/admin?tab=people', '/admin?tab=server', '/admin?tab=competitions']
@@ -106,7 +107,7 @@ export const phone: Feature = {
       await menu.tap()
       // The link to Friends also says how many requests wait.
       const names = (await links.allInnerTexts()).map((text) => text.split('\n')[0])
-      same(names.length, 12, 'pages in the menu:')
+      same(names.length, INTERVIEWS_OPEN ? 12 : 11, 'pages in the menu:')
       same(await misfits(page, '#menu'), [], 'what is wrong with the menu:')
       await menu.tap()
       await gone(page.locator('#menu'), 'menu')

@@ -5,6 +5,8 @@ import { buildApp } from '../../app'
 import { verifyDevToken } from '../../auth'
 import { migrateAurora } from '../../db/client'
 
+vi.mock('@shared/interviewsOpen', () => ({ INTERVIEWS_OPEN: true }))
+
 /* One interview through the real AWS driver, on a stand-in that refuses what Aurora does. */
 
 const realFetch = globalThis.fetch
