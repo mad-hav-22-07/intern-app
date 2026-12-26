@@ -88,7 +88,7 @@ beforeEach(async () => {
   }
   writeFileSync(join(folder, 'package.json'), '{"type":"commonjs"}')
   site = createServer((request, response) => {
-    if (wrong.moved && request.url!.startsWith('/forum') && request.headers.host!.startsWith('127.')) {
+    if (wrong.moved && request.url!.startsWith('/forum') && request.headers.host!.startsWith('127.') && request.headers['sec-fetch-mode'] === 'navigate') {
       return response.writeHead(302, { location: `${wrong.moved}${request.url}` }).end()
     }
     if (request.url === '/api/health') return response.end('{"ok":true}')

@@ -4,6 +4,8 @@
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -275,13 +277,29 @@ async function showNextStep(app: Record<string, string>) {
   }
 }
 
+/** As a browser opens a page. fetch always says that it doesn't, and the old address sends only opened pages on. */
+const openPage = (url: string, { signal }: RequestInit) =>
+  new Promise<Response>((resolve, reject) => {
+    const { get } = url.startsWith('https:') ? https : http
+    get(url, { signal: signal ?? undefined, headers: { 'sec-fetch-mode': 'navigate' } }, (reply) => {
+      reply.resume()
+      resolve(new Response(null, { status: reply.statusCode, headers: { location: reply.headers.location ?? '' } }))
+    }).on('error', reject)
+  })
+
 /** Tries for a minute, because a new address can take a moment to work. Returns what it answered. */
-async function check(what: string, url: string, request: RequestInit, isRight: (reply: Response, text: string) => boolean) {
+async function check(
+  what: string,
+  url: string,
+  request: RequestInit,
+  isRight: (reply: Response, text: string) => boolean,
+  ask: (url: string, request: RequestInit) => Promise<Response> = fetch,
+) {
   let seen = ''
   for (let i = 0; i < 12; i++) {
     if (i) await pause()
     try {
-      const reply = await fetch(url, { ...request, signal: AbortSignal.timeout(50_000) })
+      const reply = await ask(url, { ...request, signal: AbortSignal.timeout(50_000) })
       const text = await reply.text()
       if (isRight(reply, text)) {
         console.log(`  ${what} ... works`)
@@ -413,8 +431,8 @@ await main(async () => {
     app = outputsOf(APP)
   }
   if (MOVED) {
-    await check('A page at the old address leads to the new one', `${app.FunctionUrl}/forum?q=a`, { redirect: 'manual' }, (reply) =>
-      reply.status === 302 && reply.headers.get('location') === `${app.DomainUrl}/forum?q=a`)
+    await check('A page at the old address leads to the new one', `${app.FunctionUrl}/forum?q=a`, {}, (reply) =>
+      reply.status === 302 && reply.headers.get('location') === `${app.DomainUrl}/forum?q=a`, openPage)
     await check('The API still answers tabs that are open at the old address', `${app.FunctionUrl}/api/health`, {}, (_reply, text) => text === '{"ok":true}')
   } else if (app.DomainUrl && (await answers(app.DomainUrl))) {
     console.log(`\n== Checking ${app.DomainUrl}`)
