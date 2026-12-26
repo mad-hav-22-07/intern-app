@@ -15,6 +15,9 @@ export default defineConfig({
   // `src/lib/engine.ts` imports the worker files, so they are modules. Tree-shaking drops arguments that TypeScript's
   // compiler needs, and it then fails on every program.
   worker: { format: 'es', rollupOptions: { treeshake: false } },
+  // Bundled for `npm run dev`, SQLite can't find its .wasm file. TypeScript is named so that its first use doesn't
+  // reload the page.
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'], include: ['typescript'] },
   server: {
     // Not `localhost`: on some machines that listens on IPv6 only and Chrome can't reach it.
     host: '127.0.0.1',
