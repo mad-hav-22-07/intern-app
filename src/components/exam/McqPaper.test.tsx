@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -276,6 +276,8 @@ test('the keys don’t answer behind the question about leaving', async () => {
   const { router } = open({ ...paper, minutes: 0.2 })
   await begin()
   await screen.findByRole('button', { name: /8$/ })
+  // The guard starts a moment after the question shows.
+  await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false))
   await act(() => router.navigate('/practice'))
   await userEvent.keyboard('2')
   await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
