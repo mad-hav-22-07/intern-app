@@ -46,6 +46,8 @@
   --color-nav-muted: var(--nav-muted);
   --color-nav-accent: var(--nav-accent);
   --color-nav-correct: var(--nav-correct);
+  --color-nav-low: var(--nav-low);
+  --color-nav-low-fg: var(--nav-low-fg);
 
   --font-sans: "Anek Latin Variable", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono:
@@ -119,6 +121,9 @@
   --nav-muted: #c9b8c0;
   --nav-accent: #f2a81d;
   --nav-correct: #8fd6ac;
+  /* The clock of a coding round in its last minutes. */
+  --nav-low: #ffffff;
+  --nav-low-fg: #b3261e;
 
   --shadow: 0 1px 2px rgba(42, 28, 34, 0.08);
   --shadow-md: 0 2px 4px rgba(42, 28, 34, 0.05), 0 8px 20px rgba(42, 28, 34, 0.08);
@@ -135,6 +140,8 @@
   --code-str: #8f4a00;
   --code-num: #20618f;
   --code-com: #6b5d64;
+  /* See-through, because the code is behind it. */
+  --code-selection: rgba(242, 168, 29, 0.32);
 
   color-scheme: light;
 }
@@ -173,6 +180,8 @@
   --nav-2: #37252e;
   --nav-line: #4b3540;
   --nav-on: #573d49;
+  --nav-low: #f4938a;
+  --nav-low-fg: #2a1c22;
 
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 20px rgba(0, 0, 0, 0.3);
@@ -182,6 +191,7 @@
   --code-str: #eeb06a;
   --code-num: #8cc4ec;
   --code-com: #a4939c;
+  --code-selection: rgba(242, 168, 29, 0.14);
 
   color-scheme: dark;
 }
@@ -422,6 +432,6 @@
 
 /* The textarea's text is transparent, so a solid ::selection would hide the code behind it. */
 .code-input::selection {
-  background: rgba(242, 168, 29, 0.32);
+  background: var(--code-selection);
   color: transparent;
 }
