@@ -47,7 +47,7 @@ function TodaysQuestion({ role }: { role: Role }) {
   const solved = solvedDaily.includes(solveKey(role.id))
 
   return (
-    <section className="rounded-2xl border border-line p-8 max-sm:p-5">
+    <section className="rounded-2xl border border-line bg-surface p-8 max-sm:p-5">
       <p className="text-xs text-muted">
         {KIND_LABEL[item.kind]} for {role.label}, {item.difficulty.toLowerCase()}
       </p>
