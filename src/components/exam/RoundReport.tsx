@@ -14,7 +14,7 @@ import { fmtMicros } from '@/lib/harness'
 import { runCases } from '@/lib/judge'
 import { forgetRound, isJudged, keepRound, problemsOf, submissionOf, type EndedRound } from './endedRounds'
 import { mark, type Submission } from './marks'
-import { score, type Attempt } from './ProblemPanel'
+import { PythonWait, score, type Attempt } from './ProblemPanel'
 import { ReviewFrame, Score } from './ReviewFrame'
 import { Inline } from './Statement'
 
@@ -150,11 +150,15 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
                 </div>
                 {waiting && (
                   <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
-                    <p role="status" className="text-sm">
-                      {stillDown === p.id
-                        ? 'The judge still isn’t answering. Your code is kept here, so you can try again later.'
-                        : `The judge didn’t answer for what you submitted at ${when(waiting)}.`}
-                    </p>
+                    {judging === p.id && waiting.lang === 'python' ? (
+                      <PythonWait />
+                    ) : (
+                      <p role="status" className="text-sm">
+                        {stillDown === p.id
+                          ? 'The judge still isn’t answering. Your code is kept here, so you can try again later.'
+                          : `The judge didn’t answer for what you submitted at ${when(waiting)}.`}
+                      </p>
+                    )}
                     <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">
                       {judging === p.id ? 'Judging…' : 'Judge it again'}
                     </Button>

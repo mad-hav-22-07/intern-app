@@ -2,7 +2,7 @@ import { SPEC, type Lang } from './drivers'
 import { MARK } from './drivers/shared'
 
 export type { Lang } from './drivers'
-export { LANGS, SPEC, isLocal, CPP_STANDARDS, DEFAULT_CPP_STANDARD, compilerOptionsFor } from './drivers'
+export { LANGS, SPEC, isLocal, RUN_HERE, NEED_SERVICE, CPP_STANDARDS, DEFAULT_CPP_STANDARD, compilerOptionsFor } from './drivers'
 export type { CppStandard, LangSpec } from './drivers'
 
 // The student writes a method, not a program. `buildProgram` wraps it in a driver that reads every case
@@ -109,11 +109,11 @@ export function parseRun(raw: string): { stdout: string; results: Map<number, Ca
   const rest: string[] = []
 
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
-    if (!line.startsWith(MARK)) {
-      rest.push(line)
-      continue
-    }
-    const body = line.slice(MARK.length)
+    // Not always at the start: the student may have printed without ending the line.
+    const at = line.indexOf(MARK)
+    if (at !== 0) rest.push(at < 0 ? line : line.slice(0, at))
+    if (at < 0) continue
+    const body = line.slice(at + MARK.length)
     const a = body.indexOf('|')
     const b = body.indexOf('|', a + 1)
     const c = body.indexOf('|', b + 1)

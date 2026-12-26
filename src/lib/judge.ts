@@ -13,8 +13,9 @@ import {
 import { DEFAULT_CPP_STANDARD } from './drivers'
 import { MARK } from './drivers/shared'
 import { compileTypeScript } from './compileTypeScript'
+import { runPython } from './python'
 
-// JavaScript and TypeScript run in a Web Worker in this tab. The other languages go to a Judge0 server.
+// Python, JavaScript and TypeScript run in Web Workers in this tab. The other languages go to a Judge0 server.
 // When that server fails, the result is `judge-down` and never a wrong answer.
 
 export type Verdict =
@@ -127,7 +128,7 @@ function getWorkerUrl() {
   return workerUrl
 }
 
-type RawRun = { stdout: string; runtimeError?: string; timedOut?: boolean; judgeDown?: string; compileError?: string }
+export type RawRun = { stdout: string; runtimeError?: string; timedOut?: boolean; judgeDown?: string; compileError?: string }
 
 function runLocal(program: string, stdin: string): Promise<RawRun> {
   return new Promise((resolve) => {
@@ -175,8 +176,8 @@ function note(down: boolean) {
   for (const tell of watchers) tell()
 }
 
-/** Runs one line of ours, because the service can list its languages while it refuses every program. */
-export const askService = () => runRemote(SPEC.python.judge0!, 'print(1)')
+/** Runs one line of our own Python there, because the service can list its languages while it refuses every program. */
+export const askService = () => runRemote([109, 100, 92, 71], 'print(1)')
 
 let languageIds: Promise<Set<number>> | null = null
 
@@ -260,11 +261,13 @@ export async function runCases(
   const stdin = encodeCases(sig, cases)
   const ids = SPEC[lang].judge0
   const code = lang === 'typescript' ? await compileTypeScript(userCode) : { js: userCode }
-  const raw: RawRun = !('js' in code)
-    ? { stdout: '', ...code }
-    : ids
-      ? await runRemote(ids, buildProgram(lang, sig, code.js), { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
-      : await runLocal(buildProgram(lang, sig, code.js), stdin)
+  let raw: RawRun
+  if ('js' in code) {
+    const program = buildProgram(lang, sig, code.js)
+    raw = ids
+      ? await runRemote(ids, program, { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
+      : await (lang === 'python' ? runPython : runLocal)(program, stdin)
+  } else raw = { stdout: '', ...code }
 
   const isCompared = (i: number) => cases[i].expected !== undefined
 

@@ -12,8 +12,8 @@ export default defineConfig({
   },
   // Live, each file is a call to Lambda, which runs only 40 at once. So tiny files are joined.
   build: { rollupOptions: { output: { experimentalMinChunkSize: 5000 } } },
-  // `src/lib/engine.ts` imports the worker files, so they are modules. Tree-shaking drops arguments that TypeScript's
-  // compiler needs, and it then fails on every program.
+  // `src/lib/engine.ts` and `python.ts` import files in their workers, so those are modules. Tree-shaking drops
+  // arguments that TypeScript's compiler needs, and it then fails on every program.
   worker: { format: 'es', rollupOptions: { treeshake: false } },
   // Bundled for `npm run dev`, SQLite can't find its .wasm file. TypeScript is named so that its first use doesn't
   // reload the page.

@@ -15,7 +15,7 @@ const AT_ONCE = 5
 const PICTURES = resolve('tester-pictures')
 
 const NOT_CHECKED = [
-  'Coding in any language that doesn’t run in the browser. The editor opens, but the code runs on a public server we leave alone.',
+  'Coding in C++, Java, Go, Rust and C#. The editor opens, but the code runs on a public server we leave alone.',
   'Real emails and AWS. The assistant, the feedback on cases and the interviewer answer from a stand-in for Claude: npm run try:assistant, try:feedback and try:interviews ask the real one.',
   'The live contest lists and company logos. Other sites are blocked here.',
 ]

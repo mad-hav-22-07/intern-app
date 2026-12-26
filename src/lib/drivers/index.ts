@@ -72,7 +72,7 @@ export const LANG_SPECS = [
   {
     id: 'python',
     label: 'Python 3',
-    judge0: [109, 100, 92, 71],
+    // No judge0 entry: Python runs in this browser, in src/lib/python.ts.
     highlightAs: 'python',
     build: pythonDriver,
     starter: (sig) =>
@@ -161,6 +161,11 @@ export const LANGS: { id: Lang; label: string }[] = LANG_SPECS.map((s) => ({
 
 /** Runs in the tab, without the judge. */
 export const isLocal = (lang: Lang) => !SPEC[lang].judge0
+
+const names = (local: boolean) =>
+  new Intl.ListFormat('en-GB').format(LANGS.filter((l) => isLocal(l.id) === local).map((l) => l.label))
+export const RUN_HERE = names(true)
+export const NEED_SERVICE = names(false)
 
 /** One compiler with different flags, so changing the standard keeps the student's code. */
 export const CPP_STANDARDS = [

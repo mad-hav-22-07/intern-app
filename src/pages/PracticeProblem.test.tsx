@@ -112,8 +112,8 @@ test('a language that can’t run says so when it is picked, before anything is 
 test('when the code service is down, the student hears that JavaScript works, not that their connection is bad', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
   open('/practice/cp-pair-sum')
-  pick('python')
-  write('my python')
+  pick('java')
+  write('my java')
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
   expect(await screen.findByText(/outside service that runs code is down.*JavaScript still works/)).toBeTruthy()
   expect(screen.queryByText(/connection/)).toBeNull()
@@ -123,8 +123,8 @@ test('when the code service is down, the student hears that JavaScript works, no
 
   fireEvent.click(screen.getByRole('button', { name: 'Switch to JavaScript' }))
   expect(editor().value).toMatch(/twoSum = function/)
-  pick('python')
-  expect(editor().value).toBe('my python')
+  pick('java')
+  expect(editor().value).toBe('my java')
 })
 
 test('a query that SQLite never ran is not called wrong', async () => {

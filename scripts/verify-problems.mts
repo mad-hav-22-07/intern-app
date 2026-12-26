@@ -3,7 +3,7 @@
  *
  *   npm run verify:problems                          # everything
  *   npm run verify:problems -- arrays                # only ids/titles matching "arrays"
- *   npm run verify:problems -- --local               # JavaScript only, no network
+ *   npm run verify:problems -- --local               # JavaScript and Python only, no network
  *   npm run verify:problems -- --file arrays-hashing # one authoring file, before it is registered
  *
  * For each problem it checks four things:
@@ -21,14 +21,16 @@
  * Reference solutions live in `scripts/solutions/<file>.ts` and are NOT imported
  * by the app, so they never reach the bundle. See docs/AUTHORING-PROBLEMS.md.
  */
+import { loadPyodide } from 'pyodide'
 import { ALL_PROBLEMS } from '../src/data/problems/index.ts'
-import { buildProgram, encodeCases, fmtValue, parseRun } from '../src/lib/harness.ts'
+import { buildProgram, encodeCases, fmtValue, isLocal, parseRun } from '../src/lib/harness.ts'
+import { RUNNER } from '../src/lib/pythonRun.ts'
 import { SOLUTIONS as REGISTERED_SOLUTIONS } from './solutions/index.ts'
 import type { CodingProblem, Lang } from '../src/data/problemTypes.ts'
 import type { SolutionSet } from './solutions/index.ts'
 
 const JUDGE = process.env.JUDGE0_URL ?? 'https://ce.judge0.com'
-const LANG_ID: Record<Exclude<Lang, 'javascript'>, number> = { python: 109, cpp: 105, java: 91 }
+const LANG_ID: Partial<Record<Lang, number>> = { cpp: 105, java: 91 }
 const GAP_MS = 300
 
 const args = process.argv.slice(2)
@@ -58,7 +60,7 @@ async function loadTargets(): Promise<{ problems: CodingProblem[]; solutions: Re
 
 const { problems: POOL, solutions: SOLUTIONS } = await loadTargets()
 
-const LANGS: Lang[] = localOnly ? ['javascript'] : ['python', 'cpp', 'java', 'javascript']
+const LANGS = (['python', 'cpp', 'java', 'javascript'] as Lang[]).filter((lang) => !localOnly || isLocal(lang))
 
 let failures = 0
 const fail = (m: string) => {
@@ -80,7 +82,19 @@ function runLocal(program: string, stdin: string) {
   return { stdout: out.join('\n'), error: null as string | null }
 }
 
-async function runRemote(lang: Exclude<Lang, 'javascript'>, program: string, stdin: string) {
+const python = await loadPyodide()
+python.runPython(RUNNER)
+const runInPython = python.globals.get('_run')
+
+/** The same Python as in the browser. */
+function runPython(program: string, stdin: string) {
+  const bytes: Uint8Array[] = []
+  python.setStdout({ write: (some) => (bytes.push(some.slice()), some.length) })
+  const problem = runInPython(program, stdin)
+  return { stdout: Buffer.concat(bytes).toString(), error: problem ? problem.toJs().join(': ') : null }
+}
+
+async function runRemote(lang: Lang, program: string, stdin: string) {
   const res = await fetch(`${JUDGE}/submissions?base64_encoded=false&wait=true`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -109,7 +123,7 @@ async function run(lang: Lang, program: string, stdin: string) {
       return { stdout: '', error: `threw: ${e}` }
     }
   }
-  return runRemote(lang as Exclude<Lang, 'javascript'>, program, stdin)
+  return lang === 'python' ? runPython(program, stdin) : runRemote(lang, program, stdin)
 }
 
 /** How many cases a program got right, or an error string. */

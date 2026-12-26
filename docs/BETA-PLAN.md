@@ -23,8 +23,8 @@ Mock interviews by typing, where Claude asks, follows up and reviews. They are b
 on them. `shared/interviewsOpen.ts` opens them.
 
 AI resume review, camera proctoring, spoken mock interviews, direct messages, an app to install,
-contest reminder emails, and our own code judge. JavaScript, TypeScript and SQL run in the student's
-browser, and the other languages keep using the public Judge0 server. This repo is
+contest reminder emails, and our own code judge. Python, JavaScript, TypeScript and SQL run in the
+student's browser, and the other languages keep using the public Judge0 server. This repo is
 public, so a determined student can find the hidden tests and the mock paper answers in it. That is
 acceptable for practice, not for real exams.
 

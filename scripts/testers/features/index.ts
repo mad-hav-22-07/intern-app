@@ -24,6 +24,7 @@ import { phoneStudy } from './phoneStudy'
 import { practice } from './practice'
 import { privacy } from './privacy'
 import { profile } from './profile'
+import { python } from './python'
 import { questionBank } from './questionBank'
 import { signIn } from './signIn'
 import { tour } from './tour'
@@ -44,6 +45,7 @@ export const features: Feature[] = [
   mockExam,
   twoTabs,
   codingRound,
+  python,
   ...(INTERVIEWS_OPEN ? [mockInterview, interviewer] : [closedInterviews]),
   blueBook,
   assistant,

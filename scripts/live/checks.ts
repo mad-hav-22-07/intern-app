@@ -218,7 +218,7 @@ export async function judge({ check, open }: LiveVisit) {
     await shows(main(page), 'Accepted')
   }
 
-  await check('A Python solution runs on the public judge and is accepted', async () => {
+  await check('Python is downloaded from the site, and a solution in it is accepted', async () => {
     await divya.go('/practice/cp-pair-sum')
     await page.getByLabel('Language').selectOption('Python 3')
     await page.getByLabel(/^Code editor/).fill(SOLUTIONS['cp-pair-sum'].python!)
