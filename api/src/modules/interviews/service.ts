@@ -52,6 +52,12 @@ export const TO_STUDENT: Record<Why, string> = {
 const VOICE: Voice = { code: 'interview', inLog: 'No reply in an interview.', toStudent: TO_STUDENT }
 
 const refuse = (status: number, code: InterviewErrorCode, message: string) => new AppError(status, code, message)
+export const closed = () =>
+  refuse(
+    403,
+    'interview_closed',
+    'Mock interviews are closed while we work on them. What you wrote stays in this browser, but you can’t open this page again until they’re back, so copy what you need first.',
+  )
 const inProgress = () => refuse(409, 'interview_in_progress', 'Your last message is still being read. Wait a few seconds, then send this again.')
 const outOfStep = () =>
   refuse(409, 'interview_out_of_step', 'This interview went on somewhere else, such as in another tab, so it can’t go on here. Start a new one.')

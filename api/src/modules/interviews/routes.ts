@@ -9,16 +9,22 @@ import {
   interviewStatus,
   startedInterview,
 } from '@shared/contracts/interviews'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { claudeKey } from '../../ai/key'
 import { sendLines, timeLimit } from '../../ai/reply'
 import type { Module } from '../../app'
 import { claudeInterviewer } from './claude'
-import { hint, review, start, statusFor, turn } from './service'
+import { closed, hint, review, start, statusFor, turn } from './service'
 
 /** The browser gives up after 40 seconds. This leaves time to say why, and to free the interview again. */
 const ANSWER_WITHIN_MS = 36_000
 
 export const interviews: Module = (app, db) => {
+  if (!INTERVIEWS_OPEN) {
+    app.addHook('onRequest', async () => {
+      throw closed()
+    })
+  }
   const interviewer = claudeInterviewer(claudeKey())
   const params = z.object({ id: uuid })
 

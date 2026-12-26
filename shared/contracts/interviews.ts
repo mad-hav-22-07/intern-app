@@ -66,6 +66,8 @@ export type HintReply = z.infer<typeof hintReply>
 
 /** What can go wrong, and what the page can offer then. `failed` events and refusals use the same codes. */
 export const INTERVIEW_ERRORS = {
+  /** `INTERVIEWS_OPEN` is false. Only a page opened before that can still ask. */
+  interview_closed: 'nothing',
   /** There is no key, it is refused, or the credits are used up. */
   interview_off: 'fixed questions',
   interview_broken: 'fixed questions',
