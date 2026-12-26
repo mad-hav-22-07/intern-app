@@ -55,7 +55,7 @@ function RangeCell({
       <div className="max-lg:mt-1 max-lg:mb-2 max-lg:flex max-lg:items-center max-lg:gap-2">
         <span className="text-xs text-muted lg:hidden">{show(axis.from)}</span>
         <div className="relative mx-1.5 mt-2 h-3 max-lg:mt-0 max-lg:grow" aria-hidden>
-          <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+          <span className="absolute inset-x-0 top-1/2 h-px bg-axis" />
           <span
             className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-mark/30"
             style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }}

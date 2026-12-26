@@ -21,6 +21,7 @@
   --color-paper: var(--paper);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
+  --color-axis: var(--axis);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -91,6 +92,8 @@
   --paper: #ffffff;
   --line: #e4dee1;
   --line-soft: #efebed;
+  /* The scale under a range of numbers. It also has to show on `accent-soft`, the row of the current role. */
+  --axis: #e4dee1;
   --ink: #2a1c22;
   --muted: #6b5d64;
   --accent: #f2a81d;
@@ -150,6 +153,7 @@
   --raised: #46363f;
   --line: #41323a;
   --line-soft: #30242a;
+  --axis: #4f3e47;
   --ink: #f1e9ed;
   --muted: #b3a3ab;
   --accent: #f2a81d;

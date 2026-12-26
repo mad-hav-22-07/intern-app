@@ -46,7 +46,7 @@ export function CompanyTable({
     return (
       <Th
         aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
-        className={cn('sticky top-0 z-10 bg-surface pt-3', width)}
+        className={cn('sticky top-0 z-10 bg-bg pt-3', width)}
       >
         <button
           type="button"
@@ -66,12 +66,12 @@ export function CompanyTable({
     <Table className="border-separate border-spacing-0 max-lg:[&>tbody>tr]:pl-10">
       <thead>
         <tr>
-          <Th className="sticky top-0 z-10 bg-surface pt-3">Company</Th>
+          <Th className="sticky top-0 z-10 bg-bg pt-3">Company</Th>
           {sortable('cgpa', 'CGPA cutoff', 'w-36 2xl:w-48')}
           {sortable('stipend', 'Stipend', 'w-48 2xl:w-64')}
-          <Th className="sticky top-0 z-10 w-36 bg-surface pt-3">Branches</Th>
+          <Th className="sticky top-0 z-10 w-36 bg-bg pt-3">Branches</Th>
           {sortable('offers', 'Offers', 'w-20')}
-          <Th className="sticky top-0 z-10 w-24 bg-surface pt-3">Season</Th>
+          <Th className="sticky top-0 z-10 w-24 bg-bg pt-3">Season</Th>
         </tr>
       </thead>
       <tbody>
