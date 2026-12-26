@@ -86,7 +86,7 @@ A day counts for the streak if its number is above zero. The daily goal never br
 does an empty today, since the day isn't over (`shared/streak.ts`). The server decides which day it is, in
 Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day changes at 5:30 am here.
 
-The browser keeps only the login, the current role, whether the student has seen the tour, forum posts and
+The browser keeps only the login, the chosen light or dark theme, the current role, whether the student has seen the tour, forum posts and
 comments not yet sent, answers to practice problems and cases, the last feedback on each case, interviews with Claude
 and the last ten reviews, the coding language they last used, answers to today's question, papers and rounds
 with the fixed interview questions under way, finished papers the server hasn't confirmed, which challenge notices it has
@@ -466,8 +466,11 @@ waking the database as soon as it opens (`src/lib/wake.ts`).
 
 ## Styling
 
-- Every colour is a variable in the first `:root` block of `src/index.css`. Use the Tailwind names made
-  from them, such as `text-muted` and `bg-accent`. The `nav` ones are for the sidebar and other dark areas.
+- Every colour is a variable in `src/index.css`: the light ones in the first `:root` block, the dark ones in the block
+  after it. Use the Tailwind names made from them, such as `text-muted` and `bg-accent`, and both themes work. Don't
+  write `dark:` in a component. The `nav` ones are for the sidebar and other areas that are dark in both.
+- `src/lib/theme.ts` keeps the choice of light, dark or the device's own setting. A script in `index.html` sets it before
+  the page is drawn. After a change to that script, put its new hash in `infra/content-security-policy.ts`.
 - `accent` (marigold) is for the main button and the current place. It is too light for text or thin lines on
   white, so links use the `link` class, and progress, choices and focus use `mark`. `correct` (green) only means
   correct, solved or done: a done box is `<Tick tone="correct">`, and a filter is a plain `<Tick>`.
