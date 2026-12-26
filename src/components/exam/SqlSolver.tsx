@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Sideways } from '@/components/ui/Sideways'
 import type { SqlProblem } from '@/data/sql'
@@ -10,7 +9,6 @@ import { straightQuotes } from '@/lib/straightQuotes'
 import { runSql, submitSql, type SqlCheck, type SqlOutcome, type SqlVerdict } from '@/lib/sqlJudge'
 import { Statement } from './Statement'
 import { ResetButton, useDrafts } from './useDrafts'
-import { useServiceDown } from './useServiceDown'
 import { useShowBelow } from './useShowBelow'
 
 function Sql({ children }: { children: string }) {
@@ -33,7 +31,7 @@ function VerdictIcon({ v }: { v: SqlVerdict }) {
   return <XCircle className="size-3.5 shrink-0 text-danger" />
 }
 
-function RowsTable({ cols, rows }: { cols: string[]; rows: string[][] }) {
+function RowsTable({ cols, rows }: { cols: string[]; rows: SqlOutcome['rows'] }) {
   if (!rows.length) return <p className="text-xs text-muted">No rows.</p>
   return (
     <Sideways className="max-h-64 overflow-auto rounded-lg border border-line">
@@ -52,7 +50,7 @@ function RowsTable({ cols, rows }: { cols: string[]; rows: string[][] }) {
             <tr key={i} className="border-t border-line">
               {r.map((v, j) => (
                 <td key={j} className="whitespace-nowrap px-3 py-1.5">
-                  {v}
+                  {v ?? <span className="text-muted">NULL</span>}
                 </td>
               ))}
             </tr>
@@ -88,7 +86,7 @@ function OutcomeBlock({
       {ran &&
         (wanted ? (
           <>
-            {rows.length > 0 && columns.length !== wanted.length && (
+            {columns.length > 0 && columns.length !== wanted.length && (
               <p className="text-xs text-danger">
                 Your query returns {columns.length} {columns.length === 1 ? 'column' : 'columns'}. The answer has{' '}
                 {wanted.length}: {wanted.join(', ')}.
@@ -99,24 +97,6 @@ function OutcomeBlock({
         ) : (
           <p className="text-xs text-muted">Hidden rows show only the verdict.</p>
         ))}
-    </div>
-  )
-}
-
-/** SQL has no language to switch to, so this says what is left to do. */
-function NotRun({ title, why, answerAt }: { title: string; why: string; answerAt: string }) {
-  return (
-    <div role="status" className="max-w-xl space-y-2 text-sm">
-      <p className="text-base font-semibold">{title}</p>
-      <p>{why}</p>
-      <p>
-        You can still write the query and check it by eye against the expected output {answerAt}. It stays here, and
-        nothing counts against you. The{' '}
-        <Link to="/practice?type=code" className="link">
-          coding problems
-        </Link>{' '}
-        still run, in JavaScript.
-      </p>
     </div>
   )
 }
@@ -170,8 +150,6 @@ export function SqlSolverPane({
   const wide = useWide()
   const below = useShowBelow(problem.id, busy || check)
   const down = check?.visible.judgeDown ?? check?.hidden?.judgeDown
-  const serviceDown = useServiceDown(true)
-  const answerAt = wide ? 'on the left' : 'shown under Problem'
 
   return (
     <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto max-lg:pb-(--safe-bottom)', className)}>
@@ -204,26 +182,22 @@ export function SqlSolverPane({
       >
         {busy ? (
           <p role="status" className="text-sm text-muted">
-            Running your query on the judge. This can take a few seconds.
+            Running your query. The first run also loads SQLite.
           </p>
-        ) : !check && serviceDown ? (
-          <NotRun
-            title="SQL can’t run right now"
-            why="The outside service that runs it is down. We don’t know when it will be back."
-            answerAt={answerAt}
-          />
         ) : !check ? (
           <p className="text-sm text-muted">
-            {`Run checks the rows ${answerAt}. Submit also checks a hidden set of rows.`}
+            {`Run checks the rows ${wide ? 'on the left' : 'shown under Problem'}. Submit also checks a hidden set of rows.`}
           </p>
         ) : (
           <>
             {down && (
-              <NotRun
-                title={check.hidden ? 'The hidden rows were not checked' : 'Your query was not run'}
-                why={down}
-                answerAt={answerAt}
-              />
+              <div role="status" className="max-w-xl space-y-1 text-sm">
+                <p className="text-base font-semibold">
+                  {check.hidden ? 'The hidden rows were not checked' : 'Your query was not run'}
+                </p>
+                <p>{down}</p>
+                <p className="text-muted">This does not count against you, and what you wrote stays here.</p>
+              </div>
             )}
             {mode === 'submit' && !down && (
               <p className={cn('text-base font-semibold', check.solved ? 'text-correct' : 'text-danger')}>

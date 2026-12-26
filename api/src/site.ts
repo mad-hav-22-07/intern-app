@@ -31,6 +31,8 @@ export const TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.woff2': 'font/woff2',
+  // The browser compiles it while it downloads, but only under this type.
+  '.wasm': 'application/wasm',
 }
 
 /** One folder each, filled by `scripts/build-site.mts`. `identity` holds what is compressed already. */

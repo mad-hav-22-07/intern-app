@@ -11,8 +11,10 @@ import {
   type Signature,
 } from './harness'
 import { DEFAULT_CPP_STANDARD } from './drivers'
+import { MARK } from './drivers/shared'
+import { compileTypeScript } from './compileTypeScript'
 
-// JavaScript runs in a Web Worker in this tab. Every other language, and SQL, goes to a Judge0 server.
+// JavaScript and TypeScript run in a Web Worker in this tab. The other languages go to a Judge0 server.
 // When that server fails, the result is `judge-down` and never a wrong answer.
 
 export type Verdict =
@@ -61,30 +63,57 @@ const LATER = 'We don’t know when it will be back.'
 
 const JUDGE_URL = (import.meta.env.VITE_JUDGE0_URL || 'https://ce.judge0.com').replace(/\/+$/, '')
 
+/** Characters a student's own printing may take. A loop that prints without end would crash the page. */
+const MAX_PRINTED = 100_000
+
+/** What student code may use. The browser's own things are taken away: the network, storage and other tabs. */
+const KEPT =
+  'Object Function Array Number Boolean String Symbol Date Promise RegExp Error AggregateError EvalError RangeError ReferenceError ' +
+  'SyntaxError TypeError URIError JSON Math Intl ArrayBuffer Uint8Array Int8Array Uint16Array Int16Array Uint32Array Int32Array ' +
+  'Float32Array Float64Array Uint8ClampedArray BigUint64Array BigInt64Array DataView Map BigInt Set WeakMap WeakSet WeakRef Proxy ' +
+  'Reflect FinalizationRegistry Iterator Atomics Infinity NaN undefined globalThis self eval isFinite isNaN parseFloat parseInt ' +
+  'decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape performance crypto structuredClone queueMicrotask ' +
+  'setTimeout clearTimeout setInterval clearInterval TextEncoder TextDecoder atob btoa'
+
 // A string, so the bundler can't move it to a file that fails to load from a Blob URL. Each line is
 // posted as it is printed, so a run that hangs still has a verdict for the cases before it.
 const WORKER_SRC = `
 self.onmessage = function (e) {
+  var post = self.postMessage.bind(self)
   var code = e.data.code
   var stdin = String(e.data.input == null ? '' : e.data.input).replace(/\\r\\n?/g, '\\n')
   var lines = stdin.split('\\n')
   var ptr = 0
+  var printed = 0
 
   function readline() { return ptr < lines.length ? lines[ptr++] : '' }
   function print() {
     var parts = []
     for (var i = 0; i < arguments.length; i++) parts.push(String(arguments[i]))
-    self.postMessage({ t: 'o', v: parts.join(' ') })
+    var line = parts.join(' ')
+    if (line.indexOf('${MARK}') !== 0) {
+      if (printed >= ${MAX_PRINTED}) return
+      line = line.slice(0, ${MAX_PRINTED})
+      printed += line.length + 1
+    }
+    post({ t: 'o', v: line })
   }
   var shimConsole = { log: print, info: print, warn: print, error: print, debug: print }
+
+  var kept = '${KEPT}'.split(' ')
+  for (var holder = self; holder !== Object.prototype; holder = Object.getPrototypeOf(holder)) {
+    Object.getOwnPropertyNames(holder).forEach(function (name) {
+      if (kept.indexOf(name) < 0) Reflect.deleteProperty(holder, name)
+    })
+  }
 
   try {
     // A Function body, so the student's code and the driver share one scope.
     var fn = new Function('readline', 'print', 'console', code)
     fn(readline, print, shimConsole)
-    self.postMessage({ t: 'd' })
+    post({ t: 'd' })
   } catch (err) {
-    self.postMessage({
+    post({
       t: 'e',
       v: (err && err.stack) ? String(err.stack).split('\\n').slice(0, 3).join('\\n') : String(err),
     })
@@ -228,12 +257,14 @@ export async function runCases(
   cases: Case[],
   cppStandard: CppStandard = DEFAULT_CPP_STANDARD,
 ): Promise<RunReport> {
-  const program = buildProgram(lang, sig, userCode)
   const stdin = encodeCases(sig, cases)
   const ids = SPEC[lang].judge0
-  const raw = ids
-    ? await runRemote(ids, program, { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
-    : await runLocal(program, stdin)
+  const code = lang === 'typescript' ? await compileTypeScript(userCode) : { js: userCode }
+  const raw: RawRun = !('js' in code)
+    ? { stdout: '', ...code }
+    : ids
+      ? await runRemote(ids, buildProgram(lang, sig, code.js), { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
+      : await runLocal(buildProgram(lang, sig, code.js), stdin)
 
   const isCompared = (i: number) => cases[i].expected !== undefined
 

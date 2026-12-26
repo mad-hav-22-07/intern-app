@@ -3,7 +3,7 @@
  * never reach the bundle — see docs/AUTHORING-PROBLEMS.md for why that split
  * exists for the coding problems; the same reasoning applies here.
  *
- * `scripts/verify-sql.mts` runs each of these against `schema + seed` and
+ * `src/lib/sqlJudge.test.ts` runs each of these against `schema + seed` and
  * `schema + seed + hiddenSeed` and checks the rows against `expected` /
  * `hiddenExpected` in `src/data/sql.ts`. Keyed by problem id.
  */

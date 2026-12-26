@@ -51,15 +51,14 @@ function standInAccounts(api: string, removed: Set<string>): Accounts {
 
 /** Runs a program the way the public judge would, with what this laptop has. */
 function runHere(route: Route) {
-  const { language_id, source_code, stdin = '' } = route.request().postDataJSON()
-  const [command, args, input] = language_id === 82 ? ['sqlite3', [':memory:'], source_code] : ['python3', ['-c', source_code], stdin]
+  const { source_code, stdin = '' } = route.request().postDataJSON()
   return new Promise<void>((resolve) => {
-    const child = execFile(command, args, { timeout: 10_000 }, (error, stdout, stderr) => {
+    const child = execFile('python3', ['-c', source_code], { timeout: 10_000 }, (error, stdout, stderr) => {
       const status = error ? { id: 11, description: 'Runtime Error' } : { id: 3, description: 'Accepted' }
       const json = { stdout, stderr, compile_output: null, message: null, status }
       void route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } }).then(resolve, () => resolve())
     })
-    child.stdin!.end(input)
+    child.stdin!.end(stdin)
   })
 }
 
@@ -82,7 +81,7 @@ async function outside(context: BrowserContext) {
         const contest = { title: 'Weekly Contest 999', startTime: start, duration: 5400 }
         return route.fulfill({ json: { data: { topTwoContests: [contest] } }, headers })
       }
-      if (hostname === 'ce.judge0.com' && pathname === '/languages') return route.fulfill({ json: [{ id: 82 }, { id: 109 }], headers })
+      if (hostname === 'ce.judge0.com' && pathname === '/languages') return route.fulfill({ json: [{ id: 109 }], headers })
       if (hostname === 'ce.judge0.com') return runHere(route)
       return route.abort()
     },

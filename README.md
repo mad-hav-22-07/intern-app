@@ -64,7 +64,6 @@ there.
 | `npm run release` | Puts everything live on AWS. Needs the packages in `infra/`; see `infra/README.md`. |
 | `npm run check:links` | Opens every link in the question bank, trackers, resources and competitions. |
 | `npm run verify:problems` | Runs every coding problem's solutions through the judge. |
-| `npm run verify:sql` | The same for the SQL problems. |
 
 ## What isn't in Git
 

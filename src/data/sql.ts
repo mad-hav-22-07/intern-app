@@ -103,8 +103,8 @@ INSERT INTO offers VALUES
  (3,2,'Nimbus Cloud',21.0),
  (4,5,'Quanta Systems',19.0),
  (5,6,'Falcon Analytics',22.0);`,
-  hiddenSeed: `INSERT INTO students VALUES (7,'Gita','MECH',7.5);
-INSERT INTO offers VALUES (6,4,'Orion Devices',15.0), (7,7,'Titan Robotics',16.0);`,
+  hiddenSeed: `INSERT INTO students VALUES (7,'Gita','MECH',7.5), (8,'Hari','CIVIL',8.1);
+INSERT INTO offers VALUES (6,4,'Orion Devices',15.0), (7,7,'Titan Robotics',16.0), (8,6,'Nimbus Cloud',25.0), (9,8,'Titan Robotics',14.0);`,
   expected: {
     columns: ['branch', 'offers'],
     rows: [
@@ -115,7 +115,7 @@ INSERT INTO offers VALUES (6,4,'Orion Devices',15.0), (7,7,'Titan Robotics',16.0
   hiddenExpected: {
     columns: ['branch', 'offers'],
     rows: [
-      ['CSE', '3'],
+      ['CSE', '4'],
       ['ECE', '2'],
       ['MECH', '2'],
     ],
@@ -185,7 +185,7 @@ const aboveAverageCgpa: SqlProblem = {
  (3,'Chitra','CSE',7.9),
  (4,'Devan','MECH',8.8),
  (5,'Esha','ECE',7.5);`,
-  hiddenSeed: `INSERT INTO students VALUES (6,'Farhan','CSE',9.5), (7,'Gita','MECH',6.0);`,
+  hiddenSeed: `INSERT INTO students VALUES (6,'Farhan','CSE',9.5), (7,'Gita','MECH',9.6);`,
   expected: {
     columns: ['name', 'cgpa'],
     rows: [
@@ -198,9 +198,9 @@ const aboveAverageCgpa: SqlProblem = {
     columns: ['name', 'cgpa'],
     rows: [
       ['Ananya', '9.1'],
-      ['Bilal', '8.4'],
       ['Devan', '8.8'],
       ['Farhan', '9.5'],
+      ['Gita', '9.6'],
     ],
   },
   starter: `SELECT name, cgpa FROM students;`,
@@ -232,7 +232,7 @@ const sameCompanyBatchmates: SqlProblem = {
  (3,'Chitra','Vertex Robotics'),
  (4,'Devan','Nimbus Cloud'),
  (5,'Esha','Vertex Robotics');`,
-  hiddenSeed: `INSERT INTO offers VALUES (6,'Farhan','Athena Systems'), (7,'Gita','Vertex Robotics');`,
+  hiddenSeed: `INSERT INTO offers VALUES (6,'Aditi','Athena Systems'), (7,'Gita','Vertex Robotics');`,
   expected: {
     columns: ['name_a', 'name_b', 'company'],
     rows: [
@@ -243,9 +243,9 @@ const sameCompanyBatchmates: SqlProblem = {
   hiddenExpected: {
     columns: ['name_a', 'name_b', 'company'],
     rows: [
+      ['Aditi', 'Ananya', 'Athena Systems'],
+      ['Aditi', 'Bilal', 'Athena Systems'],
       ['Ananya', 'Bilal', 'Athena Systems'],
-      ['Ananya', 'Farhan', 'Athena Systems'],
-      ['Bilal', 'Farhan', 'Athena Systems'],
       ['Chitra', 'Esha', 'Vertex Robotics'],
       ['Chitra', 'Gita', 'Vertex Robotics'],
       ['Esha', 'Gita', 'Vertex Robotics'],
@@ -285,8 +285,8 @@ INSERT INTO offers VALUES
  (4,'Falcon Analytics',15.0),
  (5,'Quanta Systems',19.0),
  (6,'Athena Systems',24.0);`,
-  hiddenSeed: `INSERT INTO students VALUES (7,'Gita','MECH');
-INSERT INTO offers VALUES (7,'Orion Devices',20.0);`,
+  hiddenSeed: `INSERT INTO students VALUES (7,'Gita','MECH'), (8,'Hari','CSE');
+INSERT INTO offers VALUES (7,'Orion Devices',20.0), (8,'Quanta Systems',20.0);`,
   expected: {
     columns: ['name', 'branch', 'package_lpa'],
     rows: [
