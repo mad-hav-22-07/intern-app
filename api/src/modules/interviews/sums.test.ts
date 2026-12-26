@@ -10,7 +10,7 @@ test.each([
   expect(sumsIn(answer)).toEqual(sums)
 })
 
-test.each(['1/4 + 1/2 = 3/4', '48/52 × 4/51 = 16/221', '2^3 - 2 = 6', 'E = 1 + E/2 + F/2 = 6', '2(3+4) + 1 = 15', '9.6 + 2 lakh = 11.6 lakh'])(
+test.each(['1/4 + 1/2 = 3/4', '48/52 × 4/51 = 16/221', '2^3 - 2 = 6', 'E = 1 + E/2 + F/2 = 6', '2(3+4) + 1 = 15', '9.6 + 2 lakh = 11.6 lakh', '10 x 5 + 4 x 5 = 50 + 20 = 70'])(
   'leaves “%s” alone, because it can’t read it for sure',
   (answer) => expect(sumsIn(answer)).toEqual([]),
 )

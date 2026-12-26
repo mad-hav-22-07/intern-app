@@ -238,6 +238,13 @@ export function numbersNotIn(answer: string, { numbers }: Worked): number {
   return new Set(numbers.filter((n) => !theirs.some((own) => same(own, n)))).size
 }
 
+const GOES_ON = String.raw`\s*[-+−–×x*÷/]\s*(?:₹\s*)?[\d.(]`
+const STEP = new RegExp(String.raw`=\s*((?:₹\s*)?${NUMBER}(?:\s*${UNIT})?)(?=${GOES_ON})`, 'gi')
+
+/** In "10 x 5 + 4 x 5 = 50 + 20 = 70" the 50 is the start of the next step, and not what the sum comes to. */
+const startsNextStep = (answer: string, stated: number) =>
+  [...answer.matchAll(STEP)].some(([, says]) => same(Math.abs(readNumber(says)!.value), Math.abs(stated)))
+
 /** `result` and `said` are the right result and the student's, as text. */
 export type CheckedSum = { right: boolean; shown: string; value: number; stated: number; result: string; said: string }
 
@@ -270,6 +277,7 @@ export function checkSum(sum: string, says: string, answer: string): CheckedSum 
     }
     if (right === null) return null
     if (!right && (numbersNotIn(answer, theirs) || !isNumberIn(answer, Math.abs(said.value)))) return null
+    if (!right && startsNextStep(answer, said.value)) return null
   }
   const { value, shown } = reading
   const asText = said.unit === '%' ? asPercent : amount
@@ -341,6 +349,7 @@ export function carriedOn(wrong: CheckedSum, later: { sum: string; stated: numbe
 export const isNumberIn = (text: string, value: number) => numbersIn(text).some((one) => same(one, value))
 
 const AMOUNT = String.raw`(?:₹\s*)?${NUMBER}(?:\s*${UNIT})?`
+const GOES_ON_HERE = new RegExp(`^${GOES_ON}`, 'i')
 const EQUATION = new RegExp(String.raw`(${AMOUNT}(?:\s*[-+−–×x*÷/]\s*${AMOUNT})+)(\s*[=≈]\s*)(${AMOUNT})`, 'gi')
 
 /** Puts the right result into any sum the model worked out by itself in its text. */
@@ -348,6 +357,7 @@ export function correctSums(text: string): string {
   return text.replace(EQUATION, (whole, sum: string, equals: string, says: string, at: number) => {
     // What comes before may belong to the sum, as in "(3 + 4) × 2 + 1".
     if (/[-+−–×*÷/()]\s*$/.test(text.slice(0, at))) return whole
+    if (GOES_ON_HERE.test(text.slice(at + whole.length))) return whole
     const tokens = tokensOf(sum)
     const worked = tokens && workOut(tokens)
     const said = worked && readResult(says, worked.value)

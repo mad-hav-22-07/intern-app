@@ -79,6 +79,13 @@ describe('a sum in an answer', () => {
     expect(checkSum('12000 * 2', '24000', answer)).toMatchObject({ right: true })
   })
 
+  test('a sum that goes on after its result is not called wrong', () => {
+    const answer = '85000 x 195 + 55000 x 105 = 1.66 crore + 0.58 crore = 2.24 crore'
+    expect(checkSum('85000 x 195 + 55000 x 105', '1.66 crore', answer)).toBeNull()
+    expect(checkSum('85000 x 195 + 55000 x 105', '2.24 crore', answer)).toMatchObject({ right: true })
+    expect(checkSum('7 x 8', '55', '7 x 8 = 55 - so about 50')).toMatchObject({ right: false })
+  })
+
   test('the right result is given in the unit and the form that the student uses', () => {
     const told = (sum: string, says: string) => {
       const { shown, result, said } = checkSum(sum, says, `${sum} = ${says}`)!
@@ -145,6 +152,11 @@ test('every sum in our own solutions is right', async () => {
     }
   }
   expect(checked).toBeGreaterThan(150)
+})
+
+test('a chain in the model’s own text is left alone', () => {
+  const chain = '10 x 5 + 4 x 5 = 50 + 20 = 70'
+  expect(correctSums(chain)).toBe(chain)
 })
 
 test('a wrong result in the model’s own text is put right, and the rest is left alone', () => {
