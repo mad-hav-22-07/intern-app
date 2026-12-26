@@ -8,6 +8,8 @@ export const DATA = 'internapp-data'
 export const APP = 'internapp-app'
 export const DOMAIN = 'internapp-domain'
 export const PERMISSIONS = 'internapp-permissions'
+/** The name of our API in API Gateway, where names are free to choose. */
+export const GATEWAY = 'internapp-app-gateway'
 
 /** The most a function of ours can ever do, whatever its own role says. */
 export const FUNCTION_LIMIT = 'internapp-function-limit'
@@ -131,7 +133,9 @@ export class PermissionsStack extends Stack {
         actions: ['iam:CreateServiceLinkedRole'],
         resources: [`arn:aws:iam::${this.account}:role/aws-service-role/*`],
         conditions: {
-          StringEquals: { 'iam:AWSServiceName': ['rds.amazonaws.com', 'replication.dynamodb.amazonaws.com'] },
+          StringEquals: {
+            'iam:AWSServiceName': ['rds.amazonaws.com', 'replication.dynamodb.amazonaws.com', 'ops.apigateway.amazonaws.com'],
+          },
         },
       }),
       new PolicyStatement({
@@ -156,6 +160,9 @@ export class PermissionsStack extends Stack {
       }),
     ]
   }
+
+  /** API Gateway has one action for each kind of request, and addresses without an account number. */
+  private gateway = (...paths: string[]) => paths.map((path) => `arn:aws:apigateway:${this.region}::/${path}`)
 
   /** Things AWS names with a random id. They are told apart by the tag `project=internapp`. */
   private tagged() {
@@ -192,6 +199,30 @@ export class PermissionsStack extends Stack {
         actions: ['acm:DeleteCertificate', 'acm:RemoveTagsFromCertificate', 'acm:UpdateCertificateOptions'],
         resources: this.at('acm', 'certificate/*'),
         conditions: oursOnly,
+      }),
+      new PolicyStatement({
+        actions: ['apigateway:POST'],
+        resources: this.gateway('restapis'),
+        conditions: { StringEquals: { 'apigateway:Request/ApiName': GATEWAY } },
+      }),
+      // Everything inside an API has its tags too, as far as permissions go.
+      new PolicyStatement({
+        actions: ['apigateway:POST', 'apigateway:PUT', 'apigateway:PATCH', 'apigateway:DELETE'],
+        resources: this.gateway('restapis/*'),
+        conditions: oursOnly,
+      }),
+      // Without the tag, because CloudFormation also looks whether something it deleted is really gone.
+      new PolicyStatement({ actions: ['apigateway:GET'], resources: this.gateway('restapis/*', 'tags/*') }),
+      new PolicyStatement({ actions: ['apigateway:POST'], resources: this.gateway('domainnames') }),
+      new PolicyStatement({
+        actions: ['apigateway:*'],
+        resources: this.gateway(`domainnames/${SITE_HOST}`, `domainnames/${SITE_HOST}/*`),
+      }),
+      // AWS doesn't let a tag be limited by what it goes on, only by what it says.
+      new PolicyStatement({
+        actions: ['apigateway:PUT'],
+        resources: this.gateway('tags/*'),
+        conditions: { StringEqualsIfExists: { 'aws:RequestTag/project': 'internapp' } },
       }),
       new PolicyStatement({
         actions: [
@@ -287,6 +318,10 @@ export class PermissionsStack extends Stack {
           ],
         },
       ),
+      refuse(['apigateway:POST', 'apigateway:PUT', 'apigateway:PATCH', 'apigateway:DELETE'], {
+        // `account` holds settings that every project's APIs share.
+        notResources: this.gateway('restapis', 'restapis/*', 'domainnames', `domainnames/${SITE_HOST}*`, 'tags/*'),
+      }),
       ...(networks.length
         ? [
             refuse(['ec2:*'], { resources: networks }),
