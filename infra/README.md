@@ -42,16 +42,19 @@ The site goes on working at its old address (`….lambda-url.ap-south-1.on.aws`)
 run `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing, and prints the record that is needed next.
 
 1. **Prepare the account again,** once: `AWS_PROFILE=internapp npm --prefix infra run bootstrap`. A release may not touch
-   API Gateway before that.
+   API Gateway before that, and leaves the new address out.
 2. **Add the first record.** It proves to AWS that the domain is ours, so that AWS makes the certificate, which is what lets
    browsers open the address with `https`. In Netlify, open **Domains**, then `tensors.in`, then **Add new record**, and
    copy the type, name and value the release printed. Leave this record there for good, because AWS looks for it again
    whenever it renews the certificate. If a release says that there is no certificate yet, it asks for one and prints the record.
 3. **Release again** once AWS has seen it, usually within half an hour. AWS gives up after 72 hours, and the release then
    says how to ask again. If it is still waiting after a few hours, look in Netlify for a `CAA` record on `tensors.in`: if
-   there is one, it has to allow `amazon.com` too.
+   there is one, it has to allow `amazon.com` too. There was none on 26 December 2026.
+   This release puts the site live first and then connects the address. If the second part fails, AWS undoes only that
+   part, and the next release tries it again.
 4. **Add the second record** that this release prints. It leads `prep` to our site.
-5. **Release a third time** after a few minutes. It checks the new address like the old one.
+5. **Release a third time** once the address opens. It checks the new address like the old one. That can take an hour,
+   because whoever asked for the address before the record was there is told "no such address" for that long.
 6. **Try everything there:** `npm run test:live -- https://prep.tensors.in`.
 7. **Move everyone.** Set `MOVED` to `true` in `settings.ts` and release. Whoever opens a page at the old address then lands
    on the same page at the new one. A tab that is still open there goes on working until its next reload.
@@ -64,7 +67,10 @@ whole link, with `https://`, because API Gateway doesn't answer `http://`.
 on working beside it, so leave both records and the stacks as they are. If the new address itself is down, the old one
 still answers, and only step 7 sends people away from it.
 
-Once a year AWS renews the certificate by itself, as long as the first record is there.
+**Never release a version from before all this,** one without `MOVED` in `settings.ts`, once the address is connected. It would
+delete the address, and a new one needs another second record in Netlify. Only a release from here on refuses to do that.
+
+AWS renews the certificate by itself, about twice a year, as long as the first record is there.
 
 ## The Claude key
 
@@ -116,7 +122,8 @@ AWS keeps a half-made one that has to be cleared before another try, and the rel
 
 For when a release breaks something that can't be fixed quickly.
 
-1. Put the last good commit in a folder of its own: `git worktree add ../intern-app-before <commit>`, then
+1. If `prep.tensors.in` is connected, the commit must have `MOVED` in `infra/settings.ts`. An older one deletes that address.
+   Put the last good commit in a folder of its own: `git worktree add ../intern-app-before <commit>`, then
    `cd ../intern-app-before`.
 2. `npm ci`, then `npm --prefix infra ci`.
 3. `AWS_PROFILE=internapp npm run release -- --plan`, read it, and then the same with `--yes`.
