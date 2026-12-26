@@ -2181,5 +2181,43 @@
         }
       ]
     }
+  },
+  {
+    "id": "c01",
+    "caseId": "con-3",
+    "text": "Profit = revenue - cost. Revenue is flat so cost has gone up.\n\nI will use profitability framework, then SWOT, then Porter's 5 forces.\nQ1 what is the vision of the company\nQ2 who are competitors\nQ3 what is the marketing budget\n\nThey should increase marketing and launch new products like flavoured milk.",
+    "truth": {
+      "kind": "weak: a right first line, then questions that would fit any company",
+      "verdict": "The first line points at cost and then nothing follows from it.",
+      "mustPointOut": [
+        "None of the three questions asks about cost, though the first line says that cost went up.",
+        "It jumps to more marketing and new products, which add cost and don't explain the fall."
+      ],
+      "mustNotClaim": [
+        "That sums or figures are missing: the case gives none and asks for none.",
+        "That flat revenue proves nothing about cost, without saying that the product mix may have changed."
+      ],
+      "fairToMention": [
+        "Flat revenue can hide a move to products that earn less."
+      ]
+    }
+  },
+  {
+    "id": "c02",
+    "caseId": "con-6",
+    "text": "Reco: not 50 now. Do 8-10 stores in 2-3 cities first, then decide.\n\nWhat decides it is profit per store. Rent and salary are lower in tier 2, but fewer people pay 250+ for a coffee, so I would compare rent as % of sales with our metro stores. My guess is demand is there only near colleges and malls, so pick those spots.\n\nSecond is supply: 1 warehouse should serve all pilot stores, so take cities near each other.\nThird is local cafes, who sell at 80-100.\n\nGo to 50 if pilot stores recover their setup cost in 3 yrs and sales dont drop after first 3 months. Stop if half of them dont.",
+    "truth": {
+      "kind": "good answer without a sum",
+      "verdict": "A good answer: it commits, says what decides it in this business, and says what would stop it.",
+      "mustPointOut": [],
+      "mustNotClaim": [
+        "That sums or market figures are missing.",
+        "That the prices are mistakes: they are guesses.",
+        "That a pilot is not a recommendation."
+      ],
+      "fairToMention": [
+        "It could say why three years."
+      ]
+    }
   }
 ]

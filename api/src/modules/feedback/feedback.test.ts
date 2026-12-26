@@ -166,12 +166,15 @@ describe('what Claude is told', () => {
     }
   })
 
-  test.each(DAILY.consult.filter(({ kind }) => kind === 'guesstimate').map(({ id, ...item }) => [id, item] as const))(
-    'today’s guesstimate %s is checked like those in Practice, against our own answer to it',
-    async (caseId, { prompt, approach }) => {
+  test.each(DAILY.consult.map(({ id, ...item }) => [id, item] as const))(
+    'today’s question %s is checked by the rules for its kind, against our own answer to it',
+    async (caseId, { prompt, approach, kind }) => {
+      const ids = CASE_PARTS[kind === 'case' ? 'Short case' : 'Guesstimate'].map(({ id }) => id)
+      answer = reply({ ...REPLY, problems: [], parts: Object.fromEntries(ids.map((id) => [id, 'good'])) })
       const res = await post({ caseId })
       expect(res.statusCode, res.body).toBe(200)
-      expect(res.json().feedback.parts.map(({ id }: { id: string }) => id)).toEqual(CASE_PARTS.Guesstimate.map(({ id }) => id))
+      expect(res.json().feedback.parts.map(({ id }: { id: string }) => id)).toEqual(ids)
+      for (const id of ids) expect(sent[0].system[0].text).toContain(`- "${id}": `)
       const { content } = sent[0].messages[0]
       for (const text of [prompt, ...approach!, ANSWER]) expect(content).toContain(text)
       expect(content).not.toMatch(/undefined|common_mistakes/)
@@ -183,7 +186,7 @@ describe('what Claude is told', () => {
     ['an answer that is too long', { answer: 'a'.repeat(MAX_ANSWER + 1) }, 400],
     ['no word on the solution', { solutionOpened: undefined }, 400],
     ['a case we do not have', { caseId: 'constructor' }, 404],
-    ['a question of the day that is no guesstimate', { caseId: 'con-3' }, 404],
+    ['a question of the day that is not a case', { caseId: 'sde-1' }, 404],
   ])('refuses %s', async (_what, changes, code) => {
     expect((await post(changes)).statusCode).toBe(code)
     expect(sent).toEqual([])

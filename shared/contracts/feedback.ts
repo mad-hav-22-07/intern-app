@@ -19,7 +19,7 @@ export const feedbackStatus = z.object({
 })
 export type FeedbackStatus = z.infer<typeof feedbackStatus>
 
-/** What each kind of case is judged on, in the order to show it. */
+/** What each kind of case is judged on, in the order to show it. A short case gives no figures: it is a question of the day. */
 export const CASE_PARTS = {
   Guesstimate: [
     { id: 'split', label: 'Split' },
@@ -42,7 +42,15 @@ export const CASE_PARTS = {
     { id: 'decision', label: 'Decision' },
     { id: 'measure', label: 'Measuring it' },
   ],
+  'Short case': [
+    { id: 'structure', label: 'Structure' },
+    { id: 'focus', label: 'What comes first' },
+    { id: 'sums', label: 'Sums' },
+    { id: 'recommendation', label: 'Conclusion' },
+    { id: 'risks', label: 'What would change it' },
+  ],
 } as const
+export type CheckedKind = keyof typeof CASE_PARTS
 
 export const feedbackPart = z.object({
   id: z.string(),

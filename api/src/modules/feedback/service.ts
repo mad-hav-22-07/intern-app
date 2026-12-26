@@ -1,6 +1,6 @@
-import type { CaseFeedback, FeedbackInput, FeedbackReply, FeedbackStatus } from '@shared/contracts/feedback'
+import type { CaseFeedback, CheckedKind, FeedbackInput, FeedbackReply, FeedbackStatus } from '@shared/contracts/feedback'
 import { CASES, caseTexts } from '@/data/cases'
-import { DAILY } from '@/data/daily'
+import { DAILY, type DailyKind } from '@/data/daily'
 import { AiFailure, refusal, type Log, type Voice, type Why } from '../../ai/failure'
 import { claimUse, returnUse, usesLeft } from '../../ai/usage'
 import { indiaDay } from '../../day'
@@ -28,15 +28,17 @@ export const TO_STUDENT: Record<Why, string> = {
 }
 const VOICE: Voice = { code: 'feedback', inLog: 'No feedback on a case.', toStudent: TO_STUDENT }
 
-/** A case from Practice, or a guesstimate that is today's question on some days. */
-async function findCase(caseId: string): Promise<{ item: Case; text: Text }> {
+const DAILY_KINDS: Partial<Record<DailyKind, CheckedKind>> = { guesstimate: 'Guesstimate', case: 'Short case' }
+
+/** A case from Practice, or a guesstimate or short case that is today's question on some days. */
+export async function findCase(caseId: string): Promise<{ item: Case; text: Text }> {
   const item = CASES.find((c) => c.id === caseId)
   if (item) return { item, text: (await caseTexts(item.kind))[caseId] }
-  // Its short cases have no figures, and the rules for a business case would mark that against the student.
-  const daily = DAILY.consult.find(({ id, kind }) => id === caseId && kind === 'guesstimate')
-  if (!daily) throw notFound('Case')
+  const daily = Object.values(DAILY).flat().find(({ id }) => id === caseId)
+  const kind = daily && DAILY_KINDS[daily.kind]
+  if (!kind) throw notFound('Case')
   const { title, prompt, approach = [] } = daily
-  return { item: { title, kind: 'Guesstimate' }, text: { prompt, solution: approach, mistakes: [] } }
+  return { item: { title, kind }, text: { prompt, solution: approach, mistakes: [] } }
 }
 
 export async function promptForCase({ caseId, answer, solutionOpened }: FeedbackInput): Promise<Prompt> {

@@ -74,15 +74,14 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
   )
 }
 
-/** A guesstimate, which Claude can check like those in Practice. `children` are the buttons that come after it. */
-function Guesstimate({
+/** An answer that Claude can check, like those in Practice. `children` are the buttons that come after it. */
+function CheckedAnswer({
   children,
   ...answer
 }: Omit<Parameters<typeof useAnswerCheck>[0], 'children'> & { children: (checkIsNext: boolean) => ReactNode }) {
   const { checkIsNext, answerBox, feedback } = useAnswerCheck({
     ...answer,
     'aria-label': 'Your answer',
-    placeholder: 'How you would split the problem, what you assume, then the sums.',
   })
   return (
     <>
@@ -176,16 +175,21 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           </ol>
         )}
 
-        {item.kind === 'guesstimate' ? (
-          <Guesstimate
+        {item.kind === 'guesstimate' || item.kind === 'case' ? (
+          <CheckedAnswer
             caseId={item.id}
             savedAs={draft}
             answer={drafts.read(draft) ?? ''}
             onChange={(e) => drafts.write(draft, e.target.value)}
             solutionOpen={showApproach}
+            placeholder={
+              item.kind === 'case'
+                ? 'How you would split the problem, what you would look at first and why, then your conclusion.'
+                : 'How you would split the problem, what you assume, then the sums.'
+            }
           >
             {actions}
-          </Guesstimate>
+          </CheckedAnswer>
         ) : (
           <>
             {!item.questions && (

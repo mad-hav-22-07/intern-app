@@ -1,4 +1,4 @@
-import type { CaseKind } from '@/data/cases'
+import type { CheckedKind } from '@shared/contracts/feedback'
 import { askForJson, type Usage } from '../../ai/claude'
 import { readKey, type ClaudeKey } from '../../ai/key'
 import type { Prompt } from './instructions'
@@ -15,7 +15,7 @@ export type { Usage }
 export type Marker = {
   /** Whether there is a model to ask. */
   ready: (signal: AbortSignal) => Promise<boolean>
-  mark: (kind: CaseKind, prompt: Prompt, signal: AbortSignal) => Promise<{ reply: Reply; usage: Usage }>
+  mark: (kind: CheckedKind, prompt: Prompt, signal: AbortSignal) => Promise<{ reply: Reply; usage: Usage }>
 }
 
 export function claudeMarker(key: ClaudeKey | null): Marker {

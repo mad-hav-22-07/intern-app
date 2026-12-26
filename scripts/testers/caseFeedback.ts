@@ -1,4 +1,5 @@
 import { CASES } from '../../src/data/cases'
+import { DAILY } from '../../src/data/daily'
 import { CASE_PARTS } from '../../shared/contracts/feedback'
 import { messageOf } from '../../api/test/claude'
 import { busy, STAND_IN, type Whole } from './standIn'
@@ -17,8 +18,10 @@ export function feedbackOn(asked: string): Whole {
   const answer = asked.slice(asked.indexOf('<student_answer>') + 16, asked.lastIndexOf('</student_answer>')).trim()
   for (const [words, reply] of Object.entries(ON_REQUEST)) if (answer.includes(words)) return reply
 
-  // What isn't a case from Practice is a guesstimate from today's question.
-  const kind = CASES.find((c) => asked.startsWith(`<case>\n${c.title}. `))?.kind ?? 'Guesstimate'
+  const isAbout = ({ title }: { title: string }) => asked.startsWith(`<case>\n${title}.`)
+  // What isn't a case from Practice is today's question.
+  const today = DAILY.consult.find(isAbout)?.kind === 'case' ? 'Short case' : 'Guesstimate'
+  const kind = CASES.find(isAbout)?.kind ?? today
   const ids = CASE_PARTS[kind].map((part) => part.id)
   const lines = answer.split('\n').map((line) => line.trim()).filter((line) => line.length > 3)
   if (!lines.length) lines.push(answer)

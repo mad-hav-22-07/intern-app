@@ -229,3 +229,24 @@ test.each(['empty', 'unrelated'] as const)('an answer that is %s has every part 
   expect(new Set(feedback.parts.map((p) => p.state))).toEqual(new Set(['missing']))
   expect(feedback).toMatchObject({ standing: 'There is no idea here to check.', works: [], problems: [{ part: 'assumptions' }] })
 })
+
+describe('a short case, which gives no figures', () => {
+  const answer = 'Revenue is flat, so I look at costs first, and at milk prices before anything else.'
+  const missing = problem({ part: 'sums', quote: '', wrong: 'You show no sums.' })
+  const focus = problem({ part: 'focus', quote: 'milk prices before anything else' })
+  const parts = { structure: 'good', focus: 'weak', sums: 'missing', recommendation: 'good', risks: 'missing' } as const
+  const short = (answer: string, changes: Partial<Reply>) =>
+    toFeedback('Short case', 'Profit fell 20%.', { answer, solutionOpened: false }, reply({ sums: [], parts, problems: [missing, focus], ...changes }))!
+
+  test('is not marked down for having no sums', () => {
+    const { parts, problems } = short(answer, {})
+    expect(parts.map(({ id }) => id)).toEqual(['structure', 'focus', 'recommendation', 'risks'])
+    expect(problems.map(({ part }) => part)).toEqual(['focus'])
+  })
+
+  test('is still told of a wrong sum, under its own heading', () => {
+    const { parts, problems } = short(`${answer} Say 200 x 30 = 8,000 litres.`, {})
+    expect(parts).toContainEqual({ id: 'sums', label: 'Sums', state: 'needs work' })
+    expect(problems[0]).toMatchObject({ part: 'sums', wrong: '200 × 30 comes to 6,000, not 8,000.' })
+  })
+})

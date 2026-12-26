@@ -6,12 +6,11 @@
 // Only write the requests to a file:    npm run try:feedback -- --write requests.json
 import { readFileSync, writeFileSync } from 'node:fs'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { CASES } from '../src/data/cases'
 import { AiFailure } from '../api/src/ai/failure'
 import { claudeKey } from '../api/src/ai/key'
 import { claudeMarker } from '../api/src/modules/feedback/claude'
 import { replyShape } from '../api/src/modules/feedback/reply'
-import { checkAnswer, DAILY_LIMIT, promptForCase } from '../api/src/modules/feedback/service'
+import { checkAnswer, DAILY_LIMIT, findCase, promptForCase } from '../api/src/modules/feedback/service'
 import { costOf, describeUsage } from './claude-cost'
 
 /** `truth` is what a person says about the answer. It is only printed, never sent. */
@@ -27,7 +26,7 @@ if (write) {
   const requests = await Promise.all(
     answers.map(async (answer) => {
       const { system, user } = await promptForCase(inputFor(answer))
-      const { kind } = CASES.find((c) => c.id === answer.caseId)!
+      const { kind } = (await findCase(answer.caseId)).item
       // Claude gets the shape in a field of its own. Written out here, so that the file is all another model needs.
       const shape = JSON.stringify(zodOutputFormat(replyShape(kind)).schema)
       return { id: answer.id, system: `${system}\n\nTHE FORM OF YOUR REPLY\nReply with one JSON value that fits this JSON Schema, and nothing before or after it.\n${shape}`, user }

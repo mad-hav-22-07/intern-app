@@ -377,9 +377,9 @@ works either one way or the other.
 
 ## Feedback on a case
 
-On a written case, Claude Haiku 5.5 checks what the student wrote. It does the same for the guesstimates in
-`src/data/daily.ts`. The two items there of the kind `case` have no figures, which the rules for a business case need, so
-nobody checks those. It is in `api/src/modules/feedback/`:
+On a written case, Claude Haiku 5.5 checks what the student wrote. It does the same for the items in
+`src/data/daily.ts` of the kinds `guesstimate` and `case`. Those cases give no figures, so they have rules of their own,
+and an answer without sums is not marked down. It is in `api/src/modules/feedback/`:
 
 1. `service.ts` counts the check, 10 a day for each student, apart from the assistant's questions.
 2. `instructions.ts` writes the two texts that the model gets: the rules for that kind of case, and then the case, our

@@ -76,7 +76,7 @@ test('an answer written in words is there again after a reload', () => {
   expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Start from households')
 })
 
-describe('a guesstimate', () => {
+describe.each(['guesstimate', 'case'])('a %s', (kind) => {
   const ANSWER = 'Screens: 200 seats x 4 shows x 30% = 240 tickets a day.'
   const FEEDBACK: CaseFeedback = {
     standing: 'You stop at the tickets.',
@@ -92,7 +92,7 @@ describe('a guesstimate', () => {
     app.profile.targetRoles = ['consult']
     // Only the date, because a request takes real time.
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
-    while (dailyFor('consult')!.kind !== 'guesstimate') vi.setSystemTime(Date.now() + 86_400_000)
+    while (dailyFor('consult')!.kind !== kind) vi.setSystemTime(Date.now() + 86_400_000)
     sent = []
     answerTo = () => Response.json({ feedback: FEEDBACK, checksLeftToday: 9 })
     vi.stubGlobal('fetch', async (_url: string, { method, body }: RequestInit) => {
@@ -129,13 +129,4 @@ describe('a guesstimate', () => {
     expect(box().value).toBe(ANSWER)
     screen.getByRole('button', { name: 'Show a strong answer' })
   })
-})
-
-test('a case without figures says that nobody marks it, and offers no check', () => {
-  app.profile.targetRoles = ['consult']
-  while (dailyFor('consult')!.kind !== 'case') vi.setSystemTime(Date.now() + 86_400_000)
-  render(page)
-  screen.getByText(/^Case of the day/)
-  expect(screen.getByRole<HTMLTextAreaElement>('textbox').placeholder).toContain('nobody marks it')
-  expect(screen.queryByRole('button', { name: 'Check my answer' })).toBeNull()
 })

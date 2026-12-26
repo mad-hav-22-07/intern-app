@@ -186,10 +186,10 @@ questions in a day. A question that Claude never worked on isn't counted.
 | Route | Does | In → out |
 | --- | --- | --- |
 | `GET /feedback` | Whether there is a Claude key, and how many checks are left today | → `feedbackStatus` |
-| `POST /feedback` | Check an answer to a written case, or to a guesstimate of the day | `feedbackInput` → `feedbackReply` |
+| `POST /feedback` | Check an answer to a written case, or to a guesstimate or case of the day | `feedbackInput` → `feedbackReply` |
 
-`POST` takes several seconds, and 36 at most. The answer can have 6,000 characters. `parts` always has the five of
-that kind of case, in the order to show them. `problems` is worst first, and can be empty. A `quote` is what the
+`POST` takes several seconds, and 36 at most. The answer can have 6,000 characters. `parts` has the five of
+that kind of case, in the order to show them. A short case without a sum in the answer has four. `problems` is worst first, and can be empty. A `quote` is what the
 student typed, or null when the problem is something that isn't there. Every `sum`, and whether a sum in the
 answer is wrong, is worked out by our code.
 
