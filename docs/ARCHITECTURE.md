@@ -472,7 +472,7 @@ waking the database as soon as it opens (`src/lib/wake.ts`).
 - **Light and dark.** `:root[data-theme='dark']`, below that block, gives the same variables their dark values. So a
   component never asks which theme it is in, and never uses `dark:` or `bg-white`. `raised` is the chosen one of a few, as
   in `Tabs`. `paper` stays white, behind company logos. In dark, `shadow-float` also makes the surfaces inside it lighter,
-  so that a menu or a dialog looks nearer than the page.
+  so that a menu or a dialog looks nearer than the page. A page is always printed light.
 - A script in `index.html` sets the theme before the first paint, and `src/lib/theme.ts` keeps it. The choice is saved in
   the browser as `ipd.theme`. With nothing saved it follows the device. After a change to that script, put its new hash in
   `infra/content-security-policy.ts`.

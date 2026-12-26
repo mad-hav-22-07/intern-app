@@ -172,7 +172,7 @@
     --muted: #b3a3ab;
     --accent: #f2a81d;
     --accent-dim: #ffbd45;
-    --accent-soft: #44301c;
+    --accent-soft: #3c2b1d;
     --accent-fg: #2a1c22;
     --mark: #d8b4c4;
     --mark-soft: rgba(216, 180, 196, 0.12);
@@ -216,6 +216,12 @@
     --surface-2: #40313a;
     --line: #55434d;
     --line-soft: #251b20;
+  }
+
+  /* The main button while it can't be pressed. Half of marigold on this page is a heavy ochre with text lost in it. */
+  :root[data-theme='dark'] button:disabled {
+    --accent: #6b4d1f;
+    --accent-fg: #f1e9ed;
   }
 }
 

@@ -46,6 +46,12 @@ export const theme: Feature = {
       await looks(other, 'dark')
       await other.close()
     })
+    await check('Printed, her dark page is light, and it is dark again after that', async () => {
+      await page.emulateMedia({ media: 'print' })
+      await looks(page, 'light')
+      await page.emulateMedia({ media: 'screen' })
+      await looks(page, 'dark')
+    })
     await check('After a reload the page is dark before the site’s own code has arrived', async () => {
       let arrive = () => {}
       const held = new Promise<void>((done) => (arrive = done))
