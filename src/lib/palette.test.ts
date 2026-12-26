@@ -4,8 +4,8 @@ import { expect, test } from 'vitest'
 const css = readFileSync('src/index.css', 'utf8')
 
 function tokens(selector: string): Record<string, string> {
-  const start = css.indexOf(`\n${selector} {`)
-  const block = css.slice(start, css.indexOf('\n}', start)).replace(/\/\*[^]*?\*\//g, '')
+  const start = css.indexOf(`${selector} {`)
+  const block = css.slice(start, css.indexOf('}', start)).replace(/\/\*[^]*?\*\//g, '')
   return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^]+?);\n/g)].map(([, name, value]) => [name, value]))
 }
 

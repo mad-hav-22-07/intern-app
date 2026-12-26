@@ -157,64 +157,66 @@
 
 /*
  * Dark. `index.html` sets `data-theme` before the first paint, and lib/theme.ts keeps it. The same bark, lit less: what
- * is nearer is lighter, since a shadow can't be seen. `mark` is light here, so what is on it is dark.
+ * is nearer is lighter, since a shadow can't be seen. `mark` is light here, so what is on it is dark. Not on paper.
  */
-:root[data-theme='dark'] {
-  --bg: #191216;
-  --surface: #21181d;
-  --surface-2: #2b2026;
-  --raised: #46363f;
-  --line: #41323a;
-  --line-soft: #30242a;
-  --axis: #56444e;
-  --ink: #f1e9ed;
-  --muted: #b3a3ab;
-  --accent: #f2a81d;
-  --accent-dim: #ffbd45;
-  --accent-soft: #44301c;
-  --accent-fg: #2a1c22;
-  --mark: #d8b4c4;
-  --mark-soft: rgba(216, 180, 196, 0.12);
-  --mark-fg: #2a1c22;
-  --correct: #72c598;
-  --correct-soft: rgba(114, 197, 152, 0.12);
-  /* Deep, not `correct` itself: a row of done numbers would shine. */
-  --correct-fill: #2c7a50;
-  --correct-fg: #ffffff;
-  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232a1c22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
-  --warn: #eda75c;
-  --danger: #f4938a;
-  --selection: #6e4d14;
-  --marker: lighten;
-  --control: #8f7d86;
-  --scrim: rgba(8, 4, 6, 0.65);
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #191216;
+    --surface: #21181d;
+    --surface-2: #2b2026;
+    --raised: #46363f;
+    --line: #41323a;
+    --line-soft: #30242a;
+    --axis: #56444e;
+    --ink: #f1e9ed;
+    --muted: #b3a3ab;
+    --accent: #f2a81d;
+    --accent-dim: #ffbd45;
+    --accent-soft: #44301c;
+    --accent-fg: #2a1c22;
+    --mark: #d8b4c4;
+    --mark-soft: rgba(216, 180, 196, 0.12);
+    --mark-fg: #2a1c22;
+    --correct: #72c598;
+    --correct-soft: rgba(114, 197, 152, 0.12);
+    /* Deep, not `correct` itself: a row of done numbers would shine. */
+    --correct-fill: #2c7a50;
+    --correct-fg: #ffffff;
+    --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232a1c22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+    --warn: #eda75c;
+    --danger: #f4938a;
+    --selection: #6e4d14;
+    --marker: lighten;
+    --control: #8f7d86;
+    --scrim: rgba(8, 4, 6, 0.65);
 
-  --nav: #2a1b22;
-  --nav-2: #37252e;
-  --nav-line: #4b3540;
-  --nav-on: #573d49;
-  --nav-low: #f4938a;
-  --nav-low-fg: #2a1c22;
+    --nav: #2a1b22;
+    --nav-2: #37252e;
+    --nav-line: #4b3540;
+    --nav-on: #573d49;
+    --nav-low: #f4938a;
+    --nav-low-fg: #2a1c22;
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 20px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.55);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 20px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.55);
 
-  --code-key: #ee9cc3;
-  --code-str: #eeb06a;
-  --code-num: #8cc4ec;
-  --code-com: #ac9ba4;
-  --code-selection: rgba(242, 168, 29, 0.14);
+    --code-key: #ee9cc3;
+    --code-str: #eeb06a;
+    --code-num: #8cc4ec;
+    --code-com: #ac9ba4;
+    --code-selection: rgba(242, 168, 29, 0.14);
 
-  color-scheme: dark;
-}
+    color-scheme: dark;
+  }
 
-/* A menu, a dialog, a notice or the tour lies in front of cards and the sidebar, so it is lighter than both. */
-:root[data-theme='dark'] .shadow-float {
-  --surface: #33262d;
-  --surface-2: #40313a;
-  --line: #55434d;
-  --line-soft: #251b20;
+  /* A menu, a dialog, a notice or the tour lies in front of cards and the sidebar, so it is lighter than both. */
+  :root[data-theme='dark'] .shadow-float {
+    --surface: #33262d;
+    --surface-2: #40313a;
+    --line: #55434d;
+    --line-soft: #251b20;
+  }
 }
 
 @media (width < 64rem) {
@@ -316,6 +318,17 @@
   }
 }
 
+/* The chosen one of a few. */
+@utility shadow-card {
+  box-shadow: var(--shadow);
+  /* High contrast on Windows drops shadows and backgrounds, and then none of them looks chosen. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+}
+
 @layer components {
   .link {
     font-weight: 500;
@@ -366,9 +379,6 @@
 }
 
 @layer utilities {
-  .shadow-card {
-    box-shadow: var(--shadow);
-  }
   .shadow-raised {
     box-shadow: var(--shadow-md);
   }
@@ -434,6 +444,11 @@
   13% {
     color: var(--nav-accent);
   }
+}
+
+/* For the moment in which lib/theme.ts changes the theme. */
+:root[data-switching] * {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

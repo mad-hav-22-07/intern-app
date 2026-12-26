@@ -19,7 +19,14 @@ function current(): Theme {
 function apply() {
   const theme = current()
   const shown = theme === 'device' ? (device.matches ? 'dark' : 'light') : theme
-  document.documentElement.dataset.theme = shown
+  const root = document.documentElement
+  if (root.dataset.theme !== shown) {
+    root.dataset.theme = shown
+    // Reading the height settles the new colours while nothing may fade. Else fields stay white on a page already dark.
+    root.dataset.switching = ''
+    void root.offsetHeight
+    delete root.dataset.switching
+  }
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', BAR[shown])
   listeners.forEach((listener) => listener())
 }
