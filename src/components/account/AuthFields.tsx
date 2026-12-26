@@ -37,14 +37,12 @@ export function AddressField({ value, onChange }: { value: string; onChange: (ad
 
 export function PasswordField({
   label,
-  hint,
   value,
   onChange,
   isNew,
   required = true,
 }: {
   label: string
-  hint?: ReactNode
   value: string
   onChange: (password: string) => void
   /** Shows the rules, and tells password managers to suggest one. */
@@ -54,7 +52,7 @@ export function PasswordField({
   const [visible, setVisible] = useState(false)
   return (
     <div>
-      <Label hint={hint}>{label}</Label>
+      <Label>{label}</Label>
       <div className="relative">
         <Input
           type={visible ? 'text' : 'password'}
@@ -79,7 +77,13 @@ export function PasswordField({
         <ul className="mt-2 space-y-1">
           {passwordChecks(value).map(({ label: rule, met }) => (
             <li key={rule} className={cn('flex items-center gap-1.5 text-xs', met && value ? 'text-nav-correct' : 'text-nav-muted')}>
-              <Check className={cn('size-3.5', !(met && value) && 'opacity-40')} strokeWidth={2.5} />
+              <span className="grid size-3.5 place-items-center">
+                {met && value ? (
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                ) : (
+                  <span className="size-1 rounded-full bg-nav-muted" />
+                )}
+              </span>
               {rule}
             </li>
           ))}
@@ -132,7 +136,7 @@ export function TextButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="link text-nav-ink tabular-nums disabled:text-nav-muted disabled:no-underline"
+      className="link text-nav-ink tabular-nums max-lg:-my-3 disabled:text-nav-muted disabled:no-underline"
     >
       {children}
     </button>

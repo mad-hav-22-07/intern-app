@@ -1,14 +1,15 @@
 import { Suspense, lazy, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthPage } from '@/components/account/AuthPage'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { Loading } from '@/components/layout/Loading'
 import Shell from '@/components/layout/Shell'
 import { useApp } from '@/context/AppContext'
 import { ChallengesProvider } from '@/context/ChallengesContext'
 import Home from '@/pages/Home'
+import Login from '@/pages/Login'
+import ResetPassword from '@/pages/ResetPassword'
 
-const Login = lazy(() => import('@/pages/Login'))
-const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const Daily = lazy(() => import('@/pages/Daily'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Friends = lazy(() => import('@/pages/Friends'))
@@ -64,8 +65,11 @@ export default function App() {
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
-        <Route path="/login" element={<SignedOutOnly><Login /></SignedOutOnly>} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+        {/* Not loaded on their own: the page would turn white for a moment between them. */}
+        <Route element={<AuthPage />}>
+          <Route path="/login" element={<SignedOutOnly><Login /></SignedOutOnly>} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Route>
         <Route element={<RequireAuth />}>
           {/* The editor fills the window, so these two have no sidebar and no bar of the frame. */}
           <Route element={<EditorPage />}>

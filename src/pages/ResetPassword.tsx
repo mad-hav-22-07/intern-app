@@ -9,7 +9,7 @@ import {
   ResendButton,
   TextButton,
 } from '@/components/account/AuthFields'
-import { AuthHeading, AuthPage } from '@/components/account/AuthPage'
+import { AuthHeading } from '@/components/account/AuthPage'
 import { Button } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { isDevSignIn, requestPasswordReset, resetPassword, toEmail } from '@/lib/auth'
@@ -58,48 +58,52 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthPage>
-      <form onSubmit={submit} className="space-y-4">
-        <AuthHeading key={sentAt ? 'code' : 'address'} title="Reset your password">
-          {sentAt
-            ? `If ${toEmail(address)} has an account, we’ve sent it a 6-digit code. It can take a minute, and it may be in spam.`
-            : 'We’ll email you a code to set a new one.'}
-        </AuthHeading>
-
+    <form onSubmit={submit} className="space-y-4 low:space-y-3">
+      <AuthHeading key={sentAt ? 'code' : 'address'} title="Reset your password">
         {sentAt ? (
           <>
-            {isDevSignIn && <DevCode code={devCode} />}
-            <CodeField key={sentAt} value={code} onChange={setCode} />
-            <PasswordField label="New password" value={password} onChange={setPassword} isNew />
+            If <span className="wrap-anywhere font-medium text-nav-ink">{toEmail(address)}</span> has an account, we’ve
+            sent it a <span className="whitespace-nowrap">6-digit</span> code.
           </>
         ) : (
-          <AddressField value={address} onChange={setAddress} />
+          'We’ll email you a code to set a new one.'
         )}
+      </AuthHeading>
 
-        <FormError>{error}</FormError>
-        <Button type="submit" variant="primary" size="lg" className="w-full disabled:opacity-80!" disabled={busy}>
-          {busy ? 'One moment…' : sentAt ? 'Set password and sign in' : 'Send code'}
-        </Button>
+      {sentAt ? (
+        <>
+          {isDevSignIn && <DevCode code={devCode} />}
+          <CodeField key={sentAt} value={code} onChange={setCode} />
+          <PasswordField label="New password" value={password} onChange={setPassword} isNew />
+        </>
+      ) : (
+        <AddressField value={address} onChange={setAddress} />
+      )}
 
-        {sentAt ? (
-          <>
-            <p className="flex justify-between text-xs">
-              <TextButton onClick={() => setSentAt(null)}>Change address</TextButton>
-              <ResendButton sentAt={sentAt} onClick={() => run(sendCode)} />
-            </p>
-            <p className="text-xs leading-relaxed text-balance text-nav-muted">
-              <span className="block">No email? You may have stopped before typing the sign-up code.</span>
-              <TextButton onClick={() => nav('/login', { state: { address, signUp: true } })}>
-                Create your account
-              </TextButton>
-            </p>
-          </>
-        ) : (
-          <p className="text-xs">
-            <TextButton onClick={() => nav('/login', { state: { address } })}>Back to sign in</TextButton>
+      <FormError>{error}</FormError>
+      <Button type="submit" variant="primary" size="lg" className="w-full disabled:opacity-80!" disabled={busy}>
+        {busy ? 'One moment…' : sentAt ? 'Set password and sign in' : 'Send code'}
+      </Button>
+
+      {sentAt ? (
+        <>
+          <p className="flex justify-between pt-1 text-xs">
+            <TextButton onClick={() => setSentAt(null)}>Change address</TextButton>
+            <ResendButton sentAt={sentAt} onClick={() => run(sendCode)} />
           </p>
-        )}
-      </form>
-    </AuthPage>
+          <p className="text-xs leading-relaxed text-nav-muted">
+            The email can take a minute, and it may be in spam. If none comes, you may have stopped before typing the
+            sign-up code.{' '}
+            <TextButton onClick={() => nav('/login', { state: { address, signUp: true } })}>
+              Create your account
+            </TextButton>
+          </p>
+        </>
+      ) : (
+        <p className="pt-1 text-xs">
+          <TextButton onClick={() => nav('/login', { state: { address } })}>Back to sign in</TextButton>
+        </p>
+      )}
+    </form>
   )
 }

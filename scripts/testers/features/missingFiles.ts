@@ -55,7 +55,7 @@ export const missingFiles: Feature = {
     }
     await check('The sign-in page opens by itself too', async () => {
       const visitor = await openSignedOut(PHONE)
-      await refuseFile(visitor, 'Login')
+      await refuseFile(visitor, 'index', 2)
       await visitor.goto('/')
       await opens(visitor, 'Sign in')
     })

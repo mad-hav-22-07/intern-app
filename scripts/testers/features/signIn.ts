@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core'
-import { shows, textOf } from '../check'
+import { same, shows, textOf } from '../check'
 import type { Feature } from '../visit'
 
 const ROLL = 'zz24b105'
@@ -36,6 +36,21 @@ export const signIn: Feature = {
     await check('A visitor who opens a page is asked to sign in', async () => {
       await page.goto('/forum')
       await shows(heading, 'Sign in')
+    })
+    await check('On a phone the whole form shows without scrolling, and the narrowest one doesn’t scroll sideways', async () => {
+      const phone = await openSignedOut({ width: 390, height: 844 })
+      for (const path of ['/login', '/reset-password']) {
+        await phone.goto(path)
+        await phone.getByRole('heading').waitFor()
+        await phone.setViewportSize({ width: 390, height: 844 })
+        for (const name of path === '/login' ? ['Sign in', 'Create an account'] : ['Send code']) {
+          const { y, height } = (await phone.getByRole('button', { name, exact: true }).boundingBox())!
+          same(y > 0 && y + height <= 844, true, `"${name}" is inside a 390 by 844 window:`)
+        }
+        await phone.setViewportSize({ width: 320, height: 640 })
+        same(await phone.evaluate('document.documentElement.scrollWidth'), 320, `width of ${path} on a 320 wide phone:`)
+      }
+      await phone.context().close()
     })
     await check('An address that isn’t an institute one is refused', async () => {
       await press(page, 'Create an account')

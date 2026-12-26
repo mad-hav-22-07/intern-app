@@ -9,7 +9,7 @@ import {
   ResendButton,
   TextButton,
 } from '@/components/account/AuthFields'
-import { AuthHeading, AuthPage } from '@/components/account/AuthPage'
+import { AuthHeading } from '@/components/account/AuthPage'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Field'
 import { useApp } from '@/context/AppContext'
@@ -115,28 +115,28 @@ export default function Login() {
   let form: ReactNode
   if (step === 'code' && pending) {
     form = (
-      <form onSubmit={submit(() => checkCode(pending))} className="space-y-4">
+      <form onSubmit={submit(() => checkCode(pending))} className="space-y-4 low:space-y-3">
         <AuthHeading title="Check your email">
-          Step 2 of 3. We sent a 6-digit code to{' '}
-          <span className="break-words font-medium text-nav-ink">{pending.email}</span>. It can take a minute, and it
-          may be in spam.
+          Step 2 of 3. We’ve sent a 6-digit code to{' '}
+          <span className="wrap-anywhere font-medium text-nav-ink">{pending.email}</span>.
         </AuthHeading>
         {isDevSignIn && <DevCode code={devCode} />}
         <CodeField key={sentAt} value={code} onChange={setCode} />
         <FormError>{error}</FormError>
         <Note>{note}</Note>
         <Submit busy={busy}>Continue</Submit>
-        <p className="flex justify-between text-xs">
+        <p className="flex justify-between pt-1 text-xs">
           <TextButton onClick={() => goTo('address')}>Change address</TextButton>
           <ResendButton sentAt={sentAt} onClick={() => run(() => sendAgain(pending))} />
         </p>
+        <p className="text-xs text-nav-muted">The email can take a minute, and it may be in spam.</p>
       </form>
     )
   } else if (step === 'details' && pending) {
     form = (
-      <form onSubmit={submit(() => finish(pending))} className="space-y-4">
+      <form onSubmit={submit(() => finish(pending))} className="space-y-4 low:space-y-3">
         <AuthHeading title="Choose a name and password">
-          Step 3 of 3. <span className="break-words font-medium text-nav-ink">{pending.email}</span> is confirmed. Don’t
+          Step 3 of 3. <span className="wrap-anywhere font-medium text-nav-ink">{pending.email}</span> is confirmed. Don’t
           reuse your smail password here.
         </AuthHeading>
         {/* Tells password managers which account the new password is for. */}
@@ -161,33 +161,27 @@ export default function Login() {
     )
   } else if (step === 'address') {
     form = (
-      <form onSubmit={submit(sendCode)} className="space-y-4">
+      <form onSubmit={submit(sendCode)} className="space-y-4 low:space-y-3">
         <AuthHeading title="Create your account">
           Step 1 of 3. We’ll email you a code to check that the address is yours.
         </AuthHeading>
         <AddressField value={address} onChange={setAddress} />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Send code</Submit>
-        <p className="text-xs text-nav-muted">
+        <p className="pt-1 text-xs text-nav-muted">
           Already have an account? <TextButton onClick={() => goTo('signin')}>Sign in</TextButton>
         </p>
       </form>
     )
   } else {
     form = (
-      <form onSubmit={submit(enter)} className="space-y-4">
+      <form onSubmit={submit(enter)} className="space-y-4 low:space-y-3">
         <AuthHeading title="Sign in">
           Use the password you chose for this site, not your smail password.
         </AuthHeading>
         <AddressField value={address} onChange={setAddress} />
         <PasswordField
           label="Password"
-          hint={
-            // On a phone it is 44 px high, and mustn't push the field away from its name.
-            <span className="max-lg:-mb-1.5 max-lg:-mt-4 max-lg:block">
-              <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
-            </span>
-          }
           value={password}
           onChange={setPassword}
           required={!isDevSignIn}
@@ -200,26 +194,25 @@ export default function Login() {
         <FormError>{error}</FormError>
         <Note>{note}</Note>
         <Submit busy={busy}>Sign in</Submit>
-        <p className="text-xs text-nav-muted">
-          New here?{' '}
-          <TextButton
-            onClick={() => {
-              setPassword('')
-              goTo('address')
-            }}
-          >
-            Create an account
-          </TextButton>
+        <p className="flex flex-wrap justify-between gap-x-4 gap-y-6 pt-1 text-xs text-nav-muted">
+          <span>
+            New here?{' '}
+            <TextButton
+              onClick={() => {
+                setPassword('')
+                goTo('address')
+              }}
+            >
+              Create an account
+            </TextButton>
+          </span>
+          <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
         </p>
       </form>
     )
   }
 
-  return (
-    <AuthPage>
-      <div key={step}>{form}</div>
-    </AuthPage>
-  )
+  return <div key={step}>{form}</div>
 }
 
 function Note({ children }: { children: string }) {
