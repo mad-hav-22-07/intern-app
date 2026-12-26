@@ -6,8 +6,8 @@ import type { RawRun } from './judge'
 import type { FromPython, Job, Start } from './pythonWorker'
 import PythonWorker from './pythonWorker?worker&inline'
 
-// Python runs in this browser too: Pyodide, which is Python built as WebAssembly. Its files come from our own
-// site at the first run. One worker is kept between runs, because starting one takes a second or more.
+// Pyodide, which is Python built as WebAssembly. Its files come from our own site at the first run. One worker is
+// kept between runs, because starting one takes a second or more.
 
 /** Unpacked, because that is what the browser counts. The test beside this compares them with the package. */
 export const WASM_BYTES = 9_597_892
@@ -15,7 +15,7 @@ export const LIBRARY_BYTES = 2_545_550
 /** What travels for all four files. */
 export const DOWNLOAD_MB = 5.4
 
-/** For the whole run. The slowest right answer needs 0.3 s on a processor slowed six times. */
+/** For the whole run. With a laptop slowed ten times, the slowest right answer took 0.5 s and starting Python 13 s. */
 const LIMIT_MS = 10_000
 const TICK_MS = 250
 const SILENCE_MS = 30_000
@@ -24,7 +24,7 @@ const STARTING_MS = 60_000
 const KEEP_BELOW = 100 * 2 ** 20
 
 /** What the student is waiting for. `percent` is of the download. */
-export type Stage = { at: 'download'; percent: number } | { at: 'start' } | { at: 'run' }
+type Stage = { at: 'download'; percent: number } | { at: 'start' } | { at: 'run' }
 let stage: Stage = { at: 'run' }
 const watchers = new Set<() => void>()
 export const pythonStage = () => stage
@@ -37,23 +37,28 @@ function show(next: Stage) {
   for (const tell of watchers) tell()
 }
 
+const NEEDS = 'An iPhone or iPad needs iOS 16.4 or later. Other devices need Chrome or Edge 112, Firefox 114 or Safari 16.4, or later.'
+
 /** Why this browser can't run Python, or null. Asked before anything is downloaded. */
 export function whyNoPython({ userAgent, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): string | null {
   // An iPad calls itself a Mac, and then only Safari's own version says which system it has.
   const [, major, minor] = (/(?:iPhone|iPad|iPod).*? OS (\d+)_(\d+)/.exec(userAgent) ??
     (maxTouchPoints > 1 ? /Macintosh.* Version\/(\d+)\.(\d+)/.exec(userAgent) : null) ?? []).map(Number)
   if (major === 18 && minor < 6) {
-    return 'Python doesn’t run on iOS 18.0 to 18.5. Update this phone or tablet to iOS 18.6 or later in Settings, General, Software Update.'
+    return 'Python doesn’t work on iOS 18.0 to 18.5. Update to iOS 18.6 or later in Settings, General, Software Update.'
   }
   try {
     // The newest piece of JavaScript in Pyodide's files. Safari 16.4 and Chrome 94 were the first with it.
     new Function('class A { static {} }')
     if (typeof WebAssembly.compileStreaming === 'function') return null
   } catch {}
-  return 'This browser is too old to run Python. An iPhone or iPad needs iOS 16.4 or later. Anything else needs Chrome, Edge or Firefox 112 or later, or Safari 16.4.'
+  return `This browser is too old to run Python. ${NEEDS}`
 }
 
 type Files = { wasm: WebAssembly.Module; library: Uint8Array<ArrayBuffer> }
+
+/** The browser keeps these for good, so after a file with the wrong length the next try goes past what it kept. */
+let cache: RequestCache = 'default'
 
 /** Whatever arrived whole stays in the browser's cache, so another try asks only for the rest. */
 async function download(): Promise<Files> {
@@ -65,9 +70,13 @@ async function download(): Promise<Files> {
   }
   // Both are about half of what travels.
   const done = [0, 0]
-  const get = async (url: string, i: number, bytes: number) => {
-    const reply = await fetch(url, { signal: stop.signal })
+  const ask = async (url: string) => {
+    const reply = await fetch(url, { signal: stop.signal, cache })
     if (!reply.ok) throw new Error(`${url} answered ${reply.status}`)
+    return reply
+  }
+  const get = async (url: string, i: number, bytes: number) => {
+    const reply = await ask(url)
     let seen = 0
     const counted = reply.body!.pipeThrough(
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
@@ -79,7 +88,9 @@ async function download(): Promise<Files> {
           out.enqueue(piece)
         },
         flush() {
-          if (seen !== bytes) throw new Error(`${url} has ${seen} bytes`)
+          if (seen === bytes) return
+          cache = 'reload'
+          throw new Error(`${url} has ${seen} bytes`)
         },
       }),
     )
@@ -92,7 +103,10 @@ async function download(): Promise<Files> {
     const [wasm, library] = await Promise.all([
       WebAssembly.compileStreaming(get(wasmUrl, 0, WASM_BYTES)),
       get(libraryUrl, 1, LIBRARY_BYTES).then((reply) => reply.arrayBuffer()),
+      // The worker imports these two, from the browser's cache. Here a refused one is noticed and asked for again.
+      ...[loaderUrl, engineUrl].map((url) => ask(url).then((reply) => reply.text())),
     ])
+    cache = 'default'
     return { wasm, library: new Uint8Array(library) }
   } finally {
     clearTimeout(silence!)
@@ -175,9 +189,9 @@ async function runNow(job: Job): Promise<RawRun> {
     worker = await getWorker()
   } catch (error) {
     console.error(error)
-    const problem = files ? 'Python didn’t start in this browser.' : 'Python didn’t finish downloading.'
+    if (files) return { stdout: '', judgeDown: `Python didn’t start. Press Run to try again. If it still doesn’t, update this browser. ${NEEDS}` }
     const next = navigator.onLine ? 'Press Run to try again.' : 'You are offline. Press Run again once you are back.'
-    return { stdout: '', judgeDown: `${problem} ${next}` }
+    return { stdout: '', judgeDown: `Python didn’t finish downloading. ${next}` }
   }
   show({ at: 'run' })
   return ask(worker, job)

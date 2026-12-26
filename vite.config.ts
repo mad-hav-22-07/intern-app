@@ -12,6 +12,8 @@ export default defineConfig({
   },
   // Live, each file is a call to Lambda, which runs only 40 at once. So tiny files are joined.
   build: { rollupOptions: { output: { experimentalMinChunkSize: 5000 } } },
+  // Python's own files start only in this kind of worker.
+  worker: { format: 'es' },
   server: {
     // Not `localhost`: on some machines that listens on IPv6 only and Chrome can't reach it.
     host: '127.0.0.1',

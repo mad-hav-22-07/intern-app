@@ -97,7 +97,7 @@ function ResultPanel({
   mode: 'run' | 'submit'
   params: string[]
   inRound?: boolean
-  /** To JavaScript, which needs no judge. */
+  /** To JavaScript, which always runs. */
   onSwitch: () => void
 }) {
   const { passed, total } = score(report)
@@ -239,10 +239,10 @@ function CaseRow({
 }
 
 /** The first run in Python downloads it, which can take a minute on a slow connection. */
-function PythonWait() {
+export function PythonWait() {
   const stage = useSyncExternalStore(watchPython, pythonStage)
   if (stage.at === 'run') return <p role="status" className="text-sm text-muted">Running your code.</p>
-  if (stage.at === 'start') return <p role="status" className="text-sm text-muted">Starting Python.</p>
+  if (stage.at === 'start') return <p role="status" className="text-sm text-muted">Starting Python. On a phone this can take several seconds.</p>
   return (
     <div className="max-w-xl space-y-2 text-sm">
       <p role="status" className="font-semibold">Downloading Python</p>
@@ -262,7 +262,7 @@ function PythonWait() {
 
 const langKey = (owner: string) => `ipd.lang.${owner}`
 
-/** JavaScript for a new student, because it needs no outside service. */
+/** JavaScript for a new student, because it needs neither an outside service nor a download. */
 function firstLang(owner: string): Lang {
   const saved = localStorage.getItem(langKey(owner))
   const picked = LANGS.find((l) => l.id === saved)

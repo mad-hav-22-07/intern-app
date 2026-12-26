@@ -147,7 +147,7 @@ function note(down: boolean) {
   for (const tell of watchers) tell()
 }
 
-/** Runs one line of our Python, because the service can list its languages while it refuses every program. */
+/** Runs one line of our own Python there, because the service can list its languages while it refuses every program. */
 export const askService = () => runRemote([109, 100, 92, 71], 'print(1)')
 
 let languageIds: Promise<Set<number>> | null = null

@@ -1,6 +1,6 @@
 import type { loadPyodide } from 'pyodide'
 import { MARK } from './drivers/shared'
-import { RUNNER, type Ending } from './pythonRun'
+import { ABOUT, RUNNER, type Ending } from './pythonRun'
 
 // Python itself, on a thread of its own. The page sends the files, so nothing here needs the network.
 
@@ -12,8 +12,6 @@ export type FromPython = { t: 'ready' } | { t: 'o'; v: string } | ({ t: 'd'; hea
 const MAX_HEAP = 256 * 2 ** 20
 const MAX_PRINTED = 100_000
 const PAGE = 2 ** 16
-/** Pyodide starts only if this fits it. The test beside this compares it with the package. */
-export const ABOUT = { abi_version: '2026_0', arch: 'wasm32', platform: 'emscripten_5_0_3', version: '314.0.8', python: '3.14.2' } as const
 
 const scope = self
 const post = scope.postMessage.bind(scope) as (message: FromPython) => void
@@ -53,9 +51,9 @@ let printed = 0
 function write(bytes: Uint8Array) {
   const lines = (unfinished + decoder.decode(bytes, { stream: true })).split('\n')
   unfinished = lines.pop()!
-  if (!unfinished.startsWith(MARK)) unfinished = unfinished.slice(0, MAX_PRINTED)
+  if (!unfinished.includes(MARK)) unfinished = unfinished.slice(0, MAX_PRINTED)
   const kept = lines.filter((line) => {
-    if (line.startsWith(MARK)) return true
+    if (line.includes(MARK)) return true
     const fits = printed < MAX_PRINTED
     printed += line.length + 1
     return fits

@@ -1,6 +1,9 @@
 /** The file name that tracebacks give the student's own code. The driver and the runner both look for it. */
 export const STUDENT_FILE = 'solution.py'
 
+/** Pyodide starts only if this fits it. The test in python.test.ts compares it with the package. */
+export const ABOUT = { abi_version: '2026_0', arch: 'wasm32', platform: 'emscripten_5_0_3', version: '314.0.8', python: '3.14.2' } as const
+
 /** What the worker answers with when a run is over. */
 export type Ending = { error?: string; compileError?: string }
 
