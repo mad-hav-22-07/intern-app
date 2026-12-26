@@ -99,7 +99,15 @@ export default function ResetPassword() {
       {sentAt ? (
         <>
           <p className="flex justify-between pt-1 text-xs">
-            <TextButton onClick={() => setSentAt(null)}>Change address</TextButton>
+            <TextButton
+              disabled={busy}
+              onClick={() => {
+                setSentAt(null)
+                setError('')
+              }}
+            >
+              Change address
+            </TextButton>
             <ResendButton sentAt={sentAt} onClick={() => run(sendCode)} />
           </p>
           <p className="text-xs leading-relaxed text-muted">
@@ -112,7 +120,7 @@ export default function ResetPassword() {
         </>
       ) : (
         <p className="pt-1 text-xs">
-          <TextButton onClick={() => nav('/login', { state: { address } })}>Back to sign in</TextButton>
+          <TextButton disabled={busy} onClick={() => nav('/login', { state: { address } })}>Back to sign in</TextButton>
         </p>
       )}
     </form>

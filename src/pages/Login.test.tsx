@@ -156,3 +156,37 @@ test('a new code can be asked for after 30 seconds, and it belongs to the same s
   expect(calls[1].body.Username).toBe(calls[0].body.Username)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: /Send a new code in/ }).disabled).toBe(true)
 })
+
+test('the last step can be left for another account, and doesn’t come back', async () => {
+  await askForCode()
+  await userEvent.type(field(CODE)!, '123456')
+  await press('Continue')
+  reopen()
+  await userEvent.type(field('Password')!, 'monsoon2026')
+  await press('Sign in to another account')
+  screen.getByRole('heading', { name: 'Sign in' })
+  expect([field(ADDRESS)!.value, field('Password')!.value]).toEqual(['', ''])
+  reopen()
+  screen.getByRole('heading', { name: 'Sign in' })
+})
+
+test('a sign-up under way is forgotten once someone logs out', async () => {
+  await askForCode()
+  const { signOut } = await import('@/lib/auth')
+  signOut()
+  reopen()
+  screen.getByRole('heading', { name: 'Sign in' })
+})
+
+test('a second tap on Send code can’t press the link that moves under it', async () => {
+  await press('Create an account')
+  await userEvent.type(field(ADDRESS)!, 'zz24b201')
+  const answered = fetch
+  let reply = () => {}
+  vi.stubGlobal('fetch', (...call: Parameters<typeof fetch>) => new Promise<void>((r) => (reply = r)).then(() => answered(...call)))
+  await press('Send code')
+  await press('Sign in')
+  screen.getByRole('heading', { name: 'Create your account' })
+  reply()
+  await screen.findByRole('heading', { name: 'Check your email' })
+})

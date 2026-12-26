@@ -135,7 +135,7 @@ export default function Login() {
         <Note>{note}</Note>
         <Submit busy={busy}>Continue</Submit>
         <p className="flex justify-between pt-1 text-xs">
-          <TextButton onClick={() => goTo('address')}>Change address</TextButton>
+          <TextButton disabled={busy} onClick={() => goTo('address')}>Change address</TextButton>
           <ResendButton sentAt={sentAt} onClick={() => run(() => sendAgain(pending))} />
         </p>
         <p className="text-xs text-muted">The email can take a minute, and it may be in spam.</p>
@@ -166,6 +166,18 @@ export default function Login() {
         <PasswordField label="Password" value={password} onChange={setPassword} isNew />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Create account</Submit>
+        <p className="pt-1 text-xs">
+          <TextButton
+            disabled={busy}
+            onClick={() => {
+              setAddress('')
+              setPassword('')
+              goTo('signin')
+            }}
+          >
+            Sign in to another account
+          </TextButton>
+        </p>
       </form>
     )
   } else if (step === 'address') {
@@ -177,8 +189,10 @@ export default function Login() {
         <AddressField value={address} onChange={setAddress} />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Send code</Submit>
+        {/* Like every link here, off while busy: it moves up under the finger when an error goes away. */}
         <p className="pt-1 text-xs text-muted">
-          Already have an account? <TextButton onClick={() => goTo('signin')}>Sign in</TextButton>
+          Already have an account?{' '}
+          <TextButton disabled={busy} onClick={() => goTo('signin')}>Sign in</TextButton>
         </p>
       </form>
     )
@@ -207,6 +221,7 @@ export default function Login() {
           <span>
             New here?{' '}
             <TextButton
+              disabled={busy}
               onClick={() => {
                 setPassword('')
                 goTo('address')
@@ -215,7 +230,7 @@ export default function Login() {
               Create an account
             </TextButton>
           </span>
-          <TextButton onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
+          <TextButton disabled={busy} onClick={() => nav('/reset-password', { state: { address } })}>Forgot password?</TextButton>
         </p>
       </form>
     )

@@ -387,3 +387,13 @@ test('on the live site the page itself says which user pool to ask', async () =>
   expect(await auth.signIn(EMAIL, PASSWORD)).toEqual({ ok: true })
   expect(calls[0].body.ClientId).toBe('from-the-page')
 })
+
+test('a sign-in in another tab ends the sign-up under way in this one', async () => {
+  const { auth } = await loadAuth()
+  const pending = { email: EMAIL, username: 'u', tempPassword: 'p' }
+  auth.signUpUnderWay.save({ pending, step: 'details', sentAt: Date.now() })
+  const stop = auth.watchSession(() => {})
+  window.dispatchEvent(new StorageEvent('storage', { key: 'ipd.login.v1' }))
+  stop()
+  expect(auth.signUpUnderWay.read()).toBeNull()
+})

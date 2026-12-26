@@ -80,7 +80,9 @@ export function watchSession(onSignedOut: () => void): () => void {
   // A failed refresh is tried again on the next check, minutes before the token runs out.
   const check = () => void restore().catch(() => undefined)
   const onStorage = (e: StorageEvent) => {
-    if (e.key === LOGIN_KEY) window.location.reload()
+    if (e.key !== LOGIN_KEY) return
+    signUpUnderWay.forget()
+    window.location.reload()
   }
   const timer = setInterval(check, 30_000)
   document.addEventListener('visibilitychange', check)
@@ -96,6 +98,7 @@ export function watchSession(onSignedOut: () => void): () => void {
 export function signOut(): void {
   const saved = localStorage.getItem(LOGIN_KEY)
   endSession()
+  signUpUnderWay.forget()
   if (!saved || !canSignIn || (isDevSignIn && saved.startsWith('dev.'))) return
   // Already signed out here. If this call fails, the token still expires by itself.
   void cognito.revoke(saved).catch(() => undefined)
