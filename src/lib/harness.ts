@@ -109,11 +109,11 @@ export function parseRun(raw: string): { stdout: string; results: Map<number, Ca
   const rest: string[] = []
 
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
-    if (!line.startsWith(MARK)) {
-      rest.push(line)
-      continue
-    }
-    const body = line.slice(MARK.length)
+    // Not always at the start: the student may have printed without ending the line.
+    const at = line.indexOf(MARK)
+    if (at !== 0) rest.push(at < 0 ? line : line.slice(0, at))
+    if (at < 0) continue
+    const body = line.slice(at + MARK.length)
     const a = body.indexOf('|')
     const b = body.indexOf('|', a + 1)
     const c = body.indexOf('|', b + 1)
