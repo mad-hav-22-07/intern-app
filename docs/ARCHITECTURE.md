@@ -272,6 +272,9 @@ picks another language, which then opens everywhere, in timed rounds too.
 - **SQLite and TypeScript's compiler are downloaded at the first Run that needs them**, from our own site: about
   400 KB and 850 KB. The security policy allows workers only from a Blob, so `engine.ts` makes a Blob that imports the
   file. A query gets a new database, 64 MB and 6 seconds.
+- **Student code gets the language and nothing of the browser.** The worker in `judge.ts` deletes everything not in
+  `KEPT` first, so there is no network, storage or other tab. Only `import()` can't be taken away: the security policy
+  limits it to our own site, without the login. What a program prints is cut at 100,000 characters.
 - **TypeScript only loses its types.** Then it runs exactly like JavaScript. A type error doesn't stop it.
 - **Fullscreen can only start from a click**, which is why a round opens on a start screen. Some browsers
   offer it and then refuse, so the round asks for it back only if it was really given. iPhones have none: the round

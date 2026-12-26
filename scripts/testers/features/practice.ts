@@ -80,13 +80,21 @@ export const practice: Feature = {
         await shows(main, /Accepted (\d+) of \1 cases passed/)
       }
     })
-    await check('In TypeScript, a syntax error says its line and an endless loop is stopped', async () => {
+    await check('In TypeScript, a syntax error says its line, and a loop that prints without end is stopped', async () => {
       await editor.fill('function countLandBlocks(field: number[][]): number {\n  return (1\n}')
       await submit.click()
       await shows(main, "Line 3: ')' expected.")
-      await editor.fill('function countLandBlocks(field: number[][]): number {\n  while (true) {}\n}')
+      await editor.fill('function countLandBlocks(field: number[][]): number {\n  while (true) console.log("again")\n}')
       await submit.click()
       await shows(main, 'Time limit exceeded')
+    })
+    await check('Code can’t reach the network, what the browser keeps, or other tabs', async () => {
+      const names = ['fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'Worker', 'indexedDB', 'caches', 'navigator', 'BroadcastChannel']
+      await editor.fill(`function countLandBlocks(field) {
+  throw new Error('There are ' + ${JSON.stringify(names)}.filter((name) => name in globalThis).length + ' left')
+}`)
+      await submit.click()
+      await shows(main, 'There are 0 left')
     })
     await check('Every SQL solution is accepted on the visible and the hidden rows', async () => {
       await asha.go('/practice?type=sql')
