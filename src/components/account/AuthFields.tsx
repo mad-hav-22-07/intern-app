@@ -169,7 +169,7 @@ export function DevCode({ code }: { code?: string }) {
           Your code is <span className="font-medium tabular-nums">{code}</span>.
         </>
       ) : (
-        'There is no account for this address here, so there is no code.'
+        'There is no code to show: this address has no account here, or the page was reloaded.'
       )}
     </p>
   )

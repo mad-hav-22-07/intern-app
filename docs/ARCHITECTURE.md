@@ -52,6 +52,12 @@ Every feature has the same shape: a page, a contract, a `routes.ts` and a `servi
 - The checks in the forms are there to help. The ones that count are in Cognito and `api/src/auth.ts`.
 - Sign-up and password reset say the same thing whether or not an account exists. Don't make them more
   helpful, or anyone could use them to find out who has one.
+- `AuthPage` is the frame of the signed-out pages: the form, and beside it, or above it on a phone, one sentence that
+  names the roles in `src/data/roles.ts`. `/login` and `/reset-password` share it and come with the main file, so nothing
+  blinks between them.
+- Reading the code in a mail app can make a phone drop the page. `sessionStorage` keeps the address a code was sent to,
+  so sign-up and reset open at that step again (`signUpUnderWay` and `resetUnderWay` in `src/lib/auth.ts`). For sign-up it
+  also has the random username and first password. It never has the code or a password the student chose.
 - `is_admin` can only be set in the database. No route writes it.
 - `RequireAuth` in `src/App.tsx` sends signed-out visitors to `/login`. `AppProvider` holds back every page
   until the account has loaded, so a page never has to handle "not loaded yet" for `useApp()`.
@@ -81,9 +87,10 @@ Indian time (`api/src/day.ts`). Lambda's own clock is in UTC, where the day chan
 
 The browser keeps only the login, the current role, whether the student has seen the tour, forum posts and
 comments not yet sent, answers to practice problems and cases, the last feedback on each case, interviews with Claude
-and the last ten reviews, the coding language they last used, finished papers the server hasn't confirmed, which
-challenge notices it has shown, and whether the student turned the browser's own notifications on. If it still has
-progress from before accounts, `ImportOffer.tsx` offers to copy it in.
+and the last ten reviews, the coding language they last used, answers to today's question, papers and rounds
+with the fixed interview questions under way, finished papers the server hasn't confirmed, which challenge notices it has
+shown, and whether the student turned the browser's own notifications on. If it still has progress from before accounts,
+`ImportOffer.tsx` offers to copy it in.
 
 ## Features
 
@@ -271,6 +278,9 @@ The multiple-choice papers live on the server, in `api/src/modules/exams/`.
   `src/data/examTemplates.ts`). `?paper=` opens one and `?challenge=` opens a challenge, whatever the role is.
 - If the question files change while someone is taking a paper, it can't be marked and they have to start
   again. Don't deploy new questions while people are testing.
+
+A paper under way is kept in the browser too, with its start time, so a reload carries on at the same question and the
+clock keeps running (`openPaper` in `src/components/exam/unsent.ts`).
 
 Finished work is kept in the browser until the server has it, so a lost connection doesn't lose a paper: answers in
 `src/components/exam/unsent.ts`, coding rounds in `endedRounds.ts` beside it. A coding round is judged in the

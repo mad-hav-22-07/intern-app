@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
+import { Outlet } from 'react-router-dom'
 import { ROLES } from '@/data/roles'
 import { isWide } from '@/hooks/useWide'
 
@@ -22,7 +23,7 @@ const roleNames = ROLES.map(({ id, label }, i) => (
 ))
 
 /** The title of every step is at the same height. So is its first field, except on the narrowest phones. */
-export function AuthPage({ children }: { children: ReactNode }) {
+export function AuthPage() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[5fr_4fr]">
       <header className="bg-nav px-(--edge) pb-4 pt-[calc(1rem+env(safe-area-inset-top))] low:pb-2.5 low:pt-[calc(0.625rem+env(safe-area-inset-top))] text-nav-muted lg:sticky lg:top-0 lg:order-last lg:h-dvh lg:p-12">
@@ -39,7 +40,9 @@ export function AuthPage({ children }: { children: ReactNode }) {
       </header>
 
       <main className="px-(--edge) pb-[calc(1.5rem+max(var(--safe-bottom),var(--keyboard)))] pt-6 sm:pt-16 low:pt-4 lg:px-12 lg:pb-12 lg:pt-[23dvh]">
-        <div className="mx-auto max-w-[25rem]">{children}</div>
+        <div className="mx-auto max-w-[25rem]">
+          <Outlet />
+        </div>
       </main>
     </div>
   )
