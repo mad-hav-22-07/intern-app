@@ -1,15 +1,18 @@
 import type { Signature } from '../harness'
+import { STUDENT_FILE } from '../pythonRun'
 import { MARK, callArgs, readArgs } from './shared'
 
+// The student's code is compiled by itself, so its first line is line 1 in every error. A string in JSON is
+// also one in Python.
 export function pythonDriver(sig: Signature, user: string) {
-  return `import sys
-import time
+  return `import sys, time
+import sys as _sys, time as _time
 from typing import List, Optional, Dict, Set, Tuple
 
-${user}
+exec(compile(${JSON.stringify(user)}, '${STUDENT_FILE}', 'exec'))
 
 def _rl():
-    _s = sys.stdin.readline()
+    _s = _sys.stdin.readline()
     if _s.endswith('\\n'):
         _s = _s[:-1]
     if _s.endswith('\\r'):
@@ -55,23 +58,31 @@ def _fmt(_v):
     return str(_v)
 
 def _emit(_line):
-    sys.stdout.write(_line + '\\n')
-    sys.stdout.flush()
+    _sys.stdout.write(_line + '\\n')
+    _sys.stdout.flush()
+
+def _why(_e):
+    _line, _tb = 0, _e.__traceback__
+    while _tb:
+        if _tb.tb_frame.f_code.co_filename == '${STUDENT_FILE}':
+            _line = _tb.tb_lineno
+        _tb = _tb.tb_next
+    _text = '%s: %s' % (type(_e).__name__, 'too much memory' if isinstance(_e, MemoryError) else _e)
+    return _text.replace('\\n', ' ') + (' (line %d)' % _line if _line else '')
 
 def _main():
     _t = _rint()
     _sol = Solution()
     for _i in range(_t):
 ${readArgs(sig, (n, c) => `        ${n} = ${c}`)}
-        _t0 = time.perf_counter()
+        _t0 = _time.perf_counter()
         try:
             _r = _sol.${sig.name}(${callArgs(sig)})
-            _us = int((time.perf_counter() - _t0) * 1000000)
+            _us = int((_time.perf_counter() - _t0) * 1000000)
             _emit('${MARK}%d|1|%d|%s' % (_i, _us, _fmt(_r)))
         except Exception as _e:
-            _us = int((time.perf_counter() - _t0) * 1000000)
-            _msg = ('%s: %s' % (type(_e).__name__, _e)).replace('\\n', ' ')
-            _emit('${MARK}%d|0|%d|%s' % (_i, _us, _msg))
+            _us = int((_time.perf_counter() - _t0) * 1000000)
+            _emit('${MARK}%d|0|%d|%s' % (_i, _us, _why(_e)))
 
 _main()
 `
