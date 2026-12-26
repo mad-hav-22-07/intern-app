@@ -213,7 +213,8 @@ export class PermissionsStack extends Stack {
       }),
       // Without the tag, because CloudFormation also looks whether something it deleted is really gone.
       new PolicyStatement({ actions: ['apigateway:GET'], resources: this.gateway('restapis/*', 'tags/*') }),
-      new PolicyStatement({ actions: ['apigateway:POST'], resources: this.gateway('domainnames') }),
+      // AWS says the second is only for certificates that visitors show. Some report that a plain address needs it too.
+      new PolicyStatement({ actions: ['apigateway:POST', 'apigateway:AddCertificateToDomain'], resources: this.gateway('domainnames') }),
       new PolicyStatement({
         actions: ['apigateway:*'],
         resources: this.gateway(`domainnames/${SITE_HOST}`, `domainnames/${SITE_HOST}/*`),
@@ -320,7 +321,7 @@ export class PermissionsStack extends Stack {
       ),
       refuse(['apigateway:POST', 'apigateway:PUT', 'apigateway:PATCH', 'apigateway:DELETE'], {
         // `account` holds settings that every project's APIs share.
-        notResources: this.gateway('restapis', 'restapis/*', 'domainnames', `domainnames/${SITE_HOST}*`, 'tags/*'),
+        notResources: this.gateway('restapis', 'restapis/*', 'domainnames', `domainnames/${SITE_HOST}`, `domainnames/${SITE_HOST}/*`, 'tags/*'),
       }),
       ...(networks.length
         ? [

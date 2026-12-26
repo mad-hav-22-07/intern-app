@@ -373,13 +373,14 @@ test('it can make an API with our name, read it, tag it and see that it is gone,
   const name = (value: string) => ({ 'apigateway:Request/ApiName': value })
   expect(allows(deploy, 'apigateway:POST', gateway('restapis'), name(GATEWAY))).toBe(true)
   expect(allows(deploy, 'apigateway:POST', gateway('restapis'), name('shop'))).toBe(false)
-  expect(allows(deploy, 'apigateway:POST', gateway('domainnames'))).toBe(true)
+  for (const action of ['POST', 'AddCertificateToDomain']) expect(allows(deploy, `apigateway:${action}`, gateway('domainnames'))).toBe(true)
+  expect(allows(deploy, 'apigateway:AddCertificateToDomain', gateway('domainnames/shop.example'))).toBe(false)
   expect(allows(deploy, 'apigateway:GET', gateway('restapis/a1'))).toBe(true)
   const tags = gateway('tags/arn%3Aaws%3Aapigateway%3Aap-south-1%3A%3A%2Frestapis%2Fa1')
   expect(allows(deploy, 'apigateway:PUT', tags, NEW)).toBe(true)
   expect(allows(deploy, 'apigateway:PUT', tags, { 'aws:RequestTag/project': 'shop' })).toBe(false)
   const everything: Statement[] = [{ Effect: 'Allow', Action: '*', Resource: '*' }, ...policy(NEVER)]
-  for (const path of ['account', 'usageplans', 'apikeys', 'vpclinks', 'apis', 'apis/h1', 'domainnames/shop.example']) {
+  for (const path of ['account', 'usageplans', 'apikeys', 'vpclinks', 'apis', 'apis/h1', 'domainnames/shop.example', `domainnames/${SITE_HOST}fo`]) {
     for (const action of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       expect(allows(deploy, `apigateway:${action}`, gateway(path), OURS), path).toBe(false)
       expect(allows(everything, `apigateway:${action}`, gateway(path), OURS), path).toBe(false)
