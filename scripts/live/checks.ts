@@ -218,14 +218,14 @@ export async function judge({ check, open }: LiveVisit) {
     await shows(main(page), 'Accepted')
   }
 
-  await check('A Python solution runs on the public judge and is accepted', async () => {
+  await check('Python is downloaded from the site, and a solution in it is accepted', async () => {
     await divya.go('/practice/cp-pair-sum')
     await page.getByLabel('Language').selectOption('Python 3')
     await page.getByLabel(/^Code editor/).fill(SOLUTIONS['cp-pair-sum'].python!)
     await solve(submit)
     await shows(main(page), /Accepted (\d+) of \1 cases passed/)
   })
-  await check('A SQL query does too', async () => {
+  await check('A SQL query runs on the public judge and is accepted', async () => {
     await divya.go('/practice/sql/sq-shortlisted-companies')
     await page.getByLabel('SQL query').fill(SQL_SOLUTIONS['sq-shortlisted-companies'])
     await solve(submit)

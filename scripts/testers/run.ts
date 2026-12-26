@@ -15,7 +15,7 @@ const AT_ONCE = 5
 const PICTURES = resolve('tester-pictures')
 
 const NOT_CHECKED = [
-  'SQL, and coding in any language except JavaScript. Their pages open, but the code runs on a public server we leave alone.',
+  'SQL, and coding in any language except JavaScript and Python. Their pages open, but the code runs on a public server we leave alone.',
   'Real emails and AWS. The assistant, the feedback on cases and the interviewer answer from a stand-in for Claude: npm run try:assistant, try:feedback and try:interviews ask the real one.',
   'The live contest lists and company logos. Other sites are blocked here.',
 ]
