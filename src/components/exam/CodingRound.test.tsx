@@ -299,7 +299,7 @@ test('on a phone it says that a laptop is better, runs without fullscreen, and c
   vi.mocked(window.matchMedia).mockImplementation((media) => Object.assign(new EventTarget(), { media, matches: true }) as MediaQueryList)
 })
 
-test('before the clock starts, a student hears that only JavaScript runs, and what that means for the friend', async () => {
+test('before the clock starts, a student hears which languages run, and what that means for the friend', async () => {
   service.down = true
   const router = createMemoryRouter([{ path: '/', element: <CodingRound round={round} challenge={challenge} /> }])
   render(<RouterProvider router={router} />)

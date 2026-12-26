@@ -4,6 +4,7 @@ import {
   encodeCases,
   fmtValue,
   parseRun,
+  RUN_HERE,
   SPEC,
   type Case,
   type CppStandard,
@@ -283,7 +284,7 @@ export async function runCases(
   })
 
   if (raw.judgeDown) {
-    const judgeDown = ids ? `${raw.judgeDown} JavaScript still works, because it runs in this browser.` : raw.judgeDown
+    const judgeDown = ids ? `${raw.judgeDown} ${RUN_HERE} still work, because they run in this browser.` : raw.judgeDown
     return { cases: cases.map((_, i) => blank('judge-down', i)), stdout: '', judgeDown }
   }
   if (raw.compileError) {

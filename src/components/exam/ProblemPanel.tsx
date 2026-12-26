@@ -10,6 +10,8 @@ import {
   CPP_STANDARDS,
   DEFAULT_CPP_STANDARD,
   LANGS,
+  NEED_SERVICE,
+  RUN_HERE,
   fmtArg,
   fmtMicros,
   isLocal,
@@ -51,11 +53,12 @@ function VerdictIcon({ v }: { v: Verdict }) {
 }
 
 /** A value as the judge sees it. */
-export function Val({ children, tone }: { children: string; tone?: 'good' | 'bad' }) {
+export function Val({ children, tone, wrap }: { children: string; tone?: 'good' | 'bad'; wrap?: boolean }) {
   return (
     <pre
       className={cn(
-        'scroll-thin max-h-32 overflow-auto whitespace-pre rounded-lg border bg-surface-2 px-3 py-2 font-mono text-2xs leading-5',
+        'scroll-thin max-h-32 overflow-auto rounded-lg border bg-surface-2 px-3 py-2 font-mono text-2xs leading-5',
+        wrap ? 'whitespace-pre-wrap' : 'whitespace-pre',
         tone === 'good' ? 'border-correct/30' : tone === 'bad' ? 'border-danger/30' : 'border-line',
       )}
     >
@@ -230,7 +233,7 @@ function CaseRow({
         {c.message && (
           <div>
             <FieldName>{c.verdict === 'timeout' ? 'Time limit' : 'Error'}</FieldName>
-            <Val tone="bad">{c.message}</Val>
+            <Val tone="bad" wrap>{c.message}</Val>
           </div>
         )}
       </div>
@@ -260,9 +263,14 @@ export function PythonWait() {
   )
 }
 
+const LANG_GROUPS = [
+  ['Run in this browser', LANGS.filter((l) => isLocal(l.id))],
+  ['Need an outside service, which may be down', LANGS.filter((l) => !isLocal(l.id))],
+] as const
+
 const langKey = (owner: string) => `ipd.lang.${owner}`
 
-/** JavaScript for a new student, because it needs neither an outside service nor a download. */
+/** JavaScript for a new student: it runs at once, and a slow phone needs about half a minute or more to get Python going. */
 function firstLang(owner: string): Lang {
   const saved = localStorage.getItem(langKey(owner))
   const picked = LANGS.find((l) => l.id === saved)
@@ -433,8 +441,12 @@ export function SolverPane({
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-surface max-lg:px-(--edge) low:static">
         <div ref={picker} className="w-36 max-sm:w-auto max-sm:flex-1">
           <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
-            {LANGS.map((l) => (
-              <option key={l.id} value={l.id}>{l.label}</option>
+            {LANG_GROUPS.map(([title, langs]) => (
+              <optgroup key={title} label={title}>
+                {langs.map((l) => (
+                  <option key={l.id} value={l.id}>{l.label}</option>
+                ))}
+              </optgroup>
             ))}
           </Select>
         </div>
@@ -470,7 +482,10 @@ export function SolverPane({
         >
           <p className="max-w-prose text-sm">
             <span className="font-semibold">{label} can’t run {noPython ? 'here' : 'right now'}.</span>{' '}
-            {noPython ?? 'The outside service that runs it is down.'} JavaScript works, and your {label} code stays here.
+            {noPython
+              ? `${noPython} JavaScript works`
+              : `The outside service that runs ${NEED_SERVICE} is down. ${RUN_HERE} work`}
+            , and your {label} code stays here.
           </p>
           <Button size="sm" className="shrink-0" onClick={toJavaScript}>
             Switch to JavaScript

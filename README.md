@@ -63,7 +63,7 @@ there.
 | `npm run build:api` | Packs the API and the site into `dist-api/`, which is what runs on AWS. |
 | `npm run release` | Puts everything live on AWS. Needs the packages in `infra/`; see `infra/README.md`. |
 | `npm run check:links` | Opens every link in the question bank, trackers, resources and competitions. |
-| `npm run verify:problems` | Runs every coding problem's solutions through the judge. |
+| `npm run verify:problems` | Runs every coding problem's solutions. With `-- --local`, only Python and JavaScript, on this laptop. |
 
 ## What isn't in Git
 

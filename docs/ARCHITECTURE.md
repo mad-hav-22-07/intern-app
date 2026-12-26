@@ -265,6 +265,9 @@ picks another language, which then opens everywhere, in timed rounds too.
   before it downloads anything.
 - **A judge that is down is never a wrong answer.** A failed request or a "too many requests" reply is
   reported as `judge-down`, and doesn't count against the student.
+- **An editor opens in JavaScript, not Python,** because a new student's first run in Python waits for 5.4 MB and then
+  for Python to start. With a laptop slowed to a cheap phone's speed that took 29 s on good 4G and 54 s on slow 4G.
+  JavaScript took 0.3 s.
 - **A language that can't run says so when it is picked**, and a timed round says so before its clock starts.
   Judge0 can list its languages while it refuses every program, so the site sends it `print(1)` to find out: when
   someone picks one of those languages or opens a round, unless it answered in the last five

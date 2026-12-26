@@ -98,7 +98,8 @@ test('a language that can’t run says so when it is picked, before anything is 
   open('/practice/cp-pair-sum')
   expect(screen.queryByText(/can’t run right now/)).toBeNull()
   pick('cpp')
-  await screen.findByText('C++ can’t run right now.')
+  const warning = await screen.findByRole('status')
+  expect(warning.textContent).toMatch(/^C\+\+ can’t run right now\. .* runs C\+\+, Java, Go, Rust and C# is down\. Python 3, JavaScript and TypeScript work,/)
   write('my c++')
 
   fireEvent.click(screen.getByRole('button', { name: 'Switch to JavaScript' }))
@@ -109,13 +110,13 @@ test('a language that can’t run says so when it is picked, before anything is 
   expect(editor().value).toBe('my c++')
 })
 
-test('when the code service is down, the student hears that JavaScript works, not that their connection is bad', async () => {
+test('when the code service is down, the student hears that what still works, not that their connection is bad', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
   open('/practice/cp-pair-sum')
   pick('java')
   write('my java')
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
-  expect(await screen.findByText(/outside service that runs code is down.*JavaScript still works/)).toBeTruthy()
+  expect(await screen.findByText(/outside service that runs code is down.*Python 3, JavaScript and TypeScript still work,/)).toBeTruthy()
   expect(screen.queryByText(/connection/)).toBeNull()
   // Said once, not above the result as well.
   expect(screen.getAllByRole('button', { name: 'Switch to JavaScript' })).toHaveLength(1)
