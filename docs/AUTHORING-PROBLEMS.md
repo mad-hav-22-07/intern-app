@@ -124,7 +124,7 @@ var twoSum = function (nums, target) {
 }
 ```
 
-- **Python:** `List`, `Optional`, `Dict`, `Set` and `Tuple` are imported for you. One `Solution()` is used
+- **Python:** students get Python 3.14 with its own library, and no packages such as numpy. `List`, `Optional`, `Dict`, `Set` and `Tuple` are imported for you. One `Solution()` is used
   for every case, so anything a solution stores on `self` carries over to the next one.
 - **C++:** the includes and `using namespace std;` are added for you. Array parameters are
   `vector<int>&`, without `const`, so a student may sort in place.
@@ -140,10 +140,10 @@ expected answers are right.
 ## Check it
 
 ```bash
-npm run verify:problems -- --local          # JavaScript only, no network
+npm run verify:problems -- --local          # JavaScript and Python only, no network
 npm run verify:problems -- pair-sum         # problems whose id or title contains this
 npm run verify:problems -- --file two-pointers   # one file, even before it is in the index
-npm run verify:problems                     # everything, on the public judge
+npm run verify:problems                     # everything, C++ and Java on the public judge
 ```
 
 It checks that every starter runs, that no starter passes, that every solution passes, and that all four

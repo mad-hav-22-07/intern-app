@@ -241,16 +241,26 @@ A student writes a method. The judge calls it with real values and compares what
 | `src/lib/harness.ts` | Turns the cases into input, and reads the output back |
 | `src/lib/drivers/` | One file per language: the code wrapped around the student's method |
 | `src/lib/judge.ts` | Runs it |
+| `src/lib/python.ts` | Gets Python, keeps it ready and stops it when time is up |
+| `src/lib/pythonWorker.ts`, `src/lib/pythonRun.ts` | The thread Python is on, and what runs one program in it |
 | `src/components/exam/useServiceDown.ts` | Whether the outside service is down, to say so before anyone writes code |
 | `src/data/sql.ts`, `src/lib/sqlJudge.ts` | The six SQL problems and their judge |
 | `src/components/exam/ProblemPanel.tsx` | The statement and editor, used by practice and by timed rounds |
 | `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock and fullscreen |
 | `src/components/exam/RoundReport.tsx` | A round that is over: what was judged, and judging the rest later |
 
-JavaScript runs in the student's own tab. The other seven languages and SQL go to Judge0's public server.
+JavaScript and Python run in the student's own tab. The other six languages and SQL go to Judge0's public server.
 **Run** checks the visible cases, and **Submit** adds the hidden ones. An editor opens in JavaScript until the student
 picks another language, which then opens everywhere, in timed rounds too.
 
+- **Python is Pyodide,** the real Python built for browsers. The first run downloads 5.4 MB from our own site, and
+  the browser keeps it. The numbers at the top of `python.ts` and `pythonRun.ts` belong to one version, so
+  `python.test.ts` fails after an update until they are right. The worker stays between runs, because starting one
+  takes a second or more. It is replaced after a run that hit the time limit or used much memory.
+- **Python can call JavaScript,** so before any student's code runs, the worker deletes everything that reaches the
+  network, storage or other tabs. The login is only in the page.
+- **Python needs** iOS 16.4 (and not 18.0 to 18.5), Chrome 112, Firefox 114 or Safari 16.4. An older browser says so
+  before it downloads anything.
 - **A judge that is down is never a wrong answer.** A failed request or a "too many requests" reply is
   reported as `judge-down`, and doesn't count against the student.
 - **A language that can't run says so when it is picked**, and a timed round says so before its clock starts.
