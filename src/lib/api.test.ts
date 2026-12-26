@@ -126,6 +126,9 @@ const saved = () => new Response('{"saved":true}')
 function answers(...replies: (() => Response | Promise<Response>)[]) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   vi.spyOn(auth, 'restore').mockResolvedValue(true)
+  // The browser works out the hash of a save beside our code, in real time, and the made-up clock would run ahead of it.
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, data) =>
+    Uint8Array.from(createHash('sha256').update(data as Uint8Array).digest()).buffer)
   const at: number[] = []
   const from = Date.now()
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => {
@@ -139,11 +142,7 @@ function answers(...replies: (() => Response | Promise<Response>)[]) {
 async function outcome(work: Promise<unknown>) {
   let result: object | undefined
   void work.then((value) => (result = { value }), ({ code, message }: ApiError) => (result = { code, message }))
-  while (!result) {
-    await vi.advanceTimersByTimeAsync(100)
-    // The hash of a save is worked out beside our code, in real time.
-    await new Promise((resolve) => setImmediate(resolve))
-  }
+  while (!result) await vi.advanceTimersByTimeAsync(100)
   // Nothing may come after the answer.
   await vi.advanceTimersByTimeAsync(100_000)
   return result
