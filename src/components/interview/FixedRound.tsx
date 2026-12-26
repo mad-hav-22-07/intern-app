@@ -13,18 +13,19 @@ import { phoneToTop, useWide } from '@/hooks/useWide'
 import type { Round } from '@/data/interviews'
 import type { ProjectQuestion } from '@/data/projectQuestions'
 import type { RoleId } from '@/data/roles'
-import { drawProjectRound, swapQuestion, type ProjectRound } from '@/lib/projectRound'
+import { drawProjectRound, PROJECT_ROUND, swapQuestion, type ProjectRound } from '@/lib/projectRound'
 import { useNoInterruptions } from '@/lib/onClock'
 import { clock } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
+import { forgetRound, keepRound, keptRound } from './keptRound'
 
 type Answer = { question: string; answer: string }
 
-/** Follow-ups count as questions of their own. `at` is the place in the script. */
+/** Every question and follow-up, one after the other. `at` is the place in the script. */
 const questionsOf = (round: Round) =>
   round.script.flatMap(({ q, followUp, listeningFor, result }, at) => [
-    { text: q, listeningFor, result, at },
-    ...(followUp ? [{ text: followUp, listeningFor: undefined, result: undefined, at }] : []),
+    { text: q, listeningFor, result, at, isFollowUp: false },
+    ...(followUp ? [{ text: followUp, listeningFor: undefined, result: undefined, at, isFollowUp: true }] : []),
   ])
 
 function Answers({ answers }: { answers: Answer[] }) {
@@ -96,16 +97,21 @@ function Sums({ script, answers }: { script: Round['script']; answers: Answer[] 
 
 type SessionProps = {
   round: Round
+  /** Only the project round has this: the role its questions were drawn for. */
+  role?: RoleId
   /** Only the project round has this. It replaces the question at that place in the script. */
   onSwap?: (at: number) => void
 }
 
 /** A round with the same questions for everyone, which nobody follows up or marks. Sums are the exception. */
-export function FixedRound({ round, onSwap }: SessionProps) {
-  const { logActivity } = useApp()
+export function FixedRound({ round, role, onSwap }: SessionProps) {
+  const { logActivity, profile } = useApp()
+  const { rollNo } = profile
+  const [kept] = useState(() => keptRound(rollNo, round.id))
   const questions = questionsOf(round)
-  const [answers, setAnswers] = useState<Answer[]>([])
-  const [draft, setDraft] = useState('')
+  const [answers, setAnswers] = useState<Answer[]>(kept?.answers ?? [])
+  const [draft, setDraft] = useState(kept?.draft ?? '')
+  const [startedAt] = useState(kept?.startedAt ?? Date.now())
   const [copied, setCopied] = useState(false)
   const [showing, setShowing] = useState(false)
   const wide = useWide()
@@ -118,11 +124,15 @@ export function FixedRound({ round, onSwap }: SessionProps) {
   }, [showing])
   const current = questions[answers.length]
   const finished = current === undefined
-  const seconds = useTimeLeft(round.minutes, !finished)
+  const seconds = useTimeLeft(round.minutes, !finished, startedAt)
   const isUnsaved = finished && !copied
   useUnsaved(isUnsaved)
   useNoInterruptions(isUnsaved)
   const started = answers.length > 0 || draft.trim() !== ''
+  useEffect(() => {
+    if (finished) forgetRound(rollNo, round.id)
+    else if (started) keepRound(rollNo, { role, round, startedAt, answers, draft })
+  }, [finished, started, rollNo, role, round, startedAt, answers, draft])
   const back = <BackLink to="/mock-interview">Mock interviews</BackLink>
 
   function submit(e: FormEvent) {
@@ -183,11 +193,11 @@ export function FixedRound({ round, onSwap }: SessionProps) {
 
   return (
     <>
-      {started && <LeaveGuard title="Leave this interview?" sub="Your answers will be lost." />}
+      {started && <LeaveGuard title="Leave this interview?" sub="Your answers will be lost." onLeave={() => forgetRound(rollNo, round.id)} />}
       {back}
       <PageHeader
         title={round.label}
-        sub={`Question ${answers.length + 1} of ${questions.length}`}
+        sub={`Question ${current.at + 1} of ${round.script.length}${current.isFollowUp ? ', follow-up' : ''}`}
         actions={<TimeLeft seconds={seconds} />}
       />
 
@@ -272,7 +282,13 @@ export function FixedProjectRound({
   onAsk: (script: ProjectQuestion[]) => void
 }) {
   const [role] = useState(current)
-  const [round, setRound] = useState<ProjectRound>(() => drawProjectRound(role, asked))
+  const { rollNo } = useApp().profile
+  const [round, setRound] = useState(() => {
+    const kept = keptRound(rollNo, PROJECT_ROUND.id)
+    if (kept?.role === role) return kept.round as ProjectRound
+    forgetRound(rollNo, PROJECT_ROUND.id)
+    return drawProjectRound(role, asked)
+  })
   useEffect(() => onAsk(round.script), [round, onAsk])
-  return <FixedRound round={round} onSwap={(at) => setRound(swapQuestion(round, role, at, asked))} />
+  return <FixedRound round={round} role={role} onSwap={(at) => setRound(swapQuestion(round, role, at, asked))} />
 }

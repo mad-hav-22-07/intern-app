@@ -30,19 +30,25 @@ export const mockInterview: Feature = {
       await shows(page.getByRole('dialog'), 'Your answers will be lost.')
       await press('Stay')
     })
+    await check('A reload loses nothing of it', async () => {
+      await page.reload()
+      await shows(main, /Question 1 of \d+ \d+:\d\d left/)
+      same(await page.getByRole('textbox').inputValue(), 'Answer 1 from Asha', 'the box is')
+    })
     /** Answers every question, and returns what was asked. */
     async function finish() {
-      const total = Number(/of (\d+)/.exec(await shows(main, /Question 1 of \d+/))![1])
+      await shows(main, /Question 1 of \d+/)
       const asked: string[] = []
-      for (let n = 1; n <= total; n++) {
-        await shows(main, `Question ${n} of ${total}`)
+      const last = page.getByRole('button', { name: 'Finish round' })
+      for (let isLast = false; !isLast; ) {
         asked.push(await textOf(question))
-        await page.getByRole('textbox').fill(`Answer ${n} from Asha`)
-        await press(n < total ? 'Next question' : 'Finish round')
+        await page.getByRole('textbox').fill(`Answer ${asked.length} from Asha`)
+        isLast = await last.isVisible()
+        await press(isLast ? 'Finish round' : 'Next question')
       }
       await shows(title, 'Round finished')
       await shows(main, 'Answer 1 from Asha')
-      await shows(main, `Answer ${total} from Asha`)
+      await shows(main, `Answer ${asked.length} from Asha`)
       return asked
     }
     await check('She answers every question and reads her answers back', async () => void (await finish()))
@@ -56,7 +62,7 @@ export const mockInterview: Feature = {
     await check('She starts the round on her own projects, and sees what to cover only when she asks', async () => {
       await follow('Choose another round')
       await startFixed('Your projects')
-      await shows(main, 'Question 1 of 10')
+      await shows(main, 'Question 1 of 5')
       const show = page.getByRole('button', { name: 'Show what to cover' })
       await show.click()
       await page.getByRole('button', { name: 'Hide what to cover' }).click()
@@ -65,7 +71,7 @@ export const mockInterview: Feature = {
     await check('A question that doesn’t fit her project can be swapped', async () => {
       const before = await textOf(question)
       await press('Ask something else')
-      await shows(main, 'Question 1 of 10')
+      await shows(main, 'Question 1 of 5')
       if ((await textOf(question)) === before) throw new Mismatch('another question', before, page)
     })
     await check('Five questions and their follow-ups end with what a good answer contains, and no mark', async () => {
@@ -118,7 +124,7 @@ export const mockInterview: Feature = {
       same(bottom <= screen, true, 'what to cover on the screen:')
       const next = phone.getByRole('button', { name: /^(Next question|Finish round)$/ })
       for (let n = 1; n <= 10; n++) {
-        await shows(phone.getByRole('main'), `Question ${n} of 10`)
+        await shows(phone.getByRole('main'), `Question ${Math.ceil(n / 2)} of 5${n % 2 ? '' : ', follow-up'}`)
         const asked = (await phone.getByRole('main').getByRole('heading', { level: 2 }).first().boundingBox())!
         same(asked.y >= 56 && asked.y < 740, true, `question ${n} in sight:`)
         await phone.getByRole('textbox').tap()

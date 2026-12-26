@@ -379,6 +379,27 @@ test('a question that doesn’t fit can be swapped, but not once something is wr
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Ask something else' }).disabled).toBe(true)
 })
 
+test('a page that reloads has the same questions and answers, and what was half written', async () => {
+  const { unmount } = open()
+  await startFixed('Your projects')
+  await answer('The first answer')
+  await userEvent.type(screen.getByRole('textbox'), 'Half an answer')
+  const before = heading()
+  unmount()
+
+  open('?round=projects&fixed=1')
+  expect(heading()).toBe(before)
+  screen.getByText('Question 1 of 5, follow-up')
+  screen.getByText('The first answer')
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Half an answer')
+
+  await follow('Mock interviews')
+  await press('Leave')
+  await startFixed('Your projects')
+  screen.getByText('Question 1 of 5')
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('')
+})
+
 test('leaving with something written asks first', async () => {
   open()
   await startFixed('Your projects')
