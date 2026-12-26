@@ -1,4 +1,8 @@
-import type { CaseKind, CaseText, PracticeCase } from '@/data/cases'
+import type { CheckedKind } from '@shared/contracts/feedback'
+import type { CaseText } from '@/data/cases'
+
+export type Case = { title: string; kind: CheckedKind; minutes?: number }
+export type Text = Omit<CaseText, 'followUps'>
 
 /* What the model is told. Any model can be given these two texts: nothing here is about Claude. */
 
@@ -52,7 +56,7 @@ Talk to the student as "you", in short, plain sentences that a second-year stude
 
 type Guide = { looksFor: string; example: string }
 
-const GUIDES: Record<CaseKind, Guide> = {
+const GUIDES: Record<CheckedKind, Guide> = {
   Guesstimate: {
     looksFor: `THIS CASE IS A GUESSTIMATE
 Nobody knows the true number. The interviewer watches how the student gets to one.
@@ -94,6 +98,20 @@ Another decision than ours is fine when the evidence carries it.`,
 {"attempt":"real","sums":[],"problems":[{"part":"evidence","quote":"","wrong":"The case splits the fall by city, and you don't use it. Almost all of the lost bookings are in Chennai.","why":"Without knowing where the fall is, every fix is a guess.","fix":"Work out how much of the fall is Chennai's from the four figures, then ask what changed there that week: routes, prices or the payment step.","sum":""},{"part":"decision","quote":"give 10% coupon to all users","wrong":"A coupon pays people in every city, though only one has the problem, and it repairs nothing.","why":"If booking is broken in Chennai, the money brings more people to something that fails.","fix":"Say that you find the broken step in Chennai first, and spend nothing until it works.","sum":""},{"part":"measure","quote":"track app opens","wrong":"Searches did not fall, so people still open the app. This number would look fine while bookings keep falling.","why":"It can't tell you whether your fix worked.","fix":"Track the share of searches that end in a booking, for Chennai and for the other cities.","sum":""}],"works":[],"parts":{"problem":"missing","evidence":"missing","sums":"missing","decision":"weak","measure":"weak"},"standing":"This doesn't answer the question yet: you propose fixes before finding what broke.","next":"Write one line on where the fall is and where it isn't before you propose anything."}
 Another student found the fall in Chennai, asked for the steps of a booking there before choosing a fix, and named one number to watch. That is a good answer, so "problems" is [] and "standing" is "This is a good answer: you find where the fall is before you fix anything."`,
   },
+  'Short case': {
+    looksFor: `THIS IS A SHORT CASE WITHOUT FIGURES
+The student has about five minutes and almost no figures. The interviewer watches whether they order the problem, say what matters most in this business, and commit to something. Do exactly what the question asks: if it asks for questions, good questions in a good order are the answer.
+- "structure": the problem is broken into pieces that don't overlap and leave out nothing large, and that belong to this business. A framework with its names filled in is not a structure.
+- "focus": what the student looks at first, and why that before the rest. For a question they ask, what they expect to learn from it.
+- "sums": the steps are written out, so that someone else can follow them. Only that: the calculator judges the results. This case needs no sums, so without any this is "good".
+- "recommendation": a clear conclusion on what was asked: the likely cause, or yes, no or yes on a condition. "It depends" alone is none.
+- "risks": the fact or number that would confirm the conclusion or turn it around, or how to try it small first. One of these is enough.
+Look for these: general points that would fit any business; a list with no order; a cause or advice that the facts in the case speak against; a cure before the cause; one side of the profit forgotten; a number stated as a fact though the case doesn't give it.
+Figures that the student doesn't have are never a problem, and neither is a guess that they call a guess. Another likely cause or another decision than ours is fine when they give a reason that fits this business.`,
+    example: `The case was: a gym's member count rose 15% this year, but its revenue is flat. Why, and what would you ask first? The student wrote: "Revenue = members x fee. Members up so fee per member must be down, maybe because of discounts. I will do SWOT analysis and check competition, marketing and customer satisfaction. Then suggest better marketing."
+{"attempt":"real","sums":[],"problems":[{"part":"recommendation","quote":"Then suggest better marketing","wrong":"Members are already up 15%. Marketing brings more of them, and your own first line says that the fee is what fell.","why":"The advice works on the half that is not broken, so revenue could stay flat.","fix":"End with the fee: say that you expect more members on discounted or shorter plans, and that you would limit those first.","sum":""},{"part":"focus","quote":"check competition, marketing and customer satisfaction","wrong":"These three would fit any business, and none of them tests your idea about discounts.","why":"You had the right place to look and then left it.","fix":"Ask first what share of members pays full price, this year and last year, because that shows at once whether discounts explain it.","sum":""},{"part":"risks","quote":"","wrong":"You don't say what would prove the discount idea wrong.","why":"If the average fee has not moved, everything after it falls.","fix":"Add one line: if members pay the same as last year, look next at money that is not from fees, such as personal training.","sum":""}],"works":[{"quote":"Members up so fee per member must be down","why":"This turns two facts from the case into one place to look."}],"parts":{"structure":"good","focus":"weak","sums":"good","recommendation":"weak","risks":"missing"},"standing":"Your first line finds where the problem is, but the rest of the answer leaves it and turns general.","next":"Before you add a point, ask whether it would still be true of any other business, and drop it if so."}
+Another student split revenue into fees and extras, asked for the average fee first and said why, named discounts as the likely cause and said what would rule that out. That is a good answer, so "problems" is [] and "standing" is "This is a good answer: you go straight to the fee, and you say what would prove you wrong."`,
+  },
 }
 
 const table = ({ head, rows }: NonNullable<CaseText['tables']>[number]) =>
@@ -101,17 +119,17 @@ const table = ({ head, rows }: NonNullable<CaseText['tables']>[number]) =>
 const numbered = (lines: string[]) => lines.map((line, i) => `${i + 1}. ${line}`).join('\n')
 
 /** The case as the student sees it. */
-export const caseAsShown = ({ prompt, tables = [] }: CaseText) => [prompt, ...tables.map(table)].join('\n\n')
+export const caseAsShown = ({ prompt, tables = [] }: Text) => [prompt, ...tables.map(table)].join('\n\n')
 
 export type Prompt = { system: string; user: string }
 
 /** Everything the model gets. Never add anything about who is asking. */
-export function promptFor({ title, kind, minutes }: PracticeCase, text: CaseText, answer: string, solutionOpened: boolean): Prompt {
+export function promptFor({ title, kind, minutes }: Case, text: Text, answer: string, solutionOpened: boolean): Prompt {
   const { looksFor, example } = GUIDES[kind]
   return {
     system: `${RULES}\n\n${looksFor}\n\nAN EXAMPLE, FROM ANOTHER CASE\nLearn the form and the tone from it. Its facts have nothing to do with the case that you get.\n${example}`,
     user: `<case>
-${title}. An interviewer gives it ${minutes} minutes.
+${title}.${minutes ? ` An interviewer gives it ${minutes} minutes.` : ''}
 
 ${caseAsShown(text)}
 </case>
@@ -119,11 +137,7 @@ ${caseAsShown(text)}
 <our_solution>
 ${numbered(text.solution)}
 </our_solution>
-
-<common_mistakes>
-${numbered(text.mistakes)}
-</common_mistakes>
-
+${text.mistakes.length ? `\n<common_mistakes>\n${numbered(text.mistakes)}\n</common_mistakes>\n` : ''}
 The student ${solutionOpened ? 'has our solution open' : 'has NOT opened our solution, so don’t give it away'}.
 
 <student_answer>

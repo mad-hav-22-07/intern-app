@@ -96,7 +96,7 @@ export function CheckAnswer({
         {status?.on &&
           'Check my answer sends it to Claude, an AI model made by Anthropic, without your name. We keep neither your answer nor the feedback.'}
         {status && !status.on &&
-          'Checking answers isn’t switched on yet, so yours isn’t sent to us. Compare it with our worked solution at the end.'}
+          'Checking answers isn’t switched on yet, so yours isn’t sent to us. Compare it with ours when you have written it.'}
       </p>
     </div>
   )

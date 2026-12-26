@@ -19,7 +19,7 @@ type Failure = {
 const FINAL = ['feedback_off', 'feedback_broken', 'feedback_spent', 'too_many_failed']
 
 /** By roll number, for a shared laptop. */
-const keyOf = (rollNo: string, caseId: string) => `ipd.feedback.${rollNo}.${caseId}`
+const keyOf = (rollNo: string, savedAs: string) => `ipd.feedback.${rollNo}.${savedAs}`
 
 /** Kept outside the page, so a check goes on while the student looks at another one. */
 const underWay = new Map<string, 'checking' | Failure>()
@@ -36,8 +36,7 @@ async function loadStatus(rollNo: string, stop?: AbortSignal) {
   changed()
 }
 
-async function check(rollNo: string, input: FeedbackInput) {
-  const key = keyOf(rollNo, input.caseId)
+async function check(rollNo: string, key: string, input: FeedbackInput) {
   if (underWay.get(key) === 'checking') return
   underWay.set(key, 'checking')
   changed()
@@ -61,10 +60,13 @@ async function check(rollNo: string, input: FeedbackInput) {
 /** An older release may have saved another shape. */
 const read = (saved: string | null) => checkedAnswer.safeParse(JSON.parse(saved ?? 'null')).data ?? null
 
-/** Checking the answer to one case, and the last feedback on it. Both stay in this browser. */
-export function useFeedback(caseId: string) {
+/**
+ * Checking the answer to one case, and the last feedback on it. Both stay in this browser. `savedAs` is for a
+ * question that comes back on another day, when the old feedback is no longer about anything on the page.
+ */
+export function useFeedback(caseId: string, savedAs = caseId) {
   const { rollNo } = useApp().profile
-  const key = keyOf(rollNo, caseId)
+  const key = keyOf(rollNo, savedAs)
   const status = useSyncExternalStore(subscribe, () => statuses.get(rollNo) ?? null)
   const now = useSyncExternalStore(subscribe, () => underWay.get(key) ?? null)
   const saved = useSyncExternalStore(subscribe, () => localStorage.getItem(key))
@@ -92,6 +94,6 @@ export function useFeedback(caseId: string) {
     checking: now === 'checking',
     failure,
     checked: useMemo(() => read(saved), [saved]),
-    check: (answer: string, solutionOpened: boolean) => void check(rollNo, { caseId, answer, solutionOpened }),
+    check: (answer: string, solutionOpened: boolean) => void check(rollNo, key, { caseId, answer, solutionOpened }),
   }
 }

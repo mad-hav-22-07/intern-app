@@ -2,7 +2,7 @@ import type { RoleId } from './roles'
 
 /** One question a day for each role. `lib/daily.ts` picks it from the date, so a batch gets the same one. */
 
-export type DailyKind = 'coding' | 'puzzle' | 'concept' | 'guesstimate' | 'aptitude'
+export type DailyKind = 'coding' | 'puzzle' | 'concept' | 'guesstimate' | 'case' | 'aptitude'
 
 /** One multiple-choice question inside an aptitude set. */
 export type Mcq = {
@@ -32,6 +32,7 @@ export const KIND_LABEL: Record<DailyKind, string> = {
   puzzle: 'Puzzle of the day',
   concept: 'Concept of the day',
   guesstimate: 'Guesstimate of the day',
+  case: 'Case of the day',
   aptitude: 'Aptitude set',
 }
 
@@ -314,7 +315,7 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
     {
       id: 'con-3',
-      kind: 'guesstimate',
+      kind: 'case',
       title: 'Profitability case: a falling margin',
       prompt:
         'A regional dairy has flat revenue but its profit fell 20% last year. Diagnose it. Structure your first three questions.',
@@ -359,7 +360,7 @@ export const DAILY: Record<RoleId, DailyItem[]> = {
     },
     {
       id: 'con-6',
-      kind: 'guesstimate',
+      kind: 'case',
       title: 'Should a coffee chain enter tier-2 India?',
       prompt:
         'A premium coffee chain is considering 50 stores across tier-2 cities. Give a structured recommendation in five minutes.',

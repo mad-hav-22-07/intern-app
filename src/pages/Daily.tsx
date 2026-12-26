@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check } from 'lucide-react'
-import { useDrafts } from '@/components/exam/useDrafts'
+import { useDrafts, type Drafts } from '@/components/exam/useDrafts'
+import { useAnswerCheck } from '@/components/feedback/useAnswerCheck'
 import { NoRole } from '@/components/study/NoRole'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -10,7 +11,7 @@ import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
-import { ROLE_MAP, type RoleId } from '@/data/roles'
+import { ROLE_MAP, type Role, type RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { dailyFor, msUntilTomorrow, solveKey } from '@/lib/daily'
 import { relatedPractice } from '@/lib/relatedPractice'
@@ -73,14 +74,33 @@ function McqRow({ mcq, index, onAnswered }: { mcq: Mcq; index: number; onAnswere
   )
 }
 
-function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
-  const { solvedDaily, markDailySolved, profile } = useApp()
-  const key = solveKey(role)
+/** An answer that Claude can check, like those in Practice. `children` are the buttons that come after it. */
+function CheckedAnswer({
+  children,
+  ...answer
+}: Omit<Parameters<typeof useAnswerCheck>[0], 'children'> & { children: (checkIsNext: boolean) => ReactNode }) {
+  const { checkIsNext, answerBox, feedback } = useAnswerCheck({
+    ...answer,
+    'aria-label': 'Your answer',
+  })
+  return (
+    <>
+      <div className="mt-5 max-w-[65ch]">{answerBox}</div>
+      {feedback && <div className="mt-8">{feedback}</div>}
+      {children(checkIsNext)}
+    </>
+  )
+}
+
+const draftId = (key: string) => `daily.${key}`
+
+/** `solvedAs` is the role and the day that the question is for. */
+function Challenge({ role, item, solvedAs: key, drafts }: { role: RoleId; item: DailyItem; solvedAs: string; drafts: Drafts }) {
+  const { solvedDaily, markDailySolved } = useApp()
   const solved = solvedDaily.includes(key)
   const related = useMemo(() => relatedPractice(role), [role])
 
-  const drafts = useDrafts(profile.rollNo)
-  const draft = `daily.${key}`
+  const draft = draftId(key)
 
   const [showHint, setShowHint] = useState(false)
   const [showApproach, setShowApproach] = useState(false)
@@ -99,6 +119,46 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
     return () => clearTimeout(t)
   }, [allAnswered, solved, markDailySolved, key])
 
+  const actions = (checkIsNext: boolean) => (
+    <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
+      {solved ? (
+        <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
+          <Check className="size-4" /> Done. Counted toward today.
+        </p>
+      ) : item.questions ? (
+        <>
+          <p className="text-sm text-muted">
+            {answeredCount} of {total} answered
+          </p>
+          {unsaved && (
+            <Button size="sm" onClick={() => markDailySolved(key)}>
+              Save again
+            </Button>
+          )}
+        </>
+      ) : null}
+      {item.approach && (
+        <Button
+          variant={solved || showApproach || item.questions || checkIsNext ? 'secondary' : 'primary'}
+          aria-expanded={showApproach}
+          onClick={() => setShowApproach(!showApproach)}
+        >
+          {showApproach ? 'Hide the answer' : 'Show a strong answer'}
+        </Button>
+      )}
+      {!solved && !item.questions && (
+        <Button variant={checkIsNext || (item.approach && !showApproach) ? 'secondary' : 'primary'} onClick={() => markDailySolved(key)}>
+          Mark as done
+        </Button>
+      )}
+      {item.hint && !item.questions && (
+        <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
+          {showHint ? 'Hide the hint' : 'Show a hint'}
+        </Button>
+      )}
+    </div>
+  )
+
   return (
     <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Card className="p-8 max-sm:p-5">
@@ -116,54 +176,36 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
           </ol>
         )}
 
-        {!item.questions && (
-          <Textarea
-            aria-label="Your answer"
-            rows={6}
-            placeholder="Write your answer. It stays in this browser, and nobody marks it."
-            className="mt-5 max-w-[65ch]"
-            value={drafts.read(draft) ?? ''}
+        {item.kind === 'guesstimate' || item.kind === 'case' ? (
+          <CheckedAnswer
+            caseId={item.id}
+            savedAs={draft}
+            answer={drafts.read(draft) ?? ''}
             onChange={(e) => drafts.write(draft, e.target.value)}
-          />
+            solutionOpen={showApproach}
+            placeholder={
+              item.kind === 'case'
+                ? 'How you would split the problem, what you would look at first and why, then your conclusion.'
+                : 'How you would split the problem, what you assume, then the sums.'
+            }
+          >
+            {actions}
+          </CheckedAnswer>
+        ) : (
+          <>
+            {!item.questions && (
+              <Textarea
+                aria-label="Your answer"
+                rows={6}
+                placeholder="Write your answer. It stays in this browser, and nobody marks it."
+                className="mt-5 max-w-[65ch]"
+                value={drafts.read(draft) ?? ''}
+                onChange={(e) => drafts.write(draft, e.target.value)}
+              />
+            )}
+            {actions(false)}
+          </>
         )}
-
-        <div className="mt-6 flex min-h-10 flex-wrap items-center gap-2">
-          {solved ? (
-            <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-correct">
-              <Check className="size-4" /> Done. Counted toward today.
-            </p>
-          ) : item.questions ? (
-            <>
-              <p className="text-sm text-muted">
-                {answeredCount} of {total} answered
-              </p>
-              {unsaved && (
-                <Button size="sm" onClick={() => markDailySolved(key)}>
-                  Save again
-                </Button>
-              )}
-            </>
-          ) : null}
-          {item.approach && (
-            <Button
-              variant={solved || showApproach || item.questions ? 'secondary' : 'primary'}
-              aria-expanded={showApproach}
-              onClick={() => setShowApproach(!showApproach)}
-            >
-              {showApproach ? 'Hide the answer' : 'Show a strong answer'}
-            </Button>
-          )}
-          {!solved && !item.questions && (
-            <Button variant={item.approach && !showApproach ? 'secondary' : 'primary'} onClick={() => markDailySolved(key)}>
-              Mark as done
-            </Button>
-          )}
-          {item.hint && !item.questions && (
-            <Button variant="ghost" aria-expanded={showHint} onClick={() => setShowHint(!showHint)}>
-              {showHint ? 'Hide the hint' : 'Show a hint'}
-            </Button>
-          )}
-        </div>
 
         {showHint && (
           <p className="anim-in mt-5 max-w-[65ch] rounded-xl bg-surface-2 px-4 py-3 text-sm">
@@ -211,21 +253,34 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   )
 }
 
-export default function Daily() {
-  const { role } = useRole()
+function Question({ role }: { role: Role }) {
   const resetsIn = useCountdown()
-  const item = role && dailyFor(role.id)
-  if (!item) return <NoRole title="Today’s question" />
+  const drafts = useDrafts(useApp().profile.rollNo)
+  const today = { key: solveKey(role.id), item: dailyFor(role.id)! }
+  const [opened, setOpened] = useState(today)
+  const isOver = opened.key !== today.key
+  // A page left open overnight goes on to the new question, unless that would take away an answer.
+  if (isOver && !drafts.read(draftId(opened.key))?.trim()) setOpened(today)
 
   return (
     <>
       <BackLink to="/">Home</BackLink>
       <PageHeader
-        title="Today’s question"
-        sub={`Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`}
+        title={isOver ? 'Earlier question' : 'Today’s question'}
+        sub={
+          isOver
+            ? 'A new question has come. This one stays until you open it, so you can finish your answer.'
+            : `Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`
+        }
+        actions={isOver && <Button onClick={() => setOpened(today)}>Open today’s question</Button>}
       />
-      {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
-      <Challenge key={solveKey(role.id)} role={role.id} item={item} />
+      <Challenge key={opened.key} solvedAs={opened.key} role={role.id} item={opened.item} drafts={drafts} />
     </>
   )
+}
+
+export default function Daily() {
+  const { role } = useRole()
+  if (!role || !dailyFor(role.id)) return <NoRole title="Today’s question" />
+  return <Question key={role.id} role={role} />
 }

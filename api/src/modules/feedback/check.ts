@@ -1,5 +1,4 @@
-import { CASE_PARTS, type CaseFeedback, type FeedbackInput, type FeedbackProblem } from '@shared/contracts/feedback'
-import type { CaseKind } from '@/data/cases'
+import { CASE_PARTS, type CaseFeedback, type CheckedKind, type FeedbackInput, type FeedbackProblem } from '@shared/contracts/feedback'
 import type { Reply } from './reply'
 import { carriedOn, checkSum, correctSums, isNumberIn, numbersNotIn, plainlyWrong, solve, workedSum, type CheckedSum } from './sums'
 
@@ -117,7 +116,7 @@ function asProblem(one: WrongSum): FeedbackProblem {
 
 /** Null when nothing the model said about the answer holds up. */
 export function toFeedback(
-  kind: CaseKind,
+  kind: CheckedKind,
   caseText: string,
   { answer, solutionOpened }: Pick<FeedbackInput, 'answer' | 'solutionOpened'>,
   reply: Reply,
@@ -127,9 +126,11 @@ export function toFeedback(
     correctSums(text).replace(/[“"]([^“”"]+)[”"]/g, (whole, words: string) =>
       wordsIn(answer, words) || wordsIn(caseText, words) ? whole : words,
     )
-  const labels = CASE_PARTS[kind]
   const { standing, next } = reply
   const wrongOnes = wrongSums(reply, caseText, answer).sort((a, b) => timesOff(b.sum) - timesOff(a.sum))
+  // A short case gives no figures, so an answer without a sum has left nothing out.
+  const needsNoSums = kind === 'Short case' && !reply.sums.length && !wrongOnes.length
+  const labels = CASE_PARTS[kind].filter(({ id }) => id !== 'sums' || !needsNoSums)
 
   const kept: FeedbackProblem[] = []
   /** Parts that the model marked down for a wrong sum, which is a problem of its own already. */
@@ -138,6 +139,7 @@ export function toFeedback(
     const words = quote ? wordsIn(answer, quote) : null
     // A sum that is there is for `checkSum` to judge, not for the model.
     if (quote && (!words || part === 'sums')) continue
+    if (part === 'sums' && needsNoSums) continue
     if (kept.some((problem) => problem.part === part && problem.quote === words)) continue
     const corrected = solve(sum)
     // The model may tell a wrong sum again as another problem.
@@ -172,8 +174,8 @@ export function toFeedback(
   const anyRight = reply.sums.some(({ sum, says }) => checkSum(sum, says, answer)?.right)
   const stateOf = (id: string): CaseFeedback['parts'][number]['state'] => {
     const said = forASum.has(id) ? 'good' : reply.parts[id]
-    if (id === 'sums' && !reply.sums.length) return 'missing'
     if (id === 'sums' && count) return 'needs work'
+    if (id === 'sums' && !reply.sums.length) return 'missing'
     const about = problems.filter(({ part }) => part === id)
     // Words that are quoted are there, however weak they are.
     if (about.length) return said === 'missing' && !about.some(({ quote }) => quote) ? 'missing' : 'needs work'

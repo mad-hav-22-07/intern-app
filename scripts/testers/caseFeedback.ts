@@ -1,4 +1,5 @@
 import { CASES } from '../../src/data/cases'
+import { DAILY } from '../../src/data/daily'
 import { CASE_PARTS } from '../../shared/contracts/feedback'
 import { messageOf } from '../../api/test/claude'
 import { busy, STAND_IN, type Whole } from './standIn'
@@ -7,6 +8,7 @@ import { busy, STAND_IN, type Whole } from './standIn'
 const ON_REQUEST: Record<string, Whole> = {
   '[busy]': busy,
   '[cut off]': { body: messageOf('{"standing":"You', 'max_tokens'), wait: 500 },
+  '[no credit]': { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, wait: 500 },
   '[declined]': { body: messageOf('', 'refusal'), wait: 500 },
   '[slow]': { body: messageOf(''), wait: 60_000 },
 }
@@ -16,7 +18,10 @@ export function feedbackOn(asked: string): Whole {
   const answer = asked.slice(asked.indexOf('<student_answer>') + 16, asked.lastIndexOf('</student_answer>')).trim()
   for (const [words, reply] of Object.entries(ON_REQUEST)) if (answer.includes(words)) return reply
 
-  const { kind } = CASES.find((c) => asked.startsWith(`<case>\n${c.title}. `))!
+  const isAbout = ({ title }: { title: string }) => asked.startsWith(`<case>\n${title}.`)
+  // What isn't a case from Practice is today's question.
+  const today = DAILY.consult.find(isAbout)?.kind === 'case' ? 'Short case' : 'Guesstimate'
+  const kind = CASES.find(isAbout)?.kind ?? today
   const ids = CASE_PARTS[kind].map((part) => part.id)
   const lines = answer.split('\n').map((line) => line.trim()).filter((line) => line.length > 3)
   if (!lines.length) lines.push(answer)
