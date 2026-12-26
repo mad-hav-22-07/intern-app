@@ -24,6 +24,10 @@ type World = {
   /** What the sign-up function answers. */
   signUp?: unknown
   outputs?: Record<string, string>
+  /** What the site's stack gives out as well, once it is deployed with our own address. */
+  connects?: Record<string, string>
+  /** The account was prepared before API Gateway came into the permissions. */
+  oldSetUp?: boolean
   /** The first command that contains this text fails. */
   failAt?: string
 }
@@ -43,7 +47,9 @@ else if (line.startsWith('aws ec2 describe-vpcs')) say({ Vpcs: Array.from({ leng
 else if (line.startsWith('aws service-quotas get-service-quota --service-code vpc --quota-code L-F678F1CE')) say({ Quota: { Value: 5 } })
 else if (line.startsWith('aws rds describe-orderable-db-instance-options --engine aurora-postgresql --engine-version 17.7 --db-instance-class db.serverless'))
   say({ OrderableDBInstanceOptions: world.zones.length ? [{ AvailabilityZones: world.zones.map((Name) => ({ Name })) }] : [] })
-else if (line.startsWith('aws cloudformation describe-stack-resources')) say({ StackResources: world.resources })
+else if (line.startsWith('aws cloudformation get-template --stack-name internapp-permissions ')) {
+  say({ TemplateBody: { Resources: { DeployTagged: { Action: world.oldSetUp ? 'acm:DescribeCertificate' : 'apigateway:POST' } } } })
+} else if (line.startsWith('aws cloudformation describe-stack-resources')) say({ StackResources: world.resources })
 else if (line.startsWith('aws acm describe-certificate --certificate-arn arn:aws:acm:1 ')) {
   say({ Certificate: { DomainValidationOptions: [{ ResourceRecord: { Name: '_a1.prep.tensors.in.', Type: 'CNAME', Value: '_b2.acm-validations.aws.' } }] } })
 } else if (line.startsWith('aws lambda invoke')) {
@@ -63,8 +69,9 @@ else if (line.startsWith('aws acm describe-certificate --certificate-arn arn:aws
     console.error('\\u001b[31mFound ' + losses.length + ' destructive change(s) (--fail-on=destructive):\\n' + losses.map((l) => '  ' + l).join('\\n') + '\\n\\u001b[39m')
     process.exit(1)
   }
-  const deployed = /cdk --app=cdk.out deploy (\\S+)/.exec(line)?.[1]
-  if (deployed) writeFileSync(process.env.WORLD, JSON.stringify({ ...world, stacks: [...world.stacks, deployed] }))
+  const [, folder, deployed] = /cdk --app=(\\S+) deploy (\\S+)/.exec(line) ?? []
+  const outputs = { ...world.outputs, ...(deployed === 'internapp-app' && folder === 'cdk.out' && world.connects) }
+  if (deployed) writeFileSync(process.env.WORLD, JSON.stringify({ ...world, outputs, stacks: [...world.stacks, deployed] }))
 }
 `
 
@@ -417,7 +424,6 @@ const ready = (outputs = {}): World => ({
   status: { 'internapp-domain': 'CREATE_COMPLETE' },
   outputs: { CertificateArn: 'arn:aws:acm:1', ...outputs },
 })
-const WITH_CERTIFICATE = [...BUILT.slice(0, 2), `${BUILT[2]} --context=certificate=arn:aws:acm:1`, ...diffs('change-set', 'auto')]
 
 test('the first release asks for the certificate without waiting for it, and shows the record that proves the domain', async () => {
   const { code, said, done } = await start('release.ts')
@@ -445,19 +451,46 @@ test('a certificate that never came does not stop the site, and is said how to c
   ])
 })
 
-test('with the certificate the address is connected, and the record that leads to it is shown', async () => {
+const CONNECTS = [...BUILT.slice(0, 2), `${BUILT[2]} --context=certificate=arn:aws:acm:1`, 'npx cdk synth --quiet --output=cdk.out/site']
+const SITE_FIRST = 'npx cdk --app=cdk.out/site deploy internapp-app --exclusively --require-approval=never'
+
+test('with the certificate the site goes live first, then the address is connected, and the record that leads to it is shown', async () => {
   const plan = await run(['--plan'], ready())
   expect(plan.said).toContain('The release connects the address')
   // Nobody has added the record yet, so nothing answers there.
-  const { code, said, done } = await run(['--yes'], ready({ ...connected(), DomainUrl: 'http://127.0.0.1:9' }))
-  expect(done).toEqual([...WITH_CERTIFICATE, ...DEPLOYED])
+  const { code, said, done } = await run(['--yes'], { ...ready(), connects: { ...connected(), DomainUrl: 'http://127.0.0.1:9' } })
+  expect(done).toEqual([...CONNECTS, ...diffs('change-set', 'auto'), ...DEPLOYED.slice(0, 2), SITE_FIRST, DEPLOYED[2]])
   expect(records(said)).toEqual(POINTS)
   expect(said).toContain(`It is live at http://127.0.0.1:${portOf()}`)
   expect(code).toBe(0)
 })
 
+test('when API Gateway fails, the new version of the site is live and checked all the same', async () => {
+  const { code, said, done } = await run(['--yes'], { ...ready(), failAt: '--app=cdk.out deploy internapp-app' })
+  expect(done.at(-1)).toBe(SITE_FIRST)
+  expect(said).toMatch(/A saved change reaches the API[^\n]+ works[^]+The site is live at [^]+"Connecting prep.tensors.in" failed/)
+  expect(code).toBe(1)
+})
+
+test('without the permissions for API Gateway the site goes out without the address, and it says what to run', async () => {
+  for (const flags of [['--plan'], ['--yes']]) {
+    const { code, said, done } = await run(flags, { ...ready(), oldSetUp: true })
+    expect(done).toEqual([...BUILT, ...diffs('change-set', 'auto'), ...(flags[0] === '--yes' ? DEPLOYED : [])])
+    expect(said).toContain('Run this once: npm --prefix infra run bootstrap')
+    expect(code).toBe(0)
+  }
+})
+
+test.each(['ROLLBACK_IN_PROGRESS', 'DELETE_IN_PROGRESS', 'DELETE_FAILED'])('no record is asked for while the certificate is in %s', async (state) => {
+  const { code, said } = await run(['--yes'], { stacks: LIVE, status: { 'internapp-domain': state } })
+  expect(records(said)).toEqual([])
+  expect(said).toContain(`is in ${state}. Add no record now.`)
+  expect(code).toBe(0)
+})
+
 test('once the address answers it is checked like the first one, and the next step is the live test', async () => {
-  const { code, said } = await run(['--yes'], ready(connected()))
+  const { code, said, done } = await run(['--yes'], { ...ready(connected()), oldSetUp: true })
+  expect(done).toEqual([...CONNECTS.slice(0, 3), ...diffs('change-set', 'auto'), ...DEPLOYED])
   expect(said).toContain(`npm run test:live -- ${connected().DomainUrl}`)
   expect(said.split('A saved change reaches the API')).toHaveLength(3)
   expect(records(said)).toEqual([])

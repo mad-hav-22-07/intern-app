@@ -184,9 +184,13 @@ const pause = () => wait(Number(process.env.CHECK_WAIT_MS ?? 5000))
 const answers = (url: string) =>
   fetch(`${url}/api/health`, { signal: AbortSignal.timeout(10_000) }).then(async (reply) => (await reply.text()) === '{"ok":true}', () => false)
 
+/** False until `npm run bootstrap` has run since API Gateway came into permissions-stack.ts. */
+const mayConnect = () =>
+  JSON.stringify(read('cloudformation', 'get-template', '--stack-name', 'internapp-permissions')).includes('apigateway:')
+
 /**
- * The certificate for our own address, if AWS has made it. Until then the site goes out without that address, so this
- * stops only if a release would take away what students already use.
+ * The certificate for our own address, if AWS has made it and a release may use it. Until then the site goes out without
+ * that address, so this stops only if a release would take away what students already use.
  */
 async function findCertificate(app: Record<string, string>): Promise<string | undefined> {
   const status = findStack(DOMAIN)?.StackStatus
@@ -203,7 +207,7 @@ async function findCertificate(app: Record<string, string>): Promise<string | un
         'Set it to false and release, and the site stays at the function’s address.',
     )
   }
-  return certificate
+  return certificate && (app.DomainUrl || mayConnect()) ? certificate : undefined
 }
 
 /** The record that proves to AWS that the domain is ours. AWS needs a moment to say what it is. */
@@ -242,16 +246,26 @@ async function showNextStep(app: Record<string, string>) {
         `Clear it, one line at a time, then run the release again for a new record:\n${clearing(DOMAIN)}`,
     )
   }
+  if (status !== 'CREATE_IN_PROGRESS' && !READY.test(status)) {
+    return console.log(`\nThe stack ${DOMAIN}, with the certificate for ${SITE_HOST}, is in ${status}. Add no record now. Run this again in a few minutes.`)
+  }
   if (!READY.test(status)) {
     const record = await proof()
     if (!record) return console.log(`\nAWS hasn't said yet how to prove that ${SITE_HOST} is ours. Run this again in a few minutes.`)
-    showRecord('It proves to AWS that the domain is ours. Leave it there for good: AWS looks again every year.', record.Name, record.Value)
+    showRecord('It proves to AWS that the domain is ours. Leave it there for good: AWS looks again each time it renews the certificate.', record.Name, record.Value)
     return console.log('AWS usually sees it within half an hour. Then run the release again, and it connects the address.')
   }
-  if (!app.DomainUrl) return console.log(`\nThe certificate for ${SITE_HOST} is ready. The release connects the address and then prints its record.`)
+  if (!app.DomainUrl) {
+    return console.log(
+      `\nThe certificate for ${SITE_HOST} is ready. ` +
+        (mayConnect()
+          ? 'The release connects the address and then prints its record.'
+          : `A release may not use API Gateway yet, so it leaves the address out. Run this once: ${AS_YOU}npm --prefix infra run bootstrap. Then release again.`),
+    )
+  }
   if (!(await answers(app.DomainUrl))) {
     showRecord('It leads the address to our site.', SITE_HOST, app.DomainTarget)
-    return console.log(`After a few minutes, open ${app.DomainUrl}. Then run the release again, and it checks the address.`)
+    return console.log(`Wait until ${app.DomainUrl} opens, which can take an hour. Then run the release again, and it checks the address.`)
   }
   if (!MOVED) {
     console.log(
@@ -350,14 +364,17 @@ await main(async () => {
   const copies = checkCopies(hasData, hasApp)
   const before = hasApp ? outputsOf(APP) : {}
   const certificate = await findCertificate(before)
+  const connects = Boolean(certificate && !before.DomainUrl)
   const hasDomain = Boolean(findStack(DOMAIN))
 
   run('Checking the types', 'npm', ['run', 'typecheck'])
   run('Building the API and the site', 'npm', ['run', 'build:api'])
   run('Working out the AWS setup', 'npx', ['cdk', 'synth', '--quiet', '--output=cdk.out', ...(certificate ? [`--context=certificate=${certificate}`] : [])], INFRA)
+  if (connects) run(`Working out the same without ${SITE_HOST}`, 'npx', ['cdk', 'synth', '--quiet', '--output=cdk.out/site'], INFRA)
 
   // Everything below uses the files made above, so what you say yes to is what goes out.
   const cdk = (what: string, ...args: string[]) => run(what, 'npx', ['cdk', '--app=cdk.out', ...args], INFRA)
+  const toApp = ['deploy', APP, '--exclusively', '--require-approval=never']
   // For a stack that is there, AWS itself says what it would replace. For a new one that would make an empty
   // stack before you said yes. The API's can need something the database's stack doesn't give out yet, and
   // then CDK compares the files instead.
@@ -382,12 +399,19 @@ await main(async () => {
     DB_CLUSTER_ARN: data.ClusterArn,
     DB_SECRET_ARN: data.SecretArn,
   })
-  cdk('Deploying the API and the site', 'deploy', APP, '--exclusively', '--require-approval=never')
-  const app = outputsOf(APP)
+  // The first time without our own address, so that trouble with API Gateway can't undo the release of the site.
+  if (connects) run('Deploying the API and the site', 'npx', ['cdk', '--app=cdk.out/site', ...toApp], INFRA)
+  else cdk('Deploying the API and the site', ...toApp)
+  let app = outputsOf(APP)
 
   console.log('\n== Checking the live site')
   checkSignUp()
   await checkAddress(app.SiteUrl, data.ClientId)
+  if (connects) {
+    console.log(`\nThe site is live at ${app.SiteUrl}, and stays so if the next step fails.`)
+    cdk(`Connecting ${SITE_HOST}`, ...toApp)
+    app = outputsOf(APP)
+  }
   if (MOVED) {
     await check('A page at the old address leads to the new one', `${app.FunctionUrl}/forum?q=a`, { redirect: 'manual' }, (reply) =>
       reply.status === 302 && reply.headers.get('location') === `${app.DomainUrl}/forum?q=a`)
