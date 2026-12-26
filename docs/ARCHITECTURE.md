@@ -258,7 +258,8 @@ picks another language, which then opens everywhere, in timed rounds too.
 - **Python is Pyodide,** the real Python built for browsers. The first run downloads 5.4 MB from our own site, and
   the browser keeps it. The numbers at the top of `python.ts` and `pythonRun.ts` belong to one version, so
   `python.test.ts` fails after an update until they are right. The worker stays between runs, because starting one
-  takes a second or more, and each run finds Python's modules as they were at the start. It is replaced after a run that hit the time limit or used much memory.
+  takes a second or more, and each run finds Python's modules as they were at the start. It is replaced
+  after a run that hit the time limit or used much memory.
 - **Python can call JavaScript,** so before any student's code runs, the worker deletes everything that reaches the
   network, storage or other tabs. The login is only in the page.
 - **Python needs** iOS 16.4 (and not 18.0 to 18.5), Chrome 112, Firefox 114 or Safari 16.4. An older browser says so

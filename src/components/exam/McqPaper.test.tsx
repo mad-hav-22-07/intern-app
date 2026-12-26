@@ -274,10 +274,10 @@ test('the second click of a double click doesn’t answer the next question', as
 test('the keys don’t answer behind the question about leaving', async () => {
   fetch.mockResolvedValueOnce(reply(200, started))
   const { router } = open({ ...paper, minutes: 0.2 })
+  const guard = vi.spyOn(router, 'getBlocker')
   await begin()
-  await screen.findByRole('button', { name: /8$/ })
-  // The guard starts a moment after the question shows.
-  await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false))
+  // The guard starts two renders after the question shows.
+  await waitFor(() => expect(guard).toHaveBeenCalled())
   await act(() => router.navigate('/practice'))
   await userEvent.keyboard('2')
   await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
