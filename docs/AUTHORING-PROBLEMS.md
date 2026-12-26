@@ -124,8 +124,8 @@ var twoSum = function (nums, target) {
 }
 ```
 
-- **Python:** students get Python 3.14 with its own library, and no packages such as numpy. `List`, `Optional`, `Dict`, `Set` and `Tuple` are imported for you. One `Solution()` is used
-  for every case, so anything a solution stores on `self` carries over to the next one.
+- **Python:** students get Python 3.14 with its own library, and no packages such as numpy. `List`, `Optional`, `Dict`, `Set` and `Tuple` are imported for you. Each case gets a new
+  `Solution()`, so nothing stored on `self` carries over to the next one. In C++ and Java it does.
 - **C++:** the includes and `using namespace std;` are added for you. Array parameters are
   `vector<int>&`, without `const`, so a student may sort in place.
 - **Java:** write `class Solution`, not `public class Solution`. `java.util.*` and `java.io.*` are

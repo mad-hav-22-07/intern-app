@@ -27,8 +27,9 @@ export type SqlCheck = {
 
 const LIMIT_MS = 6_000
 
-/** Sorted, because without `ORDER BY` a correct query may return its rows in any order. */
-const sortedKey = (rows: SqlOutcome['rows']) => JSON.stringify(rows.map((r) => JSON.stringify(r)).sort())
+/** Sorted, because without `ORDER BY` a correct query may return its rows in any order. A count of `3.0` is 3. */
+const sortedKey = (rows: SqlOutcome['rows']) =>
+  JSON.stringify(rows.map((r) => JSON.stringify(r.map((v) => v?.replace(/^(-?\d+)\.0$/, '$1') ?? null))).sort())
 
 /** Runs the query in this browser, on a new database, and compares its rows with the right ones. */
 async function runAndGrade(setup: string[], query: string, want: string[][]): Promise<SqlOutcome> {

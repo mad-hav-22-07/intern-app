@@ -258,7 +258,7 @@ picks another language, which then opens everywhere, in timed rounds too.
 - **Python is Pyodide,** the real Python built for browsers. The first run downloads 5.4 MB from our own site, and
   the browser keeps it. The numbers at the top of `python.ts` and `pythonRun.ts` belong to one version, so
   `python.test.ts` fails after an update until they are right. The worker stays between runs, because starting one
-  takes a second or more. It is replaced after a run that hit the time limit or used much memory.
+  takes a second or more, and each run finds Python's modules as they were at the start. It is replaced after a run that hit the time limit or used much memory.
 - **Python can call JavaScript,** so before any student's code runs, the worker deletes everything that reaches the
   network, storage or other tabs. The login is only in the page.
 - **Python needs** iOS 16.4 (and not 18.0 to 18.5), Chrome 112, Firefox 114 or Safari 16.4. An older browser says so
@@ -281,14 +281,15 @@ picks another language, which then opens everywhere, in timed rounds too.
 - **A case the student typed has no right answer to compare with**, so it shows its output and no verdict.
 - **SQL rows are sorted before comparing**, because SQLite promises no order. They aren't de-duplicated, so
   a join that repeats rows still fails. Column names aren't compared. With several SELECTs, the last one counts.
-- **SQL values are compared as SQLite's own text**, so `24.0` is not `24`. Read as JavaScript numbers they would be the
-  same, and a right answer would be marked wrong.
+- **SQL values are compared as SQLite's own text**, except that `24.0` and `24` count as the same.
+- **What a method returns is compared as text, written by the type it should have.** In Python and JavaScript a number
+  given as text is wrong, and a tuple, or a 1 for true, is fine.
 - **SQLite and TypeScript's compiler are downloaded at the first Run that needs them**, from our own site: about
   400 KB and 850 KB. The security policy allows workers only from a Blob, so `engine.ts` makes a Blob that imports the
   file. A query gets a new database, 64 MB and 6 seconds.
 - **Student code gets the language and nothing of the browser.** The worker in `judge.ts` deletes everything not in
   `KEPT` first, so there is no network, storage or other tab. Only `import()` can't be taken away: the security policy
-  limits it to our own site, without the login. What a program prints is cut at 100,000 characters.
+  limits it to our own site, without the login. What a program prints, and each result, is cut at 100,000 characters.
 - **TypeScript only loses its types.** Then it runs exactly like JavaScript. A type error doesn't stop it.
 - **Fullscreen can only start from a click**, which is why a round opens on a start screen. Some browsers
   offer it and then refuse, so the round asks for it back only if it was really given. iPhones have none: the round

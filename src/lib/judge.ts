@@ -65,8 +65,10 @@ const LATER = 'We don’t know when it will be back.'
 
 const JUDGE_URL = (import.meta.env.VITE_JUDGE0_URL || 'https://ce.judge0.com').replace(/\/+$/, '')
 
-/** Characters a student's own printing may take. A loop that prints without end would crash the page. */
+/** Characters, of what is printed and of any one result. More of either would freeze the page. */
 const MAX_PRINTED = 100_000
+/** Far more than any problem has cases. */
+const MAX_RESULTS = 200
 
 /** What student code may use. The browser's own things are taken away: the network, storage and other tabs. */
 const KEPT =
@@ -87,15 +89,17 @@ self.onmessage = function (e) {
   var lines = stdin.split('\\n')
   var ptr = 0
   var printed = 0
+  var results = 0
 
   function readline() { return ptr < lines.length ? lines[ptr++] : '' }
   function print() {
     var parts = []
     for (var i = 0; i < arguments.length; i++) parts.push(String(arguments[i]))
-    var line = parts.join(' ')
-    if (line.indexOf('${MARK}') !== 0) {
+    var line = parts.join(' ').slice(0, ${MAX_PRINTED})
+    if (line.indexOf('${MARK}') === 0) {
+      if (results++ >= ${MAX_RESULTS}) return
+    } else {
       if (printed >= ${MAX_PRINTED}) return
-      line = line.slice(0, ${MAX_PRINTED})
       printed += line.length + 1
     }
     post({ t: 'o', v: line })
@@ -117,7 +121,7 @@ self.onmessage = function (e) {
   } catch (err) {
     post({
       t: 'e',
-      v: (err && err.stack) ? String(err.stack).split('\\n').slice(0, 3).join('\\n') : String(err),
+      v: String((err && err.stack) || err).slice(0, ${MAX_PRINTED}).split('\\n').slice(0, 3).join('\\n'),
     })
   }
 }

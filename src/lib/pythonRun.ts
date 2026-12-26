@@ -14,7 +14,10 @@ export type Ending = { error?: string; compileError?: string }
 export const RUNNER = `
 def _runner():
     import builtins, io, linecache, sys, traceback, types
-    clean = dict(vars(builtins))
+    # A run may change a module, such as heapq or the precision of decimal, and the next one must not see it.
+    # Modules that Python itself didn't need yet are imported afresh.
+    modules = dict(sys.modules)
+    clean = [(vars(thing), dict(vars(thing))) for thing in [*modules.values(), sys.__stdout__, sys.__stderr__] if hasattr(thing, '__dict__')]
     depth = sys.getrecursionlimit()
 
     def explain(error):
@@ -28,15 +31,18 @@ def _runner():
         return 'compileError' if isinstance(error, SyntaxError) and not frames else 'error', text
 
     def run(program, stdin):
-        for name in vars(builtins).keys() - clean.keys():
-            delattr(builtins, name)
-        vars(builtins).update(clean)
+        for names, before in clean:
+            for name in names.keys() - before.keys():
+                del names[name]
+            names.update(before)
+        sys.modules.clear()
+        sys.modules.update(modules)
         sys.setrecursionlimit(depth)
         linecache.clearcache()
         sys.stdin, sys.stdout, sys.stderr = io.StringIO(stdin), sys.__stdout__, sys.__stderr__
-        main = sys.modules['__main__'] = types.ModuleType('__main__')
+        sys.modules['__main__'] = types.ModuleType('__main__')
         try:
-            exec(compile(program, '<judge>', 'exec'), vars(main))
+            exec(compile(program, '<judge>', 'exec'), {})
         except BaseException as error:
             return explain(error)
         finally:

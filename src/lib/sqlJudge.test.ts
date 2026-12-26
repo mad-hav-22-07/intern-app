@@ -35,6 +35,15 @@ test.each([
   expect((await submitSql(SQL_PROBLEM_MAP[id], query)).solved).toBe(false)
 })
 
+test.each([
+  ['sq-popular-branches', 'a count that is a decimal', 'SELECT branch, SUM(1.0) FROM offers o JOIN students s ON s.id = o.student_id GROUP BY branch HAVING SUM(1.0) > 1'],
+  ['sq-rank-by-package', 'packages without decimals', 'SELECT name, branch, CAST(package_lpa AS INTEGER) FROM offers o JOIN students s ON s.id = o.student_id WHERE (branch, package_lpa) IN (SELECT branch, MAX(package_lpa) FROM offers o JOIN students s ON s.id = o.student_id GROUP BY branch)'],
+  ['sq-students-without-offers', 'NOT IN in place of a join', 'SELECT name FROM students WHERE id NOT IN (SELECT student_id FROM offers)'],
+  ['sq-same-company-batchmates', 'MIN and MAX in place of a comparison', 'SELECT DISTINCT MIN(a.name, b.name), MAX(a.name, b.name), company FROM offers a JOIN offers b USING (company) WHERE a.student_id <> b.student_id'],
+])('%s: %s is right too', async (id, _what, query) => {
+  expect((await submitSql(SQL_PROBLEM_MAP[id], query)).solved).toBe(true)
+})
+
 test('values are SQLite’s text, and NULL is not the same as empty or as the word', async () => {
   const query = `SELECT 24.0, 24, 10 / 4, 0.1 + 0.2, NULL, '', "text"`
   expect(await run(query)).toMatchObject({ rows: [['24.0', '24', '2', '0.3', null, '', 'text']] })

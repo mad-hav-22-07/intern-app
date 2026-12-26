@@ -10,7 +10,10 @@ export type FromPython = { t: 'ready' } | { t: 'o'; v: string } | ({ t: 'd'; hea
 
 /** Python then raises MemoryError. Without a limit it takes up to 4 GB, and a phone closes the page long before. */
 const MAX_HEAP = 256 * 2 ** 20
+/** Characters, of what is printed and of any one result. More of either would freeze the page. */
 const MAX_PRINTED = 100_000
+/** Far more than any problem has cases. */
+const MAX_RESULTS = 200
 const PAGE = 2 ** 16
 
 const scope = self
@@ -46,14 +49,19 @@ function limitMemory() {
 const decoder = new TextDecoder()
 let unfinished = ''
 let printed = 0
+let results = 0
+
+function cut(line: string) {
+  const at = line.indexOf(MARK)
+  return at < 0 ? line.slice(0, MAX_PRINTED) : line.slice(Math.max(0, at - MAX_PRINTED), at + MAX_PRINTED)
+}
 
 /** Sends results as they come, and only the start of what the student prints. */
 function write(bytes: Uint8Array) {
   const lines = (unfinished + decoder.decode(bytes, { stream: true })).split('\n')
-  unfinished = lines.pop()!
-  if (!unfinished.includes(MARK)) unfinished = unfinished.slice(0, MAX_PRINTED)
-  const kept = lines.filter((line) => {
-    if (line.includes(MARK)) return true
+  unfinished = cut(lines.pop()!)
+  const kept = lines.map(cut).filter((line) => {
+    if (line.includes(MARK)) return results++ < MAX_RESULTS
     const fits = printed < MAX_PRINTED
     printed += line.length + 1
     return fits
@@ -88,12 +96,12 @@ async function start({ loader, engine, wasm, library }: Start) {
   const memory = (python as unknown as { _module: { HEAPU8: Uint8Array } })._module
   return ({ program, stdin }: Job) => {
     unfinished = ''
-    printed = 0
+    printed = results = 0
     const problem = run(program, stdin)
     const [kind, text]: [keyof Ending, string] | [] = problem?.toJs() ?? []
     problem?.destroy()
     if (unfinished) write(new TextEncoder().encode('\n'))
-    post({ t: 'd', heap: memory.HEAPU8.length, ...(kind && { [kind]: text }) })
+    post({ t: 'd', heap: memory.HEAPU8.length, ...(kind && { [kind]: text!.slice(0, MAX_PRINTED) }) })
   }
 }
 
