@@ -75,3 +75,16 @@ test('a busy service and a student who is offline are not called down', async ()
   expect(judgeDown).toMatch(/^You are offline/)
   expect(down.current).toBe(false)
 })
+
+test('while it is down it is asked again, also after an answer that says nothing', async () => {
+  answer = broken
+  const down = isDown()
+  await wait(0)
+  answer = () => new Response('', { status: 429 })
+  await wait(5 * MINUTE)
+  expect(down.current).toBe(true)
+
+  answer = works
+  await wait(5 * MINUTE)
+  expect(down.current).toBe(false)
+})

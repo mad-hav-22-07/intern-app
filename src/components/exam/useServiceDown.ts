@@ -14,7 +14,13 @@ export function useServiceDown(needed: boolean) {
     if (!needed) return
     const wait = seen ? seen.at + ASK_AGAIN_MS - Date.now() : 0
     if (wait > 0 && !seen!.down) return
-    const timer = setTimeout(askService, Math.max(wait, 0))
+    let timer: ReturnType<typeof setTimeout>
+    const ask = () => {
+      void askService()
+      // A busy answer or a lost connection changes nothing in `seen`, so this can't wait for that.
+      if (seen?.down) timer = setTimeout(ask, ASK_AGAIN_MS)
+    }
+    timer = setTimeout(ask, Math.max(wait, 0))
     return () => clearTimeout(timer)
   }, [needed, seen])
 

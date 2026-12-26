@@ -139,6 +139,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
               : 'This browser can’t show a page in fullscreen, so the round runs without it. The rest is the same.',
           `Your report counts each time you ${counted.length > 1 ? `${counted.slice(0, -1).join(', ')} or ${counted.at(-1)}` : counted[0]}.`,
           'Submitting a problem doesn’t end the round. Only submitted problems are scored.',
+          'If you leave or the page reloads before the round ends, your code and submissions are lost.',
           'Your report and the code you submit stay in My attempts.',
         ]}
         start={proctor.supported ? 'Enter fullscreen and start' : 'Start'}
