@@ -21,7 +21,7 @@ export function AddressField({ value, onChange }: { value: string; onChange: (ad
           autoCapitalize="none"
           spellCheck={false}
           maxLength={128}
-          className={cn(!isWholeAddress && 'pr-38')}
+          className={cn('h-12', !isWholeAddress && 'pr-38')}
           autoFocus={wide}
           required
         />
@@ -63,13 +63,13 @@ export function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={isNew ? 'new-password' : 'current-password'}
           maxLength={256}
-          className="pr-10"
+          className="h-12 pr-12"
           required={required}
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted hover:text-ink"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-muted outline-nav -outline-offset-2 hover:text-ink"
           aria-label={visible ? 'Hide password' : 'Show password'}
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -78,8 +78,8 @@ export function PasswordField({
       {isNew && (
         <ul className="mt-2 space-y-1">
           {passwordChecks(value).map(({ label: rule, met }) => (
-            <li key={rule} className={cn('flex items-center gap-1.5 text-xs', met && value ? 'text-correct' : 'text-muted')}>
-              <Check className={cn('size-3.5', !(met && value) && 'opacity-25')} strokeWidth={2.5} />
+            <li key={rule} className={cn('flex items-center gap-1.5 text-xs', met && value ? 'text-nav-correct' : 'text-nav-muted')}>
+              <Check className={cn('size-3.5', !(met && value) && 'opacity-40')} strokeWidth={2.5} />
               {rule}
             </li>
           ))}
@@ -101,7 +101,7 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
         autoComplete="one-time-code"
         pattern="\d{6}"
         title="The 6-digit code from the email"
-        className="tabular-nums tracking-[0.3em]"
+        className="h-12 tabular-nums tracking-[0.3em]"
         autoFocus
         required
       />
@@ -112,7 +112,7 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
 export function FormError({ children }: { children: string }) {
   if (!children) return null
   return (
-    <p role="alert" className="rounded-xl border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger">
+    <p role="alert" className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-xs font-medium text-danger">
       {children}
     </p>
   )
@@ -132,7 +132,7 @@ export function TextButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="link tabular-nums disabled:text-muted disabled:no-underline"
+      className="link text-nav-ink tabular-nums disabled:text-nav-muted disabled:no-underline"
     >
       {children}
     </button>
@@ -164,7 +164,7 @@ export function ResendButton({ sentAt, onClick }: { sentAt: number; onClick: () 
 /** Only shown on a laptop. */
 export function DevCode({ code }: { code?: string }) {
   return (
-    <p className="rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-xs">
+    <p className="rounded-xl bg-nav-2 px-3.5 py-2.5 text-xs">
       No email is sent on a laptop.{' '}
       {code ? (
         <>

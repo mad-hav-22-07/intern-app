@@ -191,6 +191,11 @@
   }
 }
 
+/* What an iPhone shows when the sign-in page is pulled past its end. */
+body:has(#signed-out) {
+  background-color: var(--nav);
+}
+
 /*
  * Lets a finger press 44 px around a small link without moving anything. It sets the margin, so it can't be on
  * something with one of its own. Not for links inside a sentence.

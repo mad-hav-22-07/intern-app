@@ -77,7 +77,7 @@ export default function ResetPassword() {
         )}
 
         <FormError>{error}</FormError>
-        <Button type="submit" variant="primary" className="w-full" disabled={busy}>
+        <Button type="submit" variant="primary" size="lg" className="w-full disabled:opacity-80!" disabled={busy}>
           {busy ? 'One moment…' : sentAt ? 'Set password and sign in' : 'Send code'}
         </Button>
 
@@ -87,8 +87,8 @@ export default function ResetPassword() {
               <TextButton onClick={() => setSentAt(null)}>Change address</TextButton>
               <ResendButton sentAt={sentAt} onClick={() => run(sendCode)} />
             </p>
-            <p className="text-xs leading-relaxed text-muted">
-              No email? You may have stopped before typing the sign-up code.{' '}
+            <p className="text-xs leading-relaxed text-balance text-nav-muted">
+              <span className="block">No email? You may have stopped before typing the sign-up code.</span>
               <TextButton onClick={() => nav('/login', { state: { address, signUp: true } })}>
                 Create your account
               </TextButton>

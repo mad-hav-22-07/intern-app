@@ -117,8 +117,8 @@ export default function Login() {
     form = (
       <form onSubmit={submit(() => checkCode(pending))} className="space-y-4">
         <AuthHeading title="Check your email">
-          Step 2 of 3. We’ve sent a 6-digit code to{' '}
-          <span className="break-words font-medium text-ink">{pending.email}</span>. It can take a minute, and it
+          Step 2 of 3. We sent a 6-digit code to{' '}
+          <span className="break-words font-medium text-nav-ink">{pending.email}</span>. It can take a minute, and it
           may be in spam.
         </AuthHeading>
         {isDevSignIn && <DevCode code={devCode} />}
@@ -136,7 +136,7 @@ export default function Login() {
     form = (
       <form onSubmit={submit(() => finish(pending))} className="space-y-4">
         <AuthHeading title="Choose a name and password">
-          Step 3 of 3. <span className="break-words font-medium text-ink">{pending.email}</span> is confirmed. Don’t
+          Step 3 of 3. <span className="break-words font-medium text-nav-ink">{pending.email}</span> is confirmed. Don’t
           reuse your smail password here.
         </AuthHeading>
         {/* Tells password managers which account the new password is for. */}
@@ -148,6 +148,7 @@ export default function Login() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoComplete="name"
+            className="h-12"
             maxLength={80}
             autoFocus
             required
@@ -167,7 +168,7 @@ export default function Login() {
         <AddressField value={address} onChange={setAddress} />
         <FormError>{error}</FormError>
         <Submit busy={busy}>Send code</Submit>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-nav-muted">
           Already have an account? <TextButton onClick={() => goTo('signin')}>Sign in</TextButton>
         </p>
       </form>
@@ -192,14 +193,14 @@ export default function Login() {
           required={!isDevSignIn}
         />
         {isDevSignIn && (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-nav-muted">
             On this laptop you can leave the password empty and sign in as any roll number.
           </p>
         )}
         <FormError>{error}</FormError>
         <Note>{note}</Note>
         <Submit busy={busy}>Sign in</Submit>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-nav-muted">
           New here?{' '}
           <TextButton
             onClick={() => {
@@ -232,7 +233,7 @@ function Note({ children }: { children: string }) {
 
 function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" variant="primary" className="w-full" disabled={busy}>
+    <Button type="submit" variant="primary" size="lg" className="w-full disabled:opacity-80!" disabled={busy}>
       {busy ? 'One moment…' : children}
     </Button>
   )
