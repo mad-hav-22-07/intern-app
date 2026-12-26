@@ -1,28 +1,46 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Fragment, useEffect, useRef, type ReactNode } from 'react'
+import { ROLES } from '@/data/roles'
 import { isWide } from '@/hooks/useWide'
 
-/**
- * Bark from edge to edge, like the bar on a phone. The name, the form and the last line share one left edge, and the form
- * starts at the same height at every step.
- */
-export function AuthPage() {
+/** How many seconds each role is lit. */
+const LIT_FOR = 2.2
+
+/** They light up one after another. Each keeps to one line, and has its comma with it. */
+const roleNames = ROLES.map(({ id, label }, i) => (
+  <Fragment key={id}>
+    {i === ROLES.length - 1 && 'and '}
+    <span className="whitespace-nowrap">
+      <span
+        className="lit-in-turn font-medium"
+        style={{ animationDuration: `${ROLES.length * LIT_FOR}s`, animationDelay: `${i * LIT_FOR}s` }}
+      >
+        {label}
+      </span>
+      {i < ROLES.length - 2 && ','}
+    </span>{' '}
+  </Fragment>
+))
+
+/** The title of every step is at the same height. So is its first field, except on the narrowest phones. */
+export function AuthPage({ children }: { children: ReactNode }) {
   return (
-    <div
-      id="signed-out"
-      // Fields stay white without a line around them, and what has focus is marked in marigold, which shows on bark.
-      className="grid min-h-dvh grid-cols-[minmax(0,28rem)] grid-rows-[auto_1fr_auto] justify-center gap-y-10 bg-nav px-(--edge) pb-[calc(1.5rem+var(--safe-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] text-nav-ink [--line:transparent] [--mark:var(--nav-accent)] sm:grid-rows-[max(1.5rem,calc((100dvh-24rem)*0.42-4.5rem))_1fr_auto] lg:py-8 low:gap-y-2 low:pt-2 [&_input:focus]:outline-mark"
-    >
-      <p className="flex items-baseline gap-2 text-2xs text-nav-muted">
-        <span className="text-base font-bold text-nav-ink">Internship Prep</span>
-        IIT Madras
-      </p>
-      <main>
-        <Outlet />
+    <div className="min-h-dvh lg:grid lg:grid-cols-[5fr_4fr]">
+      <header className="bg-nav px-(--edge) pb-4 pt-[calc(1rem+env(safe-area-inset-top))] low:pb-2.5 low:pt-[calc(0.625rem+env(safe-area-inset-top))] text-nav-muted lg:sticky lg:top-0 lg:order-last lg:h-dvh lg:p-12">
+        <div className="max-lg:mx-auto max-lg:max-w-[25rem] lg:flex lg:h-full lg:flex-col lg:justify-between">
+          <p className="flex items-baseline gap-2 text-2xs">
+            <span className="text-base font-bold text-nav-ink">Internship Prep</span>
+            IIT Madras
+          </p>
+          <p className="mt-1 text-balance text-sm leading-snug low:hidden lg:max-w-[25rem] lg:text-pretty lg:text-2xl lg:leading-[1.35]">
+            Practice, mock exams and past interview notes for {roleNames}
+            internships
+          </p>
+        </div>
+      </header>
+
+      <main className="px-(--edge) pb-[calc(1.5rem+max(var(--safe-bottom),var(--keyboard)))] pt-6 sm:pt-16 low:pt-4 lg:px-12 lg:pb-12 lg:pt-[23dvh]">
+        <div className="mx-auto max-w-[25rem]">{children}</div>
       </main>
-      <p className="text-xs text-balance text-nav-muted low:mt-6">
-        Practice, mock exams and past interview notes for internship season
-      </p>
     </div>
   )
 }
@@ -37,7 +55,7 @@ export function AuthHeading({ title, children }: { title: string; children: Reac
   return (
     <div ref={heading} className="pb-1">
       <h1 className="text-2xl font-semibold max-sm:text-xl">{title}</h1>
-      <p className="mt-1.5 min-h-11 max-w-[22rem] text-sm text-pretty text-nav-muted low:min-h-0 low:max-w-none">{children}</p>
+      <p className="mt-1 min-h-[2lh] text-pretty text-sm text-muted">{children}</p>
     </div>
   )
 }
