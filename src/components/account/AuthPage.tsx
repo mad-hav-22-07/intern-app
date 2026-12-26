@@ -40,11 +40,12 @@ export function AuthPage() {
         </div>
       </header>
 
-      <main className="flex grow flex-col px-(--edge) pb-[calc(1.5rem+max(var(--safe-bottom),var(--keyboard)))] pt-6 sm:pt-16 low:pt-4 lg:px-12 lg:pb-12 lg:pt-[23dvh]">
+      <main className="flex grow flex-col gap-8 px-(--edge) pb-[calc(1.5rem+max(var(--safe-bottom),var(--keyboard)))] pt-6 sm:pt-16 low:pt-4 lg:px-12 lg:pb-12 lg:pt-[23dvh]">
         <div className="mx-auto w-full max-w-[25rem]">
           <Outlet />
         </div>
-        <div className="mx-auto mt-auto w-full max-w-[25rem] pt-8 shorter:-mb-6">
+        {/* The space above it is the gap, not its padding, which would cover part of the button before it. */}
+        <div className="mx-auto mt-auto w-full max-w-[25rem] shorter:-mb-6">
           <ThemeChoice className="w-52" />
         </div>
       </main>
