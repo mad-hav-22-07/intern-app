@@ -218,17 +218,23 @@ A student writes a method. The judge calls it with real values and compares what
 | `src/lib/harness.ts` | Turns the cases into input, and reads the output back |
 | `src/lib/drivers/` | One file per language: the code wrapped around the student's method |
 | `src/lib/judge.ts` | Runs it |
+| `src/components/exam/useServiceDown.ts` | Whether the outside service is down, to say so before anyone writes code |
 | `src/data/sql.ts`, `src/lib/sqlJudge.ts` | The six SQL problems and their judge |
 | `src/components/exam/ProblemPanel.tsx` | The statement and editor, used by practice and by timed rounds |
 | `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock and fullscreen |
 | `src/components/exam/RoundReport.tsx` | A round that is over: what was judged, and judging the rest later |
 
 JavaScript runs in the student's own tab. The other seven languages and SQL go to Judge0's public server.
-**Run** checks the visible cases, and **Submit** adds the hidden ones. When that server fails, the student is told
-that it is down and that JavaScript still works, and nothing counts against them.
+**Run** checks the visible cases, and **Submit** adds the hidden ones. An editor opens in JavaScript until the student
+picks another language, which then opens everywhere, in timed rounds too.
 
 - **A judge that is down is never a wrong answer.** A failed request or a "too many requests" reply is
   reported as `judge-down`, and doesn't count against the student.
+- **A language that can't run says so when it is picked**, and a timed round says so before its clock starts.
+  Judge0 can list its languages while it refuses every program, so the site sends it `print(1)` to find out: when
+  someone picks one of those languages, opens a SQL problem or opens a round, unless it answered in the last five
+  minutes. While it is down the page asks again every five minutes, and Run always tries, so nothing has to be
+  released when it is back.
 - **All cases run in one go**, and each result is printed as it finishes. If case 6 never ends, cases 1 to 5
   still have results.
 - **Language numbers differ between Judge0 servers.** `drivers/index.ts` lists several for each language,

@@ -42,7 +42,10 @@ export const codingRound: Feature = {
     await check('With the judge down, a Python round she ends is still there after a reload, with its code', async () => {
       // The judge is another site, so nothing here reaches it.
       await asha.go('/mock-exam?paper=cr2')
+      await shows(main, 'Only JavaScript runs right now.')
       await page.getByRole('button', { name: /start$/i }).click()
+      await page.getByLabel('Language').selectOption('Python 3')
+      await shows(page.locator('body'), 'Python 3 can’t run right now.')
       await page.getByLabel(/^Code editor/).fill('# my own try')
       await page.getByRole('button', { name: 'Submit', exact: true }).click()
       await shows(page.locator('body'), 'Your code was not run')
