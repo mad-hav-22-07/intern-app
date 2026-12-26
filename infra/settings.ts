@@ -5,7 +5,7 @@ export const SITE_HOST = 'prep.tensors.in'
  * Sends everyone who opens a page at the function's address on to SITE_HOST. Turn it on once `npm run test:live` has
  * passed there: a release refuses it while SITE_HOST doesn't answer. To go back, turn it off and release again.
  */
-export const MOVED = false
+export const MOVED = true
 /** Aurora needs a network in two of them. */
 export const ZONES = [`${REGION}a`, `${REGION}b`]
 
