@@ -21,6 +21,9 @@ vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ offset: 
 const judge = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/judge', async (original) => ({ ...(await original<object>()), runCases: judge }))
 
+const service = { down: false }
+vi.mock('./useServiceDown', () => ({ useServiceDown: (needed: boolean) => needed && service.down }))
+
 const problem = PROBLEM_MAP['cp-tp-mirror-message']
 const total = problem.cases.length
 const round: Round = {
@@ -91,6 +94,7 @@ beforeEach(() => {
   vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new ArrayBuffer(32))
   localStorage.clear()
   app.done = []
+  service.down = false
   judge.mockResolvedValue(report(total))
 })
 afterEach(() => {
@@ -183,6 +187,21 @@ test('a submission the judge never answered can be judged again, and the score w
   expect(screen.getByText('Accepted')).toBeTruthy()
   expect(app.toggleDone).toHaveBeenCalledWith(problem.id)
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('a submission the judge never answered no longer holds up the score once JavaScript is judged', async () => {
+  judge.mockResolvedValue(down)
+  await start(challenge)
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'python' } })
+  await click('Submit')
+  screen.getByText(/this round has no score until it is judged/)
+  expect(screen.queryByText(/does not count against you/)).toBeNull()
+
+  judge.mockResolvedValue(report(total))
+  await click('Switch to JavaScript')
+  await click('Submit')
+  await endRound()
+  expect(sent().problems).toMatchObject([{ submitted: { lang: 'javascript' }, passed: total }])
 })
 
 test('a round ended while the judge is down outlives the page, and goes to the friend once it is judged', async () => {
@@ -278,6 +297,24 @@ test('on a phone it says that a laptop is better, runs without fullscreen, and c
   await endRound()
   expect(screen.getByText('Tab or app switches').nextSibling?.textContent).toBe('1')
   vi.mocked(window.matchMedia).mockImplementation((media) => Object.assign(new EventTarget(), { media, matches: true }) as MediaQueryList)
+})
+
+test('before the clock starts, a student hears that only JavaScript runs, and what that means for the friend', async () => {
+  service.down = true
+  const router = createMemoryRouter([{ path: '/', element: <CodingRound round={round} challenge={challenge} /> }])
+  render(<RouterProvider router={router} />)
+  expect(screen.getByRole('status').textContent).toMatch(/^Only JavaScript runs right now.*Bala Iyer/)
+  await click('Start')
+  expect(screen.getByLabelText<HTMLSelectElement>('Language').value).toBe('javascript')
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+test('a round opens in the language picked in practice, with fresh code', async () => {
+  localStorage.setItem('ipd.lang.ZZ24B101', 'cpp')
+  localStorage.setItem(`ipd.draft.ZZ24B101.${problem.id}:cpp`, 'solved this last week')
+  await start()
+  expect(screen.getByLabelText<HTMLSelectElement>('Language').value).toBe('cpp')
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Code editor/).value).toMatch(/your code here/)
 })
 
 test('leaving mid-round asks first', async () => {

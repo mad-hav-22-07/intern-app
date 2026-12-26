@@ -152,7 +152,7 @@ export function RoundReport({ ended }: { ended: EndedRound }) {
                   <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
                     <p role="status" className="text-sm">
                       {stillDown === p.id
-                        ? 'The judge still isn’t answering. Try again in a few minutes.'
+                        ? 'The judge still isn’t answering. Your code is kept here, so you can try again later.'
                         : `The judge didn’t answer for what you submitted at ${when(waiting)}.`}
                     </p>
                     <Button size="sm" disabled={judging !== null} onClick={() => judgeAgain(p)} className="w-32">

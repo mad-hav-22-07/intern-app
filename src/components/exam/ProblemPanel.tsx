@@ -21,7 +21,8 @@ import { runCases, type CaseOutcome, type RunReport, type Verdict } from '@/lib/
 import { cn } from '@/lib/cn'
 import { CodeEditor } from './CodeEditor'
 import { Statement } from './Statement'
-import { ResetButton, useDrafts } from './useDrafts'
+import { draftKey, ResetButton, type Drafts } from './useDrafts'
+import { useServiceDown } from './useServiceDown'
 import { useShowBelow } from './useShowBelow'
 
 // Shared by practice and the proctored round, which differ only in the frame around this.
@@ -87,11 +88,13 @@ function ResultPanel({
   report,
   mode,
   params,
+  inRound,
   onSwitch,
 }: {
   report: RunReport
   mode: 'run' | 'submit'
   params: string[]
+  inRound?: boolean
   /** To JavaScript, which needs no judge. */
   onSwitch: () => void
 }) {
@@ -106,7 +109,11 @@ function ResultPanel({
       <div className="max-w-xl">
         <p className="text-base font-semibold">Your code was not run</p>
         <p className="mt-1 text-sm leading-relaxed">{report.judgeDown}</p>
-        <p className="mt-1 text-sm text-muted">This does not count against you, and what you wrote stays here.</p>
+        <p className="mt-1 text-sm text-muted">
+          {inRound && mode === 'submit'
+            ? 'Your code is kept, but this round has no score until it is judged. If you submit this problem in JavaScript instead, that is judged now.'
+            : 'This does not count against you, and what you wrote stays here.'}
+        </p>
         <Button size="sm" className="mt-3" onClick={onSwitch}>
           Switch to JavaScript
         </Button>
@@ -231,20 +238,25 @@ function CaseRow({
 
 const langKey = (owner: string) => `ipd.lang.${owner}`
 
-function savedLang(owner?: string) {
-  const saved = owner && localStorage.getItem(langKey(owner))
-  return LANGS.find((l) => l.id === saved)?.id
+/** JavaScript for a new student, because it needs no outside service. */
+function firstLang(owner: string): Lang {
+  const saved = localStorage.getItem(langKey(owner))
+  const picked = LANGS.find((l) => l.id === saved)
+  if (picked) return picked.id
+  // Editors used to open in Python, so someone who wrote Python then may never have picked it.
+  const wrotePython = Object.keys(localStorage).some((k) => k.startsWith(draftKey(owner, '')) && k.endsWith(':python'))
+  return wrotePython ? 'python' : 'javascript'
 }
 
-/** Held by the caller, so switching problems in a round loses nothing. With an owner, code outlives the page. */
+/** Held by the caller, so switching problems in a round loses nothing. The owner's language is remembered. */
 export function useSolver(
   onSubmitted: (problem: CodingProblem, report: RunReport, attempt: Attempt) => void,
-  owner?: string,
+  owner: string,
+  drafts: Drafts,
 ) {
-  const [lang, setLang] = useState<Lang>(() => savedLang(owner) ?? 'python')
+  const [lang, setLang] = useState<Lang>(() => firstLang(owner))
   // A compiler flag, not a language, so changing it must keep the same code.
   const [cppStandard, setCppStandard] = useState<CppStandard>(DEFAULT_CPP_STANDARD)
-  const drafts = useDrafts(owner)
   const [panels, setPanels] = useState<Record<string, Panel>>({})
   const [edits, setEdits] = useState<Record<string, string[][]>>({})
   const [busy, setBusy] = useState<Panel['mode'] | null>(null)
@@ -260,7 +272,7 @@ export function useSolver(
 
   const pickLang = (next: Lang) => {
     setLang(next)
-    if (owner) localStorage.setItem(langKey(owner), next)
+    localStorage.setItem(langKey(owner), next)
   }
 
   const execute = async (p: CodingProblem, mode: Panel['mode']) => {
@@ -331,12 +343,15 @@ type Solver = ReturnType<typeof useSolver>
 export function SolverPane({
   problem,
   solver,
+  inRound,
   blockPaste,
   onBlockedPaste,
   className,
 }: {
   problem: CodingProblem
   solver: Solver
+  /** A submission in a timed round waits for the service, and the round's score with it. */
+  inRound?: boolean
   blockPaste?: boolean
   onBlockedPaste?: () => void
   className?: string
@@ -350,6 +365,18 @@ export function SolverPane({
   const code = codeFor(problem)
   const wide = useWide()
   const below = useShowBelow(problem.id, editError ?? panel)
+  const picker = useRef<HTMLDivElement>(null)
+  const label = LANGS.find((l) => l.id === lang)!.label
+  const down = useServiceDown(!isLocal(lang))
+  // The result says the same, and why.
+  const saysSoBelow = bottomTab === 'result' && !!panel?.report?.judgeDown
+
+  const toJavaScript = () => {
+    setLang('javascript')
+    setBottomTab('testcase')
+    // The button that was pressed is gone now.
+    picker.current!.querySelector('select')!.focus()
+  }
 
   // The next problem may have fewer cases than the one that was open.
   useEffect(() => {
@@ -379,7 +406,7 @@ export function SolverPane({
   return (
     <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto max-lg:pb-(--safe-bottom)', className)}>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-surface max-lg:px-(--edge) low:static">
-        <div className="w-36 max-sm:w-auto max-sm:flex-1">
+        <div ref={picker} className="w-36 max-sm:w-auto max-sm:flex-1">
           <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
             {LANGS.map((l) => (
               <option key={l.id} value={l.id}>{l.label}</option>
@@ -409,6 +436,21 @@ export function SolverPane({
       {/* Above the code there is no room for these on a phone, and appearing there would move it under their finger. */}
       {!wide && hasOptions && (
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-(--edge) py-1.5">{options}</div>
+      )}
+
+      {down && !saysSoBelow && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-4 py-3 max-lg:px-(--edge) max-sm:flex-col max-sm:items-start max-sm:gap-3"
+        >
+          <p className="max-w-prose text-sm">
+            <span className="font-semibold">{label} can’t run right now.</span> The outside service that runs it is down.
+            JavaScript works, and your {label} code stays here.
+          </p>
+          <Button size="sm" className="shrink-0" onClick={toJavaScript}>
+            Switch to JavaScript
+          </Button>
+        </div>
       )}
 
       <div ref={below} className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto max-lg:scroll-mt-14 low:scroll-mt-0">
@@ -501,10 +543,8 @@ export function SolverPane({
               report={panel.report!}
               mode={panel.mode}
               params={sig.params.map((p) => p.name)}
-              onSwitch={() => {
-                setLang('javascript')
-                setBottomTab('testcase')
-              }}
+              inRound={inRound}
+              onSwitch={toJavaScript}
             />
           )}
         </div>

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Sideways } from '@/components/ui/Sideways'
 import type { SqlProblem } from '@/data/sql'
@@ -9,6 +10,7 @@ import { straightQuotes } from '@/lib/straightQuotes'
 import { runSql, submitSql, type SqlCheck, type SqlOutcome, type SqlVerdict } from '@/lib/sqlJudge'
 import { Statement } from './Statement'
 import { ResetButton, useDrafts } from './useDrafts'
+import { useServiceDown } from './useServiceDown'
 import { useShowBelow } from './useShowBelow'
 
 function Sql({ children }: { children: string }) {
@@ -101,6 +103,24 @@ function OutcomeBlock({
   )
 }
 
+/** SQL has no language to switch to, so this says what is left to do. */
+function NotRun({ title, why, answerAt }: { title: string; why: string; answerAt: string }) {
+  return (
+    <div role="status" className="max-w-xl space-y-2 text-sm">
+      <p className="text-base font-semibold">{title}</p>
+      <p>{why}</p>
+      <p>
+        You can still write the query and check it by eye against the expected output {answerAt}. It stays here, and
+        nothing counts against you. The{' '}
+        <Link to="/practice?type=code" className="link">
+          coding problems
+        </Link>{' '}
+        still run, in JavaScript.
+      </p>
+    </div>
+  )
+}
+
 /** The queries stay in this browser under the owner, so leaving the page loses nothing. */
 export function useSqlSolver(onSolved: (problem: SqlProblem) => void, owner: string) {
   const drafts = useDrafts(owner)
@@ -150,6 +170,8 @@ export function SqlSolverPane({
   const wide = useWide()
   const below = useShowBelow(problem.id, busy || check)
   const down = check?.visible.judgeDown ?? check?.hidden?.judgeDown
+  const serviceDown = useServiceDown(true)
+  const answerAt = wide ? 'on the left' : 'shown under Problem'
 
   return (
     <section className={cn('min-h-0 flex-col max-lg:overflow-y-auto max-lg:pb-(--safe-bottom)', className)}>
@@ -184,20 +206,24 @@ export function SqlSolverPane({
           <p role="status" className="text-sm text-muted">
             Running your query on the judge. This can take a few seconds.
           </p>
+        ) : !check && serviceDown ? (
+          <NotRun
+            title="SQL can’t run right now"
+            why="The outside service that runs it is down. We don’t know when it will be back."
+            answerAt={answerAt}
+          />
         ) : !check ? (
           <p className="text-sm text-muted">
-            {`Run checks the rows ${wide ? 'on the left' : 'shown under Problem'}. Submit also checks a hidden set of rows.`}
+            {`Run checks the rows ${answerAt}. Submit also checks a hidden set of rows.`}
           </p>
         ) : (
           <>
             {down && (
-              <div className="max-w-xl">
-                <p className="text-base font-semibold">
-                  {check.hidden ? 'The hidden rows were not checked' : 'Your query was not run'}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed">{down}</p>
-                <p className="mt-1 text-sm text-muted">This does not count against you, and your query stays here.</p>
-              </div>
+              <NotRun
+                title={check.hidden ? 'The hidden rows were not checked' : 'Your query was not run'}
+                why={down}
+                answerAt={answerAt}
+              />
             )}
             {mode === 'submit' && !down && (
               <p className={cn('text-base font-semibold', check.solved ? 'text-correct' : 'text-danger')}>

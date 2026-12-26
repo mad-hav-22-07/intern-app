@@ -57,7 +57,7 @@ const REMOTE_TIMEOUT_MS = 30_000
 const LANGUAGES_TIMEOUT_MS = 5_000
 
 const SERVICE = 'The outside service that runs code'
-const LATER = 'Try again in a few minutes.'
+const LATER = 'We don’t know when it will be back.'
 
 const JUDGE_URL = (import.meta.env.VITE_JUDGE0_URL || 'https://ce.judge0.com').replace(/\/+$/, '')
 
@@ -132,6 +132,23 @@ function runLocal(program: string, stdin: string): Promise<RawRun> {
   })
 }
 
+/** What the service did last. Null until something was sent to it. */
+let service: { down: boolean; at: number } | null = null
+const watchers = new Set<() => void>()
+
+export const lastSeen = () => service
+export function watchService(onChange: () => void) {
+  watchers.add(onChange)
+  return () => void watchers.delete(onChange)
+}
+function note(down: boolean) {
+  service = { down, at: Date.now() }
+  for (const tell of watchers) tell()
+}
+
+/** Runs one line of ours, because the service can list its languages while it refuses every program. */
+export const askService = () => runRemote(SPEC.python.judge0!, 'print(1)')
+
 let languageIds: Promise<Set<number>> | null = null
 
 /** Ids differ between Judge0 servers, so this picks the first of ours that the server lists. */
@@ -172,22 +189,29 @@ export async function runRemote(
     })
 
     if (res.status === 429) return { stdout: '', judgeDown: `${SERVICE} is busy. Try again in a few seconds.` }
-    if (!res.ok) return { stdout: '', judgeDown: `${SERVICE} is down (error ${res.status}). ${LATER}` }
+    if (!res.ok) {
+      note(true)
+      return { stdout: '', judgeDown: `${SERVICE} is down (error ${res.status}). ${LATER}` }
+    }
 
     const d = (await res.json()) as Judge0Reply
     const stdout = d.stdout ?? ''
     const id = d.status?.id ?? 13
+    const ran = id >= 3 && id <= 12
+    note(!ran)
 
     if (id === 6) return { stdout: '', compileError: d.compile_output || 'Compilation failed.' }
     if (id === 5) return { stdout, timedOut: true }
     if (id >= 7 && id <= 12) {
       return { stdout, runtimeError: d.stderr || d.message || d.status.description }
     }
-    if (id !== 3 && id !== 4) {
+    if (!ran) {
       return { stdout, judgeDown: `${SERVICE} failed (${d.message || d.status?.description || 'no reason given'}). ${LATER}` }
     }
     return { stdout }
   } catch (err) {
+    if (!navigator.onLine) return { stdout: '', judgeDown: 'You are offline, so this could not reach the outside service that runs code.' }
+    note(true)
     const late = err instanceof DOMException && err.name === 'TimeoutError'
     return {
       stdout: '',
