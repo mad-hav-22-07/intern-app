@@ -26,6 +26,7 @@ import { questionBank } from './questionBank'
 import { signIn } from './signIn'
 import { tour } from './tour'
 import { tracker } from './tracker'
+import { twoTabs } from './twoTabs'
 
 /** To check something new, add a file beside this one and list it here. */
 export const features: Feature[] = [
@@ -39,6 +40,7 @@ export const features: Feature[] = [
   cases,
   caseFeedback,
   mockExam,
+  twoTabs,
   codingRound,
   mockInterview,
   interviewer,

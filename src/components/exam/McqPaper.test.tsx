@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -194,4 +194,92 @@ test('the review can be narrowed to what was missed', async () => {
   await userEvent.click(await screen.findByRole('checkbox', { name: 'Only the 1 I missed' }))
   expect(screen.queryByText('Two cubed is eight.')).toBeNull()
   screen.getByText('Last in, first out.')
+})
+
+/** What the browser tells a tab when another one has saved or sent the paper. */
+const otherTabSaved = () => act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'ipd.paper.CS23B001.e1' })))
+
+test('with a paper open in two tabs, the older one hands in the newer answers when the time runs out', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  const older = open()
+  await begin()
+  await screen.findByRole('button', { name: /8$/ })
+
+  const newer = open()
+  await userEvent.click(within(newer.container).getByRole('button', { name: /8$/ }))
+  newer.unmount()
+  within(older.container).getByText('0 of 2 answered.')
+
+  await act(() => vi.advanceTimersByTime(31 * 60_000))
+  await screen.findByText('Two cubed is eight.')
+  expect(sent(1)).toMatchObject(['/api/exams/e1/submit', { answers: [1, null] }])
+  expect(localStorage).toHaveLength(0)
+})
+
+test('answers from two tabs add up, and each tab stays at its own question', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started))
+  const older = within(open().container)
+  await begin()
+  await older.findByRole('button', { name: /8$/ })
+  const newer = within(open().container)
+  await userEvent.click(newer.getByRole('button', { name: /8$/ }))
+  await userEvent.click(newer.getByRole('button', { name: 'Next' }))
+  await otherTabSaved()
+  older.getByRole('heading', { name: 'Question 1 of 2' })
+  expect(older.getByRole('button', { name: /8$/ }).getAttribute('aria-pressed')).toBe('true')
+
+  await userEvent.click(older.getByRole('button', { name: 'Flag to come back' }))
+  await userEvent.click(newer.getByRole('button', { name: /FIFO$/ }))
+  expect(JSON.parse(localStorage.getItem('ipd.paper.CS23B001.e1')!)).toMatchObject({ picked: [1, 1], flagged: [0] })
+})
+
+test('a paper handed in from one tab ends in the other, which sends nothing', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started)).mockResolvedValue(reply(200, marked))
+  const older = within(open().container)
+  await begin()
+  await older.findByRole('button', { name: /8$/ })
+  const newer = within(open().container)
+  await userEvent.click(newer.getByRole('button', { name: /8$/ }))
+  await userEvent.click(newer.getAllByRole('button', { name: 'Submit paper' })[0])
+  await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
+  await newer.findByText('Two cubed is eight.')
+
+  await userEvent.click(older.getByRole('button', { name: /9$/ }))
+  older.getByText(/handed in from another tab/)
+  newer.getByText('Two cubed is eight.')
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(localStorage).toHaveLength(0)
+})
+
+test('pressing Start while another tab has the paper under way carries on with that one', async () => {
+  fetch.mockImplementation(async () => reply(200, started))
+  const older = within(open().container)
+  const newer = within(open().container)
+  await userEvent.click(older.getByRole('button', { name: 'Start' }))
+  await userEvent.click(await older.findByRole('button', { name: /8$/ }))
+  await userEvent.click(newer.getByRole('button', { name: 'Start' }))
+  await newer.findByText('1 of 2 answered.')
+})
+
+test('the second click of a double click doesn’t answer the next question', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started))
+  open({ ...paper, minutes: 0.2 })
+  await begin()
+  await userEvent.dblClick(await screen.findByRole('button', { name: /8$/ }))
+  screen.getByRole('heading', { name: 'Question 2 of 2' })
+  screen.getByText('1 of 2 answered.')
+})
+
+test('the keys don’t answer behind the question about leaving', async () => {
+  fetch.mockResolvedValueOnce(reply(200, started))
+  const { router } = open({ ...paper, minutes: 0.2 })
+  await begin()
+  await screen.findByRole('button', { name: /8$/ })
+  await act(() => router.navigate('/practice'))
+  await userEvent.keyboard('2')
+  await userEvent.click(screen.getByRole('button', { name: 'Stay' }))
+  screen.getByText('0 of 2 answered.')
+  await userEvent.keyboard('2')
+  screen.getByText('1 of 2 answered.')
 })

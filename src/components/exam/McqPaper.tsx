@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Flag } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { ExamPaper, ExamSubmission, StartedExam } from '@shared/contracts/exams'
 import type { Challenge } from '@shared/contracts/friends'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
@@ -17,7 +18,7 @@ import { LeaveGuard } from './LeaveGuard'
 import { McqResult } from './McqResult'
 import { QuestionText } from './QuestionText'
 import { TimeLeft } from './TimeLeft'
-import { forgetOpen, keepOpen, keepUnsent, openPaper, unsent, type OpenPaper } from './unsent'
+import { forgetOpen, keepOpen, keepUnsent, latestOf, openKey, openPaper, unsent, type OpenPaper } from './unsent'
 import { useTimeLeft } from './useTimeLeft'
 
 /** With less than this for each question, the next one comes by itself. */
@@ -33,6 +34,7 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
   const [open, setOpen] = useState(() => openPaper(profile.rollNo, slot))
   // The lobby of a challenge has already asked.
   const [begun, setBegun] = useState(challenge !== undefined || open !== null)
+  const [isSentElsewhere, setSentElsewhere] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
   const loading = begun && submission === null && open === null
@@ -46,14 +48,31 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
       (started) => {
         if (leaving.signal.aborted) return
         const picked = started.questions.map(() => null)
-        setOpen({ paper, challenge, started, startedAt: Date.now(), idx: 0, picked, flagged: [], visited: [0] })
+        const fresh = { paper, challenge, started, startedAt: Date.now(), idx: 0, picked, flagged: [], visited: [0] }
+        // Another tab may have started it since this page loaded.
+        const current = openPaper(profile.rollNo, slot) ?? fresh
+        keepOpen(profile.rollNo, current)
+        setOpen(current)
       },
       (e: Error) => !leaving.signal.aborted && setError(e.message),
     )
     return () => leaving.abort()
-  }, [paper, challenge, challengeId, tries, loading])
+  }, [paper, challenge, challengeId, profile.rollNo, slot, tries, loading])
 
   if (submission) return <McqResult paper={paper} submission={submission} />
+
+  if (isSentElsewhere) {
+    return (
+      <>
+        <BackToList inChallenge={challenge !== undefined} />
+        <PageHeader title={paper.title} />
+        <p role="status" className="max-w-xl text-sm">
+          This paper was handed in from another tab. The result is there, and in{' '}
+          <Link to={`/attempts?role=${paper.role}`} className="link">My attempts</Link> once it has been marked.
+        </p>
+      </>
+    )
+  }
 
   if (!begun) {
     return (
@@ -95,25 +114,24 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
     setSubmission(finished)
     phoneToTop()
   }
-  return <Live open={open} onFinish={finish} />
+  return <Live open={open} onFinish={finish} onSentElsewhere={() => setSentElsewhere(true)} />
 }
 
 function Live({
   open,
   onFinish,
+  onSentElsewhere,
 }: {
   open: OpenPaper
   onFinish: (answers: ExamSubmission['answers'], durationSecs: number) => void
+  onSentElsewhere: () => void
 }) {
   const { paper, challenge, started, startedAt } = open
   const { minutes } = paper
   const { questions } = started
   const { rollNo } = useApp().profile
-  const [idx, setIdx] = useState(open.idx)
-  const [picked, setPicked] = useState(open.picked)
-  const [flagged, setFlagged] = useState(open.flagged)
-  // Questions opened, including those left blank.
-  const [visited, setVisited] = useState(open.visited)
+  // `visited` has the questions opened, including those left blank.
+  const [{ idx, picked, flagged, visited }, setWork] = useState(open)
   const seconds = useTimeLeft(minutes, true, startedAt)
   const [confirm, setConfirm] = useState(false)
   const wide = useWide()
@@ -122,36 +140,55 @@ function Live({
   const column = useRef<HTMLDivElement>(null)
   const shownIdx = useRef(idx)
 
-  // Before the time is up is looked at, since that forgets it.
-  useEffect(
-    () => keepOpen(rollNo, { paper, challenge, started, startedAt, idx, picked, flagged, visited }),
-    [rollNo, paper, challenge, started, startedAt, idx, picked, flagged, visited],
-  )
+  // Another tab may hold newer answers to this paper, so every change and the end start from the saved copy.
+  const change = (changesTo: (latest: OpenPaper) => Partial<OpenPaper>) => {
+    const latest = latestOf(rollNo, open)
+    if (!latest) return onSentElsewhere()
+    const next = { ...latest, idx, ...changesTo(latest) }
+    keepOpen(rollNo, next)
+    setWork(next)
+  }
 
-  const submit = () => onFinish(picked, minutes * 60 - seconds)
+  const submit = () => {
+    const latest = latestOf(rollNo, open)
+    if (latest) onFinish(latest.picked, minutes * 60 - seconds)
+    else onSentElsewhere()
+  }
   useEffect(() => {
     if (seconds === 0) submit()
   }, [seconds])
 
-  const go = (i: number) => {
-    setIdx(i)
-    setVisited((v) => (v.includes(i) ? v : [...v, i]))
-  }
+  // Shows what another tab saved, but stays at this one's question.
+  useEffect(() => {
+    const onStorage = ({ key }: StorageEvent) => {
+      if (key !== openKey(rollNo, challenge?.id ?? paper.id)) return
+      const latest = latestOf(rollNo, open)
+      if (latest) setWork((mine) => ({ ...latest, idx: mine.idx }))
+      else onSentElsewhere()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [rollNo, open])
 
-  const pick = (i: number) => {
-    setPicked((all) => all.map((p, at) => (at === idx ? i : p)))
-    if (isQuick(paper) && idx < questions.length - 1) go(idx + 1)
-  }
+  const at = (i: number, { visited }: OpenPaper) => ({ idx: i, visited: visited.includes(i) ? visited : [...visited, i] })
+  const go = (i: number) => change((latest) => at(i, latest))
+
+  const pick = (i: number) =>
+    change((latest) => ({
+      picked: latest.picked.map((p, n) => (n === idx ? i : p)),
+      ...(isQuick(paper) && idx < questions.length - 1 && at(idx + 1, latest)),
+    }))
 
   useEffect(() => {
-    if (!isQuick(paper) || confirm) return
+    if (!isQuick(paper)) return
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal]')) return
       const i = ['1', '2', '3', '4'].indexOf(e.key)
       if (i >= 0 && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) pick(i)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [idx, confirm])
+  }, [idx])
 
   // On a phone each question starts at the same place, under the clock.
   useEffect(() => {
@@ -237,7 +274,7 @@ function Live({
               variant="ghost"
               size="sm"
               aria-pressed={isFlagged}
-              onClick={() => setFlagged((f) => (isFlagged ? f.filter((x) => x !== idx) : [...f, idx]))}
+              onClick={() => change(({ flagged }) => ({ flagged: isFlagged ? flagged.filter((x) => x !== idx) : [...flagged, idx] }))}
               className={cn('-mr-3 max-lg:w-23', isFlagged && 'text-warn hover:text-warn')}
             >
               <Flag className="size-3.5" fill={isFlagged ? 'currentColor' : 'none'} />
@@ -253,7 +290,8 @@ function Live({
               return (
                 <button
                   key={i}
-                  onClick={() => pick(i)}
+                  // The second click of a double click would answer the question that has just come up.
+                  onClick={(e) => e.detail < 2 && pick(i)}
                   aria-pressed={isPicked}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors duration-150',

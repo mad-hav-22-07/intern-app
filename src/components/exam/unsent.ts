@@ -31,18 +31,27 @@ export type OpenPaper = {
   visited: number[]
 }
 
-const openKey = (rollNo: string, slot: string) => `ipd.paper.${rollNo}.${slot}`
+export const openKey = (rollNo: string, slot: string) => `ipd.paper.${rollNo}.${slot}`
+const readOpen = (rollNo: string, slot: string): OpenPaper | null =>
+  JSON.parse(localStorage.getItem(openKey(rollNo, slot)) ?? 'null')
+const slotOf = ({ challenge, paper }: OpenPaper) => challenge?.id ?? paper.id
 
 export const isOver = ({ paper, startedAt }: OpenPaper) => Date.now() >= startedAt + paper.minutes * 60_000
 
 /** The slot is the one of `unsent`. Alone, a paper left blank until the time ran out counts as never taken. */
 export function openPaper(rollNo: string, slot: string): OpenPaper | null {
-  const open: OpenPaper | null = JSON.parse(localStorage.getItem(openKey(rollNo, slot)) ?? 'null')
+  const open = readOpen(rollNo, slot)
   return open && !open.challenge && isOver(open) && open.picked.every((p) => p === null) ? null : open
 }
 
+/** The same paper as last saved, by whichever tab. Null once one of them has handed it in. */
+export function latestOf(rollNo: string, open: OpenPaper): OpenPaper | null {
+  const kept = readOpen(rollNo, slotOf(open))
+  return kept?.started.seed === open.started.seed ? kept : null
+}
+
 export const keepOpen = (rollNo: string, open: OpenPaper) =>
-  localStorage.setItem(openKey(rollNo, open.challenge?.id ?? open.paper.id), JSON.stringify(open))
+  localStorage.setItem(openKey(rollNo, slotOf(open)), JSON.stringify(open))
 
 export const forgetOpen = (rollNo: string, slot: string) => localStorage.removeItem(openKey(rollNo, slot))
 
