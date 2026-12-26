@@ -389,7 +389,7 @@ test('every file the page can ask for arrives whole, with its type, and is kept 
   expect(named.length).toBeGreaterThan(1)
   expect(scripts).toEqual(expect.arrayContaining(named))
   expect(built('gzip')).toEqual(scripts)
-  const types: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
+  const types: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', wasm: 'application/wasm' }
   for (const name of [...scripts, ...fonts]) {
     const [br, gzip] = await Promise.all(['gzip, deflate, br, zstd', 'gzip'].map((accept) =>
       send('GET', `/assets/${name}`, { headers: { 'accept-encoding': accept } })))
@@ -399,8 +399,8 @@ test('every file the page can ask for arrives whole, with its type, and is kept 
         'content-type': types[name.split('.').at(-1)!],
         'cache-control': 'public, max-age=31536000, immutable',
       })
-      // Lambda sends the first 6 MB at full speed.
-      expect(reply.bytes.length).toBeLessThan(1_000_000)
+      // Lambda sends the first 6 MB at full speed. Only what runs code, asked for by a Run, may be over 1 MB.
+      expect(reply.bytes.length).toBeLessThan(name.includes('.worker-') ? 6_000_000 : 1_000_000)
     }
     const [one, two] = [br.bytes, gzip.bytes]
     if (fonts.includes(name)) {
