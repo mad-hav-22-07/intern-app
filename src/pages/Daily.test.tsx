@@ -76,6 +76,22 @@ test('an answer written in words is there again after a reload', () => {
   expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Start from households')
 })
 
+test('an answer that is being written at midnight stays, with its question, until they open the new one', async () => {
+  app.profile.targetRoles = ['consult']
+  render(page)
+  const { title } = dailyFor('consult')!
+  const box = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Your answer' })
+  fireEvent.change(box(), { target: { value: 'Start from households' } })
+  await wait(11 * 60_000)
+  screen.getByRole('heading', { name: title })
+  expect(box().value).toBe('Start from households')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open today’s question' }))
+  screen.getByRole('heading', { name: dailyFor('consult')!.title })
+  expect(box().value).toBe('')
+  expect(screen.queryByRole('button', { name: 'Open today’s question' })).toBeNull()
+})
+
 describe.each(['guesstimate', 'case'])('a %s', (kind) => {
   const ANSWER = 'Screens: 200 seats x 4 shows x 30% = 240 tickets a day.'
   const FEEDBACK: CaseFeedback = {

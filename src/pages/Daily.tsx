@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Check } from 'lucide-react'
-import { useDrafts } from '@/components/exam/useDrafts'
+import { useDrafts, type Drafts } from '@/components/exam/useDrafts'
 import { useAnswerCheck } from '@/components/feedback/useAnswerCheck'
 import { NoRole } from '@/components/study/NoRole'
 import { Button } from '@/components/ui/Button'
@@ -11,7 +11,7 @@ import { BackLink, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { KIND_LABEL, type DailyItem, type Mcq } from '@/data/daily'
-import { ROLE_MAP, type RoleId } from '@/data/roles'
+import { ROLE_MAP, type Role, type RoleId } from '@/data/roles'
 import { cn } from '@/lib/cn'
 import { dailyFor, msUntilTomorrow, solveKey } from '@/lib/daily'
 import { relatedPractice } from '@/lib/relatedPractice'
@@ -92,14 +92,15 @@ function CheckedAnswer({
   )
 }
 
-function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
-  const { solvedDaily, markDailySolved, profile } = useApp()
-  const key = solveKey(role)
+const draftId = (key: string) => `daily.${key}`
+
+/** `solvedAs` is the role and the day that the question is for. */
+function Challenge({ role, item, solvedAs: key, drafts }: { role: RoleId; item: DailyItem; solvedAs: string; drafts: Drafts }) {
+  const { solvedDaily, markDailySolved } = useApp()
   const solved = solvedDaily.includes(key)
   const related = useMemo(() => relatedPractice(role), [role])
 
-  const drafts = useDrafts(profile.rollNo)
-  const draft = `daily.${key}`
+  const draft = draftId(key)
 
   const [showHint, setShowHint] = useState(false)
   const [showApproach, setShowApproach] = useState(false)
@@ -252,21 +253,34 @@ function Challenge({ role, item }: { role: RoleId; item: DailyItem }) {
   )
 }
 
-export default function Daily() {
-  const { role } = useRole()
+function Question({ role }: { role: Role }) {
   const resetsIn = useCountdown()
-  const item = role && dailyFor(role.id)
-  if (!item) return <NoRole title="Today’s question" />
+  const drafts = useDrafts(useApp().profile.rollNo)
+  const today = { key: solveKey(role.id), item: dailyFor(role.id)! }
+  const [opened, setOpened] = useState(today)
+  const isOver = opened.key !== today.key
+  // A page left open overnight goes on to the new question, unless that would take away an answer.
+  if (isOver && !drafts.read(draftId(opened.key))?.trim()) setOpened(today)
 
   return (
     <>
       <BackLink to="/">Home</BackLink>
       <PageHeader
-        title="Today’s question"
-        sub={`Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`}
+        title={isOver ? 'Earlier question' : 'Today’s question'}
+        sub={
+          isOver
+            ? 'A new question has come. This one stays until you open it, so you can finish your answer.'
+            : `Everyone preparing for ${role.label} gets the same one. The next comes in ${resetsIn}.`
+        }
+        actions={isOver && <Button onClick={() => setOpened(today)}>Open today’s question</Button>}
       />
-      {/* The day is in the key, so a page left open overnight starts the new challenge afresh. */}
-      <Challenge key={solveKey(role.id)} role={role.id} item={item} />
+      <Challenge key={opened.key} solvedAs={opened.key} role={role.id} item={opened.item} drafts={drafts} />
     </>
   )
+}
+
+export default function Daily() {
+  const { role } = useRole()
+  if (!role || !dailyFor(role.id)) return <NoRole title="Today’s question" />
+  return <Question key={role.id} role={role} />
 }
