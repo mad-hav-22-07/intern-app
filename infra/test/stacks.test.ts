@@ -141,6 +141,8 @@ describe('sign-in', () => {
       ExplicitAuthFlows: ['ALLOW_USER_PASSWORD_AUTH', 'ALLOW_REFRESH_TOKEN_AUTH'],
       EnableTokenRevocation: true,
       RefreshTokenRotation: Match.absent(),
+      RefreshTokenValidity: 12 * 60,
+      TokenValidityUnits: Match.objectLike({ RefreshToken: 'minutes' }),
       ReadAttributes: ['email', 'email_verified', 'name'],
       WriteAttributes: ['email', 'name'],
     })

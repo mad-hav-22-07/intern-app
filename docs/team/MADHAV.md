@@ -100,6 +100,7 @@ our sign-ups and theirs share the 50. That is enough for 20 testers. More needs 
 | Client secret | None | Everything in the browser is public. |
 | Sign-in flows | `ALLOW_USER_PASSWORD_AUTH` and `ALLOW_REFRESH_TOKEN_AUTH` | The two `src/lib/cognito.ts` uses. |
 | Refresh token rotation | Off | Staying signed in stops working with it on. |
+| Sign-in length (refresh token) | 12 hours | Students then enter their password again. Using the site doesn’t make it longer. |
 | Token revocation | On | Logging out uses it. |
 | Prevent user existence errors | On | So nobody can find out who has an account. |
 | The site can read | `email`, `email_verified` and `name` | |

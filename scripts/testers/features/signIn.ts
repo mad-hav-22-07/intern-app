@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core'
 import { same, shows, textOf } from '../check'
+import { QUESTIONS } from '../paper'
 import type { Feature } from '../visit'
 
 const ROLL = 'zz24b105'
@@ -112,6 +113,23 @@ export const signIn: Feature = {
       await typeInto(page, 'Password', FIRST)
       await press(page, 'Sign in')
       await shows(heading, 'Profile and settings')
+    })
+    await check('Her sign-in ends in the middle of a paper, and after signing in she goes on with it', async () => {
+      const main = page.getByRole('main')
+      await page.goto('/mock-exam?paper=e4&role=consult')
+      await press(page, 'Start')
+      await main.locator('button[aria-pressed]').filter({ hasText: /^A/ }).click()
+      await shows(main, `1 of ${QUESTIONS} answered`)
+      await page.evaluate("localStorage.setItem('ipd.login.v1', 'one that has ended')")
+      await page.reload()
+      await shows(heading, 'Sign in')
+      await typeInto(page, 'Roll number or institute email', ROLL)
+      await typeInto(page, 'Password', FIRST)
+      await press(page, 'Sign in')
+      await shows(main, `1 of ${QUESTIONS} answered`)
+      await press(page, 'Submit paper')
+      await page.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click()
+      await main.getByText('questions right').waitFor()
     })
     await check('Forgotten password: a code lets her set a new one', async () => {
       await logOut(page)

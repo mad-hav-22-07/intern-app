@@ -36,7 +36,8 @@ export class DataStack extends Stack {
       enableTokenRevocation: true,
       idTokenValidity: Duration.hours(1),
       accessTokenValidity: Duration.hours(1),
-      refreshTokenValidity: Duration.days(30),
+      // How long a student stays signed in. Using the site doesn't make it longer.
+      refreshTokenValidity: Duration.hours(12),
       readAttributes: new cognito.ClientAttributes().withStandardAttributes({
         email: true,
         emailVerified: true,
