@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { SQL_PROBLEM_MAP } from '@/data/sql'
 import { askEngine } from '@/lib/engine'
 import { askService } from '@/lib/judge'
 import PracticeProblem from './PracticeProblem'
@@ -135,6 +136,25 @@ test('a query that SQLite never ran is not called wrong', async () => {
   expect(await screen.findByText('Your query was not run')).toBeTruthy()
   expect(screen.getByText(/didn’t load. Check your connection/)).toBeTruthy()
   expect(screen.queryByText('Not accepted')).toBeNull()
+})
+
+test('a query left while it runs, and sent again, is ticked once and not unticked', async () => {
+  const { columns, rows } = SQL_PROBLEM_MAP['sq-popular-branches'].expected
+  const hidden = { columns, rows: SQL_PROBLEM_MAP['sq-popular-branches'].hiddenExpected.rows }
+  let arrive = () => {}
+  const loaded = new Promise<void>((done) => (arrive = done))
+  vi.mocked(askEngine).mockImplementation(async (_file, question) => {
+    await loaded
+    return { answer: ((question as { setup: string }).setup.includes('Gita') ? hidden : { columns, rows }) as never }
+  })
+  for (let visit = 0; visit < 2; visit++) {
+    cleanup()
+    open('/practice/sql/sq-popular-branches')
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+  }
+  arrive()
+  await screen.findByText('Accepted')
+  expect(app.toggleDone).toHaveBeenCalledTimes(1)
 })
 
 test('a waiting challenge shows here too, where there is no sidebar', () => {

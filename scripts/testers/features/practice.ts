@@ -88,6 +88,13 @@ export const practice: Feature = {
       await submit.click()
       await shows(main, 'Time limit exceeded')
     })
+    await check('An answer of 200 million letters doesn’t freeze the page', async () => {
+      await editor.fill('function countLandBlocks(field) {\n  return "a".repeat(200e6)\n}')
+      await submit.click()
+      await shows(main, 'Wrong answer')
+      await page.getByRole('tab', { name: 'Test cases' }).click()
+      await shows(main, 'Edit a value to run your own input.')
+    })
     await check('Code can’t reach the network, what the browser keeps, or other tabs', async () => {
       const names = ['fetch', 'XMLHttpRequest', 'WebSocket', 'importScripts', 'Worker', 'indexedDB', 'caches', 'navigator', 'BroadcastChannel']
       await editor.fill(`function countLandBlocks(field) {

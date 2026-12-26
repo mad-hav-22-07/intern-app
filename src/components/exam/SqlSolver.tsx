@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Sideways } from '@/components/ui/Sideways'
@@ -108,6 +108,9 @@ export function useSqlSolver(onSolved: (problem: SqlProblem) => void, owner: str
   const [lastMode, setLastMode] = useState<Record<string, 'run' | 'submit'>>({})
   const [busy, setBusy] = useState(false)
   const token = useRef(0)
+
+  // A run that ends after they left would tick the problem, and the next one would untick it.
+  useEffect(() => () => { token.current++ }, [])
 
   const queryFor = (p: SqlProblem) => drafts.read(p.id) ?? p.starter
 

@@ -66,6 +66,12 @@ export const python: Feature = {
       await submit(BROKEN)
       await shows(main, 'IndexError: list index out of range (line 3)')
     })
+    await check('A huge answer or a huge line of printing doesn’t freeze the page', async () => {
+      await submit('class Solution:\n    def twoSum(self, nums, target):\n        print("b" * 50_000_000)\n        return list(range(1_000_000))')
+      await shows(main, 'Wrong answer')
+      await page.getByRole('tab', { name: 'Test cases' }).click()
+      await shows(main, 'Edit a value to run your own input.')
+    })
     await check('A loop that never ends is stopped, the page still answers meanwhile, and the next run works', async () => {
       await submit(ENDLESS)
       await shows(main, 'Running your code.')

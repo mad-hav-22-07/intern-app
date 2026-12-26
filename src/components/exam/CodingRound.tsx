@@ -196,7 +196,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
       <>
         <PageHeader title={round.title} sub="The round is over." />
         <p role="status" className="text-sm">
-          Waiting for the judge to finish your last submission, which can take up to 30 seconds. If you leave, you can
+          Waiting for the judge to finish your last submission, which can take up to a minute. If you leave, you can
           open this round again in My attempts.
         </p>
       </>
