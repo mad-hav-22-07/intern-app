@@ -15,6 +15,7 @@ import { useApp } from '@/context/AppContext'
 import type { CodingProblem, CodingRound as Round } from '@/data/coding'
 import { phoneToTop, useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { isLocal, LANGS } from '@/lib/harness'
 import { useProctor } from '@/lib/proctor'
 import { clock } from '@/lib/time'
 import { BackToList } from './BackToList'
@@ -27,6 +28,8 @@ import { RoundReport } from './RoundReport'
 import { useDrafts } from './useDrafts'
 import { useServiceDown } from './useServiceDown'
 import { useTimeLeft } from './useTimeLeft'
+
+const IN_BROWSER = new Intl.ListFormat('en').format(LANGS.filter((l) => isLocal(l.id)).map((l) => l.label))
 
 /** The clock, fullscreen gate and violation counter. Solving is in `ProblemPanel.tsx`, the report in `RoundReport.tsx`. */
 export function CodingRound({ round, challenge }: { round: Round; challenge?: Challenge }) {
@@ -152,8 +155,8 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         )}
         {down && (
           <p role="status" className="max-w-prose rounded-xl bg-surface-2 px-4 py-3 text-sm">
-            <span className="font-semibold">Only JavaScript runs right now.</span> The outside service that runs the other
-            languages is down. If you submit in one of them, this round has no score until the service is back
+            <span className="font-semibold">Only {IN_BROWSER} run right now.</span> The outside service that runs the
+            other languages is down. If you submit in one of them, this round has no score until the service is back
             {challenge && `, and ${challenge.opponent.name} doesn’t get your score before that`}.
           </p>
         )}

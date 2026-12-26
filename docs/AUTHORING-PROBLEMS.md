@@ -152,13 +152,14 @@ languages print the same answer for every case.
 **A problem isn't finished until all four languages pass.** A student can't debug a wrong expected answer,
 and will think the mistake is theirs.
 
-SQL problems are in `src/data/sql.ts`, with solutions in `scripts/solutions/sql.ts` and
-`npm run verify:sql` to check them. Each has a second, hidden set of rows whose right answer is different,
-so a query that types in the visible answer fails.
+SQL problems are in `src/data/sql.ts`, with solutions in `scripts/solutions/sql.ts`. `npm test` runs them in the
+same SQLite that students get. Each has a second, hidden set of rows whose right answer is different, so a query that
+types in the visible answer fails. Pick hidden rows that also catch the likely mistakes, and add those queries to
+`src/lib/sqlJudge.test.ts`.
 
 A new language is one file in `src/lib/drivers/` and one entry in `index.ts` there. Check it with
 `npm run verify:driver -- <lang>` first. The top of `scripts/verify-driver.mts` says what the file must
-export.
+export. TypeScript is not checked there: it runs in the browser, so `npm test` runs its solutions.
 
 ## Practice cases
 

@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { askEngine } from '@/lib/engine'
 import { askService } from '@/lib/judge'
 import PracticeProblem from './PracticeProblem'
 import PracticeSqlProblem from './PracticeSqlProblem'
 
 const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['sde'] }
 const app = { profile: student, done: [], toggleDone: vi.fn() }
+vi.mock('@/lib/engine', () => ({ askEngine: vi.fn() }))
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
 const live = { waiting: 0, friendRequests: 0 }
 vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => live }))
@@ -125,19 +127,12 @@ test('when the code service is down, the student hears that JavaScript works, no
   expect(editor().value).toBe('my python')
 })
 
-test('SQL says that it can’t run before a query is written, and what is left to do', async () => {
-  vi.stubGlobal('fetch', refuses)
-  open('/practice/sql/sq-popular-branches')
-  await screen.findByText('SQL can’t run right now')
-  expect(screen.getByRole('link', { name: 'coding problems' }).getAttribute('href')).toBe('/practice?type=code')
-})
-
-test('a query the service never ran is not called wrong', async () => {
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 503 })))
+test('a query that SQLite never ran is not called wrong', async () => {
+  vi.mocked(askEngine).mockResolvedValue({ stopped: 'loading' })
   open('/practice/sql/sq-popular-branches')
   fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
   expect(await screen.findByText('Your query was not run')).toBeTruthy()
-  expect(screen.getByText(/service that runs code is down \(error 503\).*SQL can’t run without it/)).toBeTruthy()
+  expect(screen.getByText(/didn’t load. Check your connection/)).toBeTruthy()
   expect(screen.queryByText('Not accepted')).toBeNull()
 })
 

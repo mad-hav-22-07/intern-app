@@ -225,13 +225,14 @@ A student writes a method. The judge calls it with real values and compares what
 | `src/lib/harness.ts` | Turns the cases into input, and reads the output back |
 | `src/lib/drivers/` | One file per language: the code wrapped around the student's method |
 | `src/lib/judge.ts` | Runs it |
+| `src/lib/engine.ts` | Loads SQLite or TypeScript's compiler in a worker, asks it one thing and ends it |
 | `src/components/exam/useServiceDown.ts` | Whether the outside service is down, to say so before anyone writes code |
-| `src/data/sql.ts`, `src/lib/sqlJudge.ts` | The six SQL problems and their judge |
+| `src/data/sql.ts`, `src/lib/sqlJudge.ts`, `src/lib/sqlite.ts` | The six SQL problems, their judge, and how a query runs |
 | `src/components/exam/ProblemPanel.tsx` | The statement and editor, used by practice and by timed rounds |
 | `src/components/exam/CodingRound.tsx` | Only what a timed round adds: clock and fullscreen |
 | `src/components/exam/RoundReport.tsx` | A round that is over: what was judged, and judging the rest later |
 
-JavaScript runs in the student's own tab. The other seven languages and SQL go to Judge0's public server.
+JavaScript, TypeScript and SQL run in the student's own tab. The other six languages go to Judge0's public server.
 **Run** checks the visible cases, and **Submit** adds the hidden ones. An editor opens in JavaScript until the student
 picks another language, which then opens everywhere, in timed rounds too.
 
@@ -239,7 +240,7 @@ picks another language, which then opens everywhere, in timed rounds too.
   reported as `judge-down`, and doesn't count against the student.
 - **A language that can't run says so when it is picked**, and a timed round says so before its clock starts.
   Judge0 can list its languages while it refuses every program, so the site sends it `print(1)` to find out: when
-  someone picks one of those languages, opens a SQL problem or opens a round, unless it answered in the last five
+  someone picks one of those languages or opens a round, unless it answered in the last five
   minutes. While it is down the page asks again every five minutes, and Run always tries, so nothing has to be
   released when it is back.
 - **All cases run in one go**, and each result is printed as it finishes. If case 6 never ends, cases 1 to 5
@@ -249,7 +250,13 @@ picks another language, which then opens everywhere, in timed rounds too.
   `VITE_JUDGE0_URL` points the site at another.
 - **A case the student typed has no right answer to compare with**, so it shows its output and no verdict.
 - **SQL rows are sorted before comparing**, because SQLite promises no order. They aren't de-duplicated, so
-  a join that repeats rows still fails.
+  a join that repeats rows still fails. Column names aren't compared. With several SELECTs, the last one counts.
+- **SQL values are compared as SQLite's own text**, so `24.0` is not `24`. Read as JavaScript numbers they would be the
+  same, and a right answer would be marked wrong.
+- **SQLite and TypeScript's compiler are downloaded at the first Run that needs them**, from our own site: about
+  400 KB and 850 KB. The security policy allows workers only from a Blob, so `engine.ts` makes a Blob that imports the
+  file. A query gets a new database, 64 MB and 6 seconds.
+- **TypeScript only loses its types.** Then it runs exactly like JavaScript. A type error doesn't stop it.
 - **Fullscreen can only start from a click**, which is why a round opens on a start screen. Some browsers
   offer it and then refuse, so the round asks for it back only if it was really given. iPhones have none: the round
   runs without it and says so before it starts.

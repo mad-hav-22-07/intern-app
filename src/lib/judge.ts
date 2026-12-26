@@ -11,8 +11,9 @@ import {
   type Signature,
 } from './harness'
 import { DEFAULT_CPP_STANDARD } from './drivers'
+import { compileTypeScript } from './compileTypeScript'
 
-// JavaScript runs in a Web Worker in this tab. Every other language, and SQL, goes to a Judge0 server.
+// JavaScript and TypeScript run in a Web Worker in this tab. The other languages go to a Judge0 server.
 // When that server fails, the result is `judge-down` and never a wrong answer.
 
 export type Verdict =
@@ -228,12 +229,14 @@ export async function runCases(
   cases: Case[],
   cppStandard: CppStandard = DEFAULT_CPP_STANDARD,
 ): Promise<RunReport> {
-  const program = buildProgram(lang, sig, userCode)
   const stdin = encodeCases(sig, cases)
   const ids = SPEC[lang].judge0
-  const raw = ids
-    ? await runRemote(ids, program, { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
-    : await runLocal(program, stdin)
+  const code = lang === 'typescript' ? await compileTypeScript(userCode) : { js: userCode }
+  const raw: RawRun = !('js' in code)
+    ? { stdout: '', ...code }
+    : ids
+      ? await runRemote(ids, buildProgram(lang, sig, code.js), { stdin, compiler_options: compilerOptionsFor(lang, cppStandard) })
+      : await runLocal(buildProgram(lang, sig, code.js), stdin)
 
   const isCompared = (i: number) => cases[i].expected !== undefined
 

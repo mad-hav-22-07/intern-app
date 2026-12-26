@@ -21,7 +21,8 @@ A web app for laptops and phones, for a small group of testers, live on Thursday
 ## Out
 
 AI resume review, camera proctoring, spoken mock interviews, direct messages, an app to install,
-contest reminder emails, and our own code judge. Coding problems keep using the public Judge0 server. This repo is
+contest reminder emails, and our own code judge. JavaScript, TypeScript and SQL run in the student's
+browser, and the other languages keep using the public Judge0 server. This repo is
 public, so a determined student can find the hidden tests and the mock paper answers in it. That is
 acceptable for practice, not for real exams.
 
@@ -75,7 +76,7 @@ say so in the group first, so two people don't build the same thing.
 Every feature is tried by four made-up accounts: three students with past activity and one admin.
 `npm run test:features` has them use the whole site in Chrome and prints what worked. Run it after any
 change. `npm run testers` puts them in your own local database, to look around as them. Whoever adds a
-feature adds its checks. SQL, languages other than JavaScript, real emails, AWS and AI answers aren't
+feature adds its checks. Languages that need the outside service, real emails, AWS and AI answers aren't
 covered, so try those by hand.
 
 ## Pull requests
