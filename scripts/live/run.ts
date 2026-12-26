@@ -9,7 +9,7 @@ import { liveDb } from '../../api/src/config'
 import type { Db } from '../../api/src/db/client'
 import { indiaDay } from '../../api/src/day'
 import { checkCaller, stackOutputs, Stop } from '../../infra/aws'
-import { REGION } from '../../infra/settings'
+import { REGION, SITE_HOST } from '../../infra/settings'
 import { explain } from '../testers/check'
 import { challengeStart } from '../testers/features/challengeStart'
 import { forum } from '../testers/features/forum'
@@ -24,7 +24,7 @@ import { openRecord, removeAll, TESTER } from './removal'
 
 const PICTURES = resolve('tester-pictures')
 const NAMES = Object.keys(TESTERS) as TesterName[]
-const USAGE = `Give the address of the live site: npm run test:live -- https://example.lambda-url.ap-south-1.on.aws
+const USAGE = `Give the address of the live site: npm run test:live -- https://${SITE_HOST}
 To try this on your laptop first, without AWS: npm run test:live -- rehearse`
 
 type World = { site: Site; accounts: Accounts; openDb: () => Promise<Db>; recordFile: string; isLive: boolean }
@@ -50,7 +50,10 @@ function liveWorld(address: string): World {
   const [data, app] = [stackOutputs('internapp-data'), stackOutputs('internapp-app')]
   if (!data || !app) throw new Stop('The site isn’t on AWS yet. Run npm run release first.')
   const url = new URL(address).origin
-  if (url !== app.SiteUrl) throw new Stop(`Our live site is ${app.SiteUrl}, not ${url}. Run this again with that address.`)
+  // `DomainUrl` is there before the site has moved to it, which is when this has to pass on it.
+  if (![app.SiteUrl, app.DomainUrl].includes(url)) {
+    throw new Stop(`Our live site is ${app.SiteUrl}, not ${url}. Run this again with that address.`)
+  }
   return {
     site: { url },
     accounts: cognitoAccounts(data.UserPoolId),
