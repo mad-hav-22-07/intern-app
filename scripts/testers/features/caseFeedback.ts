@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import type { FeedbackStatus } from '../../../shared/contracts/feedback'
 import type { Me } from '../../../shared/contracts/me'
 import { aiUsage } from '../../../api/src/db/schema'
+import { DAILY } from '../../../src/data/daily'
 import { gone, same, shows } from '../check'
 import type { Feature } from '../visit'
 
@@ -89,6 +90,42 @@ export const caseFeedback: Feature = {
       await shows(feedback, 'comes to 6,000, not 8,000.')
       await answer.fill(`${ANSWER} And staff.`)
       await gone(page.getByRole('button', { name: /^(Check my answer|Read the feedback)/ }), 'button to check it')
+    })
+    await check('When the credits are used up the page says so, keeps his answer and still has our solution', async () => {
+      await bala.go(CASE)
+      const his = bala.page.getByRole('main')
+      const text = `${ANSWER} [no credit]`
+      await his.getByRole('textbox', { name: 'Your answer' }).fill(text)
+      await his.getByRole('button', { name: 'Check my answer' }).click()
+      await shows(bala.page.getByRole('alert'), 'Checking answers has used up its credits, so it stops until they are renewed.')
+      await his.getByRole('button', { name: /^Open question 1 of/ }).waitFor()
+      await bala.page.reload()
+      same(await his.getByRole('textbox', { name: 'Your answer' }).inputValue(), text, 'his answer:')
+      await shows(his, '10 checks left today')
+    }, 'no API credits left')
+    await check('The guesstimate of the day is checked too, and is empty when it comes back', async () => {
+      const his = bala.page.getByRole('main')
+      const box = his.getByRole('textbox', { name: 'Your answer' })
+      const day = 86_400_000
+      let at = Date.now()
+      const openDay = async () => {
+        await bala.page.clock.setFixedTime(at)
+        await bala.go('/daily?role=consult')
+        await box.waitFor()
+      }
+      await openDay()
+      while (!(await his.getByText(/^Guesstimate of the day/).count())) {
+        at += day
+        await openDay()
+      }
+      await box.fill(ANSWER)
+      await his.getByRole('button', { name: 'Check my answer' }).click()
+      await his.getByRole('button', { name: 'Read the feedback' }).click()
+      await shows(his, '10,000 × 40% × 1.5 comes to 6,000, not 8,000.')
+      at += DAILY.consult.length * day
+      await openDay()
+      same(await box.inputValue(), '', 'his answer the next time:')
+      same(await his.getByText('Feedback on your answer').count(), 0, 'old feedback:')
     })
     await check('Without a key the page says so, and the case works as before', async () => {
       await bala.page.route('**/api/feedback', (route) => route.fulfill({ json: { on: false, checksLeftToday: 10 } }))
