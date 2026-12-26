@@ -74,7 +74,8 @@ limits below.
 `activity_days` holds one number per student per day. These add to it:
 
 - Ticking or solving something. Undoing it the same day takes it back.
-- Posting on the forum, finishing a mock exam or finishing a mock interview, up to 3 of each a day.
+- Posting on the forum, finishing a mock exam or finishing a mock interview, up to 3 of each a day. Mock interviews are
+  closed for now, but what students did there still counts.
 - The "Log study" button on Profile, once a day.
 
 "Mark all done" on a chapter adds nothing, because it records old work, and neither does adding a contest to the
@@ -178,7 +179,22 @@ Loading never overwrites one an admin has edited or removed.
 **Pages outside Prepare.** The Blue Book and Competitions open on the current role, and one select widens them.
 `src/hooks/useShownRole.ts` reads it from `?profile=`, where `all` means every role.
 
-**Mock interviews.** Claude plays the interviewer. `shared/contracts/interviews.ts` says what the page and the API
+**Mock interviews are closed for now,** because they are still being worked on. `INTERVIEWS_OPEN` in
+`shared/interviewsOpen.ts` is the one switch, and both the site and the API read it. While it is false:
+
+- the menu, Home, the tour, the site guide, the leaderboard's note and what the assistant looks up leave them out, and
+  `/mock-interview` leads to Home;
+- the API refuses every request to `/interviews`. A tab that was open in the middle of an interview gets a message that
+  says so, and keeps what was typed;
+- nothing is deleted. Interviews and reviews stay in the student's browser, the counts in the table `interviews`, and the
+  days in their streak;
+- the unit tests of the feature still run, because they set the switch to true for themselves. `npm run test:features`
+  checks that it is closed instead of using it, and so does `npm run test:live`.
+
+To open them again, make it `true` and release. Then `npm run test:features` uses them again. New text that mentions mock
+interviews has to read the switch too.
+
+**Mock interviews, when open.** Claude plays the interviewer. `shared/contracts/interviews.ts` says what the page and the API
 send each other. The conversation, what is in the box and the last ten reviews are only in the student's browser,
 under their roll number, and `src/hooks/useInterviews.ts` is the one file that reads and writes them. An answer
 leaves the box only once the whole reply has arrived, so a failed turn loses nothing. `INTERVIEW_ERRORS` in the
@@ -389,6 +405,8 @@ The answer and the feedback are never saved or logged on the server.
 
 ## Mock interviews
 
+Closed for now: see "Mock interviews are closed for now" under Features.
+
 Claude Haiku 5.5 plays the interviewer. It is in `api/src/modules/interviews/`:
 
 1. `questions.ts` has the questions of each round from `src/data/`, and `notes/` what the interviewer knows about each:
@@ -489,6 +507,7 @@ twice, and after that says what to do.
 | Which mock papers exist | `api/src/modules/exams/papers.ts` |
 | Which papers a role borrows | `BORROWED_PAPERS` in `src/data/examTemplates.ts` |
 | Timed coding rounds | `src/data/coding.ts` and `src/data/examTemplates.ts` |
+| Whether mock interviews are open | `shared/interviewsOpen.ts` |
 | Interview questions | `src/data/interviews.ts`, and `projectQuestions.ts` for the project round |
 | Advice on Mock interviews and Mock exams | `src/data/advice.ts`. Each line links to who says it |
 | Competitions | The Admin page, or `api/data/competitions.json` |

@@ -12,13 +12,15 @@ A web app for laptops and phones, for a small group of testers, live on Thursday
 - Feedback on what a student writes for a practice case.
 - Question bank page and checked resources for every role.
 - Practice, SQL and the daily challenge.
-- Mock interviews by typing: Claude asks, follows up and reviews the answers.
 - Mock papers: eight multiple-choice papers marked on the server, and timed coding rounds scored in the
   browser. Each multiple-choice attempt draws random questions from `api/data/questions/`, except mental
   maths, which makes up its sums.
 - An admin page for reported posts and competitions.
 
 ## Out
+
+Mock interviews by typing, where Claude asks, follows up and reviews. They are built, but closed for everyone while we work
+on them. `shared/interviewsOpen.ts` opens them.
 
 AI resume review, camera proctoring, spoken mock interviews, direct messages, an app to install,
 contest reminder emails, and our own code judge. Coding problems keep using the public Judge0 server. This repo is
@@ -38,8 +40,8 @@ acceptable for practice, not for real exams.
 Everything on AWS is in Mumbai (`ap-south-1`). The site's address is https://prep.tensors.in, once the steps in
 `infra/README.md` are done. CloudFront may come in front for the public launch. What students ask
 the assistant, and what it looks up for them, goes to Anthropic, outside AWS, without names, emails or roll numbers.
-So does an answer to a practice case, when the student asks to have it checked, and what they type in a mock
-interview with Claude.
+So does an answer to a practice case, when the student asks to have it checked. What they type in a mock interview
+would too, but those are closed for now.
 
 The live database sleeps after 30 idle minutes, and the first request then takes 15 to 30 seconds. Pages show
 a loading state and ask again for a minute. We keep it awake during testing hours.

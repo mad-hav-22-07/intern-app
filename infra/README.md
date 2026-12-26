@@ -21,8 +21,9 @@ Run every command in a terminal, from the main folder of the project, one at a t
 6. **Read what would be made:** `AWS_PROFILE=internapp npm run release -- --plan`. It changes nothing. The first time,
    everything should be new.
 7. **Put it live:** `AWS_PROFILE=internapp npm run release -- --yes`. The last line is the site's address.
-8. **Turn on the assistant, the feedback on cases and the interviewer** with one Claude key, as described below. Do it before
-   you invite anyone. Until then the site says that these three aren't switched on, and the rest works.
+8. **Turn on the assistant and the feedback on cases** with one Claude key, as described below. Do it before you invite
+   anyone. Until then the site says that these two aren't switched on, and the rest works. The interviewer uses the same
+   key, but mock interviews are closed for now.
 9. **Test the live site before you invite anyone:** `npm run test:live -- <the site's address>`. It makes four test
    accounts, uses the site for a few minutes in Chrome, then removes them and says what it removed. Don't run it while
    students are using the site: it puts two posts on the forum and deletes them, with any answer someone wrote to them.
@@ -80,6 +81,9 @@ of API credits a month, already linked. The Claude Console organization has a li
 is no other bill. When the credits or the limit run out, all three say so to students, and the rest of the site goes on:
 cases keep their worked solution, and mock interviews their fixed questions. Leave auto-reload off and don't add a card.
 "What Claude costs" below says how far the $40 goes.
+
+**Mock interviews are closed for now,** so the interviewer asks Claude nothing and costs nothing: the API refuses every
+request for one. `shared/interviewsOpen.ts` opens them again. What this page says about them is for then.
 
 1. Open [API keys](https://platform.claude.com/keys/api-keys) in Claude Console and click **Create key**. If it first
    offers other ways to connect, click **Somewhere else**.
@@ -242,7 +246,8 @@ The database decides the normal bill.
 
 ### What Claude costs
 
-This comes out of the API credits, not the AWS bill. For 20 students and 30 days, in US dollars:
+This comes out of the API credits, not the AWS bill. While mock interviews are closed, leave their row out: normal use is
+then about $4 a month, and one student can cost about 18 cents a day at most. For 20 students and 30 days, in US dollars:
 
 | | Normal use, as a guess | Every limit used up, at ordinary length | Every limit used up, all as long as it can be |
 | --- | --- | --- | --- |
