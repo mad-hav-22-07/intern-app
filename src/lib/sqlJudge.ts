@@ -1,16 +1,18 @@
 import type { SqlProblem } from '@/data/sql'
-import { runRemote } from './judge'
+import { askEngine } from './engine'
+import type { SqlResult } from './sqlite'
+import sqliteWorker from './sqlite.worker?worker&url'
 
 export type SqlVerdict = 'accepted' | 'wrong' | 'error' | 'timeout' | 'judge-down'
 
 export type SqlOutcome = {
   verdict: SqlVerdict
-  /** The query's own column names. SQLite prints them only when there is at least one row. */
+  /** The query's own column names. */
   columns: string[]
-  rows: string[][]
+  rows: (string | null)[][]
   /** The SQLite error text, when `verdict` is `error`. */
   message?: string
-  /** Set when the judge itself failed. Never counted against the student. */
+  /** Set when SQLite itself didn't load. Never counted against the student. */
   judgeDown?: string
 }
 
@@ -23,32 +25,23 @@ export type SqlCheck = {
   solved: boolean
 }
 
-const SQLITE_IDS = [82]
-
-// The judge pipes the script into the sqlite3 shell, so shell commands work. Rows need an ending of
-// their own because an unnamed column takes its text from the query, line breaks included.
-const ROW_END = '~#~\n'
-const OUTPUT_FORMAT = '.headers on\n.separator "|" "~#~\\n"'
+const LIMIT_MS = 6_000
 
 /** Sorted, because without `ORDER BY` a correct query may return its rows in any order. */
-const sortedKey = (rows: string[][]) => JSON.stringify(rows.map((r) => JSON.stringify(r)).sort())
+const sortedKey = (rows: SqlOutcome['rows']) => JSON.stringify(rows.map((r) => JSON.stringify(r)).sort())
 
-/** Runs the tables, their rows and the student's query as one script, and compares what it prints. */
+/** Runs the query in this browser, on a new database, and compares its rows with the right ones. */
 async function runAndGrade(setup: string[], query: string, want: string[][]): Promise<SqlOutcome> {
-  const raw = await runRemote(SQLITE_IDS, [...setup, OUTPUT_FORMAT, query].join('\n'))
+  const reply = await askEngine<SqlResult>(sqliteWorker, { setup: setup.join('\n'), query }, LIMIT_MS)
   const nothing = { columns: [], rows: [] }
-  if (raw.judgeDown) {
-    const judgeDown = `${raw.judgeDown} SQL can’t run without it.`
+  if ('stopped' in reply) {
+    if (reply.stopped === 'time') return { ...nothing, verdict: 'timeout' }
+    if (reply.stopped === 'crash') return { ...nothing, verdict: 'error', message: 'SQLite stopped while it ran your query.' }
+    const judgeDown = 'SQLite, which runs it, didn’t load. Check your connection and try again.'
     return { ...nothing, verdict: 'judge-down', judgeDown }
   }
-  if (raw.timedOut) return { ...nothing, verdict: 'timeout' }
-  const message = raw.runtimeError ?? raw.compileError
-  if (message !== undefined) return { ...nothing, verdict: 'error', message: message.trim() }
-
-  const [columns = [], ...rows] = raw.stdout
-    .split(ROW_END)
-    .slice(0, -1)
-    .map((line) => line.split('|'))
+  if ('error' in reply.answer) return { ...nothing, verdict: 'error', message: reply.answer.error }
+  const { columns, rows } = reply.answer
   return { verdict: sortedKey(rows) === sortedKey(want) ? 'accepted' : 'wrong', columns, rows }
 }
 

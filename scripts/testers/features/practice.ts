@@ -1,3 +1,5 @@
+import { SOLUTIONS as TYPESCRIPT } from '../../solutions/drivers/typescript'
+import { SQL_SOLUTIONS } from '../../solutions/sql'
 import { same, shows } from '../check'
 import type { Feature } from '../visit'
 
@@ -21,6 +23,7 @@ export const practice: Feature = {
     const main = page.getByRole('main')
     const editor = page.getByLabel(/^Code editor/)
     const language = page.getByLabel('Language')
+    const sql = page.getByLabel('SQL query')
     const submit = page.getByRole('button', { name: 'Submit', exact: true })
 
     await check('Asha finds Pair Sum by searching and opens it', async () => {
@@ -68,12 +71,45 @@ export const practice: Feature = {
       await page.getByRole('navigation', { name: 'Topics' }).getByRole('link', { name: /^More cases/ }).click()
       await main.getByRole('link', { name: 'Close the loss-making centre?', exact: true }).waitFor()
     })
-    await check('A SQL problem opens with its tables and editor, and says that SQL can’t run (the service is out of reach here)', async () => {
+    await check('Every TypeScript solution we have passes every case', async () => {
+      for (const [id, code] of Object.entries(TYPESCRIPT)) {
+        await asha.go(`/practice/${id}`)
+        await language.selectOption('TypeScript')
+        await editor.fill(code)
+        await submit.click()
+        await shows(main, /Accepted (\d+) of \1 cases passed/)
+      }
+    })
+    await check('In TypeScript, a syntax error says its line and an endless loop is stopped', async () => {
+      await editor.fill('function countLandBlocks(field: number[][]): number {\n  return (1\n}')
+      await submit.click()
+      await shows(main, "Line 3: ')' expected.")
+      await editor.fill('function countLandBlocks(field: number[][]): number {\n  while (true) {}\n}')
+      await submit.click()
+      await shows(main, 'Time limit exceeded')
+    })
+    await check('Every SQL solution is accepted on the visible and the hidden rows', async () => {
       await asha.go('/practice?type=sql')
       await main.getByRole('link', { name: 'Shortlisted Companies', exact: true }).click()
       await shows(main, 'Expected output')
-      await page.getByLabel('SQL query').waitFor()
-      await shows(main, 'SQL can’t run right now')
+      for (const [id, query] of Object.entries(SQL_SOLUTIONS)) {
+        await asha.go(`/practice/sql/${id}`)
+        await sql.fill(query)
+        await submit.click()
+        await shows(main, 'Hidden rows Matches')
+      }
+    })
+    await check('A wrong query shows what it returned, a mistake shows SQLite’s message, and an endless one is stopped', async () => {
+      const run = page.getByRole('button', { name: 'Run', exact: true })
+      await sql.fill('SELECT name FROM students')
+      await run.click()
+      await shows(main, 'Your query returns 1 column. The answer has 3: name, branch, package_lpa.')
+      await sql.fill('SELECT nam FROM students')
+      await run.click()
+      await shows(main, 'no such column: nam')
+      await sql.fill('WITH RECURSIVE t(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM t) SELECT COUNT(*) FROM t')
+      await run.click()
+      await shows(main, 'Time limit exceeded')
     })
   },
 }

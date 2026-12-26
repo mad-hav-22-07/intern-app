@@ -4,7 +4,7 @@ import { javascriptDriver } from './javascript'
 import { cppDriver } from './cpp'
 import { javaDriver } from './java'
 import { goDriver, goJudge0, goStarter } from './go'
-import { typescriptDriver, typescriptJudge0, typescriptStarter } from './typescript'
+import { typescriptStarter } from './typescript'
 import { csharpDriver, csharpJudge0, csharpStarter } from './csharp'
 import { rustDriver, rustJudge0, rustStarter } from './rust'
 
@@ -123,9 +123,9 @@ export const LANG_SPECS = [
   {
     id: 'typescript',
     label: 'TypeScript',
-    judge0: typescriptJudge0,
     highlightAs: 'javascript',
-    build: typescriptDriver,
+    // Wrapped after its types are off. See `compileTypeScript.ts`.
+    build: javascriptDriver,
     starter: typescriptStarter,
   },
   {

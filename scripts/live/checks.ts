@@ -225,12 +225,12 @@ export async function judge({ check, open }: LiveVisit) {
     await solve(submit)
     await shows(main(page), /Accepted (\d+) of \1 cases passed/)
   })
-  await check('A SQL query does too', async () => {
+  await check('A SQL query runs in the browser itself, under the security rules', async () => {
     await divya.go('/practice/sql/sq-shortlisted-companies')
     await page.getByLabel('SQL query').fill(SQL_SOLUTIONS['sq-shortlisted-companies'])
     await solve(submit)
   })
-  await check('JavaScript runs in the browser itself, under the security rules', async () => {
+  await check('JavaScript does too', async () => {
     await divya.go('/practice/cp-pair-sum')
     await page.getByLabel('Language').selectOption('JavaScript')
     await page.getByLabel(/^Code editor/).fill(SOLUTIONS['cp-pair-sum'].javascript!)

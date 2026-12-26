@@ -12,6 +12,9 @@ export default defineConfig({
   },
   // Live, each file is a call to Lambda, which runs only 40 at once. So tiny files are joined.
   build: { rollupOptions: { output: { experimentalMinChunkSize: 5000 } } },
+  // `src/lib/engine.ts` imports the worker files, so they are modules. Tree-shaking drops arguments that TypeScript's
+  // compiler needs, and it then fails on every program.
+  worker: { format: 'es', rollupOptions: { treeshake: false } },
   server: {
     // Not `localhost`: on some machines that listens on IPv6 only and Chrome can't reach it.
     host: '127.0.0.1',

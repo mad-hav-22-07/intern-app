@@ -303,7 +303,7 @@ test('before the clock starts, a student hears that only JavaScript runs, and wh
   service.down = true
   const router = createMemoryRouter([{ path: '/', element: <CodingRound round={round} challenge={challenge} /> }])
   render(<RouterProvider router={router} />)
-  expect(screen.getByRole('status').textContent).toMatch(/^Only JavaScript runs right now.*Bala Iyer/)
+  expect(screen.getByRole('status').textContent).toMatch(/^Only JavaScript and TypeScript run right now.*Bala Iyer/)
   await click('Start')
   expect(screen.getByLabelText<HTMLSelectElement>('Language').value).toBe('javascript')
   expect(screen.queryByRole('status')).toBeNull()
