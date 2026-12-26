@@ -1,6 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import type { Page, Route } from 'playwright-core'
 import type { Thread } from '@shared/contracts/forum'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { gone, lacks, Mismatch, PATIENCE_MS, same, shows } from '../check'
 import { PHONE, type Feature } from '../visit'
 
@@ -158,7 +159,7 @@ export const missingFiles: Feature = {
       const { score } = (await asha.api('GET', `/forum/posts/${id}`)).json<Thread>().post
       same(score, 1, 'score of the post:')
     })
-    await check('A reply from the interviewer or the assistant arrives before the page reloads, and the chat is still there', async () => {
+    await check(`A reply from ${INTERVIEWS_OPEN ? 'the interviewer or ' : ''}the assistant arrives before the page reloads, and the chat is still there`, async () => {
       const again = await open('asha')
       const its = again.page
       const press = (name: string) => its.getByRole('button', { name, exact: true }).click()
@@ -177,17 +178,19 @@ export const missingFiles: Feature = {
         await its.unrouteAll()
       }
 
-      await again.go('/mock-interview?role=quant')
-      await go('Open Probability round')
-      await press('Start interview')
-      await its.getByRole('textbox').fill('I would say that it takes 4 flips')
-      await leaveDuring('**/api/interviews/*/turns', () => press('Send answer'), 'Friends')
-      await go('Mock interviews')
-      await go('Continue Probability round')
-      await shows(its.getByRole('main'), 'Question 1 of 3, follow-up')
-      same(await its.getByRole('textbox').inputValue(), '', 'the box is')
+      if (INTERVIEWS_OPEN) {
+        await again.go('/mock-interview?role=quant')
+        await go('Open Probability round')
+        await press('Start interview')
+        await its.getByRole('textbox').fill('I would say that it takes 4 flips')
+        await leaveDuring('**/api/interviews/*/turns', () => press('Send answer'), 'Friends')
+        await go('Mock interviews')
+        await go('Continue Probability round')
+        await shows(its.getByRole('main'), 'Question 1 of 3, follow-up')
+        same(await its.getByRole('textbox').inputValue(), '', 'the box is')
+      }
 
-      await go('Assistant')
+      await again.go('/assistant?role=quant')
       await its.getByRole('textbox').fill('What are the rounds at Optiver?')
       await leaveDuring('**/api/assistant', () => press('Send'), 'Competitions')
       await go('Assistant')
@@ -232,12 +235,10 @@ export const missingFiles: Feature = {
       await page.getByRole('button', { name: 'Reload', exact: true }).click()
       await opens(page, 'Competitions')
     })
-    await check('In an interview she opens the tour and its file is refused. The interview stays as it was', async () => {
+    await check('In the middle of a case she opens the tour and its file is refused. The case stays as it was', async () => {
       const chitra = await open('chitra')
       const its = chitra.page
-      await chitra.go('/mock-interview')
-      await its.getByRole('link', { name: /^Open / }).first().click()
-      await its.getByRole('link', { name: 'Use the fixed questions' }).click()
+      await chitra.go('/practice/case/pc-chai-on-campus')
       await its.getByRole('textbox').fill('Half an answer')
       const loads = countLoads(its)
       await refuseFile(its, 'TourSteps', Infinity)

@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import type { Locator, Page } from 'playwright-core'
 import type { ForumPost } from '@shared/contracts/forum'
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import { same } from '../check'
 import type { Feature } from '../visit'
 
@@ -69,18 +70,20 @@ export const phoneKeyboard: Feature = {
       await chitra.go(`/forum/${post.id}`)
       await isClear(page, page.getByLabel('Write a comment'), button('Comment'))
     })
-    await check('She sees “Send answer” in an interview', async () => {
-      await chitra.go('/mock-interview?role=quant')
-      await main.getByRole('link', { name: 'Open Probability round', exact: true }).tap()
-      await button('Start interview').tap()
-      await isClear(page, page.getByRole('textbox'), button('Send answer'))
-    })
-    await check('She sees “Next question” in a round with fixed questions', async () => {
-      await chitra.go('/mock-interview?role=sde')
-      await main.getByRole('link', { name: 'Open DSA round', exact: true }).tap()
-      await main.getByRole('link', { name: 'Use the fixed questions', exact: true }).tap()
-      await isClear(page, page.getByRole('textbox'), button('Next question'))
-    })
+    if (INTERVIEWS_OPEN) {
+      await check('She sees “Send answer” in an interview', async () => {
+        await chitra.go('/mock-interview?role=quant')
+        await main.getByRole('link', { name: 'Open Probability round', exact: true }).tap()
+        await button('Start interview').tap()
+        await isClear(page, page.getByRole('textbox'), button('Send answer'))
+      })
+      await check('She sees “Next question” in a round with fixed questions', async () => {
+        await chitra.go('/mock-interview?role=sde')
+        await main.getByRole('link', { name: 'Open DSA round', exact: true }).tap()
+        await main.getByRole('link', { name: 'Use the fixed questions', exact: true }).tap()
+        await isClear(page, page.getByRole('textbox'), button('Next question'))
+      })
+    }
     await check('She sees “Send” when she asks the assistant', async () => {
       await chitra.go('/assistant')
       await isClear(page, main.getByRole('textbox'), button('Send'))

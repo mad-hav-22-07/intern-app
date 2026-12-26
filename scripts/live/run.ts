@@ -10,8 +10,10 @@ import type { Db } from '../../api/src/db/client'
 import { indiaDay } from '../../api/src/day'
 import { checkCaller, stackOutputs, Stop } from '../../infra/aws'
 import { REGION, SITE_HOST } from '../../infra/settings'
+import { INTERVIEWS_OPEN } from '../../shared/interviewsOpen'
 import { explain } from '../testers/check'
 import { challengeStart } from '../testers/features/challengeStart'
+import { closedInterviews } from '../testers/features/closedInterviews'
 import { forum } from '../testers/features/forum'
 import { mockExam } from '../testers/features/mockExam'
 import { privacy } from '../testers/features/privacy'
@@ -158,6 +160,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
       run('Assistant', checks.assistant),
       run('Competitions', checks.competitions),
       run('Coding problems', checks.judge),
+      ...(INTERVIEWS_OPEN ? [] : [run(closedInterviews.name, closedInterviews.run)]),
     ])
     const inTurn = async () => {
       await run(forum.name, forum.run)
@@ -195,7 +198,7 @@ async function tryEverything({ site, accounts, openDb, recordFile, isLive }: Wor
   console.log(`\nNot checked:
   The emailed code. Create an account with your own roll number and enter the code you get.
   Coding languages other than Python, SQL and JavaScript.
-  Claude in a mock interview and its review, and Claude's check of a case. Do one of each by hand.
+  ${INTERVIEWS_OPEN ? "Claude in a mock interview and its review, and Claude's check of a case. Do one of each by hand." : "Claude's check of a case. Do one by hand."}
   The tour, both students handing in a challenge, and the page of a finished coding round.`)
   if (!isLive) console.log('  AWS and other sites. This was a rehearsal: Cognito, Claude, the judge, the logos and the contest lists were stand-ins.')
 

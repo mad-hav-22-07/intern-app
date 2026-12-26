@@ -1,3 +1,4 @@
+import { INTERVIEWS_OPEN } from '@shared/interviewsOpen'
 import type { Feature } from '../visit'
 import { admin } from './admin'
 import { assistant } from './assistant'
@@ -6,6 +7,7 @@ import { caseFeedback } from './caseFeedback'
 import { cases } from './cases'
 import { challenge } from './challenge'
 import { challengeStart } from './challengeStart'
+import { closedInterviews } from './closedInterviews'
 import { codingRound } from './codingRound'
 import { competitions } from './competitions'
 import { daily } from './daily'
@@ -40,8 +42,7 @@ export const features: Feature[] = [
   caseFeedback,
   mockExam,
   codingRound,
-  mockInterview,
-  interviewer,
+  ...(INTERVIEWS_OPEN ? [mockInterview, interviewer] : [closedInterviews]),
   blueBook,
   assistant,
   competitions,
