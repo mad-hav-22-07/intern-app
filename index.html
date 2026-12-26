@@ -6,6 +6,8 @@
     <!-- `cover` lets the plum bar reach the edges of a phone. `resizes-content` makes an Android keyboard shrink the page, not cover it. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#38242d" />
+    <!-- Only counts while the stylesheet hasn't arrived. After that `color-scheme` in it does. -->
+    <meta name="color-scheme" content="light" />
     <!-- The live site fills this in. On a laptop it stays empty. -->
     <meta name="cognito-client-id" content="" />
     <title>Internship Prep</title>
@@ -52,6 +54,7 @@
         if (chosen === 'dark' || (chosen !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.dataset.theme = 'dark'
           document.querySelector('[name="theme-color"]').content = '#2a1b22'
+          document.querySelector('[name="color-scheme"]').content = 'dark'
         }
       }
     </script>
