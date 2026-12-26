@@ -50,7 +50,7 @@ export function ProblemShell({
   statement: ReactNode
   solver: ReactNode
 }) {
-  const { waiting } = useChallenges()
+  const { waiting, friendRequests } = useChallenges()
   const wide = useWide()
   const [side, setSide] = useState<'problem' | 'code'>('problem')
   useEffect(() => {
@@ -75,8 +75,8 @@ export function ProblemShell({
           </span>
         )}
         <span className="flex-1" />
-        {wide && waiting > 0 && (
-          <Link to="/friends?tab=challenges" className={cn(onDark, 'flex h-8 shrink-0 items-center gap-2 px-2 text-xs')}>
+        {wide && (waiting > 0 || friendRequests > 0) && (
+          <Link to={waiting ? '/friends?tab=challenges' : '/friends'} className={cn(onDark, 'flex h-8 shrink-0 items-center gap-2 px-2 text-xs')}>
             Friends <WaitingCount />
           </Link>
         )}

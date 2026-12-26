@@ -87,6 +87,8 @@ export const challengeUpdates = z.object({
   now: isoTime,
   /** Every challenge that can still change, and those that ended in about the last day. Latest start first. */
   challenges: z.array(challenge),
+  /** How many students wait for an answer to their friend request. */
+  friendRequests: z.number().int(),
 })
 export type ChallengeUpdates = z.infer<typeof challengeUpdates>
 

@@ -16,6 +16,7 @@ type Reply = {
   offset: number
   /** Those that can still change or ended in about the last day, latest start first. */
   challenges: Challenge[]
+  friendRequests: number
 }
 
 export type Live = Reply & {
@@ -37,7 +38,7 @@ export function watchChallenges(
   publish: (live: Live) => void,
   onFail: (error: unknown) => void,
 ) {
-  let latest: Reply = { offset: 0, challenges: [] }
+  let latest: Reply = { offset: 0, challenges: [], friendRequests: 0 }
   let hasReply = false
   let lastDrift = drift()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -66,13 +67,13 @@ export function watchChallenges(
   const { sign, refresh, recheck, stop } = createAsker<Reply>({
     async ask() {
       leaving = new AbortController()
-      const { now, challenges } = await api.get<ChallengeUpdates>('/friends/challenges/updates', leaving.signal, true)
-      return { offset: Date.parse(now) - Date.now(), challenges }
+      const { now, ...rest } = await api.get<ChallengeUpdates>('/friends/challenges/updates', leaving.signal, true)
+      return { offset: Date.parse(now) - Date.now(), ...rest }
     },
-    onReply({ offset, challenges }) {
+    onReply({ offset, ...rest }) {
       // Every reply was on its way for a moment, so the largest offset is the closest one.
       const isSameClock = hasReply && Math.abs(offset - latest.offset) < 2000
-      latest = { offset: isSameClock ? Math.max(offset, latest.offset) : offset, challenges }
+      latest = { offset: isSameClock ? Math.max(offset, latest.offset) : offset, ...rest }
       hasReply = true
       update()
     },

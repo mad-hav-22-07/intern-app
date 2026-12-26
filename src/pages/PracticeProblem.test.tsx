@@ -8,7 +8,7 @@ import PracticeSqlProblem from './PracticeSqlProblem'
 const student = { id: 'asha', rollNo: 'ZZ24B101', targetRoles: ['sde'] }
 const app = { profile: student, done: [], toggleDone: vi.fn() }
 vi.mock('@/context/AppContext', () => ({ useApp: () => app }))
-const live = { waiting: 0 }
+const live = { waiting: 0, friendRequests: 0 }
 vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => live }))
 
 /** Refuses every program but lists its languages, as it really did for days. */

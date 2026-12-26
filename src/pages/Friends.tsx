@@ -28,7 +28,7 @@ export default function Friends() {
 
   const overview = useApi<FriendsOverview>('/friends')
   const challenges = useChallengeList()
-  const { waiting } = useChallenges()
+  const { waiting, refresh } = useChallenges()
   const wide = useWide()
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
@@ -64,7 +64,7 @@ export default function Friends() {
   const add = (
     <>
       {incoming.length > 0 && (
-        <Requests title="Requests for you" requests={incoming} canAccept onChange={overview.reload} />
+        <Requests title="Requests for you" requests={incoming} canAccept onChange={() => Promise.all([overview.reload(), refresh()])} />
       )}
       <section>
         <SectionTitle>Add a friend</SectionTitle>

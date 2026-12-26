@@ -306,9 +306,12 @@ export const listChallenges = (db: Db, me: string) => loadChallenges(db, me)
 
 /** Nothing about a challenge changes more than 27 hours after `startsAt`, so two days also covers how it ended. */
 export async function getChallengeUpdates(db: Db, me: string): Promise<ChallengeUpdates> {
-  const found = await loadChallenges(db, me, gt(challenges.startsAt, new Date(Date.now() - 2 * DAY_MS)))
+  const [found, [requests]] = await Promise.all([
+    loadChallenges(db, me, gt(challenges.startsAt, new Date(Date.now() - 2 * DAY_MS))),
+    db.select({ count: count() }).from(friendships).where(and(eq(friendships.addresseeId, me), eq(friendships.status, 'pending'))),
+  ])
   // Read last, because waiting for a sleeping database can take 30 seconds.
-  return { now: new Date().toISOString(), challenges: found }
+  return { now: new Date().toISOString(), challenges: found, friendRequests: requests.count }
 }
 
 export async function getChallenge(db: Db, me: string, id: string, extraMs = 0): Promise<Challenge> {

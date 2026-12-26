@@ -107,11 +107,11 @@ export function ChallengesProvider({ children }: { children: ReactNode }) {
     [navigate, refresh],
   )
 
-  const { offset = 0, notices = [], waiting = 0, challenges } = live ?? {}
+  const { offset = 0, notices = [], waiting = 0, friendRequests = 0, challenges } = live ?? {}
   const error = live ? null : failure
   return (
     <ChallengesCtx.Provider
-      value={{ challenges, error, offset, notices, waiting, answer, refresh, checkClock, popupSlot, setPopupSlot }}
+      value={{ challenges, error, offset, notices, waiting, friendRequests, answer, refresh, checkClock, popupSlot, setPopupSlot }}
     >
       {/* A screen reader only reads what changes inside something that was there before. */}
       <p role="status" className="sr-only">{said}</p>

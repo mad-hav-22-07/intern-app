@@ -72,10 +72,14 @@ export const friends: Feature = {
       await chitra.page.reload()
       await shows(row(chitra, 'Bala Tester'), '3 days')
     })
-    await check('Asha accepts the request that was waiting for her', async () => {
-      await asha.go('/friends')
+    await check('A number beside Friends tells Asha of the request that waits for her, until she accepts it', async () => {
+      const link = asha.page.getByRole('link', { name: /^Friends/ })
+      await asha.go('/')
+      await shows(link, '1 friend request')
+      await link.click()
       await press(asha, 'Accept Chitra Tester')
       await shows(row(asha, 'Chitra Tester'), '0 days')
+      await link.filter({ hasNotText: 'request' }).waitFor()
     })
     await check('Bala removes Chitra, and neither sees the other any more', async () => {
       await bala.page.getByRole('link', { name: 'Chitra Tester' }).click()

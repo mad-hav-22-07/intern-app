@@ -483,6 +483,15 @@ test('the timer gets the server’s clock and what can still change, and nothing
   expect(JSON.stringify(found)).not.toMatch(/"9\.99"|smail/)
 })
 
+test('the timer counts the requests that wait for me, not those I sent or have answered', async () => {
+  const requests = async (who: Student) => (await who.send('GET', '/api/friends/challenges/updates')).body.friendRequests
+  await asha.send('POST', '/api/friends/requests', { userId: bala.id })
+  await chen.send('POST', '/api/friends/requests', { userId: bala.id })
+  expect([await requests(asha), await requests(bala), await requests(chen)]).toEqual([0, 2, 0])
+  await bala.send('POST', '/api/friends/requests', { userId: asha.id })
+  expect(await requests(bala)).toBe(1)
+})
+
 test('at most 50 requests can wait for an answer, and saying yes to someone still works', async () => {
   const others = await t.db
     .insert(users)

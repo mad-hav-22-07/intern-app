@@ -13,7 +13,7 @@ vi.mock('@/context/AppContext', () => ({
     dailyGoal: 3,
   }),
 }))
-vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ waiting: 2 }) }))
+vi.mock('@/context/ChallengesContext', () => ({ useChallenges: () => ({ waiting: 2, friendRequests: 1 }) }))
 
 beforeAll(() => {
   window.scrollTo = () => {}
@@ -41,7 +41,7 @@ test('on a phone the pages are behind Menu, and the role and what waits are besi
   open()
   expect(menu()).toBeNull()
   expect(screen.getByRole('button', { name: /Preparing for/ }).textContent).toContain('Quant')
-  expect(button().textContent).toContain('2')
+  expect(button().textContent).toContain('2 challenges to answer or start, 1 friend request')
 
   await userEvent.click(button())
   await userEvent.click(within(menu()!).getByRole('link', { name: 'Practice' }))
