@@ -10,7 +10,8 @@ function tokens(selector: string): Record<string, string> {
 }
 
 const light = tokens(':root')
-const themes = { light, dark: { ...light, ...tokens(":root[data-theme='dark']") } }
+const dark = { ...light, ...tokens(":root[data-theme='dark']") }
+const themes = { light, dark, 'dark, in a menu or dialog': { ...dark, ...tokens(":root[data-theme='dark'] .shadow-float") } }
 
 type Rgb = [number, number, number]
 
@@ -47,12 +48,13 @@ const USED_ON: Record<string, string[]> = {
   danger: ['bg', 'surface', 'surface-2', 'danger/8', 'danger/14'],
   'accent-fg': ['accent', 'accent-dim'],
   'mark-fg': ['mark'],
-  'correct-fg': ['correct'],
+  'correct-fg': ['correct-fill'],
   'nav-ink': ['nav', 'nav-2', 'nav-on', 'nav-line/60'],
   'nav-muted': ['nav', 'nav-2'],
   // On `nav-on` it is only an icon.
   'nav-accent': ['nav'],
   'nav-correct': ['nav'],
+  'nav-low-fg': ['nav-low'],
   'code-key': ['bg', 'surface', 'surface-2'],
   'code-str': ['bg', 'surface', 'surface-2'],
   'code-num': ['bg', 'surface', 'surface-2'],
@@ -70,9 +72,10 @@ test.each(Object.entries(themes))('%s: every text can be read on what is behind 
 })
 
 test('dark has its own value for everything but these', () => {
-  const same = Object.keys(light).filter((name) => themes.dark[name] === light[name])
+  const same = Object.keys(light).filter((name) => dark[name] === light[name])
   expect(same.sort()).toEqual([
-    'accent', 'accent-fg', 'bar', 'edge', 'keyboard', 'nav-accent', 'nav-correct', 'nav-ink', 'nav-muted', 'paper', 'safe-bottom',
+    'accent', 'accent-fg', 'bar', 'correct-fg', 'edge', 'keyboard', 'nav-accent', 'nav-correct', 'nav-ink', 'nav-muted', 'paper', 'safe-bottom',
+    'tick-white',
   ])
 })
 
@@ -80,6 +83,6 @@ test('the bar a phone draws above the page is as dark as the site’s own', () =
   const page = readFileSync('index.html', 'utf8')
   const code = readFileSync('src/lib/theme.ts', 'utf8')
   expect(/name="theme-color" content="(.+?)"/.exec(page)![1]).toBe(light.nav)
-  expect(/theme-color"]'\)\.content = '(.+?)'/.exec(page)![1]).toBe(themes.dark.nav)
-  expect(/BAR = \{ light: '(.+?)', dark: '(.+?)' \}/.exec(code)!.slice(1)).toEqual([light.nav, themes.dark.nav])
+  expect(/theme-color"]'\)\.content = '(.+?)'/.exec(page)![1]).toBe(dark.nav)
+  expect(/BAR = \{ light: '(.+?)', dark: '(.+?)' \}/.exec(code)!.slice(1)).toEqual([light.nav, dark.nav])
 })

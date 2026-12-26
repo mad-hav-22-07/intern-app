@@ -103,7 +103,7 @@ function Group({
                 onClick={() => toggle(item.id)}
                 className={cn(
                   'grid size-10 place-items-center rounded-lg border text-xs tabular-nums transition-colors duration-150',
-                  isDone ? 'border-correct bg-correct text-correct-fg' : 'border-line hover:border-control hover:bg-surface-2',
+                  isDone ? 'border-correct-fill bg-correct-fill text-correct-fg' : 'border-line hover:border-control hover:bg-surface-2',
                 )}
               >
                 {item.label}

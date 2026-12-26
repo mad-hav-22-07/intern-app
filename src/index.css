@@ -33,6 +33,7 @@
   --color-mark-fg: var(--mark-fg);
   --color-correct: var(--correct);
   --color-correct-soft: var(--correct-soft);
+  --color-correct-fill: var(--correct-fill);
   --color-correct-fg: var(--correct-fg);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
@@ -88,7 +89,7 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f7f5f6;
-  /* The chosen one of a few, lying on `line-soft`, and the box of the tour. */
+  /* The chosen one of a few, lying on `line-soft`. */
   --raised: #ffffff;
   /* Behind company logos, which are drawn for white. The same in both themes. */
   --paper: #ffffff;
@@ -107,8 +108,11 @@
   --mark-fg: #ffffff;
   --correct: #1f7347;
   --correct-soft: rgba(31, 115, 71, 0.08);
+  /* A done box, with `correct-fg` on it. */
+  --correct-fill: #1f7347;
   --correct-fg: #ffffff;
-  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+  --tick-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
+  --tick: var(--tick-white);
   --warn: #8c4a06;
   --danger: #b3261e;
   --selection: #ffd98c;
@@ -153,7 +157,7 @@
 
 /*
  * Dark. `index.html` sets `data-theme` before the first paint, and lib/theme.ts keeps it. The same bark, lit less: what
- * is nearer is lighter, since a shadow can't be seen. `mark`, `correct` and `danger` are light here, so text on them is dark.
+ * is nearer is lighter, since a shadow can't be seen. `mark` is light here, so what is on it is dark.
  */
 :root[data-theme='dark'] {
   --bg: #191216;
@@ -167,14 +171,16 @@
   --muted: #b3a3ab;
   --accent: #f2a81d;
   --accent-dim: #ffbd45;
-  --accent-soft: #3f2e12;
+  --accent-soft: #44301c;
   --accent-fg: #2a1c22;
   --mark: #d8b4c4;
   --mark-soft: rgba(216, 180, 196, 0.12);
   --mark-fg: #2a1c22;
   --correct: #72c598;
   --correct-soft: rgba(114, 197, 152, 0.12);
-  --correct-fg: #12261b;
+  /* Deep, not `correct` itself: a row of done numbers would shine. */
+  --correct-fill: #2c7a50;
+  --correct-fg: #ffffff;
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232a1c22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E");
   --warn: #eda75c;
   --danger: #f4938a;
@@ -197,10 +203,18 @@
   --code-key: #ee9cc3;
   --code-str: #eeb06a;
   --code-num: #8cc4ec;
-  --code-com: #a4939c;
+  --code-com: #ac9ba4;
   --code-selection: rgba(242, 168, 29, 0.14);
 
   color-scheme: dark;
+}
+
+/* A menu, a dialog, a notice or the tour lies in front of cards and the sidebar, so it is lighter than both. */
+:root[data-theme='dark'] .shadow-float {
+  --surface: #33262d;
+  --surface-2: #40313a;
+  --line: #55434d;
+  --line-soft: #251b20;
 }
 
 @media (width < 64rem) {
@@ -345,8 +359,9 @@
     background-image: var(--tick);
   }
   .tick-correct:checked {
-    border-color: var(--correct);
-    background-color: var(--correct);
+    border-color: var(--correct-fill);
+    background-color: var(--correct-fill);
+    background-image: var(--tick-white);
   }
 }
 

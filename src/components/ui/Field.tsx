@@ -116,7 +116,7 @@ export function CheckMark({ checked, tone }: { checked: boolean; tone?: TickTone
       className={cn(
         'grid size-4.5 shrink-0 place-items-center rounded-md border transition-colors duration-150',
         !checked && 'border-control bg-surface',
-        checked && (tone ? 'border-correct bg-correct text-correct-fg' : 'border-mark bg-mark text-mark-fg'),
+        checked && (tone ? 'border-correct-fill bg-correct-fill text-correct-fg' : 'border-mark bg-mark text-mark-fg'),
       )}
     >
       {checked && (
