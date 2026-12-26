@@ -157,13 +157,13 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
 
       <div
         ref={card}
-        className="absolute w-88 rounded-xl bg-surface p-5 shadow-float"
+        className="absolute w-88 rounded-xl bg-raised p-5 shadow-float"
         style={at && { left: at.left, top: at.top }}
       >
         {at && (
           <span
             aria-hidden
-            className={cn('absolute size-3 rotate-45 bg-surface', edge)}
+            className={cn('absolute size-3 rotate-45 bg-raised', edge)}
             style={{ [along]: at.arrow - 6 }}
           />
         )}

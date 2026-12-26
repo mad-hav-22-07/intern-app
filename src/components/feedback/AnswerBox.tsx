@@ -84,7 +84,7 @@ export function AnswerBox({
         <div
           ref={copy}
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 -left-10 right-0 overflow-hidden border border-transparent mix-blend-multiply [scrollbar-gutter:stable]"
+          className="pointer-events-none absolute inset-y-0 -left-10 right-0 overflow-hidden border border-transparent [mix-blend-mode:var(--marker)] [scrollbar-gutter:stable]"
         >
           <div className={cn('relative ml-10 whitespace-pre-wrap break-words px-3.5 py-2 text-sm leading-relaxed text-transparent max-lg:text-[1rem]', NUMBERS)}>
             {piecesOf(value, marks).map(({ text, marked, starts }, i) => {
