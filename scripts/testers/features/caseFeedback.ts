@@ -4,11 +4,24 @@ import type { Me } from '../../../shared/contracts/me'
 import { aiUsage } from '../../../api/src/db/schema'
 import { DAILY } from '../../../src/data/daily'
 import { gone, same, shows } from '../check'
-import type { Feature } from '../visit'
+import { misfits } from '../fits'
+import { PHONE, type Feature, type Person } from '../visit'
 
 const CASE = '/practice/case/pc-chai-on-campus'
 const WRONG_SUM = '10,000 x 40% x 1.5 = 8,000 cups'
 const ANSWER = `Only students buy tea outside the mess.\n${WRONG_SUM}\nSo about 8,000 cups a day.`
+
+const DAY = 86_400_000
+
+/** Moves this person's clock on to the next day whose question is of that kind, and gives the time. */
+async function openDayOf({ page, go }: Person, kind: string) {
+  for (let at = Date.now(); ; at += DAY) {
+    await page.clock.setFixedTime(at)
+    await go('/daily?role=consult')
+    await page.getByRole('heading', { level: 2 }).first().waitFor()
+    if (await page.getByText(`${kind} of the day`).count()) return at
+  }
+}
 
 export const caseFeedback: Feature = {
   name: 'Feedback on a case',
@@ -106,26 +119,26 @@ export const caseFeedback: Feature = {
     await check('The guesstimate of the day is checked too, and is empty when it comes back', async () => {
       const his = bala.page.getByRole('main')
       const box = his.getByRole('textbox', { name: 'Your answer' })
-      const day = 86_400_000
-      let at = Date.now()
-      const openDay = async () => {
-        await bala.page.clock.setFixedTime(at)
-        await bala.go('/daily?role=consult')
-        await box.waitFor()
-      }
-      await openDay()
-      while (!(await his.getByText(/^Guesstimate of the day/).count())) {
-        at += day
-        await openDay()
-      }
+      const at = await openDayOf(bala, 'Guesstimate')
       await box.fill(ANSWER)
       await his.getByRole('button', { name: 'Check my answer' }).click()
       await his.getByRole('button', { name: 'Read the feedback' }).click()
       await shows(his, '10,000 × 40% × 1.5 comes to 6,000, not 8,000.')
-      at += DAILY.consult.length * day
-      await openDay()
+      await bala.page.clock.setFixedTime(at + DAILY.consult.length * DAY)
+      await bala.go('/daily?role=consult')
       same(await box.inputValue(), '', 'his answer the next time:')
       same(await his.getByText('Feedback on your answer').count(), 0, 'old feedback:')
+    })
+    await check('The case of the day is checked too, on a phone, and is not marked down for having no sums', async () => {
+      const chitra = await open('chitra', PHONE)
+      const hers = chitra.page.getByRole('main')
+      await openDayOf(chitra, 'Case')
+      await hers.getByRole('textbox', { name: 'Your answer' }).fill('Profit is revenue less cost.\nI look at cost first, because revenue is flat.')
+      await hers.getByRole('button', { name: 'Check my answer' }).tap()
+      await hers.getByRole('button', { name: 'Read the feedback' }).tap()
+      await shows(hers, 'Needs work Structure, What comes first')
+      same(await hers.getByText('Sums', { exact: true }).count(), 0, 'words about sums:')
+      same(await misfits(chitra.page), [], 'what is wrong with the page:')
     })
     await check('Without a key the page says so, and the case works as before', async () => {
       await bala.page.route('**/api/feedback', (route) => route.fulfill({ json: { on: false, checksLeftToday: 10 } }))

@@ -114,7 +114,7 @@ describe('feedback', () => {
 
 describe('what Claude is told', () => {
   test('the case, our solution and the answer, and nothing about the student', async () => {
-    await app.inject({ method: 'PATCH', url: '/api/me/profile', payload: { cgpa: '8.43' }, headers: { authorization: 'Bearer dev.me23b000' } })
+    await app.inject({ method: 'PATCH', url: '/api/me/profile', payload: { name: 'Meenakshi Raman', cgpa: '8.43' }, headers: { authorization: 'Bearer dev.me23b000' } })
     await post()
     const [request] = sent
     // Haiku 5.5 refuses fields older models took, such as temperature, so the whole list is checked.
@@ -123,7 +123,7 @@ describe('what Claude is told', () => {
     const { prompt, solution, mistakes } = (await caseTexts('Guesstimate'))[CASE]
     const [{ content }] = request.messages
     for (const text of [prompt, ...solution, ...mistakes, ANSWER]) expect(content).toContain(text)
-    expect(JSON.stringify(request)).not.toMatch(/me23b000|smail\.iitm|8\.43/i)
+    expect(JSON.stringify(request)).not.toMatch(/me23b000|smail\.iitm|Meenakshi|Raman|8\.43/i)
   })
 
   test('whether our solution is open', async () => {
