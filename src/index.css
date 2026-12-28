@@ -78,6 +78,9 @@
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
+
+  /* Sets off at once and slows down at the end, without going past it. */
+  --ease-settle: cubic-bezier(0.25, 0.5, 0.25, 1);
 }
 
 /*
@@ -324,6 +327,28 @@
   }
 }
 
+/* A button that gives way a little while it is held down. */
+@utility press {
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    translate 0.15s;
+  &:active {
+    translate: 0 var(--press, 1px);
+  }
+  /* Else a press on its top edge would end above it, and wouldn't count. */
+  &:active::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+  }
+}
+/* Nothing moves beside a running clock or a code editor. components/ui/SlidingMark.tsx asks the same. */
+:root:has([role='timer'], .code-input) {
+  --press: 0px;
+}
+
 /* The chosen one of a few. */
 @utility shadow-card {
   box-shadow: var(--shadow);
@@ -351,21 +376,34 @@
   /* A real checkbox, drawn like `CheckMark` in components/ui/Field.tsx. */
   .tick {
     appearance: none;
+    position: relative;
     flex-shrink: 0;
     width: 1.125rem;
     height: 1.125rem;
     border: 1.5px solid var(--control);
     border-radius: var(--radius-md);
-    background: var(--surface) center / 0.75rem no-repeat;
+    background-color: var(--surface);
     cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .tick::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--tick) center / 0.75rem no-repeat;
+    clip-path: inset(0 100% 0 0);
+  }
+  /* Only on the way in: a tick is drawn, and taken away at once. */
+  .tick:checked::before {
+    clip-path: inset(0);
+    transition: clip-path 0.2s var(--ease-settle);
   }
   .tick:hover {
     border-color: var(--mark);
   }
   @media (width < 64rem) {
-    .tick {
-      position: relative;
-    }
     .tick::after {
       content: '';
       position: absolute;
@@ -375,11 +413,12 @@
   .tick:checked {
     border-color: var(--mark);
     background-color: var(--mark);
-    background-image: var(--tick);
   }
   .tick-correct:checked {
     border-color: var(--correct-fill);
     background-color: var(--correct-fill);
+  }
+  .tick-correct::before {
     background-image: var(--tick-white);
   }
 }
@@ -402,12 +441,31 @@
     display: none;
   }
 
-  /* For things that appear because of a click: a menu, a dialog, an answer. */
+  /* For things that appear because of a click: an answer, a notice. */
   .anim-in {
     animation: rise 0.16s ease-out both;
   }
   .anim-fade {
     animation: fade 0.12s ease-out both;
+  }
+  /* A menu or a dialog. Its `transform-origin` is what opened it. */
+  .anim-open {
+    animation: open 0.16s var(--ease-settle) backwards;
+  }
+  /* The phone's menu. What is in it slides, not the menu itself, which would leave a gap beside it. */
+  .anim-side {
+    animation: fade 0.12s ease-out backwards;
+  }
+  .anim-side > * {
+    animation: side 0.2s var(--ease-settle) backwards;
+  }
+  /* Another page. `Shell` decides when. */
+  .anim-page {
+    animation: page 0.24s var(--ease-settle) backwards;
+  }
+  /* A tick that says something has just been solved. */
+  .anim-draw {
+    animation: draw 0.26s var(--ease-settle) backwards;
   }
 
   .skeleton {
@@ -435,6 +493,51 @@
   }
 }
 
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes side {
+  from {
+    transform: translateX(-1rem);
+  }
+}
+
+@keyframes page {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* What a line like "Your code" opens. The two editor pages and a coding round are outside #content, so not there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    #content details {
+      interpolate-size: allow-keywords;
+    }
+    #content details::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 0.2s var(--ease-settle),
+        content-visibility 0.2s allow-discrete;
+    }
+    #content details[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
 /* The roles beside the sign-in form. Twice round, then still. */
 .lit-in-turn {
   color: var(--nav-ink);
@@ -453,11 +556,16 @@
 }
 
 /* For the moment in which lib/theme.ts changes the theme. */
-:root[data-switching] * {
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
   transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --press: 0px;
+  }
   *,
   *::before,
   *::after {

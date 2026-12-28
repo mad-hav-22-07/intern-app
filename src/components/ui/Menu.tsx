@@ -13,7 +13,7 @@ export function Menu({
   label: string
   trigger: ReactNode
   triggerClass: string
-  /** Where the list sits and how wide it is. */
+  /** Where the list sits, how wide it is, and its corner or side beside the button, such as `origin-top`. */
   panelClass: string
   className?: string
   children: ReactNode
@@ -60,7 +60,7 @@ export function Menu({
       {open && (
         <div
           className={cn(
-            'anim-fade absolute z-40 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float',
+            'anim-open absolute z-40 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float',
             panelClass,
           )}
           // The chosen item is about to go, and a dialog it opens hands focus back to this button.

@@ -71,7 +71,7 @@ export function ProblemShell({
         </Link>
         {solved && (
           <span className="flex shrink-0 items-center gap-1 text-xs text-nav-correct">
-            <Check className="size-4" /> Solved
+            <Check className={cn('size-4', justSolved && 'anim-draw')} /> Solved
           </span>
         )}
         <span className="flex-1" />
