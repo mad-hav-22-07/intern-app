@@ -15,7 +15,7 @@ import { useApi } from '@/components/friends/useApi'
 import { NoRole } from '@/components/study/NoRole'
 import { AdviceList } from '@/components/ui/AdviceList'
 import { buttonClass } from '@/components/ui/Button'
-import { EmptyState, Missing, PageHeader } from '@/components/ui/Page'
+import { EmptyState, Missing, PageHeader, Skeleton } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
 import { TEST_ADVICE } from '@/data/advice'
@@ -163,6 +163,20 @@ function Group({ title, note, children }: { title: string; note?: string; childr
   )
 }
 
+/** As high as the rows that come in its place, so nothing below moves down. */
+function RowsToCome({ rows }: { rows: number }) {
+  return (
+    <div className="space-y-7" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-11 last:mb-3.5 max-sm:h-23" />
+      ))}
+    </div>
+  )
+}
+
+/** Keeps the line of a note that is still to come. */
+const NO_NOTE = '\u00a0'
+
 function PaperList({ role }: { role: Role }) {
   const { data: exams, error, reload } = useApi<ExamPaper[]>('/exams')
   // Newest first.
@@ -175,15 +189,14 @@ function PaperList({ role }: { role: Role }) {
     title: `${level} coding rounds`,
     papers: rounds.filter((r) => r.difficulty === level).map((round): Paper => ({ kind: 'coding', round })),
   }))
-  const borrowed = exams
-    ? (BORROWED_PAPERS[role.id] ?? []).map((id) => findPaper(exams, id)).filter((p) => p !== undefined)
-    : []
+  const borrowedIds = BORROWED_PAPERS[role.id] ?? []
+  const borrowed = exams ? borrowedIds.map((id) => findPaper(exams, id)).filter((p) => p !== undefined) : []
 
   const group = (title: string, papers: Paper[], isBorrowed = false) => {
     if (!papers.length) return null
     const taken = papers.filter((p) => lastTry(infoOf(p).id)).length
     return (
-      <Group key={title} title={title} note={attempts.data && `${taken} of ${papers.length} taken`}>
+      <Group key={title} title={title} note={attempts.data ? `${taken} of ${papers.length} taken` : NO_NOTE}>
         <ul className="divide-y divide-line-soft">
           {papers.map((p) => (
             <PaperRow key={infoOf(p).id} paper={p} last={lastTry(infoOf(p).id)} borrowed={isBorrowed} />
@@ -207,8 +220,9 @@ function PaperList({ role }: { role: Role }) {
       {exams ? (
         group('Multiple choice', mcqs!)
       ) : (
-        <Group title="Multiple choice">
-          {error ? <LoadError message={error} onRetry={reload} /> : <RowSkeletons rows={1} />}
+        <Group title="Multiple choice" note={NO_NOTE}>
+          {/* Only Quant has two. */}
+          {error ? <LoadError message={error} onRetry={reload} /> : <RowsToCome rows={role.id === 'quant' ? 2 : 1} />}
         </Group>
       )}
       {levels.map(({ title, papers }) => group(title, papers))}
@@ -219,6 +233,11 @@ function PaperList({ role }: { role: Role }) {
           action={<Link to="/practice" className={buttonClass('primary')}>Go to Practice</Link>}
           className="mb-8"
         />
+      )}
+      {!exams && !error && borrowedIds.length > 0 && (
+        <Group title="Borrowed from other roles" note={NO_NOTE}>
+          <RowsToCome rows={borrowedIds.length} />
+        </Group>
       )}
       {group('Borrowed from other roles', borrowed, true)}
       <Group title="Before an online test">
