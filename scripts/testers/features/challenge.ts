@@ -137,10 +137,10 @@ export const challenge: Feature = {
       same((await chitra.api('GET', `/attempts/${id}`)).status, 404, 'answer')
       await Promise.all([asha.go(LIST), bala.go(LIST)])
     })
-    await check('A challenge from before answers were saved shows its questions, and says what is missing', async () => {
+    await check('A challenge from before answers were saved shows its score, and says why its questions are missing', async () => {
       await asha.page.getByRole('row').filter({ hasText: '7/8' }).getByRole('link', { name: /^Review/ }).click()
-      await shows(main(asha), 'We have your score, but not what you picked')
-      same(await main(asha).getByRole('list').last().getByRole('listitem').count(), QUESTIONS, 'questions:')
+      await shows(main(asha), 'We have only the score of this paper')
+      await shows(main(asha), '7/8 questions right')
       await asha.go(LIST)
     })
     await check('It is on Bala’s page too, and can’t be taken again', async () => {
