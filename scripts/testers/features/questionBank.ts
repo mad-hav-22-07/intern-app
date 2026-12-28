@@ -60,5 +60,34 @@ export const questionBank: Feature = {
       await asha.save('/me/items', () => page.getByRole('checkbox', { name: title, exact: true }).click())
       await shows(page.getByLabel('Streak'), 'Do one thing today to keep it.')
     })
+    await check('For Quant, picking Medium shows a medium question at once, and its tick reaches a second tab', async () => {
+      await asha.go('/questions?role=quant')
+      await filter('Difficulty').selectOption('Medium')
+      await gone(section.filter({ hasNotText: 'Medium' }), 'headings other than Medium')
+      title = (await rows.first().getAttribute('aria-label'))!
+      const second = await page.context().newPage()
+      await second.goto('/questions?role=quant&difficulty=Medium')
+      const there = second.getByRole('checkbox', { name: title, exact: true })
+      same(await there.isChecked(), false, 'ticked in the second tab:')
+      await asha.save('/me/items', () => rows.first().click())
+      // Chrome says this when she comes back to a tab. A tab opened by a script never loses focus.
+      await second.evaluate("window.dispatchEvent(new Event('focus'))")
+      await second.getByRole('checkbox', { name: title, exact: true, checked: true }).waitFor()
+      await second.close()
+    })
+    await check('Searching for "medium" finds the same ones', async () => {
+      await filter('Difficulty').selectOption('')
+      await filter('Search questions').fill('medium probability')
+      await gone(section.filter({ hasNotText: 'Medium' }).filter({ hasNotText: 'Probability' }), 'other headings')
+      await page.getByRole('checkbox', { name: title, exact: true, checked: true }).waitFor()
+    })
+    await check('A tick that can’t be saved is undone, and she is told', async () => {
+      await page.route('**/api/me/items', (route) => route.abort())
+      const box = page.getByRole('checkbox', { name: (await rows.nth(1).getAttribute('aria-label'))!, exact: true })
+      await box.click()
+      await shows(page.getByRole('alert'), 'A change wasn’t saved, so it was undone')
+      same(await box.isChecked(), false, 'still ticked:')
+      await page.unroute('**/api/me/items')
+    })
   },
 }

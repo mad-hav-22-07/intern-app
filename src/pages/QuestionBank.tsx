@@ -20,7 +20,9 @@ import { useTicks } from '@/lib/useTicks'
 const DIFFICULTIES: BankDifficulty[] = ['Easy', 'Medium', 'Hard']
 
 const plain = (text: string) => text.toLowerCase().replaceAll('’', "'")
-const searchText = new Map(QUESTION_BANK.map((q) => [q.id, plain(`${q.title} ${q.topics.join(' ')} ${q.source}`)]))
+const searchText = new Map(
+  QUESTION_BANK.map((q) => [q.id, plain([q.title, ...q.topics, q.source, q.difficulty, q.note ?? ''].join(' '))]),
+)
 
 /** Memoised, because one tick would otherwise draw every row again. The list hears the tick. */
 const Row = memo(function Row({ q, isDone, showDifficulty }: { q: BankItem; isDone: boolean; showDifficulty: boolean }) {

@@ -93,6 +93,15 @@ test('a search looks through every topic', async () => {
   expect(screen.getByRole('status').textContent).toBe('?q=dice')
 })
 
+test('a search finds the difficulty and the note beside a title too', async () => {
+  open('?q=medium+dice')
+  expect(rows().length).toBeGreaterThan(0)
+  expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => !/^Medium/.test(h.textContent!))).toEqual([])
+  cleanup()
+  open('?role=core&q=texas+instruments')
+  expect(rows().length).toBeGreaterThan(0)
+})
+
 test('finds a title with a curly apostrophe when a straight one is typed', () => {
   open('?role=consult&q=beautyco’s')
   expect(rows()).toHaveLength(1)
