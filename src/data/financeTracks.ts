@@ -164,7 +164,7 @@ const damodaran: StudyTrack = {
   links: [
     { label: 'Class videos and notes', url: 'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/webcastcfonline.htm', kind: 'free' },
   ],
-  groups: trackGroups('dam-cf', (page) => `https://www.stern.nyu.edu/~adamodar/pdfiles/acf4E/webcasttests/session${page}test.pdf`, [
+  groups: trackGroups('dam-cf', (page) => `https://pages.stern.nyu.edu/~adamodar/pdfiles/acf4E/webcasttests/session${page}test.pdf`, [
     {
       title: 'The objective',
       rows: [

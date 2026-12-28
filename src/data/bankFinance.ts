@@ -5,7 +5,7 @@ const stern = (path: string, title: string, topic: string): BankItem => ({
   id: `stern-${path.slice(path.lastIndexOf('/') + 1)}`,
   title,
   source: 'NYU Stern',
-  url: `https://www.stern.nyu.edu/~adamodar/pdfiles/${path}.pdf`,
+  url: `https://pages.stern.nyu.edu/~adamodar/pdfiles/${path}.pdf`,
   difficulty: 'Medium',
   topics: [topic],
   roles: ['finance'],

@@ -143,7 +143,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Interviewing for quantitative research and modelling',
-    url: 'https://www.twosigma.com/careers/interviewing-at-two-sigma/interviewing-for-quantitative-research-modeling/',
+    url: 'https://www.twosigma.com/interviewing-for-quantitative-research-modeling/',
     source: 'Two Sigma',
     date: '2026-10',
     kind: 'guide',
@@ -203,7 +203,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Machine learning portfolio projects',
-    url: 'https://datatalks.club/podwiki/wiki/machine-learning-portfolio-projects/',
+    url: 'https://datatalks.club/wiki/machine-learning-portfolio-projects',
     source: 'DataTalks.Club',
     date: '2026-09',
     kind: 'advice',
@@ -593,7 +593,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Technical interviews for engineers',
-    url: 'https://targetjobs.co.uk/career-sectors/engineering/284813-technical-interviews-for-graduate-engineering-jobs',
+    url: 'https://targetjobs.co.uk/careers-advice/engineering/technical-interviews-graduate-engineering-jobs',
     source: 'TARGETjobs',
     date: '2025-05',
     kind: 'advice',
@@ -1455,7 +1455,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Intuit software intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1IiA6nFn8jalFLeGnftYP1UprOxHzDFSt',
+    url: 'https://drive.google.com/file/d/1IiA6nFn8jalFLeGnftYP1UprOxHzDFSt/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1464,7 +1464,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Roku machine learning intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1aoEqfJvshStgz4dWZurEFATK6yb1pAUm',
+    url: 'https://drive.google.com/file/d/1aoEqfJvshStgz4dWZurEFATK6yb1pAUm/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1473,7 +1473,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Zepto data science intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=12NhUF6ycx4BZRlaiU01dcWvLBlbw3gwc',
+    url: 'https://drive.google.com/file/d/12NhUF6ycx4BZRlaiU01dcWvLBlbw3gwc/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1482,7 +1482,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Johnson & Johnson data science, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1iXmRJDIHuLozaeBdMWz21wuKt_ak6Bd6',
+    url: 'https://drive.google.com/file/d/1iXmRJDIHuLozaeBdMWz21wuKt_ak6Bd6/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1491,7 +1491,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'EXL AI engineer, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1nYcTk7dkoV_HjxQiqTRpGopU2siAU-5i',
+    url: 'https://drive.google.com/file/d/1nYcTk7dkoV_HjxQiqTRpGopU2siAU-5i/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1500,7 +1500,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Danone operations intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=12GE_01I-wDuEWoNU8SIW1BfDA63M17d8',
+    url: 'https://drive.google.com/file/d/12GE_01I-wDuEWoNU8SIW1BfDA63M17d8/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1509,7 +1509,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Texas Instruments digital intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1Bt9Y4T7A7ViY_wRqYS3XTJ9FcUrjA2PX',
+    url: 'https://drive.google.com/file/d/1Bt9Y4T7A7ViY_wRqYS3XTJ9FcUrjA2PX/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1518,7 +1518,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Texas Instruments analog intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1Vn3PJFoiGLvHzxehpi7cVEglWmoQyKcO',
+    url: 'https://drive.google.com/file/d/1Vn3PJFoiGLvHzxehpi7cVEglWmoQyKcO/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1527,7 +1527,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Qualcomm systems intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1tWfubenl0m0bJa1uvLrY-GmFWkza61MG',
+    url: 'https://drive.google.com/file/d/1tWfubenl0m0bJa1uvLrY-GmFWkza61MG/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1536,7 +1536,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Tata Steel manufacturing intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1ukWlgntrTaZkvH6YT-wwxpb4i2lUcUOR',
+    url: 'https://drive.google.com/file/d/1ukWlgntrTaZkvH6YT-wwxpb4i2lUcUOR/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1545,7 +1545,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Eaton power electronics intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1tGI3uHlLFJEr_r2GLEBHFXf5JcdEgA8f',
+    url: 'https://drive.google.com/file/d/1tGI3uHlLFJEr_r2GLEBHFXf5JcdEgA8f/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1554,7 +1554,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Godrej Properties civil intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1JHVhLLMS9xrP7ulYwm3TmLH7HjyQEaAu',
+    url: 'https://drive.google.com/file/d/1JHVhLLMS9xrP7ulYwm3TmLH7HjyQEaAu/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: [],
@@ -1789,7 +1789,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'How to describe project experience',
-    url: 'https://www.mtu.edu/career/students/resumes-letters/resumes/examples/docs/project-experience-descriptions.pdf',
+    url: 'https://www.mtu.edu/career/students/resumes-letters/examples/docs/project-experience-descriptions.pdf',
     source: 'Michigan Tech career services',
     kind: 'guide',
     companies: [],
@@ -1834,7 +1834,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Guidelines for simulation projects',
-    url: 'https://epsem.upc.edu/en/student-office/registrar/thesis-procedure/simulation_guidelines_english.pdf',
+    url: 'https://epsem.upc.edu/en/studies/thesis-procedure/simulation_guidelines_english.pdf',
     source: 'Universitat Politecnica de Catalunya',
     kind: 'guide',
     companies: [],
@@ -1870,7 +1870,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Engineering interview questions',
-    url: 'https://www.colorado.edu/engineering/interviewing',
+    url: 'https://www.colorado.edu/engineering/engineering-career-hub/interviewing-negotiation',
     source: 'University of Colorado Boulder',
     kind: 'questions',
     companies: [],
@@ -1888,7 +1888,7 @@ export const GENERAL: WriteUp[] = [
   },
   {
     title: 'Group tasks explained',
-    url: 'https://kent.ac.uk/ces/sk/teamwork.html',
+    url: 'https://student.kent.ac.uk/careers/making-applications/assessment-centres/tasks',
     source: 'University of Kent careers',
     kind: 'guide',
     companies: [],
