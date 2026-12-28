@@ -46,7 +46,7 @@ function Row({
       <div className="w-40 shrink-0 text-xs tabular-nums max-sm:w-auto">
         <p className="text-sm">{istDate(c.startsAt)}, {istTime(c.startsAt)}</p>
         <p className={cn('mt-0.5', soon ? 'font-medium text-warn' : 'text-muted')}>
-          {running ? 'Running now' : soon ? `${c.timeLabel} ${relativeLabel(c.startsAt).toLowerCase()}` : c.timeLabel}
+          {running ? 'Running now' : soon ? `${c.timeLabel} ${relativeLabel(c.startsAt).toLowerCase().replaceAll(' ', '\u00a0')}` : c.timeLabel}
         </p>
       </div>
       <div className="min-w-0 flex-1 wrap-anywhere">
@@ -54,7 +54,7 @@ function Row({
           <a href={c.url} target="_blank" rel="noopener noreferrer" className="tap font-medium hover:underline">
             {c.title}
           </a>
-          {c.projected && <span className="ml-2 inline-block text-xs text-muted">Expected date</span>}
+          {c.projected && <span className="ml-2 inline-block text-xs text-muted max-sm:ml-0 max-sm:block">Expected date</span>}
         </p>
         <p className="mt-0.5 text-xs text-muted">{facts.filter(Boolean).join(' · ')}</p>
         {c.prize && <p className="mt-0.5 text-xs">Prize: {c.prize}</p>}
