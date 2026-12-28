@@ -128,7 +128,11 @@ function AttemptTable({ rows }: { rows: Row[] }) {
             <tr key={a.id}>
               <Td main>
                 <p className="truncate font-medium" title={a.title}>{a.title}</p>
-                {a.opponent && <p className="truncate text-xs text-muted">Challenge with {a.opponent}</p>}
+                {a.opponent && (
+                  <p className="wrap-anywhere text-xs text-muted lg:truncate" title={a.opponent}>
+                    Challenge with {a.opponent}
+                  </p>
+                )}
               </Td>
               <Td label="Finished" className="tabular-nums text-muted first-letter:uppercase">{finished}</Td>
               <Td label="Score" className="tabular-nums">
