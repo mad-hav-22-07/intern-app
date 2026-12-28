@@ -67,6 +67,22 @@ export const indiaBix = (
   roles,
 })
 
+export const cses = (
+  n: number,
+  title: string,
+  difficulty: BankDifficulty,
+  topics: string[],
+  roles: RoleId[] = ['quant', 'sde'],
+): BankItem => ({
+  id: `cses-${n}`,
+  title,
+  source: 'CSES',
+  url: `https://cses.fi/problemset/task/${n}`,
+  difficulty,
+  topics,
+  roles,
+})
+
 const STACK_SITES = {
   quant: { source: 'Quant Stack Exchange', host: 'quant.stackexchange.com' },
   stats: { source: 'Cross Validated', host: 'stats.stackexchange.com' },

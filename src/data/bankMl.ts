@@ -1,5 +1,5 @@
 import type { BankDifficulty, BankItem } from './questionBank'
-import { gate, stack } from './bankHelpers'
+import { gate, mit, ON_COURSE_PAGE, stack } from './bankHelpers'
 
 const deepMl = (n: number, title: string, difficulty: BankDifficulty, topic: string): BankItem => ({
   id: `dml-${n}`,
@@ -26,6 +26,28 @@ const huyen = (
   topics,
   roles: ['aiml'],
   note: 'No answers given',
+})
+
+const sqlCase = (n: number, name: string, difficulty: BankDifficulty, note: string): BankItem => ({
+  id: `8wsql-${n}`,
+  title: `SQL case: ${name}`,
+  source: '8 Week SQL Challenge',
+  url: `https://8weeksqlchallenge.com/case-study-${n}/`,
+  difficulty,
+  topics: ['SQL'],
+  roles: ['aiml', 'sde'],
+  note,
+})
+
+const mlDesign = (page: string, title: string, difficulty: BankDifficulty): BankItem => ({
+  id: `hello-ml-${page}`,
+  title,
+  source: 'Hello Interview',
+  url: `https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/${page}`,
+  difficulty,
+  topics: ['Design', 'Machine learning'],
+  roles: ['aiml'],
+  note: 'Sketch your own answer before reading on',
 })
 
 export const ML: BankItem[] = [
@@ -84,4 +106,45 @@ export const ML: BankItem[] = [
   stack('detect-causation', 'stats', '435239/interview-question-if-correlation-doesnt-imply-causation-how-do-you-detect-ca', 'How do you detect causation?', 'Medium', ['Statistics'], ['aiml', 'consult'], 'Have a second method ready for when an A/B test isn’t possible'),
   stack('low-r-squared', 'stats', '277292/data-scientist-interview-question-linear-regression-low-r2-and-what-would-yo', 'Your price model has a very low R-squared. What now?', 'Medium', ['Statistics', 'Machine learning'], ['aiml', 'fmcg'], 'Ask what the model is for before you try to improve it'),
   stack('negative-r-squared', 'stats', '481904/why-can-r2-be-negative-in-linear-regression-interview-question', 'Can R-squared be negative?', 'Medium', ['Statistics'], ['aiml', 'quant'], 'Check the intercept, then think about unseen data'),
+  deepMl(37, 'Calculate Correlation Matrix', 'Medium', 'Linear algebra'),
+  deepMl(50, 'Implement Lasso Regression using ISTA', 'Medium', 'Machine learning'),
+  deepMl(64, 'Implement Gini Impurity Calculation for a Set of Classes', 'Easy', 'Machine learning'),
+  deepMl(77, 'Calculate Performance Metrics for a Classification Model', 'Medium', 'Machine learning'),
+  deepMl(135, 'Implement Early Stopping Based on Validation Loss', 'Easy', 'Machine learning'),
+  deepMl(78, 'Descriptive Statistics Calculator', 'Easy', 'Statistics'),
+  deepMl(56, 'KL Divergence Between Two Normal Distributions', 'Easy', 'Deep learning'),
+  deepMl(109, 'Implement Layer Normalization for Sequence Data', 'Medium', 'Deep learning'),
+  deepMl(113, 'Implement a Simple Residual Block with Shortcut Connection', 'Easy', 'Deep learning'),
+  deepMl(115, 'Implement Batch Normalization for BCHW Input', 'Medium', 'Deep learning'),
+  deepMl(146, 'Momentum Optimizer', 'Easy', 'Deep learning'),
+  deepMl(151, 'Dropout Layer', 'Medium', 'Deep learning'),
+  { id: 'ucb-cs189-midterm-2023', title: 'CS 189 midterm, spring 2023', source: 'UC Berkeley', url: 'https://people.eecs.berkeley.edu/~jrs/189/exam/mids23blank.pdf', difficulty: 'Hard', topics: ['Machine learning'], roles: ['aiml'], note: ON_COURSE_PAGE },
+  { id: 'ucb-cs189-midterm-2024', title: 'CS 189 midterm, spring 2024', source: 'UC Berkeley', url: 'https://people.eecs.berkeley.edu/~jrs/189/exam/mids24blank.pdf', difficulty: 'Hard', topics: ['Machine learning'], roles: ['aiml'], note: ON_COURSE_PAGE },
+  { id: 'ucb-cs189-final-2024', title: 'CS 189 final, spring 2024', source: 'UC Berkeley', url: 'https://people.eecs.berkeley.edu/~jrs/189/exam/finals24blank.pdf', difficulty: 'Hard', topics: ['Machine learning'], roles: ['aiml'], note: ON_COURSE_PAGE },
+  { id: 'cmu-10601-practice-1', title: 'Decision trees and nearest neighbours: practice questions', source: 'Carnegie Mellon', url: 'https://www.cs.cmu.edu/~mgormley/courses/10601/handout/exam1_practice_problems.pdf', difficulty: 'Medium', topics: ['Machine learning'], roles: ['aiml'] },
+  { id: 'cmu-10601-practice-2', title: 'Logistic regression and regularisation: practice questions', source: 'Carnegie Mellon', url: 'https://www.cs.cmu.edu/~mgormley/courses/10601/handout/exam2_practice_problems.pdf', difficulty: 'Medium', topics: ['Machine learning'], roles: ['aiml'] },
+  { id: 'cmu-10601-practice-3', title: 'CNNs, RNNs and transformers: practice questions', source: 'Carnegie Mellon', url: 'https://www.cs.cmu.edu/~mgormley/courses/10601/handout/exam3_practice_problems.pdf', difficulty: 'Medium', topics: ['Deep learning'], roles: ['aiml'] },
+  mit('6-867-midterm-2004', '6-867-machine-learning-fall-2006/resources/midterm_f04', 'Regression, noise and feature selection: machine learning midterm', 'Hard', ['Machine learning'], ['aiml'], ON_COURSE_PAGE),
+  mit('6-867-final-2004', '6-867-machine-learning-fall-2006/resources/final_f04', 'SVMs, clustering and mixtures: machine learning final', 'Hard', ['Machine learning'], ['aiml'], ON_COURSE_PAGE),
+  mit('6-034-quiz3-2010', '6-034-artificial-intelligence-fall-2010/resources/mit6_034f10_quiz3_2010', 'Nearest neighbours, decision trees and neural nets by hand', 'Medium', ['Machine learning'], ['aiml']),
+  mit('6-034-quiz4-2010', '6-034-artificial-intelligence-fall-2010/resources/mit6_034f10_quiz4_2010', 'SVMs and boosting by hand', 'Medium', ['Machine learning'], ['aiml']),
+  mit('15-075-exam2', '15-075j-statistical-thinking-and-data-analysis-fall-2011/resources/mit15_075jf11_exam02', 'Estimators, bias and confidence intervals: statistics exam', 'Medium', ['Statistics'], ['aiml', 'quant'], ON_COURSE_PAGE),
+  mit('15-075-exam3', '15-075j-statistical-thinking-and-data-analysis-fall-2011/resources/mit15_075jf11_exam03', 'Hypothesis tests on defects, roulette and hedge funds', 'Medium', ['Statistics'], ['aiml', 'quant'], ON_COURSE_PAGE),
+  mit('15-075-exam4', '15-075j-statistical-thinking-and-data-analysis-fall-2011/resources/mit15_075jf11_exam04', 'Choosing the right test, and regression: statistics exam', 'Medium', ['Statistics'], ['aiml', 'quant']),
+  mit('18-650-pset4', '18-650-statistics-for-applications-fall-2016/resources/problem-set-4', 'Maximum likelihood and the method of moments', 'Hard', ['Statistics'], ['aiml', 'quant']),
+  mit('18-650-pset6', '18-650-statistics-for-applications-fall-2016/resources/problem-set-6', 'Building hypothesis tests from scratch', 'Hard', ['Statistics'], ['aiml', 'quant']),
+  sqlCase(1, 'Danny’s Diner', 'Easy', 'Joins, ranking and a loyalty scheme'),
+  sqlCase(2, 'Pizza Runner', 'Medium', 'Messy columns to clean before you can count'),
+  sqlCase(5, 'Data Mart', 'Medium', 'Did sales change after the new packaging?'),
+  sqlCase(6, 'Clique Bait', 'Medium', 'Build a funnel from page views to purchases'),
+  { id: 'dsah-sql', title: 'Fifteen SQL interview problems', source: 'Data Science Analytical Handbook', url: 'https://moshesham.github.io/Data-Science-Analytical-Handbook/interview-preparation/sql-interview-problems/', difficulty: 'Medium', topics: ['SQL'], roles: ['aiml', 'sde'], note: 'Streaks, retention and funnels, with answers' },
+  { id: 'dsah-analytical-execution', title: 'Engagement on Reels has dropped. Why?', source: 'Data Science Analytical Handbook', url: 'https://moshesham.github.io/Data-Science-Analytical-Handbook/interview-preparation/analytical-execution/', difficulty: 'Medium', topics: ['Product cases'], roles: ['aiml', 'consult'], note: 'Write your own hypotheses before the worked answer' },
+  { id: 'dsah-advanced', title: 'Bandits, network effects and difference in differences', source: 'Data Science Analytical Handbook', url: 'https://moshesham.github.io/Data-Science-Analytical-Handbook/exercises/advanced/', difficulty: 'Hard', topics: ['Statistics', 'SQL'], roles: ['aiml'], note: 'Step-by-step answers below each exercise' },
+  { id: 'kaggle-digits', title: 'Digit Recognizer', source: 'Kaggle', url: 'https://www.kaggle.com/competitions/digit-recognizer', difficulty: 'Easy', topics: ['Machine learning'], roles: ['aiml'], note: 'Start with a plain neural net, then try a CNN' },
+  { id: 'kaggle-disaster-tweets', title: 'Natural Language Processing with Disaster Tweets', source: 'Kaggle', url: 'https://www.kaggle.com/competitions/nlp-getting-started', difficulty: 'Medium', topics: ['Machine learning'], roles: ['aiml'], note: 'Beat a bag-of-words baseline before you try a transformer' },
+  { id: 'kaggle-store-sales', title: 'Store Sales - Time Series Forecasting', source: 'Kaggle', url: 'https://www.kaggle.com/competitions/store-sales-time-series-forecasting', difficulty: 'Medium', topics: ['Machine learning'], roles: ['aiml'], note: 'Validate on the last weeks, not on random rows' },
+  mlDesign('video-recommendations', 'Design a video recommendation system', 'Hard'),
+  mlDesign('harmful-content', 'Design harmful content detection', 'Medium'),
+  mlDesign('bot-detection', 'Design bot detection', 'Medium'),
+  { id: 'huyen-design-exercises', title: 'Machine learning systems design exercises', source: 'Chip Huyen', url: 'https://huyenchip.com/machine-learning-systems-design/exercises.html', difficulty: 'Hard', topics: ['Design', 'Machine learning'], roles: ['aiml'], note: 'No answers given' },
 ]
