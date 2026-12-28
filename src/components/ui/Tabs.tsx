@@ -58,7 +58,7 @@ export function Tabs<T extends string>({
               active ? 'text-ink forced-colors:shadow-card' : 'text-muted hover:text-ink',
             )}
           >
-            <SlidingMark on={active} className="rounded-lg bg-raised shadow-card" />
+            <SlidingMark on={active} className="rounded-lg bg-raised shadow-card forced-colors:hidden" />
             {it.label}
             {it.count !== undefined && (
               <span className="ml-1.5 font-normal tabular-nums text-muted">{it.count}</span>

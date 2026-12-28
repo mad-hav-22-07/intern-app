@@ -23,7 +23,7 @@ export function ThemeChoice({ className }: { className?: string }) {
           key={value}
           className="relative grid cursor-pointer place-items-center rounded-lg py-1 text-xs font-medium text-muted transition-colors duration-150 hover:text-ink has-checked:text-ink forced-colors:has-checked:shadow-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mark max-lg:min-h-11"
         >
-          <SlidingMark on={theme === value} className="rounded-lg bg-raised shadow-card" />
+          <SlidingMark on={theme === value} className="rounded-lg bg-raised shadow-card forced-colors:hidden" />
           <input
             type="radio"
             name={name}
