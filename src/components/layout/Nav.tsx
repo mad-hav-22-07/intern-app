@@ -32,6 +32,7 @@ import { startTour } from '@/components/tour/tour'
 import { Button } from '@/components/ui/Button'
 import { Menu, menuItem } from '@/components/ui/Menu'
 import { Modal } from '@/components/ui/Modal'
+import { SlidingMark, useSlidingMark } from '@/components/ui/SlidingMark'
 import { ThemeChoice } from '@/components/ui/ThemeChoice'
 import { useApp } from '@/context/AppContext'
 import { useRole } from '@/context/useRole'
@@ -99,10 +100,11 @@ function NavRow({ to, label, icon: Icon, also, children }: NavItem & { children?
       aria-current={isPage ? 'page' : isCurrent ? 'true' : undefined}
       className={cn(
         onNav,
-        'flex h-8.5 items-center gap-3 rounded-lg px-2.5 text-sm short:h-7.5 shorter:h-7 max-lg:h-11',
-        isCurrent ? 'bg-nav-on font-semibold text-nav-ink' : 'text-nav-ink hover:bg-nav-line/60',
+        'relative flex h-8.5 items-center gap-3 rounded-lg px-2.5 text-sm short:h-7.5 shorter:h-7 max-lg:h-11',
+        isCurrent ? 'font-semibold text-nav-ink' : 'text-nav-ink hover:bg-nav-line/60',
       )}
     >
+      <SlidingMark on={isCurrent} className="rounded-lg bg-nav-on" />
       <Icon className={cn('size-4 shrink-0', isCurrent ? 'text-nav-accent' : 'text-nav-muted')} />
       <span className="truncate">{label}</span>
       {children}
@@ -175,7 +177,9 @@ const twoAcross = 'max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-1.5 max-sm:*:last
 /** The switcher and the pages it changes, in one panel, so it is clear what a role applies to. */
 function Prepare({ hasSwitcher }: { hasSwitcher: boolean }) {
   return (
-    <div className="-mx-1.5 rounded-xl bg-nav-2 p-1.5">
+    <div className="relative -mx-1.5 p-1.5">
+      {/* Under the mark of the current page, which slides in and out of the panel. */}
+      <span aria-hidden className="absolute inset-0 -z-20 rounded-xl bg-nav-2" />
       {hasSwitcher ? (
         <RoleSwitcher className="mb-1" panelClass="inset-x-0 mt-1 origin-top" />
       ) : (
@@ -190,6 +194,16 @@ function Prepare({ hasSwitcher }: { hasSwitcher: boolean }) {
   )
 }
 
+/** Settles into place when it changes while they look, and not when the page opens. */
+function Settling({ text }: { text: string }) {
+  const [first] = useState(text)
+  return (
+    <span key={text} className={cn(text !== first && 'anim-in')}>
+      {text}
+    </span>
+  )
+}
+
 function StreakPanel() {
   const { streak, dailyGoal, activity } = useApp()
   const cells = heatmap(activity, 14)
@@ -198,7 +212,7 @@ function StreakPanel() {
     <section aria-label="Streak" className="px-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-nav-ink">
         {streak.current > 0 && <Flame className="size-4 text-nav-muted" />}
-        {streak.current > 0 ? `${streak.current}-day streak` : streak.best > 0 ? 'No streak right now' : 'No streak yet'}
+        <Settling text={streak.current > 0 ? `${streak.current}-day streak` : streak.best > 0 ? 'No streak right now' : 'No streak yet'} />
         {streak.best > streak.current && (
           <span className="ml-auto text-2xs font-normal text-nav-muted">Best {streak.best}</span>
         )}
@@ -212,7 +226,7 @@ function StreakPanel() {
               key={c.key}
               title={`${c.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}: ${c.count} done`}
               className={cn(
-                'h-3 flex-1 rounded-xs',
+                'h-3 flex-1 rounded-xs transition-colors duration-300',
                 level === 0 && 'bg-nav-line',
                 level === 1 && 'bg-nav-muted/35',
                 level === 2 && 'bg-nav-muted/65',
@@ -300,11 +314,13 @@ function Account() {
 /** What the sidebar and the phone's menu have in common. `hasSwitcher` is off where the bar above has it. */
 function Contents({ hasSwitcher }: { hasSwitcher: boolean }) {
   const { isAdmin } = useApp()
+  const list = useSlidingMark(usePlace())
   return (
     <>
       <nav
+        ref={list}
         aria-label="Main"
-        className="no-scrollbar -mx-1.5 min-h-0 flex-1 space-y-4.5 overflow-y-auto px-1.5 max-lg:overscroll-contain short:space-y-2 max-sm:space-y-2.5 low:flex-none low:overflow-visible"
+        className="no-scrollbar isolate -mx-1.5 min-h-0 flex-1 space-y-4.5 overflow-y-auto px-1.5 max-lg:overscroll-contain short:space-y-2 max-sm:space-y-2.5 low:flex-none low:overflow-visible"
       >
         <NavRow {...HOME} />
         <Prepare hasSwitcher={hasSwitcher} />
@@ -346,7 +362,7 @@ export function Sidebar() {
  * is where everything it points at is. Give it the address as its `key`, so that a new page closes it.
  */
 export function PhoneMenu({ inBarWithRole = false }: { inBarWithRole?: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<false | 'pressed' | 'tour'>(false)
   const button = useRef<HTMLButtonElement>(null)
 
   const close = () => {
@@ -365,9 +381,9 @@ export function PhoneMenu({ inBarWithRole = false }: { inBarWithRole?: boolean }
       <button
         ref={button}
         type="button"
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-controls="menu"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen((o) => !o && 'pressed')}
         className={cn(onNav, 'flex h-11 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-nav-ink hover:bg-nav-2')}
       >
         {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
@@ -382,14 +398,19 @@ export function PhoneMenu({ inBarWithRole = false }: { inBarWithRole?: boolean }
             id="menu"
             // A link to the page they are on changes no address.
             onClick={(e) => (e.target as Element).closest('a') && setOpen(false)}
-            className="anim-fade fixed bottom-0 left-0 top-(--bar) z-30 flex w-full flex-col gap-2.5 bg-nav px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-1 sm:w-80 sm:pl-[max(0.75rem,env(safe-area-inset-left))] low:scroll-py-4 low:overflow-y-auto low:overscroll-contain"
+            className={cn(
+              // The tour measures what is in it as it opens.
+              open === 'pressed' ? 'anim-side' : 'anim-fade',
+              'fixed bottom-0 left-0 top-(--bar) z-30 flex w-full flex-col gap-2.5 bg-nav px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-1',
+              'sm:w-80 sm:pl-[max(0.75rem,env(safe-area-inset-left))] low:scroll-py-4 low:overflow-y-auto low:overscroll-contain',
+            )}
           >
             <Contents hasSwitcher={!inBarWithRole} />
           </aside>
         </>
       )}
 
-      <TourOpener onOpen={() => setOpen(true)} onClose={close} />
+      <TourOpener onOpen={() => setOpen('tour')} onClose={close} />
     </div>
   )
 }
