@@ -32,13 +32,13 @@ export function useSlidingMark(chosen: string) {
   return box
 }
 
-/** Behind each thing to choose, which is `relative`. Only the one that is `on` shows. */
+/** Behind each thing to choose, which is `relative`. Only the one that is `on` shows. Not in high contrast, which drops backgrounds. */
 export function SlidingMark({ on, className }: { on: boolean; className: string }) {
   return (
     <span
       aria-hidden
       data-mark={on ? 'on' : 'off'}
-      className={cn('absolute inset-0 -z-10 origin-top-left', !on && 'invisible', className)}
+      className={cn('absolute inset-0 -z-10 origin-top-left forced-colors:hidden', !on && 'invisible', className)}
     />
   )
 }
