@@ -2,6 +2,7 @@
  * Opens every link in the question bank, trackers, resources, competitions, and write-ups and guides.
  * Run: npm run check:links, or for one of those: npm run check:links write-up
  */
+import { lookup } from 'node:dns/promises'
 import { readFileSync } from 'node:fs'
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import { STUDY_TRACKS } from '../src/data/quant'
@@ -12,6 +13,8 @@ import { WRITE_UPS } from '../src/data/writeUps'
 const AT_ONCE = 6
 const TIMEOUT_MS = 25_000
 const PAUSE_MS = 400
+/** A site with more links than this shows one of them. */
+const LISTED = 10
 
 // Node gives up on a connection after 250 ms by default, which is too short for slow sites.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000)
@@ -39,9 +42,25 @@ for (const c of competitions) add(`competition "${c.title}"`, c.url)
 for (const w of WRITE_UPS) add(`write-up "${w.title}"`, w.url)
 if (!places.size) throw new Error(`No link is listed under "${only}". Try question, tracker, resource, competition or write-up.`)
 
-type Result = { url: string; status: 'ok' | 'broken' | 'unknown'; detail: string }
+type Result = { url: string; status: 'ok' | 'moved' | 'broken' | 'unknown'; detail: string }
 
-async function check(url: string): Promise<Result> {
+/** Two addresses of one page: with or without https, www, or a slash at the end. */
+const samePage = (a: string, b: string) => {
+  const [from, to] = [a, b].map((url) => {
+    const { host, pathname, search } = new URL(url)
+    return `${host.replace(/^www\./, '')}${decodeURI(pathname).replace(/\/$/, '')}${search}`.toLowerCase()
+  })
+  return from === to
+}
+
+/** Without a connection no site's name is found, and every link would look broken. */
+async function stopIfOffline() {
+  if (await lookup('github.com').catch(() => null)) return
+  console.error('\nThis computer lost its connection, so the check stopped. Connect, then run it again.')
+  process.exit(1)
+}
+
+async function check(url: string, again = true): Promise<Result> {
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -50,14 +69,20 @@ async function check(url: string): Promise<Result> {
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
       },
     })
-    await res.body?.cancel()
-    if (res.ok) return { url, status: 'ok', detail: '' }
+    // Some sites answer 200 and only say in the title that the page is gone.
+    const html = res.headers.get('content-type')?.includes('text/html') ? await res.text() : ''
+    if (!res.bodyUsed) await res.body?.cancel()
+    const title = /<title[^>]*>([^<]*)/i.exec(html)?.[1].trim() ?? ''
+    if (/\b404\b|not found/i.test(title)) return { url, status: 'broken', detail: `says "${title}"` }
+    if (res.ok) return samePage(url, res.url) ? { url, status: 'ok', detail: '' } : { url, status: 'moved', detail: res.url }
     // These mean the page is there but won't talk to a script, or is down for the moment.
     const blocked = [401, 402, 403, 405, 429, 999].includes(res.status) || res.status >= 500
     return { url, status: blocked ? 'unknown' : 'broken', detail: String(res.status) }
   } catch (error) {
     const { name, message, cause } = error as Error & { cause?: { code?: string } }
     const code = cause?.code ?? (name === 'TimeoutError' ? 'timed out' : message)
+    if (code === 'ENOTFOUND') await stopIfOffline()
+    if (again) return check(url, false)
     return { url, status: code === 'ENOTFOUND' ? 'broken' : 'unknown', detail: code }
   }
 }
@@ -80,14 +105,19 @@ const broken = results.filter((r) => r.status === 'broken')
 if (broken.length) console.log(`\nBroken (${broken.length})`)
 for (const r of broken) console.log(`  ${r.detail}  ${r.url}  [${places.get(r.url)}]`)
 
+const moved = results.filter((r) => r.status === 'moved')
+if (moved.length) console.log(`\nMoved (${moved.length}). Open each, then put the new address in our data:`)
+for (const r of moved) console.log(`  ${r.url}\n    -> ${r.detail}  [${places.get(r.url)}]`)
+
 const unknown = Map.groupBy(
   results.filter((r) => r.status === 'unknown'),
   (r) => `${r.detail}  ${new URL(r.url).host}`,
 )
 if (unknown.size) console.log("\nCouldn't check. Open these in a browser:")
 for (const [site, links] of unknown) {
-  console.log(`  ${site}, ${links.length} ${links.length === 1 ? 'link' : 'links'}, such as ${links[0].url}`)
+  console.log(`  ${site}, ${links.length} ${links.length === 1 ? 'link' : 'links'}${links.length > LISTED ? ', such as' : ''}`)
+  for (const r of links.length > LISTED ? links.slice(0, 1) : links) console.log(`    ${r.url}`)
 }
 
-console.log(`\n${results.filter((r) => r.status === 'ok').length} of ${results.length} links opened.`)
+console.log(`\n${results.filter((r) => r.status === 'ok' || r.status === 'moved').length} of ${results.length} links opened.`)
 if (broken.length) process.exitCode = 1

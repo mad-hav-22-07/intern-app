@@ -91,7 +91,7 @@ export const TEST_ADVICE: Advice[] = [
     sources: [
       {
         name: 'Optiver',
-        url: 'https://www.optiver.com/join-us/jobs/8713409002/',
+        url: 'https://www.optiver.com/join-us/jobs/technology/amsterdam/software-engineer-internship-2027-start/',
       },
       { name: 'P&G', url: 'https://www.pgcareers.com/global/en/hiring-faq' },
       ACCENTURE,

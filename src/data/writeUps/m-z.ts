@@ -765,7 +765,7 @@ export const COMPANIES_M_Z: WriteUp[] = [
   },
   {
     title: 'Software engineer internship, 2027 start',
-    url: 'https://www.optiver.com/join-us/jobs/8713409002/',
+    url: 'https://www.optiver.com/join-us/jobs/technology/amsterdam/software-engineer-internship-2027-start/',
     source: 'Optiver',
     kind: 'guide',
     official: true,
@@ -1145,7 +1145,7 @@ export const COMPANIES_M_Z: WriteUp[] = [
   },
   {
     title: 'Salesforce intern 2024',
-    url: 'https://www.geeksforgeeks.org/salesforce-interview-experience--sde--intern--on-campus-2024/',
+    url: 'https://www.geeksforgeeks.org/interview-experiences/salesforce-interview-experience-sde-intern-on-campus-2024/',
     source: 'GeeksforGeeks',
     date: '2024-08',
     kind: 'experience',

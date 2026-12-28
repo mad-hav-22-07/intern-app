@@ -1,5 +1,5 @@
 import type { BankDifficulty, BankItem } from './questionBank'
-import { gate, mit } from './bankHelpers'
+import { cses, gate, mit } from './bankHelpers'
 import type { RoleId } from './roles'
 
 const lc = (
@@ -33,6 +33,39 @@ const cf = (
   topics,
   roles,
   note: `Rated ${rating}`,
+})
+
+const pgExercise = (path: string, title: string, difficulty: BankDifficulty): BankItem => ({
+  id: `pg-${path.slice(path.lastIndexOf('/') + 1)}`,
+  title,
+  source: 'PostgreSQL Exercises',
+  url: `https://pgexercises.com/questions/${path}.html`,
+  difficulty,
+  topics: ['SQL'],
+  roles: ['sde', 'aiml'],
+  note: 'Runs in the browser, with an answer to check against',
+})
+
+const sadServer = (name: string, title: string, difficulty: BankDifficulty, note: string): BankItem => ({
+  id: `sad-${name}`,
+  title,
+  source: 'SadServers',
+  url: `https://sadservers.com/scenario/${name}`,
+  difficulty,
+  topics: ['Debugging'],
+  roles: ['sde'],
+  note,
+})
+
+const lowLevelDesign = (page: string, title: string, difficulty: BankDifficulty): BankItem => ({
+  id: `lld-${page}`,
+  title,
+  source: 'GitHub',
+  url: `https://github.com/ashishps1/awesome-low-level-design/blob/main/problems/${page}.md`,
+  difficulty,
+  topics: ['OOP', 'Design'],
+  roles: ['sde'],
+  note: 'List the classes yourself before reading on',
 })
 
 export const CODING: BankItem[] = [
@@ -303,4 +336,28 @@ export const CODING: BankItem[] = [
   { id: 'hello-quality-cost', title: 'Tell me about a time you made trade-offs between quality and cost', source: 'Hello Interview', url: 'https://www.hellointerview.com/community/questions/quality-cost-tradeoffs/cm5ya8aho0036rfqrlt1bib5t', difficulty: 'Medium', topics: ['Behavioural'], roles: ['sde', 'aiml'], note: 'Say which quality checks you refused to drop, and why' },
   { id: 'hello-unfavourable-solution', title: 'Tell me about a time you gave an unfavourable solution to a problem', source: 'Hello Interview', url: 'https://www.hellointerview.com/community/questions/unfavorable-solution-example/cm6zhdl16000i3b6qalylhfz7', difficulty: 'Medium', topics: ['Behavioural'], roles: ['sde', 'aiml'], note: 'Say why others disliked it, and what you did next' },
   { id: 'hello-project-responsibility', title: 'Tell me about a time you took responsibility for a project', source: 'Hello Interview', url: 'https://www.hellointerview.com/community/questions/project-responsibility/cmo7xs7rh09jz0dadicz4yusa', difficulty: 'Easy', topics: ['Behavioural'], roles: ['sde', 'aiml'], note: 'Pick something unclear or stuck, and show how you moved it' },
+  cses(1083, 'Missing Number', 'Easy', ['Arrays'], ['sde', 'quant']),
+  cses(1094, 'Increasing Array', 'Easy', ['Arrays', 'Greedy'], ['sde', 'quant']),
+  cses(1661, 'Subarray Sums II', 'Medium', ['Hashing', 'Arrays'], ['sde', 'quant']),
+  cses(1662, 'Subarray Divisibility', 'Medium', ['Hashing', 'Arrays'], ['sde', 'quant']),
+  cses(1755, 'Palindrome Reorder', 'Easy', ['Strings'], ['sde', 'quant']),
+  cses(1753, 'String Matching', 'Medium', ['Strings'], ['sde', 'quant']),
+  cses(1732, 'Finding Borders', 'Medium', ['Strings'], ['sde', 'quant']),
+  cses(1619, 'Restaurant Customers', 'Medium', ['Intervals', 'Sorting'], ['sde', 'quant']),
+  cses(1629, 'Movie Festival', 'Medium', ['Intervals', 'Greedy'], ['sde', 'quant']),
+  cses(2168, 'Nested Ranges Check', 'Hard', ['Intervals', 'Sorting'], ['sde', 'quant']),
+  pgExercise('joins/threejoin2', 'Costly bookings: three tables, no subqueries', 'Medium'),
+  pgExercise('aggregates/rankmembers', 'Rank members by hours booked', 'Medium'),
+  pgExercise('aggregates/rollingavg', 'A 15-day rolling average of revenue', 'Hard'),
+  pgExercise('recursive/getdownward', 'Everyone a member recommended, down the chain', 'Hard'),
+  sadServer('saint-john', 'What is writing to this log file?', 'Easy', 'A real Linux server in the browser. No account needed.'),
+  sadServer('bergen', 'Port already in use', 'Easy', 'Needs a free account'),
+  sadServer('capetown', 'Nginx won’t start', 'Medium', 'Needs a free account'),
+  sadServer('manhattan', 'Can’t write to the database', 'Medium', 'Needs a free account'),
+  { id: 'learncpp-chapter-14', title: 'Chapter 14 quiz: writing a class', source: 'Learn C++', url: 'https://www.learncpp.com/cpp-tutorial/chapter-14-summary-and-quiz/', difficulty: 'Easy', topics: ['OOP', 'C and C++'], roles: ['sde', 'quant'] },
+  { id: 'learncpp-chapter-24', title: 'Chapter 24 quiz: what do these derived classes print?', source: 'Learn C++', url: 'https://www.learncpp.com/cpp-tutorial/chapter-24-summary-and-quiz/', difficulty: 'Medium', topics: ['OOP', 'C and C++'], roles: ['sde', 'quant'] },
+  { id: 'hello-amazon-locker', title: 'Design Amazon Locker', source: 'Hello Interview', url: 'https://www.hellointerview.com/learn/low-level-design/problem-breakdowns/amazon-locker', difficulty: 'Easy', topics: ['OOP', 'Design'], roles: ['sde'], note: 'List the classes yourself before reading on' },
+  lowLevelDesign('parking-lot', 'Design a parking lot', 'Easy'),
+  lowLevelDesign('library-management-system', 'Design a library system', 'Medium'),
+  lowLevelDesign('splitwise', 'Design Splitwise', 'Hard'),
 ]

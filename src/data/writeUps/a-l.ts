@@ -234,7 +234,7 @@ export const COMPANIES_A_L: WriteUp[] = [
   },
   {
     title: 'SDE online assessment for students',
-    url: 'https://www.amazon.jobs/content/en/how-we-hire/university/sde-oa',
+    url: 'https://atoz.amazon/en-us/jobs/hiring-process/online-assessment/university/software-development-engineer',
     source: 'Amazon',
     kind: 'practice',
     official: true,
@@ -244,7 +244,7 @@ export const COMPANIES_A_L: WriteUp[] = [
   },
   {
     title: 'Applied Science online assessment for students',
-    url: 'https://amazon.jobs/content/en/how-we-hire/university/applied-science-oa',
+    url: 'https://atoz.amazon/en-us/jobs/hiring-process/online-assessment/university/applied-science',
     source: 'Amazon',
     kind: 'practice',
     official: true,
@@ -767,7 +767,7 @@ export const COMPANIES_A_L: WriteUp[] = [
   },
   {
     title: 'Cisco technical intern, 2025-26 season',
-    url: 'https://drive.google.com/open?id=1BLmqjnhiSK-qeGBzfrpx_8UKa7hMdwA9',
+    url: 'https://drive.google.com/file/d/1BLmqjnhiSK-qeGBzfrpx_8UKa7hMdwA9/view',
     source: "Students' Placement Office, IIT Kanpur",
     kind: 'experience',
     companies: ['Cisco (Software)'],
@@ -1066,7 +1066,7 @@ export const COMPANIES_A_L: WriteUp[] = [
   },
   {
     title: 'Flipkart GRiD 8.0',
-    url: 'https://flipkartearlycareers.hirepro.in/grid8.0.html',
+    url: 'https://mycareernet.co/events/flipkart-earlycareers-grid-8-0/',
     source: 'Flipkart',
     date: '2026-06',
     kind: 'guide',
@@ -1987,7 +1987,7 @@ export const COMPANIES_A_L: WriteUp[] = [
   },
   {
     title: 'LinkedIn summer intern 2023',
-    url: 'https://www.geeksforgeeks.org/linkedin-interview-experience-for-summer-intern-2023/',
+    url: 'https://www.geeksforgeeks.org/interview-experiences/linkedin-interview-experience-for-summer-intern-2023/',
     source: 'GeeksforGeeks',
     date: '2023-07',
     kind: 'experience',

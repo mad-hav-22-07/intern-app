@@ -1,5 +1,5 @@
 import type { BankDifficulty, BankItem } from './questionBank'
-import { mit, mitExams, stack } from './bankHelpers'
+import { cses, mit, mitExams, stack } from './bankHelpers'
 import type { RoleId } from './roles'
 
 const bs = (
@@ -66,16 +66,6 @@ const euler = (n: number, title: string, difficulty: BankDifficulty, topics: str
   topics,
   roles: ['quant'],
   note,
-})
-
-const cses = (n: number, title: string, difficulty: BankDifficulty, topics: string[]): BankItem => ({
-  id: `cses-${n}`,
-  title,
-  source: 'CSES',
-  url: `https://cses.fi/problemset/task/${n}`,
-  difficulty,
-  topics,
-  roles: ['quant', 'sde'],
 })
 
 const knot = (
