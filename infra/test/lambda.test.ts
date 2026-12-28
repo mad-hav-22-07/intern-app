@@ -387,7 +387,7 @@ test('every file the page can ask for arrives whole, with its type, and is kept 
   const [page, scripts, fonts] = [(await send('GET', '/')).body, built('br'), built('identity')]
   const named = [...page.matchAll(/"\/assets\/([^"]+)"/g)].map((m) => m[1])
   expect(named.length).toBeGreaterThan(1)
-  expect(scripts).toEqual(expect.arrayContaining(named))
+  expect([...scripts, ...fonts]).toEqual(expect.arrayContaining(named))
   expect(built('gzip')).toEqual(scripts)
   const types: Record<string, string> = {
     js: 'text/javascript; charset=utf-8',
