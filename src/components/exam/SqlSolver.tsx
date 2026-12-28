@@ -184,7 +184,8 @@ export function SqlSolverPane({
       </p>
       <div
         ref={below}
-        className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 max-lg:shrink-0 max-lg:scroll-mt-14 low:scroll-mt-0 max-lg:overflow-visible"
+        tabIndex={-1}
+        className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 outline-none max-lg:shrink-0 max-lg:scroll-mt-14 low:scroll-mt-0 max-lg:overflow-visible"
       >
         {busy ? (
           <p role="status" className="text-sm text-muted">

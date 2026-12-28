@@ -72,3 +72,20 @@ test('says inside why a save takes long, because the note on the page is behind 
   expect(screen.getByRole('dialog').textContent).not.toContain('starting up')
   vi.useRealTimers()
 })
+
+test('with two open, Escape closes only the one on top', async () => {
+  const user = userEvent.setup()
+  function Two() {
+    const [open, setOpen] = useState(['End the round?', 'Leave this round?'])
+    return open.map((title) => (
+      <Modal key={title} open onClose={() => setOpen((all) => all.filter((t) => t !== title))} title={title}>
+        <button>Stay</button>
+      </Modal>
+    ))
+  }
+  render(<Two />)
+  await user.keyboard('{Escape}')
+  expect(screen.getAllByRole('dialog')).toEqual([screen.getByRole('dialog', { name: 'End the round?' })])
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})

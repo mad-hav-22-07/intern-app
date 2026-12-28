@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { useWhyWaiting, WAITING } from '@/lib/waiting'
 
@@ -9,7 +10,8 @@ import { useWhyWaiting, WAITING } from '@/lib/waiting'
 export function WaitingNote() {
   const why = useWhyWaiting()
   const note = why && WAITING[why]
-  return (
+  // In <body>, because a coding round switches off everything in the page behind it.
+  return createPortal(
     <div
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-(--edge) in-[body:has([aria-modal])]:hidden max-lg:bottom-[calc(5rem+var(--safe-bottom)+var(--keyboard))]"
@@ -20,7 +22,8 @@ export function WaitingNote() {
           <p className="mt-0.5 text-xs leading-relaxed text-muted">{note.text}</p>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -79,7 +82,7 @@ export function AccountFailed({
 }
 
 export function SaveFailed({ message, onClose }: { message: string; onClose: () => void }) {
-  return (
+  return createPortal(
     <div
       role="alert"
       className="anim-in fixed bottom-6 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 max-lg:bottom-[calc(1rem+var(--safe-bottom)+var(--keyboard))] max-sm:max-w-[calc(100vw-1.5rem)] items-start gap-4 rounded-xl border border-danger/30 bg-surface px-4 py-3 shadow-float"
@@ -91,6 +94,7 @@ export function SaveFailed({ message, onClose }: { message: string; onClose: () 
       <Button size="sm" variant="ghost" onClick={onClose}>
         Dismiss
       </Button>
-    </div>
+    </div>,
+    document.body,
   )
 }

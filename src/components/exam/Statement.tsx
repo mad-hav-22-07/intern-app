@@ -41,7 +41,8 @@ export function Statement({
   const [shown, setShown] = useState(0)
 
   return (
-    <section className={cn('scroll-thin min-h-0 overflow-y-auto p-6 max-lg:px-(--edge) max-lg:pb-[calc(1.5rem+var(--safe-bottom))]', className)}>
+    // A click in it has to focus it, or the arrow keys and Page Down would not scroll it.
+    <section tabIndex={-1} className={cn('scroll-thin min-h-0 overflow-y-auto p-6 outline-none max-lg:px-(--edge) max-lg:pb-[calc(1.5rem+var(--safe-bottom))]', className)}>
       <div className="max-w-2xl space-y-7">
         <div>
           <h1 className="text-xl font-semibold">{title}</h1>

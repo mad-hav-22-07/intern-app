@@ -54,7 +54,13 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
   }, [opener])
 
   useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      // With two open, only the one on top.
+      const top = [...document.querySelectorAll('[aria-modal]')].at(-1)
+      if (e.key !== 'Escape' || e.defaultPrevented || top !== panel.current) return
+      e.preventDefault()
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])

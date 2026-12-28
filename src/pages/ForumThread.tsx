@@ -102,8 +102,10 @@ function Thread({ postId }: { postId: string }) {
   const startAnonymous = [post, ...data.comments].some((x) => x.isMine && !x.author)
 
   const addComment = async (input: CommentInput, stop: AbortSignal) => {
+    const from = document.activeElement
     const { id } = await thread.addComment(input, stop)
-    setSent(id)
+    // The new comment takes the focus, unless they went on to something else while a slow server answered.
+    if ([from, document.body].includes(document.activeElement)) setSent(id)
     // As for posts: friends would see this count go up just as an anonymous comment appears.
     if (!input.isAnonymous) logActivity('forum')
   }

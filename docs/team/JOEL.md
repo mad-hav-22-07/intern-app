@@ -47,6 +47,7 @@ others are `break-ui`, `interface-polish`, `secure-coding` and `drizzle-postgres
       28 December this was done in Chrome. What is left is a real phone, Safari and Firefox.
       Done when: nothing overlaps, jumps or looks unfinished.
 - [x] **Keyboard.** Done when: you can sign in, solve a problem and post on the forum without a mouse.
-- [ ] **30 December: check every competition's date again.** Organisers move deadlines. Fix the live site
+- [ ] **30 December: check every competition's date again.** Organisers move deadlines. Also see whether
+      Greenko's form asks for ₹299: its page says both free and paid. Fix the live site
       from the Admin page, and `competitions.json` too, so both agree.
       Done when: every listing on the live site matches its official page that day.

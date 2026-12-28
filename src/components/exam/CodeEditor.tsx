@@ -293,6 +293,9 @@ export function CodeEditor({
           onBlur={() => {
             leaving.current = false
           }}
+          onMouseDown={() => {
+            leaving.current = false
+          }}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"

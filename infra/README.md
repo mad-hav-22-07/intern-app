@@ -140,6 +140,9 @@ For a short time during a release the site may show raw text in place of pages, 
 with it (`invokeMode` in `app-stack.ts`), as from `c563896` to the version after it and back. So release when few people
 are on the site.
 
+When `api/data/questions` has changed, a student in the middle of a paper has to start it again, and a challenge that
+only one friend has finished gives the other one different questions. Release when nobody is in either.
+
 ## When to prepare the account again
 
 Run the command in step 5 again when `permissions-stack.ts` changes, or when another project gets a new network (VPC)

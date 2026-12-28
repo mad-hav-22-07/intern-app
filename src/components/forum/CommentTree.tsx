@@ -172,18 +172,21 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
     if (isSent) block.current!.focus()
   }, [isSent])
 
+  /** A slow reply from the server must not take them away from what they went on to write somewhere else. */
+  const isStillHere = () => document.activeElement === document.body || block.current?.contains(document.activeElement)
+
   const stopReplying = () => {
+    if (isStillHere()) replyButton.current?.focus()
     setReplying(false)
-    replyButton.current?.focus()
   }
   const stopEditing = () => {
+    if (isStillHere()) block.current!.focus()
     setEditing(false)
-    block.current!.focus()
   }
   const remove = async () => {
     await actions.onDelete(comment.id)
     // With replies it stays, but its menu goes.
-    block.current?.focus()
+    if (isStillHere()) block.current?.focus()
   }
 
   const accepted = actions.acceptedId === comment.id

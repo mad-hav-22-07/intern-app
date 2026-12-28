@@ -75,6 +75,9 @@ export function useProctor(active: boolean): ProctorState {
     if (!supported) return false
     try {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      // Escape is also how a keyboard leaves the editor. In Chrome and Edge it then leaves fullscreen only when held.
+      const { keyboard } = navigator as Navigator & { keyboard?: { lock: (keys: string[]) => Promise<void> } }
+      void keyboard?.lock(['Escape']).catch(() => {})
       // Resolving is not the same as being in fullscreen; ask the document.
       return isFullscreen()
     } catch {

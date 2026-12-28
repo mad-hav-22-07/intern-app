@@ -143,7 +143,7 @@ export default function Forum() {
             <>
               {data && data.newPosts > 0 && (
                 <div className="sticky top-[calc(var(--bar)+1.5rem)] z-10 flex h-0 justify-center">
-                  <Button size="sm" className="-translate-y-1/2 shadow-raised" onClick={showNewPosts}>
+                  <Button size="sm" className="-mt-4 shadow-raised max-lg:-mt-5.5" onClick={showNewPosts}>
                     <ArrowUp className="size-3.5" />
                     {data.newPosts} new {data.newPosts === 1 ? 'post' : 'posts'}
                   </Button>

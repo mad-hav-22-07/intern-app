@@ -310,7 +310,15 @@ function Live({
           </div>
 
           <div className="mt-8 flex items-center justify-between gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:gap-2 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-(--edge) max-lg:pb-[calc(0.5rem+var(--safe-bottom))] max-lg:pt-2 low:static low:border-t-0 low:px-0">
-            <Button onClick={() => go(idx - 1)} disabled={idx === 0} className="max-sm:px-3">
+            <Button
+              onClick={() => {
+                // It is about to be switched off, and Button would take the focus back at the next question.
+                if (idx === 1) keepFocus()
+                go(idx - 1)
+              }}
+              disabled={idx === 0}
+              className="max-sm:px-3"
+            >
               <ArrowLeft className="size-4 max-sm:hidden" /> Previous
             </Button>
             {!wide && (

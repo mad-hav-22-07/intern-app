@@ -222,6 +222,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
   }
 
   const low = seconds < 300
+  const isCovered = fullscreenHeld && !proctor.fullscreen
   const flagCount = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
   const submitted = problems.filter((p) => subs[p.id] || unjudged[p.id]).length
   const stateOf = (p: CodingProblem) =>
@@ -233,7 +234,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
       <LeaveGuard title="Leave this round?" sub="Your code and submissions here will be lost, and you will have to start again." />
 
       {/* On an upright phone, what to look at goes on a second line. */}
-      <header className="flex h-12 shrink-0 items-center gap-3 bg-nav px-6 text-nav-ink max-lg:h-auto max-lg:gap-2 max-lg:px-(--edge) max-lg:pb-1 max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] max-sm:flex-wrap max-sm:gap-y-1">
+      <header inert={isCovered} className="flex h-12 shrink-0 items-center gap-3 bg-nav px-6 text-nav-ink max-lg:h-auto max-lg:gap-2 max-lg:px-(--edge) max-lg:pb-1 max-lg:pt-[calc(0.25rem+env(safe-area-inset-top))] max-sm:flex-wrap max-sm:gap-y-1">
         <span className={cn('shrink-0 text-xs font-semibold max-lg:min-w-0 max-lg:flex-1 max-lg:truncate', flagCount > 0 && 'max-sm:hidden')}>
           {round.title}
         </span>
@@ -320,7 +321,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         </button>
       </header>
 
-      <div className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div inert={isCovered} className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* Both stay on the page, so that nothing typed or run is lost. */}
         <div className={!wide && side !== 'problem' ? 'hidden' : 'contents'}>
           <ProblemStatement key={problem.id} problem={problem} index={idx + 1} className="border-line lg:border-r" />
@@ -337,7 +338,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
         </div>
       </div>
 
-      {fullscreenHeld && !proctor.fullscreen && (
+      {isCovered && (
         <div className="absolute inset-0 z-50 grid place-items-center bg-surface-2 p-6">
           <Card className="max-w-sm p-6 text-center">
             <p className="text-base font-semibold">You left fullscreen</p>
@@ -347,7 +348,9 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
             <Button
               variant="primary"
               className="mt-4 w-full"
+              autoFocus
               onClick={async () => {
+                view.current!.focus()
                 // If refused, stop asking, or the overlay would trap them.
                 if (!(await proctor.enter())) setFullscreenHeld(false)
               }}
