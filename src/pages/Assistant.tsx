@@ -171,7 +171,7 @@ export default function Assistant() {
                 type="button"
                 onClick={() => send(example)}
                 disabled={isOver}
-                className="link w-fit text-left text-sm disabled:text-muted disabled:no-underline"
+                className="link w-fit text-left text-sm disabled:text-muted disabled:no-underline max-lg:py-2.5"
               >
                 {example}
               </button>
