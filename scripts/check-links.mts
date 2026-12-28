@@ -2,6 +2,7 @@
  * Opens every link in the question bank, trackers, resources, competitions, and write-ups and guides.
  * Run: npm run check:links, or for one of those: npm run check:links write-up
  */
+import { lookup } from 'node:dns/promises'
 import { readFileSync } from 'node:fs'
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import { STUDY_TRACKS } from '../src/data/quant'
@@ -52,6 +53,13 @@ const samePage = (a: string, b: string) => {
   return from === to
 }
 
+/** Without a connection no site's name is found, and every link would look broken. */
+async function stopIfOffline() {
+  if (await lookup('github.com').catch(() => null)) return
+  console.error('\nThis computer lost its connection, so the check stopped. Connect, then run it again.')
+  process.exit(1)
+}
+
 async function check(url: string, again = true): Promise<Result> {
   try {
     const res = await fetch(url, {
@@ -73,7 +81,8 @@ async function check(url: string, again = true): Promise<Result> {
   } catch (error) {
     const { name, message, cause } = error as Error & { cause?: { code?: string } }
     const code = cause?.code ?? (name === 'TimeoutError' ? 'timed out' : message)
-    if (again && code !== 'ENOTFOUND') return check(url, false)
+    if (code === 'ENOTFOUND') await stopIfOffline()
+    if (again) return check(url, false)
     return { url, status: code === 'ENOTFOUND' ? 'broken' : 'unknown', detail: code }
   }
 }
