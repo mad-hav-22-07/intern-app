@@ -54,7 +54,7 @@ function Row({
           <a href={c.url} target="_blank" rel="noopener noreferrer" className="tap font-medium hover:underline">
             {c.title}
           </a>
-          {c.projected && <span className="ml-2 text-xs text-muted max-sm:ml-0 max-sm:block">Expected, not announced yet</span>}
+          {c.projected && <span className="ml-2 inline-block text-xs text-muted">Expected date</span>}
         </p>
         <p className="mt-0.5 text-xs text-muted">{facts.filter(Boolean).join(' · ')}</p>
         {c.prize && <p className="mt-0.5 text-xs">Prize: {c.prize}</p>}
@@ -103,8 +103,11 @@ export default function Competitions() {
   const problem = [error && `Our listings didn’t load. ${error}`, failed.length > 0 && `${failed.join(' and ')} contests didn’t load.`]
     .filter(Boolean)
     .join(' ')
-  // Saved ids we can't show yet, because the list they belong to hasn't arrived.
-  const waiting = registered.length > mine.length && (loading || Boolean(problem))
+  const leetCodeGuessed = feeds.some((f) => f.status === 'computed')
+  // Saved ids we can't show yet, because the list they belong to hasn't arrived. Others have closed.
+  const waiting = registered.some(
+    (id) => !mine.some((c) => c.id === id) && (loading || (id.startsWith('cf-') ? failed.length > 0 : Boolean(error))),
+  )
 
   const pickDay = (picked: string | null) => {
     setDay(picked)
@@ -207,9 +210,14 @@ export default function Competitions() {
 
       <div className="grid items-start gap-x-14 max-lg:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div>
-          {problem && !loading && (
+          {(problem || leetCodeGuessed) && !loading && (
             <div className="mb-6">
-              <LoadError message={problem} onRetry={refresh} />
+              <LoadError
+                message={[problem, leetCodeGuessed && 'LeetCode’s list didn’t load, so its dates here are from its usual schedule.']
+                  .filter(Boolean)
+                  .join(' ')}
+                onRetry={refresh}
+              />
             </div>
           )}
           {!inCalendar && <div className="[&>section:first-child>h3]:pt-0">{body}</div>}

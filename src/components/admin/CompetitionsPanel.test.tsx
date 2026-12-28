@@ -61,3 +61,15 @@ test('keeps the listing and shows the reason when removing fails', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Only admins can do this.'))
   expect(screen.getByText('Consulting club')).toBeTruthy()
 })
+
+test('removes once, however often it is pressed', async () => {
+  let done = () => {}
+  const del = vi.spyOn(api, 'delete').mockReturnValue(new Promise((resolve) => (done = () => resolve(undefined as never))))
+  render(<CompetitionsPanel />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove Winter case challenge' }))
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Remove' }))
+  expect(del).toHaveBeenCalledTimes(1)
+  done()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  screen.getByText('No open competitions')
+})

@@ -68,12 +68,30 @@ test('a day on the calendar shows what is saved for it, for any role', async () 
 })
 
 test('when one source fails it says which, keeps the rest and can try again', async () => {
-  contests.feeds = [{ status: 'error', label: 'LeetCode' }]
+  contests.feeds = [{ status: 'error', label: 'Codeforces' }]
   open()
-  screen.getByText('LeetCode contests didn’t load.')
+  screen.getByText('Codeforces contests didn’t load.')
   screen.getByRole('link', { name: 'Coding contest' })
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(contests.refresh).toHaveBeenCalled()
+})
+
+test('says where LeetCode’s dates come from when its list didn’t load', () => {
+  contests.feeds = [{ status: 'computed', label: 'LeetCode' }]
+  open()
+  expect(screen.getByRole('alert').textContent).toContain('its dates here are from its usual schedule')
+  screen.getByRole('link', { name: 'Coding contest' })
+})
+
+test('a saved competition that has closed isn’t promised back when Codeforces is down', () => {
+  contests.feeds = [{ status: 'error', label: 'Codeforces' }]
+  registered = [coding.id, 'closed-last-week']
+  const { unmount } = open()
+  expect(screen.queryByText('The rest show up once the listings load.')).toBeNull()
+  unmount()
+  registered = [coding.id, 'cf-4242']
+  open()
+  screen.getByText('The rest show up once the listings load.')
 })
 
 test('a role with nothing open says so and leads to every role', async () => {
