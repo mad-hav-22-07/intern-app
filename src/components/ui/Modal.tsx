@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { isWide } from '@/hooks/useWide'
@@ -27,6 +27,14 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
   const why = useWhyWaiting()
   // Read before the first commit, because an autoFocus field takes focus during it.
   const [opener] = useState(() => document.activeElement)
+
+  // It grows out of the button that opened it. Before the first paint, and only read while it opens.
+  useLayoutEffect(() => {
+    const from = opener?.closest('body *')?.getBoundingClientRect()
+    if (!from?.width) return
+    const { offsetLeft, offsetTop, style } = panel.current!
+    style.transformOrigin = `${from.left + from.width / 2 - offsetLeft}px ${from.top + from.height / 2 - offsetTop}px`
+  }, [opener])
 
   useEffect(() => {
     const el = panel.current
@@ -77,7 +85,7 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
         tabIndex={-1}
         onKeyDown={keepFocusInside}
         className={cn(
-          'anim-in relative flex max-h-[90dvh] w-full flex-col rounded-2xl border border-line bg-surface shadow-float outline-none',
+          'anim-open relative flex max-h-[90dvh] w-full flex-col rounded-2xl border border-line bg-surface shadow-float outline-none',
           'max-lg:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-var(--safe-bottom)-var(--keyboard))]',
           // Not enough height to keep the title and the buttons in view.
           '[@container(height<30rem)]:block [@container(height<30rem)]:overflow-y-auto',

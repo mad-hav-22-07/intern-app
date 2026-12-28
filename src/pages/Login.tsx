@@ -44,6 +44,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [hasMoved, setHasMoved] = useState(false)
 
   useEffect(wakeDatabase, [])
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function Login() {
 
   function goTo(next: Step) {
     setStep(next)
+    if (next !== step) setHasMoved(true)
     setError('')
     setNote('')
     setCode('')
@@ -236,7 +238,7 @@ export default function Login() {
     )
   }
 
-  return <div key={step}>{form}</div>
+  return <div key={step} className={hasMoved ? 'anim-fade' : undefined}>{form}</div>
 }
 
 function Note({ children }: { children: string }) {

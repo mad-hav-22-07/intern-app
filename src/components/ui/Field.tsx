@@ -119,11 +119,15 @@ export function CheckMark({ checked, tone }: { checked: boolean; tone?: TickTone
         checked && (tone ? 'border-correct-fill bg-correct-fill text-correct-fg' : 'border-mark bg-mark text-mark-fg'),
       )}
     >
-      {checked && (
-        <svg viewBox="0 0 20 20" className="size-3" fill="none" stroke="currentColor" strokeWidth="3">
-          <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )}
+      <svg
+        viewBox="0 0 20 20"
+        className={cn('size-3', checked ? 'transition-[clip-path] duration-200 ease-settle [clip-path:inset(0)]' : '[clip-path:inset(0_100%_0_0)]')}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+      >
+        <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </span>
   )
 }

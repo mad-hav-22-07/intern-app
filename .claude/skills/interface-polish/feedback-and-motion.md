@@ -40,7 +40,9 @@ icon and its checkmark the same size so nothing moves.
 
 ## Hover and press
 
-- Buttons and rows only change colour on hover. Nothing scales, lifts or moves, on hover or press.
+- On hover, buttons and rows only change colour. Nothing scales, lifts or moves.
+- While it is held down, a button gives way by 1 px. That is `press`, and `buttonClass` has it. Rows, tabs and
+  links in a list don't.
 - Show row actions by default. If a dense list needs them hidden, put `group` on the row and use
   `opacity-0 group-hover:opacity-100 group-focus-within:opacity-100`. The space stays reserved, so the
   title never jumps.
@@ -51,12 +53,26 @@ icon and its checkmark the same size so nothing moves.
 
 | Interaction | Use |
 | --- | --- |
-| Keystroke, row hover, tab change | Instant, or `transition-colors` at 150ms |
+| Keystroke, row hover | Instant, or `transition-colors` at 150ms |
 | Chevron turning | `transition-transform` at 150ms |
-| Something appearing in place, a menu | `anim-in` or `anim-fade`, once |
-| Reordering, filtering, a list loading | Nothing |
+| Going to another page | `anim-page`, 240ms, from `Shell`. Not the first page, not Back, not a paper |
+| Another tab, topic or page chosen | Its mark slides there: `SlidingMark` and `useSlidingMark`, 200ms. The content is instant |
+| An answer or a notice appearing | `anim-in` or `anim-fade`, once |
+| A menu or a dialog opening | `anim-open`, 160ms, from what opened it. `Menu` and `Modal` have it |
+| The phone's menu | `anim-side`, 200ms |
+| Ticking a box | The tick is drawn, 200ms. `Tick` and `CheckMark` have it. Clearing it is instant |
+| A problem just solved | `anim-draw` on its tick |
+| Progress changing | `Progress` goes from the old value to the new one, 500ms. It doesn't fill up when a page opens |
+| A `<details>` in the page | Opens and closes by height, 200ms, from `index.css`. Instant in Safari and Firefox |
+| A number that changes about once a day, such as the streak | `anim-in`, only when it changes while they look |
+| Closing, reordering, filtering, a list loading, the theme | Nothing |
 
+- 120 to 260ms, and up to 500ms for progress. Use `ease-settle` for what moves and `ease-out` for a fade.
 - Put the transition on the resting state so releasing early reverses it.
+- An animation leaves nothing behind: fill `backwards`, with no `transform` in the last frame. A `transform` on
+  something around `position: fixed` moves what is fixed, such as the bar of a paper on a phone.
+- Beside a clock (`role="timer"`) or an editor (`.code-input`), `press` and `useSlidingMark` do nothing by themselves.
+- To check one, press it again halfway, then look at the last frame: it must be the same as without the motion.
 - Unmount a closed menu, as `ActionsMenu` in `src/components/forum/` does, so Tab can't reach it.
-- `src/index.css` already cuts all motion under `prefers-reduced-motion`. Check that the state is still
-  visible without it.
+- `src/index.css` already cuts all motion under `prefers-reduced-motion`. `element.animate()` isn't CSS, so ask
+  `matchMedia` before it, as `useSlidingMark` does. Check that the state is still visible without motion.

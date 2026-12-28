@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { TourOpener } from '@/components/tour/TourOpener'
 import { useChallenges } from '@/context/ChallengesContext'
@@ -47,7 +47,9 @@ export default function Shell() {
         <div className="mx-auto max-w-[90rem] px-12 py-10 max-lg:px-(--edge) max-lg:pt-6 max-lg:pb-[calc(2.5rem+max(var(--safe-bottom),var(--keyboard)))]">
           <ErrorBoundary key={pathname}>
             <Suspense fallback={<Loading />}>
-              <Outlet />
+              <Arriving still={isGoingBack || OPENS.some((name) => params.has(name))}>
+                <Outlet />
+              </Arriving>
             </Suspense>
           </ErrorBoundary>
         </div>
@@ -57,4 +59,13 @@ export default function Shell() {
       {wide && <TourOpener key={pathname} />}
     </div>
   )
+}
+
+/**
+ * A page they go to eases in, once its code is there. One they go back to is where they left it, and a paper is still
+ * from the start, because its clock runs and its bar on a phone is fixed. What changes on the page later is still too.
+ */
+function Arriving({ still, children }: { still: boolean; children: ReactNode }) {
+  const [className] = useState(still ? undefined : 'anim-page')
+  return <div className={className}>{children}</div>
 }

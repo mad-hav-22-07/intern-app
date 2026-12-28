@@ -54,9 +54,13 @@ reason to change a consistent screen.
 - Related things sit closer together than unrelated ones. Equal gaps everywhere read as a template.
 
 **Motion**
-- Name what changes: `transition-colors`, `transition-transform`. Never `transition-all`.
-- No bounce, no looping pulse, no fade-up on a page or section. Pages appear at once. The `anim-*`
-  classes are for things that appear because of a click.
+- A motion says where something came from or that a press worked. The whole set is in
+  [feedback-and-motion.md](feedback-and-motion.md#choose-the-motion): use one of those, don't invent another.
+- Another page eases in once, from `Shell`. Never a section, a card or a list, and never one row after another.
+- Animate `transform`, `opacity`, `clip-path` and colours, by name. Never `transition-all`, a width or a margin.
+  The one height is a `<details>`, set in `src/index.css`.
+- No bounce, loop, parallax or glow. The turning icon while something loads is the one exception.
+- Nothing moves beside a running clock or in a code editor.
 
 The shared components follow these rules. Some older screens still have an uppercase label or a size
 like `text-[11px]`: don't copy those. Sizes, radii, shadows and the `anim-*` classes are set in
@@ -70,9 +74,9 @@ checking who owns the file in `docs/team/`.
 2. **Keep the target still.** Watch the neighbours when a label, count or icon changes. A button keeps
    its width while saving. Focus stays on the same control when its contents change.
 3. **Decide whether to animate.** Repeat the action quickly. If you wait for the interface to catch up,
-   remove the animation. Anything done many times a day is instant.
-4. **Show where things came from.** A menu opens from its trigger. Keep exits short, and never delay
-   closing to finish a fade.
+   remove the animation. The change itself is instant: the tab's content is there while its mark still slides.
+4. **Show where things came from.** A menu opens from its trigger, and a dialog from the button that was
+   pressed. Closing is instant: never keep something on the page to finish a fade.
 5. **Align what the eye sees.** Compare the gap around nested corners and the weight of an icon next
    to its label.
 6. **Give each edge a job.** Borders for structure and state, shadows for elevation. Where two bordered

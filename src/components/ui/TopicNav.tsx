@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
 import { Select } from './Field'
+import { SlidingMark, useSlidingMark } from './SlidingMark'
 
 export type TopicGroup = {
   title?: string
@@ -17,9 +18,14 @@ const countOf = (t: Topic) => (t.done > 0 ? `${t.done}/${t.total}` : t.total)
 /** The list of topics beside a long page. It stays in view while the page scrolls. On a phone, a menu above the page. */
 export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: string }) {
   const wide = useWide()
-  if (!wide) return <TopicSelect groups={groups} current={current} />
+  return wide ? <TopicList groups={groups} current={current} /> : <TopicSelect groups={groups} current={current} />
+}
+
+function TopicList({ groups, current }: { groups: TopicGroup[]; current: string }) {
+  const list = useSlidingMark(current)
   return (
     <nav
+      ref={list}
       aria-label="Topics"
       className="scroll-thin sticky top-6 -ml-3 max-h-[calc(100dvh-1.5rem)] self-start overflow-y-auto pb-6 [scrollbar-gutter:stable]"
     >
@@ -34,11 +40,12 @@ export function TopicNav({ groups, current }: { groups: TopicGroup[]; current: s
                   aria-current={t.id === current ? 'true' : undefined}
                   onClick={() => window.scrollTo(0, 0)}
                   className={cn(
-                    'flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm outline-offset-[-2px] transition-colors duration-150',
-                    t.id === current ? 'bg-accent-soft font-semibold' : 'hover:bg-surface-2',
+                    'relative flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm outline-offset-[-2px] transition-colors duration-150',
+                    t.id === current ? 'font-semibold' : 'hover:bg-surface-2',
                     t.total === 0 && 'text-muted',
                   )}
                 >
+                  <SlidingMark on={t.id === current} className="rounded-lg bg-accent-soft" />
                   <span className="min-w-0 wrap-anywhere">{t.title}</span>
                   <span className="shrink-0 text-2xs leading-5 font-normal tabular-nums text-muted">
                     {countOf(t)}
