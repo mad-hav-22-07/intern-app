@@ -24,16 +24,16 @@ export function BrowserNotices({ inProfile, className }: { inProfile?: boolean; 
             ? 'Your browser tells you about challenges while this site is open in another tab, until 30 minutes after you last used it.'
             : 'Your browser can tell you about challenges while this site is open in another tab. When it isn’t open, nothing arrives.'}
       </p>
-      {state === 'on' && <Button size="sm" onClick={turnOff}>Turn off</Button>}
-      {state === 'off' && (
+      {state !== 'blocked' && (
         <Button
           size="sm"
           onClick={() => {
+            if (state === 'on') return turnOff()
             setAsked(true)
             void turnOn()
           }}
         >
-          Turn on browser notifications
+          {state === 'on' ? 'Turn off' : 'Turn on browser notifications'}
         </Button>
       )}
     </div>

@@ -65,7 +65,7 @@ export function ReportModal({
           </label>
         ))}
       </fieldset>
-      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-xs text-danger">{error}</p>}
     </Modal>
   )
 }

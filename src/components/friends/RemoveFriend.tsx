@@ -4,6 +4,7 @@ import type { Person } from '@shared/contracts/common'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { api } from '@/lib/api'
+import { keepFocus } from '@/lib/keepFocus'
 import { ActionError } from './Status'
 import { useAction } from './useApi'
 
@@ -14,6 +15,7 @@ export function RemoveFriend({ friend }: { friend: Person }) {
   const remove = () =>
     run(friend.id, async () => {
       await api.delete(`/friends/${friend.id}`)
+      keepFocus()
       navigate('/friends')
     })
 

@@ -15,6 +15,7 @@ import { useFilterParams } from '@/hooks/useFilterParams'
 import { useForumList } from '@/hooks/useForum'
 import { useApp } from '@/context/AppContext'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 
 const PAGE_SIZE = 50
 const SORTS: { value: PostQuery['sort']; label: string }[] = [
@@ -61,10 +62,12 @@ export default function Forum() {
     const post = await forumApi.createPost(input, stop)
     // Friends would see this count go up just as an anonymous post appears.
     if (!input.isAnonymous) logActivity('forum')
+    keepFocus()
     nav(`/forum/${post.id}`)
   }
 
   const showNewPosts = async () => {
+    keepFocus()
     await reload()
     window.scrollTo(0, 0)
   }
@@ -184,7 +187,14 @@ export default function Forum() {
                 total === 0 ? (
                   <Button onClick={() => setComposing(true)}>Write the first post</Button>
                 ) : (
-                  <Button onClick={() => show(new URLSearchParams({ range: 'all' }))}>Show all posts</Button>
+                  <Button
+                    onClick={() => {
+                      keepFocus()
+                      show(new URLSearchParams({ range: 'all' }))
+                    }}
+                  >
+                    Show all posts
+                  </Button>
                 )
               }
             />

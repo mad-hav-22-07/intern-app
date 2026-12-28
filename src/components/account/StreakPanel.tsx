@@ -47,13 +47,15 @@ export function StreakPanel() {
   const { activity, streak, dailyGoal, setDailyGoal, logActivity } = useApp()
   const [logged, setLogged] = useState(false)
 
+  const isAtEnd = (by: number) => (by < 0 ? dailyGoal <= 1 : dailyGoal >= MAX_GOAL)
   const step = (by: number, label: string, Icon: typeof Plus) => (
     <button
       type="button"
-      onClick={() => setDailyGoal(dailyGoal + by)}
-      disabled={by < 0 ? dailyGoal <= 1 : dailyGoal >= MAX_GOAL}
+      onClick={() => !isAtEnd(by) && setDailyGoal(dailyGoal + by)}
+      // Not `disabled`, which would drop the focus.
+      aria-disabled={isAtEnd(by)}
       aria-label={label}
-      className="grid size-7 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+      className="grid size-7 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink aria-disabled:opacity-40"
     >
       <Icon className="size-3.5" />
     </button>
@@ -75,7 +77,7 @@ export function StreakPanel() {
           </span>
           <span className="flex items-center gap-0.5 text-muted">
             Daily goal {step(-1, 'Lower daily goal', Minus)}
-            <span className="w-5 text-center tabular-nums text-ink">{dailyGoal}</span>
+            <span aria-live="polite" className="w-5 text-center tabular-nums text-ink">{dailyGoal}</span>
             {step(1, 'Raise daily goal', Plus)}
           </span>
         </div>
@@ -83,7 +85,12 @@ export function StreakPanel() {
 
         <div className="mt-6 flex items-center justify-between gap-6">
           <p className="text-sm text-muted">Studied outside this site? Log it once a day to keep your streak.</p>
-          <Button size="sm" disabled={logged} onClick={async () => setLogged(await logActivity('manual'))}>
+          <Button
+            size="sm"
+            aria-disabled={logged}
+            className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            onClick={async () => !logged && setLogged(await logActivity('manual'))}
+          >
             {logged ? 'Logged' : 'Log study'}
           </Button>
         </div>
