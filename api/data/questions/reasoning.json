@@ -558,5 +558,565 @@
     ],
     "answer": 2,
     "explain": "If 7 were not in the code, the guess 734 would need 3 in second place or 4 in third, which the guesses 763 and 514 rule out. So 7 is first, and 6, 3 and 4 are out. If 1 were in the code, 5 and 2 would be out too, leaving too few digits. So the code uses 2 and 5, in places the last two guesses allow: 725."
+  },
+  {
+    "id": "reasoning-041",
+    "topic": "Arrangements",
+    "difficulty": "easy",
+    "text": "In a row of students facing the board, Om is 8th from the left end and Ria is 12th from the right end. They exchange seats, and Om is now 17th from the left end. How many students are in the row?",
+    "options": [
+      "20",
+      "25",
+      "28",
+      "29"
+    ],
+    "answer": 2,
+    "explain": "Om now sits in Ria’s old seat. That seat is 17th from the left and 12th from the right, so the row has 17 + 12 − 1 = 28 students. Subtract 1 because the seat itself is counted from both ends."
+  },
+  {
+    "id": "reasoning-042",
+    "topic": "Arrangements",
+    "difficulty": "medium",
+    "text": "Eight people sit in two rows of four, each person directly facing someone in the other row. Anil, Binu, Cyrus and Deepak face north. Elsa, Fatima, Gita and Hina face south. Cyrus is at the left end of his own row, and Fatima faces him. Elsa sits second to the left of Hina. Binu is immediately to the right of Deepak. Gita does not face Binu. Who faces Hina?",
+    "options": [
+      "Deepak",
+      "Binu",
+      "Cyrus",
+      "Anil"
+    ],
+    "answer": 3,
+    "explain": "Number the places 1 to 4 from west to east, so Cyrus and Fatima are at 1. For people facing south, left is towards the east, so Hina is at 2, Elsa at 4 and Gita at 3. Binu is not at 3, so Deepak is at 3 and Binu at 4, which leaves Anil at 2, facing Hina."
+  },
+  {
+    "id": "reasoning-043",
+    "topic": "Arrangements",
+    "difficulty": "medium",
+    "text": "Six runners finish a race with no ties. Karan finishes after Jiya, and Jiya finishes after Lalit. Maya finishes in the place immediately after Nitin. Omar finishes 4th. Karan does not finish last. Who finishes 3rd?",
+    "options": [
+      "Maya",
+      "Nitin",
+      "Karan",
+      "Jiya"
+    ],
+    "answer": 2,
+    "explain": "The last runner cannot be Karan or Omar, nor Jiya, Lalit or Nitin, who each have someone behind them. So Maya is 6th and Nitin 5th. Lalit, Jiya and Karan take the first three places in that order."
+  },
+  {
+    "id": "reasoning-044",
+    "topic": "Arrangements",
+    "difficulty": "hard",
+    "text": "Asif, Bhanu, Chitra, Dhruv, Elina and Farah sit evenly spaced around a round table. Three of them face the centre and the other three face directly away from it. Asif faces the centre. Bhanu sits second to the right of Asif. Chitra is immediately to the right of Bhanu and is not next to Asif. Farah sits second to the left of Chitra. Elina is immediately to the right of Dhruv. Who sits immediately to the right of Asif?",
+    "options": [
+      "Chitra",
+      "Dhruv",
+      "Farah",
+      "Elina"
+    ],
+    "answer": 2,
+    "explain": "Number the seats from Asif at 0 towards his right. Bhanu is at 2. Chitra is not at 1, which is next to Asif, so she is at 3 and Bhanu faces the centre. If Chitra faced outward, Farah would be at 5, and Dhruv and Elina at 1 and 4 would not be neighbours. So Chitra faces the centre and Farah is at 1, immediately to the right of Asif. Dhruv at 5 and Elina at 4 face outward."
+  },
+  {
+    "id": "reasoning-045",
+    "topic": "Sequences",
+    "difficulty": "easy",
+    "text": "What number comes next? 0, 7, 26, 63, 124, ?",
+    "options": [
+      "215",
+      "208",
+      "185",
+      "216"
+    ],
+    "answer": 0,
+    "explain": "Each number is 1 less than a cube: 1 − 1, 8 − 1, 27 − 1, 64 − 1, 125 − 1. The next is 6 × 6 × 6 − 1 = 215."
+  },
+  {
+    "id": "reasoning-046",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "Which pair of letters comes next? AZ, CX, FU, JQ, ?",
+    "options": [
+      "PL",
+      "OL",
+      "OK",
+      "NM"
+    ],
+    "answer": 1,
+    "explain": "The first letters move forward by 2, 3 and 4 places, so the next moves 5, from J to O. The second letters move back by 2, 3 and 4 places, so the next goes back 5, from Q to L."
+  },
+  {
+    "id": "reasoning-047",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "What number comes next? 5, 11, 24, 51, 106, ?",
+    "options": [
+      "217",
+      "161",
+      "213",
+      "216"
+    ],
+    "answer": 0,
+    "explain": "Double each number and add 1, then 2, then 3, then 4: 5 × 2 + 1 = 11, 11 × 2 + 2 = 24, 24 × 2 + 3 = 51, 51 × 2 + 4 = 106. The next is 106 × 2 + 5 = 217."
+  },
+  {
+    "id": "reasoning-048",
+    "topic": "Sequences",
+    "difficulty": "medium",
+    "text": "What number comes next? 6, 15, 35, 77, 143, ?",
+    "options": [
+      "221",
+      "187",
+      "209",
+      "195"
+    ],
+    "answer": 0,
+    "explain": "Each number is the product of two neighbouring prime numbers: 2 × 3, 3 × 5, 5 × 7, 7 × 11, 11 × 13. The next is 13 × 17 = 221. The product 13 × 15 = 195 breaks the pattern because 15 is not prime."
+  },
+  {
+    "id": "reasoning-049",
+    "topic": "Directions",
+    "difficulty": "easy",
+    "text": "A bank is due north of a post office. A school is due east of the bank. The bank is as far from the post office as it is from the school. In which direction is the post office from the school?",
+    "options": [
+      "South-west",
+      "South-east",
+      "North-west",
+      "North-east"
+    ],
+    "answer": 0,
+    "explain": "From the school, go west to the bank and then the same distance south to the post office. That makes the post office exactly south-west. North-east is the direction of the school from the post office."
+  },
+  {
+    "id": "reasoning-050",
+    "topic": "Directions",
+    "difficulty": "medium",
+    "text": "A round clock lies flat on a table with its face up. It is turned so that at 3:00 the hour hand points north. Half an hour later, in which direction does the minute hand point?",
+    "options": [
+      "North",
+      "South",
+      "West",
+      "East"
+    ],
+    "answer": 3,
+    "explain": "The 3 on the dial points north. At 3:30 the minute hand is at 6, which is a quarter turn clockwise from 3, so it points east. It points west at 3:00, when it is at 12."
+  },
+  {
+    "id": "reasoning-051",
+    "topic": "Directions",
+    "difficulty": "medium",
+    "text": "A robot faces north. It moves 1 m forward and turns right, moves 2 m and turns right, moves 3 m and turns right, and goes on in this way until it has completed a 6 m move. How far is it from where it started, in a straight line?",
+    "options": [
+      "21 m",
+      "5 m",
+      "3 m",
+      "7 m"
+    ],
+    "answer": 1,
+    "explain": "The north and south moves are 1, 3 and 5 m, giving 1 − 3 + 5 = 3 m north. The east and west moves are 2, 4 and 6 m, giving 2 − 4 + 6 = 4 m east. The distance is √(3² + 4²) = 5 m."
+  },
+  {
+    "id": "reasoning-052",
+    "topic": "Directions",
+    "difficulty": "medium",
+    "text": "Two guards stand back to back at a gate. Each walks 20 m straight ahead, turns left and walks another 15 m. How far apart are they now, in a straight line?",
+    "options": [
+      "40 m",
+      "50 m",
+      "70 m",
+      "25 m"
+    ],
+    "answer": 1,
+    "explain": "They face opposite ways, so their left turns also take them in opposite directions. They are 40 m apart one way and 30 m apart the other way, and √(40² + 30²) = 50 m. If both had turned to the same side, the gap would still be 40 m."
+  },
+  {
+    "id": "reasoning-053",
+    "topic": "Directions",
+    "difficulty": "hard",
+    "text": "Tanvi walks 20 m straight ahead, turns right and walks 50 m, turns right and walks 60 m, then turns right again and walks 50 m. She is now exactly 40 m to the east of where she started. Which direction is she facing at the end?",
+    "options": [
+      "North",
+      "South",
+      "West",
+      "East"
+    ],
+    "answer": 1,
+    "explain": "The two 50 m walks cancel, and she ends 60 − 20 = 40 m behind her starting point. Behind her was east, so she first faced west. Three right turns from west give north, then east, then south."
+  },
+  {
+    "id": "reasoning-054",
+    "topic": "Coding and decoding",
+    "difficulty": "easy",
+    "text": "In a code, GOLD is written as TLOW. How is MINT written in the same code?",
+    "options": [
+      "LHMS",
+      "NRMG",
+      "NJOU",
+      "NRMH"
+    ],
+    "answer": 1,
+    "explain": "Each letter is replaced by the one at the same position from the other end of the alphabet: A and Z swap, B and Y swap, and so on. M becomes N, I becomes R, N becomes M and T becomes G."
+  },
+  {
+    "id": "reasoning-055",
+    "topic": "Coding and decoding",
+    "difficulty": "easy",
+    "text": "In a code, BRAVE is written as CQBUF. How is STONE written in the same code?",
+    "options": [
+      "RSNMD",
+      "RUNOD",
+      "TUPOF",
+      "TSPMF"
+    ],
+    "answer": 3,
+    "explain": "The letters move one place forward and one place back in turn: B to C, R to Q, A to B, V to U, E to F. In STONE this gives T, S, P, M and F."
+  },
+  {
+    "id": "reasoning-056",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a code, PLANET is written as ALPTEN. How is GARDEN written in the same code?",
+    "options": [
+      "NEDRAG",
+      "DENGAR",
+      "AGDRNE",
+      "RAGNED"
+    ],
+    "answer": 3,
+    "explain": "The word is cut into two halves, and each half is written backwards: PLA becomes ALP and NET becomes TEN. GAR becomes RAG and DEN becomes NED. Reversing the whole word gives NEDRAG, which does not fit the example."
+  },
+  {
+    "id": "reasoning-057",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a puzzle, + means multiply, − means add, × means divide and ÷ means subtract. After the signs are changed, the usual order of operations applies. What is the value of 18 × 3 − 4 + 5 ÷ 6?",
+    "options": [
+      "20",
+      "44",
+      "26",
+      "2"
+    ],
+    "answer": 0,
+    "explain": "With the real signs it reads 18 ÷ 3 + 4 × 5 − 6. Division and multiplication come first, giving 6 + 20 − 6 = 20. Working from left to right without that rule gives 44."
+  },
+  {
+    "id": "reasoning-058",
+    "topic": "Coding and decoding",
+    "difficulty": "medium",
+    "text": "In a code, CAT is written as FDW and MOON is written as QSSR. How is TIGER written in the same code?",
+    "options": [
+      "WLJHU",
+      "ZOMKX",
+      "YNLJW",
+      "XMKIV"
+    ],
+    "answer": 2,
+    "explain": "CAT moves 3 places forward and MOON moves 4, so the shift is the number of letters in the word. TIGER has 5 letters: T to Y, I to N, G to L, E to J and R to W."
+  },
+  {
+    "id": "reasoning-059",
+    "topic": "Data sufficiency",
+    "difficulty": "easy",
+    "text": "What is the perimeter of a square plot? Statement 1: its diagonal is 10√2 m. Statement 2: its area is 100 m². Which is correct?",
+    "options": [
+      "Each statement alone is enough",
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "The two together are enough, but neither one alone is",
+      "Statement 1 alone is enough, but statement 2 alone is not"
+    ],
+    "answer": 0,
+    "explain": "The diagonal of a square is √2 times its side, so statement 1 gives a side of 10 m. An area of 100 m² gives the same side. Either way the perimeter is 40 m."
+  },
+  {
+    "id": "reasoning-060",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "What is the two-digit number n? Statement 1: the two digits of n add up to 9. Statement 2: n is a multiple of 9. Which is correct?",
+    "options": [
+      "The two together are enough, but neither one alone is",
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "Even the two statements together are not enough"
+    ],
+    "answer": 3,
+    "explain": "Numbers such as 27, 45 and 63 fit both statements. A number whose digits add up to 9 is always a multiple of 9, so statement 2 adds nothing to statement 1."
+  },
+  {
+    "id": "reasoning-061",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "Ravi took three tests. Was his average mark above 70? Statement 1: his lowest mark was 72. Statement 2: his two highest marks add up to 150. Which is correct?",
+    "options": [
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "Each statement alone is enough",
+      "The two together are enough, but neither one alone is"
+    ],
+    "answer": 1,
+    "explain": "If the lowest mark is 72, all three are at least 72, so the average is above 70. With statement 2 alone, the lowest mark could be 40 or 70, and the average would be below or above 70."
+  },
+  {
+    "id": "reasoning-062",
+    "topic": "Data sufficiency",
+    "difficulty": "medium",
+    "text": "What is the average of the three numbers a, b and c? Statement 1: a + b = 40. Statement 2: the sum of a + 2b, b + 2c and c + 2a is 90. Which is correct?",
+    "options": [
+      "The two together are enough, but neither one alone is",
+      "Statement 1 alone is enough, but statement 2 alone is not",
+      "Even the two statements together are not enough",
+      "Statement 2 alone is enough, but statement 1 alone is not"
+    ],
+    "answer": 3,
+    "explain": "Adding the three amounts in statement 2 gives 3a + 3b + 3c = 90, so a + b + c = 30 and the average is 10. The separate values are not needed. Statement 1 says nothing about c."
+  },
+  {
+    "id": "reasoning-063",
+    "topic": "Data sufficiency",
+    "difficulty": "hard",
+    "text": "n is a positive whole number. Is n odd? Statement 1: n² − n is a multiple of 4. Statement 2: n² + n is a multiple of 4. Which is correct?",
+    "options": [
+      "Statement 2 alone is enough, but statement 1 alone is not",
+      "Even the two statements together are not enough",
+      "The two together are enough, but neither one alone is",
+      "Each statement alone is enough"
+    ],
+    "answer": 2,
+    "explain": "n² − n = n(n − 1), so statement 1 fits n = 4 and n = 5. n² + n = n(n + 1), so statement 2 fits n = 3 and n = 4. Together, their difference 2n is a multiple of 4, so n is even and the answer is a definite no."
+  },
+  {
+    "id": "reasoning-064",
+    "topic": "Logic puzzles",
+    "difficulty": "easy",
+    "text": "A rope is folded in half, and the folded rope is then folded in half again. One straight cut is then made across the middle of the folded bundle. How many pieces of rope are there?",
+    "options": [
+      "6",
+      "4",
+      "5",
+      "8"
+    ],
+    "answer": 2,
+    "explain": "After two folds the bundle has 4 layers, so the cut goes through the rope in 4 places. Cutting a rope in 4 places leaves 5 pieces."
+  },
+  {
+    "id": "reasoning-065",
+    "topic": "Logic puzzles",
+    "difficulty": "medium",
+    "text": "Kunal tells only lies on Mondays, Wednesdays and Fridays, and tells only the truth on the other days. One day he says, “Tomorrow I will tell the truth.” On which day does he say this?",
+    "options": [
+      "Sunday",
+      "Tuesday",
+      "Saturday",
+      "Friday"
+    ],
+    "answer": 2,
+    "explain": "On a truthful day the next day must be truthful too, which happens only on Saturday. On each of his lying days the next day is a truthful one, so the sentence would be true, and he could not say it then."
+  },
+  {
+    "id": "reasoning-066",
+    "topic": "Logic puzzles",
+    "difficulty": "medium",
+    "text": "Twenty coins look the same, but one is heavier than the others, which all weigh the same. You have a balance with two pans and no weights. What is the smallest number of weighings that is sure to find the heavy coin?",
+    "options": [
+      "4",
+      "2",
+      "5",
+      "3"
+    ],
+    "answer": 3,
+    "explain": "Each weighing has three results, so 2 weighings can tell apart only 9 coins, and 3 can handle up to 27. Weigh 7 against 7 and leave 6 aside. The group of 6 or 7 that holds the heavy coin can then be settled in 2 more weighings."
+  },
+  {
+    "id": "reasoning-067",
+    "topic": "Logic puzzles",
+    "difficulty": "hard",
+    "text": "Four football teams play each other once. A win gives 3 points, a draw gives 1 point to each team, and a loss gives 0. The final points are Reds 7, Blues 5, Greens 3 and Whites 1. What happened when the Greens played the Whites?",
+    "options": [
+      "It cannot be worked out",
+      "The Greens won",
+      "The Whites won",
+      "It was a draw"
+    ],
+    "answer": 1,
+    "explain": "The points add up to 16, and 6 matches without a draw would give 18, so there were 2 draws. In three matches, 7, 5 and 1 points need 1, 2 and 1 draws. That uses up both draws, so the Greens had none and got their 3 points from one win. The Reds and Blues lost no match, so that win was over the Whites."
+  },
+  {
+    "id": "reasoning-068",
+    "topic": "Logic puzzles",
+    "difficulty": "hard",
+    "text": "Anu, Bina and Chirag each hold a different card from a set numbered 1 to 5, and each sees only their own card. All of them know this and reason perfectly. Anu says, “I cannot tell whether my card is the largest of our three.” Bina hears this and says, “I cannot tell whether mine is the largest either.” Which card does Anu hold?",
+    "options": [
+      "4",
+      "5",
+      "2",
+      "3"
+    ],
+    "answer": 3,
+    "explain": "With 5 Anu would know that hers is the largest, and with 1 or 2 she would know that it is not, so she holds 3 or 4. Knowing this, Bina would be sure with 1, 2, 3 or 5. For example, with 3 she would know that Anu has 4. So Bina holds 4 and Anu holds 3."
+  },
+  {
+    "id": "reasoning-069",
+    "topic": "Syllogisms",
+    "difficulty": "easy",
+    "text": "No drone is a toy. All kites are toys. Which statement must be true?",
+    "options": [
+      "Some drones are kites",
+      "No kite is a drone",
+      "All toys are kites",
+      "Some toys are drones"
+    ],
+    "answer": 1,
+    "explain": "Every kite is inside the group of toys, and no drone is in that group. So a kite can never be a drone. There may be toys that are not kites, so “All toys are kites” does not follow."
+  },
+  {
+    "id": "reasoning-070",
+    "topic": "Syllogisms",
+    "difficulty": "easy",
+    "text": "Whenever the lab alarm is ringing, the lab door is locked. The door is not locked at this moment. Which statement must be true at this moment?",
+    "options": [
+      "The alarm is not ringing",
+      "The alarm is broken",
+      "The lab is empty",
+      "The alarm is ringing"
+    ],
+    "answer": 0,
+    "explain": "If the alarm were ringing, the door would be locked, and it is not. So the alarm is not ringing. Nothing is said about whether the alarm works or who is in the lab."
+  },
+  {
+    "id": "reasoning-071",
+    "topic": "Syllogisms",
+    "difficulty": "medium",
+    "text": "Some phones are cameras. All cameras are costly things. Conclusion 1: some costly things are phones. Conclusion 2: all phones are costly things. Which conclusions must be true?",
+    "options": [
+      "Both conclusions",
+      "Only conclusion 2",
+      "Only conclusion 1",
+      "Neither conclusion"
+    ],
+    "answer": 2,
+    "explain": "The phones that are cameras are also costly, so at least some costly things are phones. Phones that are not cameras may be cheap, so conclusion 2 does not follow."
+  },
+  {
+    "id": "reasoning-072",
+    "topic": "Syllogisms",
+    "difficulty": "medium",
+    "text": "Only members have booked the tennis court today. Some students have booked it today. No member is under 18. Which statement must be true?",
+    "options": [
+      "All members are students",
+      "No student is under 18",
+      "Every member has booked the court today",
+      "Some students are 18 or older"
+    ],
+    "answer": 3,
+    "explain": "The students who booked the court are members, and members are at least 18. So some students are 18 or older. Other students may be younger, and “only members” does not mean that every member has booked."
+  },
+  {
+    "id": "reasoning-073",
+    "topic": "Syllogisms",
+    "difficulty": "medium",
+    "text": "In a hobby club, more than half of the members play chess and more than half play carrom. Which statement must be true?",
+    "options": [
+      "More than half of the members play both games",
+      "Every member plays at least one of the games",
+      "Some members play both games",
+      "Some members play neither game"
+    ],
+    "answer": 2,
+    "explain": "If nobody played both, the two groups together would have more people than the club. So at least one member plays both. In a club of 10 with 6 in each group, 2 might play both and nobody neither, or 6 might play both and 4 neither."
+  },
+  {
+    "id": "reasoning-074",
+    "topic": "Syllogisms",
+    "difficulty": "hard",
+    "text": "It is not true that every lab with a laser has a warning light. Every lab without a warning light is locked at night. Which statement must be true?",
+    "options": [
+      "Some lab with a laser is locked at night",
+      "No lab with a laser has a warning light",
+      "Some lab with a laser has a warning light",
+      "Every lab that is locked at night has no warning light"
+    ],
+    "answer": 0,
+    "explain": "The first sentence means that at least one lab with a laser has no warning light. That lab is locked at night. It does not mean that no lab with a laser has a light, and labs with a light may be locked too."
+  },
+  {
+    "id": "reasoning-075",
+    "topic": "Blood relations",
+    "difficulty": "easy",
+    "text": "Tara, a woman, points to a man and says, “He is the husband of my mother’s only daughter.” How is the man related to Tara?",
+    "options": [
+      "Sister’s husband",
+      "Father",
+      "Brother",
+      "Husband"
+    ],
+    "answer": 3,
+    "explain": "Tara is a daughter of her mother, so the only daughter is Tara herself. The man is her husband. He cannot be a sister’s husband, because she has no sister."
+  },
+  {
+    "id": "reasoning-076",
+    "topic": "Blood relations",
+    "difficulty": "easy",
+    "text": "Anil is the brother of Beena, and they have the same parents. Beena’s mother is Charu. Charu’s father is Dilip. How is Dilip related to Anil?",
+    "options": [
+      "Mother’s father",
+      "Father",
+      "Father’s father",
+      "Mother’s brother"
+    ],
+    "answer": 0,
+    "explain": "Anil and Beena have the same mother, Charu. Dilip is Charu’s father, so he is the father of Anil’s mother."
+  },
+  {
+    "id": "reasoning-077",
+    "topic": "Blood relations",
+    "difficulty": "medium",
+    "text": "The people at a family lunch include two mothers, two fathers, two daughters, one son-in-law and one grandchild. One person can count under more than one of these, and each relation is to someone else at the lunch. What is the smallest possible number of people there?",
+    "options": [
+      "4",
+      "5",
+      "8",
+      "6"
+    ],
+    "answer": 1,
+    "explain": "The two mothers and two fathers are four different people, and the youngest person there cannot be a parent, so at least 5 are needed. Five is enough: a couple, their daughter, her husband and the daughter’s little girl. Adding all the counts gives 8, which counts some people twice."
+  },
+  {
+    "id": "reasoning-078",
+    "topic": "Blood relations",
+    "difficulty": "medium",
+    "text": "Sana’s mother is the only daughter of Farid’s mother. Zaid is the son of Farid, who is a man. How is Zaid related to Sana?",
+    "options": [
+      "Brother",
+      "Father’s brother’s son",
+      "Mother’s brother’s son",
+      "Mother’s sister’s son"
+    ],
+    "answer": 2,
+    "explain": "Farid and Sana’s mother have the same mother, and Farid is a man, so he is the brother of Sana’s mother. His son Zaid is her mother’s brother’s son, a cousin."
+  },
+  {
+    "id": "reasoning-079",
+    "topic": "Blood relations",
+    "difficulty": "medium",
+    "text": "Pointing to Jatin, a married man, Ira says, “His wife’s mother-in-law is my mother’s only sister.” Jatin has been married only once. How is Jatin related to Ira?",
+    "options": [
+      "Mother’s brother",
+      "Cousin",
+      "Brother",
+      "Sister’s husband"
+    ],
+    "answer": 1,
+    "explain": "The mother-in-law of Jatin’s wife is Jatin’s own mother. She is the sister of Ira’s mother, so she is Ira’s aunt, and her son Jatin is Ira’s cousin."
+  },
+  {
+    "id": "reasoning-080",
+    "topic": "Blood relations",
+    "difficulty": "hard",
+    "text": "A family of six is made up of Gopal, Hema, Ila, Jai, Kamal and Lata, and it has exactly two married couples, each a man and a woman. Kamal and Ila are the son and daughter of Hema. Ila is not married. Jai is six years old, and Gopal is his grandfather. Lata is a woman. How is Ila related to Lata?",
+    "options": [
+      "Husband’s sister",
+      "Sister",
+      "Daughter",
+      "Brother’s wife"
+    ],
+    "answer": 0,
+    "explain": "Ila and Jai are not married, so the couples come from Gopal, Hema, Kamal and Lata. Hema, a woman, cannot be married to her son Kamal or to Lata, so she is married to Gopal, and Kamal is married to Lata. Ila is Kamal’s sister, so she is the sister of Lata’s husband."
   }
 ]

@@ -866,5 +866,621 @@
     ],
     "answer": 1,
     "explain": "Pair the numbers from the outside in: 1 + 100, 2 + 99, …, 50 + 51. That is 50 pairs of 101, or 5050. In general the sum is n(n + 1)/2; forgetting the halving gives 10100, and using n²/2 gives 5000. (Modelled on Heard on the Street, Q1.4.)"
+  },
+  {
+    "id": "probability-061",
+    "topic": "Counting",
+    "difficulty": "easy",
+    "text": "A gym locker code has three digits from 0 to 9, and each digit is larger than the one before it. How many such codes are there?",
+    "options": [
+      "220",
+      "720",
+      "120",
+      "84"
+    ],
+    "answer": 2,
+    "explain": "Any three different digits can be put in rising order in exactly one way, so the count is 10 × 9 × 8 ÷ 6 = 120. The value 720 counts every order of the same digits."
+  },
+  {
+    "id": "probability-062",
+    "topic": "Counting",
+    "difficulty": "easy",
+    "text": "Six people sit round a circular table with six seats. Farah and Gopal must sit directly opposite each other. Two seatings count as the same if one is a rotation of the other. How many seatings are there?",
+    "options": [
+      "120",
+      "24",
+      "48",
+      "12"
+    ],
+    "answer": 1,
+    "explain": "Use the rotation to fix Farah's seat. Gopal's seat is then decided, and the other four people fill four seats in 4 × 3 × 2 × 1 = 24 ways. Doubling for a swap of Farah and Gopal counts the same seatings twice."
+  },
+  {
+    "id": "probability-063",
+    "topic": "Counting",
+    "difficulty": "medium",
+    "text": "A string of 10 festival lights has each bulb set to red or green. Going along the string from left to right, the colour changes exactly 3 times. How many such settings are there?",
+    "options": [
+      "84",
+      "120",
+      "240",
+      "168"
+    ],
+    "answer": 3,
+    "explain": "There are 9 gaps between neighbouring bulbs, and the changes sit in 3 of them: 9 × 8 × 7 ÷ 6 = 84 ways. The first bulb can be either colour, which doubles this to 168."
+  },
+  {
+    "id": "probability-064",
+    "topic": "Counting",
+    "difficulty": "hard",
+    "text": "A square badge is made of four small square tiles in a 2 by 2 grid, and each tile is one of 3 colours. Two badges are the same design if one can be turned in the plane to look like the other. Badges cannot be flipped over. How many designs are there?",
+    "options": [
+      "24",
+      "15",
+      "81",
+      "21"
+    ],
+    "answer": 0,
+    "explain": "Average the colourings left unchanged by each turn: 81 for no turn, 3 each for a quarter turn either way, and 9 for a half turn. (81 + 3 + 3 + 9) ÷ 4 = 24. The value 21 would apply if badges could also be flipped."
+  },
+  {
+    "id": "probability-065",
+    "topic": "Conditional probability",
+    "difficulty": "easy",
+    "text": "A bag has 5 red balls and 3 blue balls. Two balls are drawn at random, one after the other, without putting any back. You see only the second ball, and it is red. What is the probability that the first ball was also red?",
+    "options": [
+      "4/7",
+      "5/8",
+      "5/14",
+      "1/2"
+    ],
+    "answer": 0,
+    "explain": "The order of drawing does not matter, so knowing the second is red leaves 4 red among the 7 balls the first could have been. The value 5/14 is the chance that both are red, before you see anything."
+  },
+  {
+    "id": "probability-066",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "Nikhil put his keys in his backpack with probability 3/4, and otherwise left them at home. If they are in the backpack, each of its three pockets is equally likely. He searches two pockets fully and finds nothing. What is the probability that the keys are in the third pocket?",
+    "options": [
+      "1/3",
+      "3/4",
+      "1/4",
+      "1/2"
+    ],
+    "answer": 3,
+    "explain": "Each pocket starts with probability 1/4, and so does home. The two searched pockets are ruled out, which leaves the third pocket and home equally likely. Keeping 3/4 ignores what the search told him."
+  },
+  {
+    "id": "probability-067",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "Four runners finish a race with no ties, and all finishing orders are equally likely. You learn only that Ritu finished ahead of both Sana and Tara. What is the probability that she also finished ahead of Uma?",
+    "options": [
+      "1/2",
+      "2/3",
+      "3/4",
+      "1/4"
+    ],
+    "answer": 2,
+    "explain": "Ritu beats all three in 1/4 of the orders, and beats Sana and Tara in 1/3 of them. (1/4) ÷ (1/3) = 3/4. Beating two rivals is evidence of a good run, so the answer is not 1/2."
+  },
+  {
+    "id": "probability-068",
+    "topic": "Conditional probability",
+    "difficulty": "medium",
+    "text": "Two archers shoot one arrow each at the same target, independently. Meera hits with probability 3/4 and Joseph with probability 2/3. Exactly one arrow hits. What is the probability that it is Meera's?",
+    "options": [
+      "9/17",
+      "1/4",
+      "3/5",
+      "3/4"
+    ],
+    "answer": 2,
+    "explain": "Only Meera hits with probability 3/4 × 1/3 = 1/4, and only Joseph with probability 1/4 × 2/3 = 1/6. So the answer is (1/4) ÷ (1/4 + 1/6) = 3/5. The ratio of 3/4 to 2/3 forgets that the other archer must miss."
+  },
+  {
+    "id": "probability-069",
+    "topic": "Conditional probability",
+    "difficulty": "hard",
+    "text": "A prize is equally likely to be behind any of doors 1, 2 and 3. You choose door 1. The host, who knows where the prize is, always opens another door with no prize behind it. When both other doors are empty, he opens door 2 with probability 3/4 and door 3 with probability 1/4. He opens door 2. What is the probability that the prize is behind door 3?",
+    "options": [
+      "3/7",
+      "2/3",
+      "1/2",
+      "4/7"
+    ],
+    "answer": 3,
+    "explain": "He opens door 2 for certain if the prize is behind door 3, and with probability 3/4 if it is behind door 1. The odds are 1 to 3/4, so door 3 has 4/7. The usual 2/3 needs a host who picks evenly between two empty doors."
+  },
+  {
+    "id": "probability-070",
+    "topic": "Expected value",
+    "difficulty": "easy",
+    "text": "A gym runs three batches with 10, 20 and 70 members, and each member is in one batch. One member is picked at random from all 100. What is the expected size of that member's batch?",
+    "options": [
+      "70",
+      "54",
+      "100/3",
+      "40"
+    ],
+    "answer": 1,
+    "explain": "The picked member is in a batch of 10, 20 or 70 with probability 0.1, 0.2 and 0.7, so the mean is 1 + 4 + 49 = 54. The plain average of 100/3 treats the batches, not the members, as equally likely."
+  },
+  {
+    "id": "probability-071",
+    "topic": "Expected value",
+    "difficulty": "easy",
+    "text": "A courier rides 30 km at a steady speed. The speed is 20 km/h or 60 km/h, each with probability 1/2, depending on traffic. What is the expected time for the ride?",
+    "options": [
+      "45 minutes",
+      "60 minutes",
+      "40 minutes",
+      "90 minutes"
+    ],
+    "answer": 1,
+    "explain": "The ride takes 90 minutes or 30 minutes, so the average is 60. Dividing 30 km by the average speed of 40 km/h gives 45 minutes, which is wrong because time is not proportional to speed."
+  },
+  {
+    "id": "probability-072",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "Two fair dice are rolled. What is the expected value of the difference between them, taken as larger minus smaller, with 0 if they match?",
+    "options": [
+      "35/36",
+      "5/2",
+      "35/18",
+      "7/3"
+    ],
+    "answer": 2,
+    "explain": "Differences of 1, 2, 3, 4 and 5 come up in 10, 8, 6, 4 and 2 of the 36 rolls. The total is 10 + 16 + 18 + 16 + 10 = 70, and 70/36 = 35/18. The value 7/3 leaves out the six rolls that match."
+  },
+  {
+    "id": "probability-073",
+    "topic": "Expected value",
+    "difficulty": "medium",
+    "text": "Twelve colleagues were each born in one of the 12 months, all equally likely and independent of each other. What is the expected number of pairs of colleagues who share a birth month?",
+    "options": [
+      "11",
+      "1",
+      "6",
+      "5.5"
+    ],
+    "answer": 3,
+    "explain": "There are 12 × 11 ÷ 2 = 66 pairs, and each shares a month with probability 1/12, so the mean is 66/12 = 5.5. This holds even though the pairs are not independent of each other. The value 11 counts each pair twice."
+  },
+  {
+    "id": "probability-074",
+    "topic": "Expected value",
+    "difficulty": "hard",
+    "text": "A spinner has five equal parts: red, blue, green, white and black. It is spun until it lands on red. You are told that white and black never came up. Given this, what is the expected number of spins, counting the last one?",
+    "options": [
+      "5/2",
+      "5/3",
+      "5",
+      "3"
+    ],
+    "answer": 1,
+    "explain": "A game of n spins with no white or black has probability (2/5)ⁿ⁻¹ × (1/5), so each extra spin costs a factor of 2/5 and the mean is 1 ÷ (1 - 2/5) = 5/3. The value 3 treats it as a three-colour spinner, but long games are more likely to show white or black and be ruled out."
+  },
+  {
+    "id": "probability-075",
+    "topic": "Expected value",
+    "difficulty": "hard",
+    "text": "Three loose shoelaces lie in a box. You pick two free ends at random and tie them together, and repeat until no free ends are left. What is the expected number of closed loops?",
+    "options": [
+      "23/15",
+      "3/5",
+      "3/2",
+      "11/6"
+    ],
+    "answer": 0,
+    "explain": "With n laces or chains left, a chosen end meets its own other end with probability 1/(2n - 1), and that makes a loop. Add over the three ties: 1/5 + 1/3 + 1 = 23/15. The value 11/6 wrongly uses 1/n at each step."
+  },
+  {
+    "id": "probability-076",
+    "topic": "Distributions",
+    "difficulty": "easy",
+    "text": "The time a clinic visit takes follows a normal distribution with a mean of 30 minutes and a standard deviation of 6 minutes. About 68% of a normal distribution lies within one standard deviation of the mean. About what share of visits take longer than 36 minutes?",
+    "options": [
+      "32%",
+      "2.5%",
+      "16%",
+      "34%"
+    ],
+    "answer": 2,
+    "explain": "Outside one standard deviation lies 100 - 68 = 32%, split equally between the two ends, so 16% is above 36 minutes. The value 32% also counts the visits shorter than 24 minutes."
+  },
+  {
+    "id": "probability-077",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "Two web pages load one after the other. Each takes a time spread evenly between 0 and 4 seconds, independent of the other. What is the probability that the total is less than 2 seconds?",
+    "options": [
+      "1/8",
+      "1/16",
+      "1/4",
+      "1/2"
+    ],
+    "answer": 0,
+    "explain": "Plot the two times on a 4 by 4 square of area 16. A total below 2 is a corner triangle with sides of 2 and an area of 2, so the probability is 2/16 = 1/8. The value 1/4 treats the total as evenly spread from 0 to 8, but middling totals are more likely."
+  },
+  {
+    "id": "probability-078",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "A call connects with probability 1/3 on each try, independently, and a phone keeps trying until it connects. What is the probability that the number of tries is even?",
+    "options": [
+      "2/5",
+      "3/5",
+      "1/2",
+      "2/9"
+    ],
+    "answer": 0,
+    "explain": "Let the answer be p. The first try must fail, with probability 2/3, and an odd number of tries must then follow, so p = (2/3)(1 - p) and p = 2/5. It is below 1/2 because the count starts at 1, which is odd."
+  },
+  {
+    "id": "probability-079",
+    "topic": "Distributions",
+    "difficulty": "medium",
+    "text": "The number of emails you get in a day is Poisson with a mean of 6. Each one is spam with probability 1/3, independent of the rest. What is the probability of a day with no spam?",
+    "options": [
+      "(2/3)⁶",
+      "e⁻²",
+      "e⁻⁶",
+      "e⁻⁴"
+    ],
+    "answer": 1,
+    "explain": "The spam alone is Poisson with a mean of 6 × 1/3 = 2, so the chance of none is e⁻². The value (2/3)⁶ would be right only if exactly 6 emails came every day."
+  },
+  {
+    "id": "probability-080",
+    "topic": "Distributions",
+    "difficulty": "hard",
+    "text": "The daily gains of three shares have the same standard deviation, and every pair has the same correlation ρ. What is the smallest value ρ can take?",
+    "options": [
+      "-1/3",
+      "-1",
+      "0",
+      "-1/2"
+    ],
+    "answer": 3,
+    "explain": "The variance of the sum of the three gains is 3σ² + 6ρσ², which cannot be negative, so ρ ≥ -1/2. This is reached when the three always add up to a constant. A value of -1 is possible for two shares, but three cannot all move against each other."
+  },
+  {
+    "id": "probability-081",
+    "topic": "Random walks and stopping",
+    "difficulty": "easy",
+    "text": "A fair coin is tossed until both faces, heads and tails, have been seen. What is the expected number of tosses?",
+    "options": [
+      "2",
+      "5/2",
+      "4",
+      "3"
+    ],
+    "answer": 3,
+    "explain": "The first toss shows one face. After that each toss shows the other face with probability 1/2, which takes 2 more tosses on average, so the total is 1 + 2 = 3."
+  },
+  {
+    "id": "probability-082",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "A fair coin is tossed again and again. Anu wins if heads, heads, tails comes up in three tosses in a row, and Bela wins if heads, tails, tails does. The game stops at the first win. What is the probability that Anu wins?",
+    "options": [
+      "1/3",
+      "3/4",
+      "2/3",
+      "1/2"
+    ],
+    "answer": 2,
+    "explain": "Nothing matters until a head comes. If the next toss is heads, Anu is sure to win. If it is tails, another tails gives Bela the win and a heads takes you back to a single head. So p = 1/2 + (1/4)p, which gives p = 2/3."
+  },
+  {
+    "id": "probability-083",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "Four rooms are arranged so that each one has a door to each of the other three. A cat moves every minute to one of the other three rooms, chosen at random. What is the probability that it is back in its starting room after exactly 3 moves?",
+    "options": [
+      "1/3",
+      "1/27",
+      "2/9",
+      "1/4"
+    ],
+    "answer": 2,
+    "explain": "To be back at move 3 it must be somewhere else after move 2, and then choose the right door out of three. It is back at move 2 with probability 1/3, so the answer is (1 - 1/3) × 1/3 = 2/9."
+  },
+  {
+    "id": "probability-084",
+    "topic": "Random walks and stopping",
+    "difficulty": "medium",
+    "text": "In a board game on a very long track, a token moves forward by the roll of a fair die on each turn. A square far from the start is marked in gold. About what is the probability that the token lands on it at some point?",
+    "options": [
+      "1/7",
+      "1/2",
+      "1/6",
+      "2/7"
+    ],
+    "answer": 3,
+    "explain": "The average move is 3.5 squares, so in the long run the token lands on 1 square in every 3.5, which is a fraction of 2/7. The value 1/6 is only the chance of one particular roll."
+  },
+  {
+    "id": "probability-085",
+    "topic": "Random walks and stopping",
+    "difficulty": "hard",
+    "text": "A game starts you with 2 points. Each round you gain 1 point with probability 3/5 or lose 1 point with probability 2/5. There is no upper limit, and the game ends only if you reach 0. What is the probability that you ever reach 0?",
+    "options": [
+      "4/25",
+      "4/9",
+      "2/5",
+      "2/3"
+    ],
+    "answer": 1,
+    "explain": "Let r be the chance of ever falling 1 point below where you are. Then r = 2/5 + (3/5)r², and the root below 1 is r = 2/3. You must fall 1 point twice, so the answer is (2/3)² = 4/9. The value 4/25 counts only two losses at the very start."
+  },
+  {
+    "id": "probability-086",
+    "topic": "Order statistics",
+    "difficulty": "easy",
+    "text": "A 60 cm rod is broken into two pieces at a point spread evenly along its length. What is the expected length of the shorter piece?",
+    "options": [
+      "15 cm",
+      "30 cm",
+      "10 cm",
+      "20 cm"
+    ],
+    "answer": 0,
+    "explain": "The shorter piece is the distance from the break to the nearer end. That distance is spread evenly between 0 and 30 cm, so its mean is 15 cm. The value 30 cm is the mean of a piece picked without regard to size."
+  },
+  {
+    "id": "probability-087",
+    "topic": "Order statistics",
+    "difficulty": "easy",
+    "text": "The rainfall on each of six days is independent and follows the same distribution, and no two days have equal rainfall. What is the probability that the sixth day is the wettest of the six?",
+    "options": [
+      "1/32",
+      "1/5",
+      "1/6",
+      "1/2"
+    ],
+    "answer": 2,
+    "explain": "By symmetry each of the six days is equally likely to be the wettest, so the answer is 1/6. Multiplying five chances of 1/2 gives 1/32, but beating one day makes it more likely that the sixth day beats the others too."
+  },
+  {
+    "id": "probability-088",
+    "topic": "Order statistics",
+    "difficulty": "medium",
+    "text": "Two numbers are picked independently, each spread evenly between 0 and 1. What is the probability that the larger is more than 3 times the smaller?",
+    "options": [
+      "1/4",
+      "1/3",
+      "1/6",
+      "2/3"
+    ],
+    "answer": 1,
+    "explain": "On the unit square, the first number is more than 3 times the second in a triangle with sides 1 and 1/3, which has area 1/6. The second can be the larger one too, so double it to get 1/3."
+  },
+  {
+    "id": "probability-089",
+    "topic": "Order statistics",
+    "difficulty": "medium",
+    "text": "Two bulbs are switched on together. Their lifetimes are independent and exponential, each with a mean of 6 months. What is the expected time until both have failed?",
+    "options": [
+      "12 months",
+      "9 months",
+      "6 months",
+      "3 months"
+    ],
+    "answer": 1,
+    "explain": "With two bulbs working, failures come twice as fast, so the first takes 3 months on average. The exponential has no memory, so the other bulb lasts 6 more months on average from then: 3 + 6 = 9. Adding both means to get 12 forgets that they run at the same time."
+  },
+  {
+    "id": "probability-090",
+    "topic": "Order statistics",
+    "difficulty": "hard",
+    "text": "Three students each start using a printer at a time between 5:00 and 6:00, spread evenly and independent of each other. What is the probability that every two of the start times are more than 10 minutes apart?",
+    "options": [
+      "125/216",
+      "1/27",
+      "8/27",
+      "4/9"
+    ],
+    "answer": 2,
+    "explain": "Sort the times and take 10 minutes out of each of the two gaps between them. What is left is three free times in 40 minutes, so the probability is (40/60)³ = 8/27. Removing only one gap gives the wrong value of (50/60)³ = 125/216."
+  },
+  {
+    "id": "probability-091",
+    "topic": "Games and betting",
+    "difficulty": "easy",
+    "text": "A contract will pay ₹10 times the total of two fair dice. A dealer offers to buy it from you at ₹62 or sell it to you at ₹68. The first die is then rolled and shows 5, and the dealer does not change the prices. What is the expected profit of the better trade on one contract?",
+    "options": [
+      "₹17",
+      "₹20",
+      "₹2",
+      "₹23"
+    ],
+    "answer": 0,
+    "explain": "The contract is now worth 10 × (5 + 3.5) = ₹85 on average, so you buy at the dealer's selling price: 85 - 68 = ₹17. The value 23 wrongly buys at ₹62, and 2 uses the old average of ₹70."
+  },
+  {
+    "id": "probability-092",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "Asha and Binod take turns to shoot at a basket, and the first to score wins. Asha goes first and scores with probability 1/3 on each shot. Binod scores with probability 1/2 on each shot. All shots are independent. What is the probability that Asha wins?",
+    "options": [
+      "2/3",
+      "2/5",
+      "1/3",
+      "1/2"
+    ],
+    "answer": 3,
+    "explain": "She wins on her first shot with probability 1/3. Both miss with probability 2/3 × 1/2 = 1/3, and the game then starts afresh. So p = 1/3 + p/3, which gives p = 1/2. Comparing 1/3 with 1/2 alone gives 2/5 and ignores her first turn."
+  },
+  {
+    "id": "probability-093",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "A bet wins with probability 1/2. A win pays a profit of twice the stake, and a loss costs the stake. You repeat the bet many times and always stake the same fraction of the money you have. Which fraction makes your money grow fastest in the long run?",
+    "options": [
+      "1",
+      "1/4",
+      "1/3",
+      "1/2"
+    ],
+    "answer": 1,
+    "explain": "One win and one loss together multiply your money by (1 + 2f)(1 - f), which is largest at f = 1/4, where it is 9/8. At f = 1/2 it is exactly 1, so there is no growth, and staking everything ruins you at the first loss."
+  },
+  {
+    "id": "probability-094",
+    "topic": "Games and betting",
+    "difficulty": "medium",
+    "text": "A match has two possible winners and no draw. One bookmaker pays 3 times the stake if Team A wins, and another pays 1.8 times the stake if Team B wins. Both payouts include the stake. You split ₹800 between the two bets so that you receive the same amount whoever wins. What profit are you sure of?",
+    "options": [
+      "₹400",
+      "₹89",
+      "₹100",
+      "₹160"
+    ],
+    "answer": 2,
+    "explain": "Equal payouts need 3a = 1.8b with a + b = 800, so a = ₹300 and b = ₹500. Either result pays ₹900, a profit of ₹100. Splitting evenly gives ₹1,200 or ₹720, which can lose money."
+  },
+  {
+    "id": "probability-095",
+    "topic": "Games and betting",
+    "difficulty": "hard",
+    "text": "An owner knows what an old clock is worth to him. You know only that this value is spread evenly between ₹0 and ₹10,000, and that the clock is worth 1.5 times as much to you. You make one offer, and he accepts if it is at least his value. Which offer gives you the highest expected profit?",
+    "options": [
+      "₹7,500",
+      "₹10,000",
+      "₹5,000",
+      "₹0"
+    ],
+    "answer": 3,
+    "explain": "If an offer of b is accepted, his value averages only b/2, so the clock is worth 1.5 × b/2 = 0.75b to you and you lose b/4 on average. Every positive offer loses money. Offering ₹7,500 uses the average over all clocks, not over the ones he would sell."
+  },
+  {
+    "id": "probability-097",
+    "topic": "Brainteasers",
+    "difficulty": "medium",
+    "text": "A jar has 75 red beads and 40 blue beads. You take out two at random. If they match in colour, you leave both out and put one new blue bead in the jar. If they differ, you leave the blue one out and put the red one back. You repeat this until one bead is left in the jar. What is the probability that it is red?",
+    "options": [
+      "1",
+      "1/2",
+      "15/23",
+      "0"
+    ],
+    "answer": 0,
+    "explain": "Each step changes the number of red beads by 0 or by 2, so it stays odd, as 75 is odd. The last bead must then be red. The value 15/23 is the share of red beads at the start, which has no effect here."
+  },
+  {
+    "id": "probability-098",
+    "topic": "Brainteasers",
+    "difficulty": "hard",
+    "text": "A phone case survives a drop from any floor up to some unknown floor and breaks from any floor above it. The building has 45 floors, and it is possible that the case breaks from floor 1 or never breaks. You have two identical cases, and an unbroken one can be used again. What is the smallest number of drops that is sure to find the highest safe floor?",
+    "options": [
+      "12",
+      "23",
+      "6",
+      "9"
+    ],
+    "answer": 3,
+    "explain": "If the first case breaks, the second must go up one floor at a time. With n drops you can start at floor n, then go up n - 1, n - 2 and so on, which covers n(n + 1)/2 floors. For n = 9 this is 45. Halving needs only 6 drops but would need more spare cases."
+  },
+  {
+    "id": "probability-099",
+    "topic": "Brainteasers",
+    "difficulty": "hard",
+    "text": "Eight chairs stand in a circle and a token is on one of them. Each move takes it to one of the two neighbouring chairs with equal probability. This goes on until every chair has held the token. What is the probability that the chair directly opposite the start is the last one reached?",
+    "options": [
+      "1/7",
+      "1/16",
+      "1/2",
+      "1/8"
+    ],
+    "answer": 0,
+    "explain": "For any chair other than the start to be last, the token must first reach one of its neighbours and then travel round to the other neighbour without touching it. From that point the chance is the same whichever chair you chose, so all 7 are equally likely. The distance from the start makes no difference."
+  },
+  {
+    "id": "probability-100",
+    "topic": "Logic",
+    "difficulty": "medium",
+    "text": "Every badge at an event has a role on the front and a colour on the back. The rule is that every intern's badge has a green back. Four badges lie on a table, some face up and some face down. You can see \"Intern\", \"Manager\", a green back and a blue back. Which badges must you turn over to be sure that these four follow the rule?",
+    "options": [
+      "All four of them",
+      "The intern and the blue one",
+      "The intern and the green one",
+      "The intern only"
+    ],
+    "answer": 1,
+    "explain": "Only an intern's badge without a green back breaks the rule, so check the intern's back and the front of the blue one. The green badge can belong to anyone, because the rule does not say that only interns have green."
+  },
+  {
+    "id": "probability-101",
+    "topic": "Logic",
+    "difficulty": "medium",
+    "text": "Six players wear shirts numbered 1 to 6. The player with number k says, \"At least k of us are saying something false.\" So player 1 says at least 1, player 2 says at least 2, and so on. How many of the six statements are false?",
+    "options": [
+      "3",
+      "5",
+      "1",
+      "6"
+    ],
+    "answer": 0,
+    "explain": "If F statements are false, players 1 to F are right and players F + 1 to 6 are wrong. That makes 6 - F false statements, so F = 6 - F and F = 3. The value 5 would fit if each player had said \"exactly k\"."
+  },
+  {
+    "id": "probability-102",
+    "topic": "Logic",
+    "difficulty": "medium",
+    "text": "Anil and Bina are each given one of two consecutive positive whole numbers in private, and both know this. Anil says, \"I don't know your number.\" Bina replies, \"I didn't know yours before you spoke, but now I do.\" Both reason perfectly and are truthful. What is Anil's number?",
+    "options": [
+      "3",
+      "2",
+      "4",
+      "1"
+    ],
+    "answer": 0,
+    "explain": "Anil does not have 1, or he would know that Bina has 2. Bina did not know at first, so she does not have 1 either. His words help her only if she has 2, when she was choosing between 1 and 3, so Anil has 3. The number 2 is Bina's."
+  },
+  {
+    "id": "probability-103",
+    "topic": "Series",
+    "difficulty": "easy",
+    "text": "What comes next in this series: 2, 5, 1, 6, 0, 7, ?",
+    "options": [
+      "15",
+      "-1",
+      "-2",
+      "8"
+    ],
+    "answer": 1,
+    "explain": "The steps are +3, -4, +5, -6, +7, so the next step is -8 and 7 - 8 = -1. You can also see two series mixed together: 2, 1, 0 going down and 5, 6, 7 going up."
+  },
+  {
+    "id": "probability-104",
+    "topic": "Series",
+    "difficulty": "easy",
+    "text": "What is the value of 1/(1 × 2) + 1/(2 × 3) + 1/(3 × 4) + … + 1/(19 × 20)?",
+    "options": [
+      "1",
+      "18/19",
+      "20/21",
+      "19/20"
+    ],
+    "answer": 3,
+    "explain": "Each term splits as 1/(n(n + 1)) = 1/n - 1/(n + 1), so everything cancels except the first and last parts: 1 - 1/20 = 19/20. The sum would reach 1 only if it went on for ever."
+  },
+  {
+    "id": "probability-105",
+    "topic": "Series",
+    "difficulty": "medium",
+    "text": "What is the sum of the endless series 1/3 + 2/9 + 3/27 + 4/81 + …, where the top goes up by 1 and the bottom is multiplied by 3 each time?",
+    "options": [
+      "3/4",
+      "3/2",
+      "1/2",
+      "1/3"
+    ],
+    "answer": 0,
+    "explain": "Call the sum S. Then S - S/3 = 1/3 + 1/9 + 1/27 + … = 1/2, so S = (1/2) × (3/2) = 3/4. The value 1/2 is the sum when every top number is 1."
   }
 ]

@@ -1118,5 +1118,565 @@
     ],
     "answer": 3,
     "explain": "Only Python is 60 − 20 − 10 + 5 = 35, where the 5 is added back because it was subtracted twice. In the same way, only Java is 20 and only C++ is 20. The total is 75."
+  },
+  {
+    "id": "aptitude-081",
+    "topic": "Percentages",
+    "difficulty": "easy",
+    "text": "The share of residents of a hostel who skip breakfast fell from 40% last term to 30% this term. The number of residents did not change. By what percentage did the number of residents who skip breakfast fall?",
+    "options": [
+      "30%",
+      "10%",
+      "25%",
+      "33⅓%"
+    ],
+    "answer": 2,
+    "explain": "Out of 100 residents, the number fell from 40 to 30. The drop of 10 is measured against the starting 40, so it is 25%. The 10 is a drop in percentage points, not a percentage of those who skipped."
+  },
+  {
+    "id": "aptitude-082",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "In a made-up tax scheme, the first ₹4,00,000 of yearly income is tax-free, the next ₹4,00,000 is taxed at 10%, and only the part above ₹8,00,000 is taxed at 25%. Nisha pays ₹90,000 in tax. What is her yearly income?",
+    "options": [
+      "₹10,00,000",
+      "₹6,00,000",
+      "₹9,00,000",
+      "₹11,60,000"
+    ],
+    "answer": 0,
+    "explain": "The 10% band gives ₹40,000 of tax, so ₹50,000 comes from the 25% band. That band holds 50,000 ÷ 0.25 = ₹2,00,000, which sits on top of ₹8,00,000."
+  },
+  {
+    "id": "aptitude-083",
+    "topic": "Percentages",
+    "difficulty": "medium",
+    "text": "At a college fest, 90% of the students went to the music night, 85% to the food fair, 80% to the play and 65% to the quiz. What is the smallest percentage of students who could have gone to all four?",
+    "options": [
+      "45%",
+      "55%",
+      "65%",
+      "20%"
+    ],
+    "answer": 3,
+    "explain": "The students who missed each event make up 10%, 15%, 20% and 35%. At worst these are all different people, 80% in total, so at least 20% went to everything. 65% is the largest possible share, not the smallest."
+  },
+  {
+    "id": "aptitude-084",
+    "topic": "Profit and loss",
+    "difficulty": "easy",
+    "text": "A website keeps 20% of the listed price of every item sold on it. A potter spends ₹360 on making a bowl. At what price should she list the bowl to be left with a profit of ₹120?",
+    "options": [
+      "₹570",
+      "₹600",
+      "₹576",
+      "₹480"
+    ],
+    "answer": 1,
+    "explain": "She must receive 360 + 120 = ₹480 after the website takes its share. That is 80% of the listed price, so the price is 480 ÷ 0.8 = ₹600. Adding 20% to ₹480 gives ₹576, and she would be left with too little."
+  },
+  {
+    "id": "aptitude-085",
+    "topic": "Profit and loss",
+    "difficulty": "medium",
+    "text": "A grocer buys lentils at ₹60 per kg and sells them at ₹66 per kg. His scale is faulty, so a customer who pays for 1 kg gets only 880 g. What is his actual profit percentage?",
+    "options": [
+      "12%",
+      "22%",
+      "10%",
+      "25%"
+    ],
+    "answer": 3,
+    "explain": "The 880 g he hands over cost him 0.88 × 60 = ₹52.80, and he is paid ₹66. The profit is 13.20 ÷ 52.80 = 25%. Adding 10% and 12% gives 22%, which ignores that the cost has also become smaller."
+  },
+  {
+    "id": "aptitude-086",
+    "topic": "Profit and loss",
+    "difficulty": "medium",
+    "text": "Tarun sells two old phones for ₹1,200 each. Compared with what he paid, he makes a 25% profit on one and a 20% loss on the other. What is his overall result?",
+    "options": [
+      "A loss of ₹96",
+      "A loss of ₹60",
+      "No profit and no loss",
+      "A profit of ₹60"
+    ],
+    "answer": 1,
+    "explain": "The phones cost him 1,200 ÷ 1.25 = ₹960 and 1,200 ÷ 0.8 = ₹1,500, which is ₹2,460 in all. He receives ₹2,400, so he loses ₹60. Taking 25% and 20% of the selling price wrongly shows a profit."
+  },
+  {
+    "id": "aptitude-087",
+    "topic": "Profit and loss",
+    "difficulty": "hard",
+    "text": "The cost of making a lamp rises by 20%, but the maker raises the selling price by only 10%. The profit, as a percentage of cost, falls by 12 percentage points. What was the profit percentage before these changes?",
+    "options": [
+      "32%",
+      "44%",
+      "20%",
+      "24%"
+    ],
+    "answer": 1,
+    "explain": "Let the price be p times the cost at first. It becomes 1.1p ÷ 1.2 = 11p/12 times the cost, so the fall is p/12 = 0.12 and p = 1.44. The profit was 44% and is now 32%."
+  },
+  {
+    "id": "aptitude-088",
+    "topic": "Ratio and mixtures",
+    "difficulty": "easy",
+    "text": "A robotics kit has gears and motors in the ratio 5 : 2, and motors and sensors in the ratio 3 : 4. It has 45 gears. How many sensors does it have?",
+    "options": [
+      "18",
+      "36",
+      "24",
+      "60"
+    ],
+    "answer": 2,
+    "explain": "45 gears are 9 lots of 5, so there are 9 × 2 = 18 motors. With 3 motors for every 4 sensors, 18 motors go with 24 sensors."
+  },
+  {
+    "id": "aptitude-089",
+    "topic": "Ratio and mixtures",
+    "difficulty": "medium",
+    "text": "Farah starts a business with ₹50,000. Three months later, Girish joins with ₹80,000. At the end of the first year they share a profit of ₹1,43,000 in proportion to the money each put in and the time it was in use. How much does Girish get?",
+    "options": [
+      "₹71,500",
+      "₹78,000",
+      "₹88,000",
+      "₹65,000"
+    ],
+    "answer": 1,
+    "explain": "Farah has 50 × 12 = 600 and Girish 80 × 9 = 720, in thousands of rupees times months. The ratio is 5 : 6, so Girish gets 6/11 of the profit, ₹78,000. Leaving out the time gives him 8/13, which is ₹88,000."
+  },
+  {
+    "id": "aptitude-090",
+    "topic": "Ratio and mixtures",
+    "difficulty": "medium",
+    "text": "A small bottle holds lime juice and water in the ratio 1 : 3. A bottle twice its size holds them in the ratio 1 : 5. Both bottles are full and are emptied into one jug. What is the ratio of lime juice to water in the jug?",
+    "options": [
+      "5 : 19",
+      "1 : 4",
+      "3 : 13",
+      "7 : 29"
+    ],
+    "answer": 3,
+    "explain": "Let the small bottle hold 12 parts, 3 of them juice. The large one holds 24 parts, 4 of them juice. The jug has 7 parts of juice in 36, so 7 : 29. Adding the ratio numbers directly gives 1 : 4 and ignores the sizes."
+  },
+  {
+    "id": "aptitude-091",
+    "topic": "Ratio and mixtures",
+    "difficulty": "hard",
+    "text": "Alloy X is 60% copper by weight and alloy Y is 35% copper. Some of each is melted together with 10 kg of pure copper to make 100 kg of metal that is 55% copper. How much of alloy X is used?",
+    "options": [
+      "54 kg",
+      "72 kg",
+      "36 kg",
+      "80 kg"
+    ],
+    "answer": 0,
+    "explain": "The two alloys weigh 90 kg together and must supply 55 − 10 = 45 kg of copper. If all 90 kg were Y, it would supply 31.5 kg. Each kg of X adds 0.25 kg more, so X is 13.5 ÷ 0.25 = 54 kg."
+  },
+  {
+    "id": "aptitude-092",
+    "topic": "Averages",
+    "difficulty": "easy",
+    "text": "The average price of the 6 items on a menu is ₹240. The café raises every price by 10% and then adds a ₹15 packing charge to each item. What is the new average price?",
+    "options": [
+      "₹266.50",
+      "₹279",
+      "₹280.50",
+      "₹264"
+    ],
+    "answer": 1,
+    "explain": "When every number is changed in the same way, the average changes in that way too: 240 × 1.1 + 15 = ₹279. The ₹15 is added to each item, so it is not divided by 6."
+  },
+  {
+    "id": "aptitude-093",
+    "topic": "Averages",
+    "difficulty": "medium",
+    "text": "A weather station takes nine readings in a day, and their average is 40. The first five readings average 37 and the last five average 44. What is the fifth reading?",
+    "options": [
+      "40.5",
+      "44",
+      "45",
+      "41"
+    ],
+    "answer": 2,
+    "explain": "The first five add up to 185 and the last five to 220, which is 405 in total. The fifth reading is counted twice in that, and all nine add up to 360. So the fifth reading is 405 − 360 = 45."
+  },
+  {
+    "id": "aptitude-094",
+    "topic": "Averages",
+    "difficulty": "medium",
+    "text": "A fitness app shows the average number of steps over the last 7 days. When today’s count replaces the count of 6,200 from a week ago, the average goes up by 300. How many steps were taken today?",
+    "options": [
+      "6,500",
+      "8,300",
+      "8,000",
+      "8,600"
+    ],
+    "answer": 1,
+    "explain": "The other six days stay in the average, so only the replaced day changes the total. The total rises by 7 × 300 = 2,100, and 6,200 + 2,100 = 8,300."
+  },
+  {
+    "id": "aptitude-095",
+    "topic": "Averages",
+    "difficulty": "hard",
+    "text": "Five different positive whole numbers have an average of 14, and the middle one in size is 12. What is the largest value that any of them can have?",
+    "options": [
+      "44",
+      "43",
+      "42",
+      "60"
+    ],
+    "answer": 2,
+    "explain": "The total is 70. To make one number as large as possible, make the others as small as the rules allow: 1 and 2 below the middle, then 12, then 13. That leaves 70 − 28 = 42."
+  },
+  {
+    "id": "aptitude-096",
+    "topic": "Time and work",
+    "difficulty": "easy",
+    "text": "A machine fills 40 bottles a minute. After every 20 minutes of running it must stop for 5 minutes to cool. How long does it take to fill 2,400 bottles, from its first start to the last bottle?",
+    "options": [
+      "60 minutes",
+      "75 minutes",
+      "65 minutes",
+      "70 minutes"
+    ],
+    "answer": 3,
+    "explain": "It needs 2,400 ÷ 40 = 60 minutes of running, in three stretches of 20 minutes. There are only two stops between them, so the total is 70 minutes. The stop after the last bottle does not count."
+  },
+  {
+    "id": "aptitude-097",
+    "topic": "Time and work",
+    "difficulty": "medium",
+    "text": "Working in pairs, Parul and Qasim finish a job in 12 days, Qasim and Ritu in 15 days, and Parul and Ritu in 20 days. How long would the job take if all three worked together?",
+    "options": [
+      "10 days",
+      "15⅔ days",
+      "8 days",
+      "5 days"
+    ],
+    "answer": 0,
+    "explain": "Adding the three daily rates gives 1/12 + 1/15 + 1/20 = 1/5, but this counts each person twice. All three together do 1/10 of the job a day and need 10 days."
+  },
+  {
+    "id": "aptitude-098",
+    "topic": "Time and work",
+    "difficulty": "hard",
+    "text": "When a ticket office opens, a queue is already waiting, and more people keep joining at a steady rate. Every counter serves at the same steady rate. With 3 counters open the queue is gone in 40 minutes, and with 5 counters it is gone in 20 minutes. How long would it take with 6 counters?",
+    "options": [
+      "18 minutes",
+      "10 minutes",
+      "16 minutes",
+      "20 minutes"
+    ],
+    "answer": 2,
+    "explain": "Let one counter serve 1 unit a minute. In 40 minutes 120 units are served and in 20 minutes 100, so 20 units join in the extra 20 minutes, which is 1 a minute. The first queue was 120 − 40 = 80 units, and 6 counters shorten it by 5 a minute, taking 16 minutes."
+  },
+  {
+    "id": "aptitude-099",
+    "topic": "Speed and distance",
+    "difficulty": "easy",
+    "text": "A lorry leaves a depot at 9:00 a.m. at 40 km/h. A car leaves the same depot at 10:00 a.m. and follows the same road at 60 km/h. At what time does the car catch up with the lorry?",
+    "options": [
+      "1:00 p.m.",
+      "12:00 noon",
+      "11:00 a.m.",
+      "10:40 a.m."
+    ],
+    "answer": 1,
+    "explain": "At 10:00 the lorry is 40 km ahead, and the car gains 60 − 40 = 20 km every hour. It needs 2 hours from 10:00, not from 9:00, so it catches up at noon."
+  },
+  {
+    "id": "aptitude-100",
+    "topic": "Speed and distance",
+    "difficulty": "medium",
+    "text": "In a 200 m race, Leela beats Mira by 20 m. In another 200 m race, Mira beats Naina by 20 m. All three always run at their own steady speeds. By how much would Leela beat Naina in a 200 m race?",
+    "options": [
+      "40 m",
+      "36 m",
+      "42 m",
+      "38 m"
+    ],
+    "answer": 3,
+    "explain": "While Leela runs 200 m, Mira runs 180 m. Naina covers 180 m for every 200 m of Mira’s, so she runs 180 × 0.9 = 162 m in that time. The gap is 38 m. It is not 40 m, because Mira has not run a full 200 m."
+  },
+  {
+    "id": "aptitude-101",
+    "topic": "Speed and distance",
+    "difficulty": "hard",
+    "text": "Two shuttles start at the same moment from opposite ends, A and B, of a straight road. Each keeps its own steady speed and turns back at once on reaching an end. They first meet 8 km from A. Their second meeting is 5 km from B, after each has turned back once. How long is the road?",
+    "options": [
+      "21 km",
+      "29 km",
+      "19 km",
+      "13 km"
+    ],
+    "answer": 2,
+    "explain": "By the first meeting the two have covered one road length between them, and by the second meeting three. So the shuttle from A has gone 3 × 8 = 24 km by then. That is the whole road plus 5 km back from B, so the road is 19 km."
+  },
+  {
+    "id": "aptitude-102",
+    "topic": "Simple and compound interest",
+    "difficulty": "easy",
+    "text": "A deposit of ₹20,000 earns 20% a year, compounded every six months. How much is it worth after one year?",
+    "options": [
+      "₹24,200",
+      "₹22,000",
+      "₹24,000",
+      "₹28,800"
+    ],
+    "answer": 0,
+    "explain": "Each half-year pays half the yearly rate, 10%. So the amount is 20,000 × 1.1 × 1.1 = ₹24,200. Paying 20% twice would be two years of interest."
+  },
+  {
+    "id": "aptitude-103",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "An investment grows at a fixed rate, compounded yearly, and becomes 4 times its starting value in 10 years. How many years from the start does it take to become 8 times its starting value?",
+    "options": [
+      "23⅓ years",
+      "20 years",
+      "30 years",
+      "15 years"
+    ],
+    "answer": 3,
+    "explain": "Growing 4 times means doubling twice, so it doubles every 5 years. 8 times is three doublings, or 15 years. The answer 23⅓ would be right for simple interest."
+  },
+  {
+    "id": "aptitude-104",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "Kavita has ₹1,00,000 in an account that pays 10% a year, compounded yearly. At the end of each year, just after the interest is added, she takes out ₹22,000. How much is left just after the third withdrawal?",
+    "options": [
+      "₹64,000",
+      "₹67,100",
+      "₹82,280",
+      "₹60,280"
+    ],
+    "answer": 3,
+    "explain": "Go year by year. After the first withdrawal she has 1,10,000 − 22,000 = ₹88,000, after the second 96,800 − 22,000 = ₹74,800, and after the third 82,280 − 22,000 = ₹60,280. Money taken out earlier stops earning interest."
+  },
+  {
+    "id": "aptitude-105",
+    "topic": "Simple and compound interest",
+    "difficulty": "medium",
+    "text": "At a certain yearly rate, a sum earns ₹3,000 of simple interest in 2 years. At the same rate compounded yearly, it earns ₹3,180 in 2 years. What is the sum?",
+    "options": [
+      "₹12,500",
+      "₹26,500",
+      "₹15,000",
+      "₹25,000"
+    ],
+    "answer": 0,
+    "explain": "The extra ₹180 is one year’s interest on the first year’s interest. The first year’s interest is half of 3,000, so the rate is 180 ÷ 1,500 = 12%. If 12% of the sum is ₹1,500, the sum is ₹12,500. Dividing 180 by 3,000 gives half the true rate."
+  },
+  {
+    "id": "aptitude-106",
+    "topic": "Number systems",
+    "difficulty": "easy",
+    "text": "A shop has 500 sweets. What is the smallest number of extra sweets it needs so that the total can be packed fully in boxes of 12 and can also be packed fully in boxes of 18?",
+    "options": [
+      "148",
+      "10",
+      "4",
+      "32"
+    ],
+    "answer": 2,
+    "explain": "The total must be a multiple of 36, the lowest common multiple of 12 and 18. The first multiple of 36 after 500 is 504, so 4 more are needed. 32 is the remainder of 500 when divided by 36, which is how many to remove."
+  },
+  {
+    "id": "aptitude-107",
+    "topic": "Number systems",
+    "difficulty": "medium",
+    "text": "All the whole numbers from 1 to 130 are multiplied together. How many zeros are there at the end of the result?",
+    "options": [
+      "32",
+      "26",
+      "13",
+      "31"
+    ],
+    "answer": 0,
+    "explain": "Each zero needs one 2 and one 5, and there are plenty of 2s. There are 26 multiples of 5, 5 multiples of 25 that give one more 5 each, and 125 gives yet another. The total is 26 + 5 + 1 = 32."
+  },
+  {
+    "id": "aptitude-108",
+    "topic": "Number systems",
+    "difficulty": "hard",
+    "text": "Two positive whole numbers add up to 180, and their highest common factor is 12. How many such pairs are there, if the order of the two numbers does not matter?",
+    "options": [
+      "8",
+      "4",
+      "7",
+      "6"
+    ],
+    "answer": 1,
+    "explain": "Write the numbers as 12a and 12b, so a + b = 15 and a and b have no common factor. The pairs are 1 and 14, 2 and 13, 4 and 11, 7 and 8. Pairs such as 3 and 12 share a factor, which would make the highest common factor larger than 12."
+  },
+  {
+    "id": "aptitude-109",
+    "topic": "Counting and probability",
+    "difficulty": "easy",
+    "text": "Ten people meet at a workshop. Three of them are from the same company and already know each other, so they do not shake hands among themselves. Every other pair shakes hands once. How many handshakes are there?",
+    "options": [
+      "42",
+      "21",
+      "45",
+      "39"
+    ],
+    "answer": 0,
+    "explain": "Ten people form 10 × 9 ÷ 2 = 45 pairs. The three colleagues form 3 pairs that do not shake hands, so 42 handshakes take place."
+  },
+  {
+    "id": "aptitude-110",
+    "topic": "Counting and probability",
+    "difficulty": "medium",
+    "text": "In how many different ways can the six letters of the word COFFEE be arranged?",
+    "options": [
+      "720",
+      "360",
+      "90",
+      "180"
+    ],
+    "answer": 3,
+    "explain": "Six different letters would have 6 × 5 × 4 × 3 × 2 × 1 = 720 arrangements. Swapping the two Fs changes nothing, and neither does swapping the two Es, so divide by 2 twice to get 180."
+  },
+  {
+    "id": "aptitude-111",
+    "topic": "Counting and probability",
+    "difficulty": "hard",
+    "text": "Eight players of different strength enter a knockout tournament with quarter-finals, semi-finals and a final. The whole draw is made at random at the start, and the stronger player wins every match. What is the probability that the second strongest player reaches the final?",
+    "options": [
+      "4/7",
+      "1/2",
+      "6/7",
+      "3/7"
+    ],
+    "answer": 0,
+    "explain": "The second strongest player loses only to the strongest, so she reaches the final if the two are in different halves of the draw. Of the 7 other places in the draw, 4 are in the other half. The probability is 4/7, not 1/2, because her own half has only 3 places left."
+  },
+  {
+    "id": "aptitude-112",
+    "topic": "Algebra",
+    "difficulty": "easy",
+    "text": "Gym A charges ₹1,000 to join and then ₹600 a month. Gym B has no joining fee and charges ₹800 a month. What is the smallest whole number of months for which gym A costs less in total than gym B?",
+    "options": [
+      "4",
+      "2",
+      "5",
+      "6"
+    ],
+    "answer": 3,
+    "explain": "Gym A saves ₹200 every month, so it makes up the ₹1,000 joining fee in 5 months. At 5 months both cost ₹4,000, so gym A is cheaper only from 6 months."
+  },
+  {
+    "id": "aptitude-113",
+    "topic": "Algebra",
+    "difficulty": "medium",
+    "text": "A ball is dropped from a height of 20 m. After each bounce it rises to 3/5 of the height it has just fallen from, and it goes on bouncing like this without end. What total distance does it travel, up and down?",
+    "options": [
+      "50 m",
+      "100 m",
+      "80 m",
+      "60 m"
+    ],
+    "answer": 2,
+    "explain": "The downward falls add up to 20 ÷ (1 − 3/5) = 50 m. The upward trips are the same without the first 20 m, so they add 30 m. The total is 80 m. Doubling 50 would count an upward trip that never took place."
+  },
+  {
+    "id": "aptitude-114",
+    "topic": "Algebra",
+    "difficulty": "hard",
+    "text": "At a stationery shop, 5 notebooks, 1 ruler and 3 pens cost ₹245. At the same prices, 7 notebooks, 1 ruler and 4 pens cost ₹335. How much do 1 notebook, 1 ruler and 1 pen cost together?",
+    "options": [
+      "₹90",
+      "₹65",
+      "₹75",
+      "It cannot be found"
+    ],
+    "answer": 1,
+    "explain": "Take the first bill three times and subtract the second bill twice. That leaves 15 − 14 = 1 notebook, 3 − 2 = 1 ruler and 9 − 8 = 1 pen, for 735 − 670 = ₹65. The three separate prices cannot be found, but this sum can."
+  },
+  {
+    "id": "aptitude-115",
+    "topic": "Geometry and mensuration",
+    "difficulty": "easy",
+    "text": "A wire is bent into a square of side 11 cm. The same wire is then straightened and bent into a circle. Taking π as 22/7, what is the radius of the circle?",
+    "options": [
+      "3.5 cm",
+      "14 cm",
+      "7 cm",
+      "11 cm"
+    ],
+    "answer": 2,
+    "explain": "The wire is 4 × 11 = 44 cm long, and this becomes the distance around the circle. So 2 × 22/7 × r = 44 and r = 7 cm. 14 cm is the diameter."
+  },
+  {
+    "id": "aptitude-116",
+    "topic": "Geometry and mensuration",
+    "difficulty": "medium",
+    "text": "Three faces of a closed rectangular box that meet at one corner have areas of 24 cm², 40 cm² and 60 cm². What is the volume of the box?",
+    "options": [
+      "248 cm³",
+      "240 cm³",
+      "124 cm³",
+      "480 cm³"
+    ],
+    "answer": 1,
+    "explain": "If the sides are a, b and c, the areas are ab, bc and ca, and their product is (abc)². So the volume is √(24 × 40 × 60) = √57,600 = 240 cm³. The sides are 4, 6 and 10 cm."
+  },
+  {
+    "id": "aptitude-117",
+    "topic": "Geometry and mensuration",
+    "difficulty": "hard",
+    "text": "A shed with a 4 m by 3 m rectangular floor stands on open, level grass. A goat is tied to an outside corner of the shed at ground level by a rope 5 m long. Over what area can the goat graze? Treat the goat as a point.",
+    "options": [
+      "19π m²",
+      "18.75π m²",
+      "20π m²",
+      "25π m²"
+    ],
+    "answer": 2,
+    "explain": "The rope sweeps three quarters of a circle of radius 5 m, which is 18.75π. Bending round the ends of the walls, it has 1 m left past the 4 m wall and 2 m left past the 3 m wall. These add quarter circles of 0.25π and π, for a total of 20π m²."
+  },
+  {
+    "id": "aptitude-118",
+    "topic": "Data interpretation",
+    "difficulty": "easy",
+    "text": "Four shops sold these numbers of shoes in a month, with the number returned in brackets: Anna Nagar 200 (10), Adyar 150 (9), T. Nagar 300 (12) and Velachery 80 (6). Which shop had the highest share of its shoes returned?",
+    "options": [
+      "T. Nagar",
+      "Adyar",
+      "Anna Nagar",
+      "Velachery"
+    ],
+    "answer": 3,
+    "explain": "The shares are 10/200 = 5%, 9/150 = 6%, 12/300 = 4% and 6/80 = 7.5%. T. Nagar had the most returns, but it also sold the most shoes, and its share is the lowest."
+  },
+  {
+    "id": "aptitude-119",
+    "topic": "Data interpretation",
+    "difficulty": "medium",
+    "text": "In a test taken by 80 students, 10 scored below 20, 30 scored below 40, 54 scored below 60, 72 scored below 80 and all scored below 100. Of the students who scored 40 or more, what percentage scored 60 or more?",
+    "options": [
+      "52%",
+      "32.5%",
+      "62.5%",
+      "48%"
+    ],
+    "answer": 0,
+    "explain": "These counts are running totals, so 80 − 30 = 50 students scored 40 or more and 80 − 54 = 26 scored 60 or more. 26 out of 50 is 52%. Dividing 26 by all 80 students gives 32.5%, which answers a different question."
+  },
+  {
+    "id": "aptitude-120",
+    "topic": "Data interpretation",
+    "difficulty": "hard",
+    "text": "A company has three branches. Branch P has 120 staff, 45% of them women. Branch Q has 80 staff, 60% of them women. Branch R has 100 staff. Over the whole company, 49% of the staff are women. If nobody leaves and R hires only women, how many must it hire so that exactly half of R’s staff are women?",
+    "options": [
+      "10",
+      "6",
+      "2",
+      "5"
+    ],
+    "answer": 0,
+    "explain": "The company has 300 staff and 147 women. P has 54 and Q has 48, so R has 45 women and 55 men. R needs as many women as men, so it hires 10. Hiring 5 gives 50 women out of 105 staff, which is under half."
   }
 ]

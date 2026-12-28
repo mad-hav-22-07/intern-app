@@ -838,5 +838,495 @@
     ],
     "answer": 0,
     "explain": "1/√d is 0.1 at 100 µm and 0.2 at 25 µm, so a rise of 0.1 adds 50 MPa. That gives k = 500 and σ₀ = 100 MPa. At 4 µm, 1/√d is 0.5, so the strength is 100 + 250."
+  },
+  {
+    "id": "mechanical-061",
+    "topic": "Strength of materials",
+    "difficulty": "easy",
+    "text": "A metal that behaves the same in all directions has a Young's modulus of 200 GPa and a Poisson's ratio of 0.25. What is its shear modulus?",
+    "options": [
+      "133 GPa",
+      "250 GPa",
+      "80 GPa",
+      "160 GPa"
+    ],
+    "answer": 2,
+    "explain": "For such a metal G = E/(2(1 + ν)) = 200/(2 × 1.25) = 80 GPa. Leaving out the 2 gives 160, and using 1 - ν in place of 1 + ν gives about 133."
+  },
+  {
+    "id": "mechanical-062",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A solid shaft is replaced by a hollow one of the same material and outer diameter. The hole is half the outer diameter. By how much does the torque it can carry fall, for the same maximum shear stress?",
+    "options": [
+      "6.25%",
+      "25%",
+      "50%",
+      "12.5%"
+    ],
+    "answer": 0,
+    "explain": "With the same outer diameter, torque capacity follows the polar second moment of area, which falls by (1/2)⁴ = 1/16 = 6.25%. The mass falls by (1/2)² = 25%, which is why hollow shafts save weight."
+  },
+  {
+    "id": "mechanical-063",
+    "topic": "Strength of materials",
+    "difficulty": "medium",
+    "text": "A uniform round shaft 3 m long is fixed at both ends, A and B. A torque of 900 N·m is applied to it 1 m from A. What is the reaction torque at A?",
+    "options": [
+      "450 N·m",
+      "900 N·m",
+      "300 N·m",
+      "600 N·m"
+    ],
+    "answer": 3,
+    "explain": "Both parts twist by the same angle at the loaded section, so T × length is equal: TA × 1 = TB × 2. With TA + TB = 900, TA = 600 N·m. The shorter part is stiffer and takes more, so 300 is the torque at B."
+  },
+  {
+    "id": "mechanical-064",
+    "topic": "Strength of materials",
+    "difficulty": "hard",
+    "text": "A uniform cantilever carries a load at its free end, and the free end sinks by 32 mm. The same load is moved to the middle of the beam. By how much does the free end sink now? Ignore the beam's own weight.",
+    "options": [
+      "16 mm",
+      "10 mm",
+      "8 mm",
+      "4 mm"
+    ],
+    "answer": 1,
+    "explain": "The middle sinks by P(L/2)³/(3EI), which is 1/8 of 32 = 4 mm. Beyond the load the beam stays straight at a slope of P(L/2)²/(2EI), and this adds 6 mm at the tip. The total is 10 mm, and 4 mm leaves out the slope."
+  },
+  {
+    "id": "mechanical-065",
+    "topic": "Thermodynamics",
+    "difficulty": "easy",
+    "text": "A car tyre reads 2 bar on a pressure gauge at 27°C. After standing in the sun, the air inside is at 57°C. The tyre's volume stays the same and atmospheric pressure is 1 bar. What does the gauge read now?",
+    "options": [
+      "2.2 bar",
+      "4.2 bar",
+      "2.3 bar",
+      "3.3 bar"
+    ],
+    "answer": 2,
+    "explain": "Use absolute values: 3 bar × 330/300 = 3.3 bar, which reads 2.3 bar on the gauge. Scaling the gauge reading itself gives 2.2, and doing that with °C in place of kelvin gives about 4.2."
+  },
+  {
+    "id": "mechanical-066",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "An engine works on the ideal Otto cycle with a compression ratio of 10. The working gas is air with γ = 1.4. About what is its thermal efficiency?",
+    "options": [
+      "96%",
+      "40%",
+      "60%",
+      "90%"
+    ],
+    "answer": 2,
+    "explain": "The efficiency is 1 - 1/r^(γ - 1) = 1 - 10^(-0.4) = 1 - 0.398, about 60%. The value 40% is the share of heat rejected, and 96% uses γ in place of γ - 1."
+  },
+  {
+    "id": "mechanical-067",
+    "topic": "Thermodynamics",
+    "difficulty": "medium",
+    "text": "An insulated compressor takes in air at 300 K. An ideal compressor with the same pressure rise would deliver it at 500 K. The compressor's isentropic efficiency is 80%, and the specific heat of air is constant. At what temperature does the air leave?",
+    "options": [
+      "500 K",
+      "550 K",
+      "460 K",
+      "625 K"
+    ],
+    "answer": 1,
+    "explain": "The ideal rise is 200 K, and a real compressor needs more work, so the rise is 200/0.8 = 250 K and the air leaves at 550 K. Multiplying by 0.8 gives 460 K, which would mean the real machine beats the ideal one."
+  },
+  {
+    "id": "mechanical-068",
+    "topic": "Thermodynamics",
+    "difficulty": "hard",
+    "text": "Two identical metal blocks each have a heat capacity of 10 kJ/K. One is at 900 K and the other at 400 K. An engine runs between them until they reach the same temperature, and no other heat is exchanged. What is the greatest work it can deliver?",
+    "options": [
+      "1,000 kJ",
+      "5,000 kJ",
+      "1,390 kJ",
+      "2,500 kJ"
+    ],
+    "answer": 0,
+    "explain": "With no entropy generated, the final temperature is √(900 × 400) = 600 K. The hot block gives 3,000 kJ and the cold one takes 2,000 kJ, which leaves 1,000 kJ of work. About 1,390 comes from cooling the hot block to the plain average of 650 K and using the starting Carnot efficiency all the way, but that efficiency falls as the two temperatures get closer."
+  },
+  {
+    "id": "mechanical-069",
+    "topic": "Fluid mechanics",
+    "difficulty": "easy",
+    "text": "An open L-shaped tube is held in a river with its lower end facing the flow. The water in the tube stands 0.8 m above the river surface. Taking g = 10 m/s², how fast is the river flowing at the depth of the tube's mouth?",
+    "options": [
+      "8 m/s",
+      "2.8 m/s",
+      "4 m/s",
+      "16 m/s"
+    ],
+    "answer": 2,
+    "explain": "The water comes to rest at the mouth, so its kinetic energy becomes extra height: V²/(2g) = 0.8 m, and V = √(2 × 10 × 0.8) = 4 m/s. The value 16 is V² without the root, and 2.8 leaves out the 2."
+  },
+  {
+    "id": "mechanical-070",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "A vertical gate 3 m high and 2 m wide holds back water on one side, with air on the other. The water reaches exactly to its top edge, where the gate is hinged. Taking g = 10 m/s², what horizontal force at the bottom edge keeps it shut?",
+    "options": [
+      "30 kN",
+      "45 kN",
+      "90 kN",
+      "60 kN"
+    ],
+    "answer": 3,
+    "explain": "The total water force is 10 × 1.5 × 6 = 90 kN, and it acts 2/3 of the way down, 2 m below the hinge. Moments about the hinge give F × 3 = 90 × 2, so F = 60 kN. Placing the force at mid-height gives the wrong value of 45."
+  },
+  {
+    "id": "mechanical-071",
+    "topic": "Fluid mechanics",
+    "difficulty": "medium",
+    "text": "An upright cylindrical tank drains through a small hole in its base and takes 12 minutes to empty from full. The discharge coefficient stays constant. How long after the start is the depth down to a quarter of its first value?",
+    "options": [
+      "9 minutes",
+      "6 minutes",
+      "3 minutes",
+      "11.25 minutes"
+    ],
+    "answer": 1,
+    "explain": "The outflow speed goes as √h, so √h falls at a steady rate and reaches zero at 12 minutes. At a quarter of the depth √h is half its first value, which is at 6 minutes. A steady outflow would give 9 minutes."
+  },
+  {
+    "id": "mechanical-072",
+    "topic": "Fluid mechanics",
+    "difficulty": "hard",
+    "text": "Two horizontal pipes of equal length join the same two tanks and run full. One has 4 times the diameter of the other. Both have the same friction factor, and only pipe friction matters. Together they carry 66 L/s. How much does the larger pipe carry?",
+    "options": [
+      "33 L/s",
+      "52.8 L/s",
+      "64 L/s",
+      "62.1 L/s"
+    ],
+    "answer": 2,
+    "explain": "Both have the same head loss, which goes as V²/D, so V goes as √D and the flow goes as D² × √D. The larger pipe carries 4^2.5 = 32 times as much: 66 × 32/33 = 64 L/s. Comparing areas alone gives 16 times and about 62.1."
+  },
+  {
+    "id": "mechanical-073",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "easy",
+    "text": "A flat mechanism has 6 links, counting the fixed frame. How many instantaneous centres of rotation does it have in total?",
+    "options": [
+      "6",
+      "12",
+      "15",
+      "30"
+    ],
+    "answer": 2,
+    "explain": "Every pair of links has one instantaneous centre, so the count is 6 × 5 ÷ 2 = 15. The value 30 counts each pair twice."
+  },
+  {
+    "id": "mechanical-074",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "medium",
+    "text": "In a crank and slotted-lever quick-return drive, the crank is 100 mm long and turns at a steady speed. Its centre is 200 mm from the lever's pivot. What is the ratio of the time for the cutting stroke to the time for the return stroke?",
+    "options": [
+      "2",
+      "5",
+      "1",
+      "3"
+    ],
+    "answer": 0,
+    "explain": "At each end of the stroke the crank is at right angles to the lever, so it makes an angle of 60° with the line of centres, as cos 60° = 100/200. The return takes 2 × 60 = 120° of crank turn and the cut takes 240°, a ratio of 2. Using sin in place of cos gives 5."
+  },
+  {
+    "id": "mechanical-075",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "medium",
+    "text": "A rotor has 4 kg at a radius of 60 mm and 3 kg at a radius of 60 mm, 90° apart in the same plane. One balancing mass is fixed at a radius of 100 mm in that plane. How large must it be?",
+    "options": [
+      "7 kg",
+      "0.6 kg",
+      "4.2 kg",
+      "3 kg"
+    ],
+    "answer": 3,
+    "explain": "The mass times radius products are 240 and 180 kg·mm at right angles, so they combine to √(240² + 180²) = 300 kg·mm. At 100 mm that needs 3 kg, placed opposite the resultant. Adding them as plain numbers gives 4.2."
+  },
+  {
+    "id": "mechanical-076",
+    "topic": "Theory of machines and vibrations",
+    "difficulty": "hard",
+    "text": "A light rigid rod lies level and is hinged at its left end. A small 1 kg mass is fixed at its right end. A vertical spring of stiffness 1600 N/m holds the rod up at its middle. What is the natural frequency of small vibrations?",
+    "options": [
+      "80 rad/s",
+      "40 rad/s",
+      "20 rad/s",
+      "28.3 rad/s"
+    ],
+    "answer": 2,
+    "explain": "For a small angle θ the spring moment is k(L/2)²θ and the inertia is mL², so ω = √(k/(4m)) = √400 = 20 rad/s. The half length counts twice, once in the stretch and once in the moment arm. Counting it once gives 28.3."
+  },
+  {
+    "id": "mechanical-077",
+    "topic": "Heat transfer",
+    "difficulty": "easy",
+    "text": "In a heat exchanger, oil with a heat capacity rate of 2 kW/K cools from 120°C to 70°C. Water with a heat capacity rate of 5 kW/K enters at 20°C. What is the effectiveness of the exchanger?",
+    "options": [
+      "0.5",
+      "0.625",
+      "0.42",
+      "0.2"
+    ],
+    "answer": 0,
+    "explain": "The oil has the smaller heat capacity rate, so effectiveness is its temperature change over the largest possible one: (120 - 70)/(120 - 20) = 0.5. The water warms by 20 K, and using that change gives the wrong value of 0.2."
+  },
+  {
+    "id": "mechanical-078",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "A solid ball sits at the centre of a hollow sphere whose inner radius is twice the radius of the ball. What fraction of the radiation leaving the inside of the hollow sphere falls on the hollow sphere itself?",
+    "options": [
+      "7/8",
+      "3/4",
+      "1/2",
+      "1/4"
+    ],
+    "answer": 1,
+    "explain": "All radiation from the ball reaches the outer sphere. By reciprocity, the fraction going from the outer sphere to the ball is the area ratio, (1/2)² = 1/4. The rest, 3/4, lands on the outer sphere, which can see itself because it is concave."
+  },
+  {
+    "id": "mechanical-079",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "A very long round rod sticks out from a hot wall and loses heat to still air. It is replaced by another very long rod of the same metal with twice the diameter. The wall and air temperatures and h are the same. By about what factor does the heat loss rise?",
+    "options": [
+      "1.4",
+      "2",
+      "2.8",
+      "4"
+    ],
+    "answer": 2,
+    "explain": "For a very long fin, heat loss goes as √(hPkA). Doubling the diameter makes P 2 times and A 4 times larger, so the factor is √8, about 2.8. Looking only at the cross-section gives 4, and only at the surface gives 2."
+  },
+  {
+    "id": "mechanical-080",
+    "topic": "Heat transfer",
+    "difficulty": "medium",
+    "text": "A large flat plate 40 mm thick carries a current that produces 1 MW/m³ of heat evenly through it. Its conductivity is 20 W/m·K, and both faces are held at 50°C. What is the temperature at its middle plane in steady state?",
+    "options": [
+      "90°C",
+      "60°C",
+      "55°C",
+      "70°C"
+    ],
+    "answer": 1,
+    "explain": "The rise from face to middle is qL²/(2k), where L is half the thickness: 10⁶ × 0.02²/40 = 10°C. Using the full thickness gives a rise of 40°C. A rise of 5°C comes from the formula for a round wire, which divides by 4k."
+  },
+  {
+    "id": "mechanical-081",
+    "topic": "Machine design",
+    "difficulty": "easy",
+    "text": "A shaft in pure torsion is made of steel that yields at 320 MPa in a tension test. Using the maximum shear stress theory with a factor of safety of 2, what shear stress is allowed?",
+    "options": [
+      "160 MPa",
+      "80 MPa",
+      "40 MPa",
+      "92 MPa"
+    ],
+    "answer": 1,
+    "explain": "By this theory a metal yields in shear at half its tensile yield stress, 160 MPa, and the factor of safety halves that to 80. The distortion energy theory uses 0.577 in place of 0.5 and gives about 92."
+  },
+  {
+    "id": "mechanical-082",
+    "topic": "Machine design",
+    "difficulty": "medium",
+    "text": "A single-plate clutch has friction lining on both sides of the plate, from a radius of 80 mm to 120 mm. The springs press with 2 kN and the coefficient of friction is 0.3. Assuming uniform wear, what torque can it carry?",
+    "options": [
+      "120 N·m",
+      "144 N·m",
+      "60 N·m",
+      "240 N·m"
+    ],
+    "answer": 0,
+    "explain": "For uniform wear the friction acts at the mean radius of 100 mm, and there are two rubbing faces: 2 × 0.3 × 2000 × 0.1 = 120 N·m. Counting one face gives 60, and using the outer radius gives 144."
+  },
+  {
+    "id": "mechanical-083",
+    "topic": "Machine design",
+    "difficulty": "medium",
+    "text": "A lifting screw has a two-start square thread with a pitch of 4 mm and a mean diameter of 20 mm. The coefficient of friction in the thread is 0.1, and collar friction can be ignored. Will the load stay up if the driving torque is removed?",
+    "options": [
+      "Yes, because any friction in the thread is enough to hold a load",
+      "Yes, because the tangent of the lead angle is 0.064, below 0.1",
+      "No, because a two-start screw can never hold a load by itself",
+      "No, because the tangent of the lead angle is 0.127, above 0.1"
+    ],
+    "answer": 3,
+    "explain": "A screw holds its load when the tangent of the lead angle is no more than the coefficient of friction. With two starts the lead is 8 mm, so the tangent is 8/(π × 20) = 0.127 and the load runs down. Using the pitch in place of the lead gives 0.064."
+  },
+  {
+    "id": "mechanical-084",
+    "topic": "Machine design",
+    "difficulty": "hard",
+    "text": "A flat bracket is held to a wall plate by two equal bolts on a level line, 200 mm apart. A downward load of 5 kN acts in the plane of the bracket, on the same level line and 300 mm from the midpoint between the bolts. What is the largest shear force on a bolt?",
+    "options": [
+      "2.5 kN",
+      "7.5 kN",
+      "5 kN",
+      "10 kN"
+    ],
+    "answer": 3,
+    "explain": "The load is shared directly as 2.5 kN per bolt. Its moment of 5 × 300 = 1,500 kN·mm is resisted by a pair of forces 200 mm apart, 7.5 kN each. On the bolt nearer the load both act downward, so it carries 10 kN. On the other they oppose and give 5 kN."
+  },
+  {
+    "id": "mechanical-085",
+    "topic": "Manufacturing",
+    "difficulty": "easy",
+    "text": "A factory needs aluminium window frame sections in 6 m lengths, with a thin, detailed cross-section that is the same all along. Which process suits this best?",
+    "options": [
+      "Deep drawing",
+      "Die casting",
+      "Drop forging",
+      "Extrusion"
+    ],
+    "answer": 3,
+    "explain": "Extrusion pushes hot metal through a shaped hole, so it gives long parts with one constant cross-section. Die casting and drop forging suit separate compact parts, and deep drawing makes cups from sheet."
+  },
+  {
+    "id": "mechanical-086",
+    "topic": "Manufacturing",
+    "difficulty": "easy",
+    "text": "An arc weld is made at 25 V and 200 A, and the torch moves at 5 mm/s. Of the arc's energy, 80% reaches the metal. How much heat goes into each millimetre of weld?",
+    "options": [
+      "1,250 J",
+      "4,000 J",
+      "1,000 J",
+      "800 J"
+    ],
+    "answer": 3,
+    "explain": "The arc power is 25 × 200 = 5,000 W, of which 4,000 W enters the metal. Dividing by 5 mm/s gives 800 J per mm. The value 1,000 ignores the 20% loss, and 4,000 is the heat per second."
+  },
+  {
+    "id": "mechanical-087",
+    "topic": "Manufacturing",
+    "difficulty": "medium",
+    "text": "In orthogonal cutting with a tool of zero rake angle, a layer 0.2 mm thick comes off as a chip 0.4 mm thick. About what is the shear angle?",
+    "options": [
+      "30°",
+      "27°",
+      "45°",
+      "63°"
+    ],
+    "answer": 1,
+    "explain": "The thickness ratio is r = 0.2/0.4 = 0.5. With zero rake, tan φ = r, so φ is about 26.6°. Taking sin φ = 0.5 gives 30°, but chip thickness depends on both sin φ and cos φ."
+  },
+  {
+    "id": "mechanical-088",
+    "topic": "Manufacturing",
+    "difficulty": "hard",
+    "text": "A tool follows Taylor's equation V × T^0.25 = C. Changing a worn tool takes 2 minutes. What tool life gives the shortest average time per part, if only cutting speed can be changed?",
+    "options": [
+      "6 minutes",
+      "8 minutes",
+      "2 minutes",
+      "1.5 minutes"
+    ],
+    "answer": 0,
+    "explain": "Cutting time goes as T^0.25 and tool-change time per part as 2 × T^(0.25 - 1). Setting the slope of their sum to zero gives T = (1/0.25 - 1) × 2 = 6 minutes. Forgetting the minus 1 gives 8."
+  },
+  {
+    "id": "mechanical-089",
+    "topic": "Engineering mechanics",
+    "difficulty": "easy",
+    "text": "A lift of mass 500 kg moves upward and is slowing down at 2 m/s². Taking g = 10 m/s², what is the tension in its cable?",
+    "options": [
+      "4,000 N",
+      "6,000 N",
+      "5,000 N",
+      "1,000 N"
+    ],
+    "answer": 0,
+    "explain": "Slowing down while going up means the acceleration points down, so 5,000 - T = 500 × 2 and T = 4,000 N. The value 6,000 is for a lift that speeds up on the way up."
+  },
+  {
+    "id": "mechanical-090",
+    "topic": "Engineering mechanics",
+    "difficulty": "medium",
+    "text": "A uniform crate is 1.2 m tall and 0.6 m wide, measured along the push, and it stands on a level floor. The coefficient of friction is 0.4. A person pushes it sideways with just enough force to slide it slowly. What is the greatest height for the push at which the crate will not tip?",
+    "options": [
+      "0.12 m",
+      "0.6 m",
+      "1.5 m",
+      "0.75 m"
+    ],
+    "answer": 3,
+    "explain": "Sliding needs a push of 0.4W. About the front lower edge, the push tips with 0.4W × h and the weight resists with W × 0.3 m, so h = 0.3/0.4 = 0.75 m. Using the full width in place of half gives 1.5 m."
+  },
+  {
+    "id": "mechanical-091",
+    "topic": "Engineering mechanics",
+    "difficulty": "medium",
+    "text": "A rope is wrapped one full turn round a fixed post. A pull of 50 N on one end just holds a boat that pulls with 200 N on the other. The rope is then wrapped one and a half turns. What pull from the boat can the same 50 N just hold?",
+    "options": [
+      "400 N",
+      "300 N",
+      "250 N",
+      "800 N"
+    ],
+    "answer": 0,
+    "explain": "The ratio of the two tensions is e^(μθ), so it multiplies with angle. One turn gives 4, so half a turn gives √4 = 2 and one and a half turns give 4 × 2 = 8. That holds 50 × 8 = 400 N, while scaling in proportion gives 300."
+  },
+  {
+    "id": "mechanical-092",
+    "topic": "Engineering mechanics",
+    "difficulty": "hard",
+    "text": "A uniform rod weighing 40 N is held level by a smooth hinge at one end and a string at the other. The string is cut. What is the force from the hinge on the rod just after the cut?",
+    "options": [
+      "0 N",
+      "10 N",
+      "20 N",
+      "40 N"
+    ],
+    "answer": 1,
+    "explain": "About the hinge, W × L/2 = (mL²/3)α, so α = 3g/(2L) and the centre accelerates down at αL/2 = 3g/4. Then W - R = 3W/4 and R = W/4 = 10 N. The hinge carried 20 N before the cut, and the force drops at once."
+  },
+  {
+    "id": "mechanical-093",
+    "topic": "Materials",
+    "difficulty": "easy",
+    "text": "A soft metal bar is pulled until it is twice its first length, and it stretches evenly all along. About what is its true strain?",
+    "options": [
+      "2.0",
+      "0.69",
+      "1.0",
+      "0.5"
+    ],
+    "answer": 1,
+    "explain": "True strain is the natural log of the length ratio, ln 2, which is about 0.69. The value 1.0 is the engineering strain, which divides the whole stretch by the first length."
+  },
+  {
+    "id": "mechanical-094",
+    "topic": "Materials",
+    "difficulty": "medium",
+    "text": "Four riveted sheets are left in sea water. All sheets are large and all rivets are small. In which one are the rivets eaten away fastest?",
+    "options": [
+      "Copper rivets in a copper sheet",
+      "Steel rivets in a steel sheet",
+      "Steel rivets in a copper sheet",
+      "Copper rivets in a steel sheet"
+    ],
+    "answer": 2,
+    "explain": "Steel is less noble than copper, so it corrodes when the two touch in salt water. The large copper sheet draws a current that is all concentrated on the small steel rivets. In the reverse case the attack is on the steel sheet and is spread over a large area."
+  },
+  {
+    "id": "mechanical-095",
+    "topic": "Materials",
+    "difficulty": "hard",
+    "text": "A metal changes from a body-centred cubic structure to a face-centred cubic one. Treat its atoms as hard balls that touch and keep the same radius. What happens to its volume?",
+    "options": [
+      "It shrinks by about 8%",
+      "It grows by about 9%",
+      "It shrinks by about 50%",
+      "It does not change"
+    ],
+    "answer": 0,
+    "explain": "Atoms fill about 68% of the space in the body-centred structure and 74% in the face-centred one. The same atoms therefore need 68/74 = 0.92 of the volume. The cell holds 4 atoms in place of 2, but the cell is also larger, so the volume does not halve."
   }
 ]

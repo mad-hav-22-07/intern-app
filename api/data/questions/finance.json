@@ -19,19 +19,19 @@
     "difficulty": "easy",
     "text": "A trust wants to pay a scholarship of ₹24,000 every year forever. The first payment is today, and the fund earns 8% a year. How much money does the fund need today, before the first payment?",
     "options": [
-      "₹300,000",
-      "₹324,000",
-      "₹192,000",
-      "₹276,000"
+      "₹3,00,000",
+      "₹3,24,000",
+      "₹1,92,000",
+      "₹2,76,000"
     ],
     "answer": 1,
-    "explain": "Payments that start one year from now cost 24,000 / 0.08 = 300,000. The formula C/r does not include a payment today, so add 24,000 to get 324,000."
+    "explain": "Payments that start one year from now cost 24,000 / 0.08 = 3,00,000. The formula C/r does not include a payment today, so add 24,000 to get 3,24,000."
   },
   {
     "id": "finance-003",
     "topic": "Time value of money",
     "difficulty": "medium",
-    "text": "Loan A charges 20% a year, compounded every half-year. Loan B charges 20.5% a year, compounded once a year. You borrow ₹100,000 for one year and repay everything at the end. Which loan is cheaper, and by how much?",
+    "text": "Loan A charges 20% a year, compounded every half-year. Loan B charges 20.5% a year, compounded once a year. You borrow ₹1,00,000 for one year and repay everything at the end. Which loan is cheaper, and by how much?",
     "options": [
       "Loan B, by ₹1,000",
       "Loan A, by ₹500",
@@ -39,7 +39,7 @@
       "Loan B, by ₹500"
     ],
     "answer": 3,
-    "explain": "Loan A adds 10% twice, so you owe 100,000 × 1.1² = 121,000. Loan B needs 120,500. Rates with different compounding must be turned into yearly effective rates before you compare them."
+    "explain": "Loan A adds 10% twice, so you owe 1,00,000 × 1.1² = 1,21,000. Loan B needs 1,20,500. Rates with different compounding must be turned into yearly effective rates before you compare them."
   },
   {
     "id": "finance-004",
@@ -73,15 +73,15 @@
     "id": "finance-006",
     "topic": "NPV and IRR",
     "difficulty": "easy",
-    "text": "A juice stall costs ₹450,000 today. It returns ₹330,000 after one year and ₹242,000 after two years, and then closes. The cost of capital is 10%. What is the NPV?",
+    "text": "A juice stall costs ₹4,50,000 today. It returns ₹3,30,000 after one year and ₹2,42,000 after two years, and then closes. The cost of capital is 10%. What is the NPV?",
     "options": [
       "₹70,000",
       "−₹50,000",
-      "₹122,000",
+      "₹1,22,000",
       "₹50,000"
     ],
     "answer": 3,
-    "explain": "The inflows are worth 330,000 / 1.1 = 300,000 and 242,000 / 1.21 = 200,000 today. The NPV is 500,000 − 450,000 = 50,000. The value 122,000 ignores the time value of money."
+    "explain": "The inflows are worth 3,30,000 / 1.1 = 3,00,000 and 2,42,000 / 1.21 = 2,00,000 today. The NPV is 5,00,000 − 4,50,000 = 50,000. The value 1,22,000 ignores the time value of money."
   },
   {
     "id": "finance-007",
@@ -101,7 +101,7 @@
     "id": "finance-008",
     "topic": "NPV and IRR",
     "difficulty": "medium",
-    "text": "A project costs ₹100,000 today and pays ₹60,000 after one year and ₹72,000 after two years. What is its IRR?",
+    "text": "A project costs ₹1,00,000 today and pays ₹60,000 after one year and ₹72,000 after two years. What is its IRR?",
     "options": [
       "20%",
       "32%",
@@ -115,7 +115,7 @@
     "id": "finance-009",
     "topic": "NPV and IRR",
     "difficulty": "medium",
-    "text": "You can take only one of two one-year projects. Project P costs ₹100,000 and returns ₹150,000. Project Q costs ₹1,000,000 and returns ₹1,250,000. You have enough money for either one, and your cost of capital is 10%. Which one should you take?",
+    "text": "You can take only one of two one-year projects. Project P costs ₹1,00,000 and returns ₹1,50,000. Project Q costs ₹10,00,000 and returns ₹12,50,000. You have enough money for either one, and your cost of capital is 10%. Which one should you take?",
     "options": [
       "P, because its IRR is higher",
       "Q, because its NPV is higher",
@@ -123,7 +123,7 @@
       "P, because it needs less money"
     ],
     "answer": 1,
-    "explain": "P has an IRR of 50% but an NPV of only about ₹36,000. Q has an IRR of 25% and an NPV of about ₹136,000. When projects differ in size and exclude each other, choose the higher NPV."
+    "explain": "P has an IRR of 50% but an NPV of only about ₹36,000. Q has an IRR of 25% and an NPV of about ₹1,36,000. When projects differ in size and exclude each other, choose the higher NPV."
   },
   {
     "id": "finance-010",
@@ -157,26 +157,26 @@
     "id": "finance-012",
     "topic": "Financial statements",
     "difficulty": "easy",
-    "text": "Retained earnings were ₹900,000 at the start of the year and ₹1,050,000 at the end. The company paid dividends of ₹70,000 during the year. What was its net income?",
+    "text": "Retained earnings were ₹9,00,000 at the start of the year and ₹10,50,000 at the end. The company paid dividends of ₹70,000 during the year. What was its net income?",
     "options": [
-      "₹1,120,000",
+      "₹11,20,000",
       "₹80,000",
-      "₹220,000",
-      "₹150,000"
+      "₹2,20,000",
+      "₹1,50,000"
     ],
     "answer": 2,
-    "explain": "Closing retained earnings = opening + net income − dividends. So net income = 1,050,000 − 900,000 + 70,000 = 220,000."
+    "explain": "Closing retained earnings = opening + net income − dividends. So net income = 10,50,000 − 9,00,000 + 70,000 = 2,20,000."
   },
   {
     "id": "finance-013",
     "topic": "Financial statements",
     "difficulty": "medium",
-    "text": "A company has net income of ₹500,000 and depreciation of ₹80,000. During the year, receivables rose by ₹60,000, inventory fell by ₹20,000 and payables rose by ₹30,000. What is its cash flow from operations?",
+    "text": "A company has net income of ₹5,00,000 and depreciation of ₹80,000. During the year, receivables rose by ₹60,000, inventory fell by ₹20,000 and payables rose by ₹30,000. What is its cash flow from operations?",
     "options": [
-      "₹530,000",
-      "₹570,000",
-      "₹510,000",
-      "₹690,000"
+      "₹5,30,000",
+      "₹5,70,000",
+      "₹5,10,000",
+      "₹6,90,000"
     ],
     "answer": 1,
     "explain": "Add back depreciation, because no cash left. Higher receivables use cash, while lower inventory and higher payables free cash. So 500 + 80 − 60 + 20 + 30 = 570 thousand."
@@ -185,15 +185,15 @@
     "id": "finance-014",
     "topic": "Financial statements",
     "difficulty": "medium",
-    "text": "A company adds ₹100,000 of extra depreciation this year, in its accounts and in its tax return. It is profitable and pays tax at 30% in cash in the same year. How does this change its cash at the end of the year?",
+    "text": "A company adds ₹1,00,000 of extra depreciation this year, in its accounts and in its tax return. It is profitable and pays tax at 30% in cash in the same year. How does this change its cash at the end of the year?",
     "options": [
       "Cash is ₹30,000 higher",
       "Cash does not change",
-      "Cash is ₹100,000 lower",
+      "Cash is ₹1,00,000 lower",
       "Cash is ₹70,000 lower"
     ],
     "answer": 0,
-    "explain": "Depreciation uses no cash, but it lowers taxable profit by 100,000 and so saves 30,000 of tax. Net income falls by 70,000, and adding back the 100,000 gives +30,000 of cash."
+    "explain": "Depreciation uses no cash, but it lowers taxable profit by 1,00,000 and so saves 30,000 of tax. Net income falls by 70,000, and adding back the 1,00,000 gives +30,000 of cash."
   },
   {
     "id": "finance-015",
@@ -227,7 +227,7 @@
     "id": "finance-017",
     "topic": "Financial ratios",
     "difficulty": "easy",
-    "text": "A company has current assets of ₹200,000 and current liabilities of ₹100,000. It uses ₹50,000 of cash to pay suppliers it already owes. What happens to its current ratio?",
+    "text": "A company has current assets of ₹2,00,000 and current liabilities of ₹1,00,000. It uses ₹50,000 of cash to pay suppliers it already owes. What happens to its current ratio?",
     "options": [
       "It stays at 2",
       "It falls from 2 to 1.5",
@@ -235,7 +235,7 @@
       "It rises from 2 to 4"
     ],
     "answer": 2,
-    "explain": "Current assets fall to 150,000 and current liabilities fall to 50,000, so the ratio is 3. When a ratio is above 1, taking the same amount from the top and the bottom raises it."
+    "explain": "Current assets fall to 1,50,000 and current liabilities fall to 50,000, so the ratio is 3. When a ratio is above 1, taking the same amount from the top and the bottom raises it."
   },
   {
     "id": "finance-018",
@@ -479,15 +479,15 @@
     "id": "finance-035",
     "topic": "CAPM and portfolio risk",
     "difficulty": "medium",
-    "text": "A portfolio of ₹800,000 in shares has a beta of 1.5. You want a beta of 1.2, so you sell some of every share in equal proportion and put the money in a risk-free deposit. How much should you move?",
+    "text": "A portfolio of ₹8,00,000 in shares has a beta of 1.5. You want a beta of 1.2, so you sell some of every share in equal proportion and put the money in a risk-free deposit. How much should you move?",
     "options": [
-      "₹640,000",
-      "₹160,000",
-      "₹240,000",
-      "₹200,000"
+      "₹6,40,000",
+      "₹1,60,000",
+      "₹2,40,000",
+      "₹2,00,000"
     ],
     "answer": 1,
-    "explain": "The deposit has a beta of 0, so the new beta is 1.5 × (share of money still invested). Setting this to 1.2 gives 80% invested, so 20% of 800,000 = ₹160,000 moves. The portfolio value itself does not change."
+    "explain": "The deposit has a beta of 0, so the new beta is 1.5 × (share of money still invested). Setting this to 1.2 gives 80% invested, so 20% of 8,00,000 = ₹1,60,000 moves. The portfolio value itself does not change."
   },
   {
     "id": "finance-036",
@@ -628,5 +628,565 @@
     ],
     "answer": 2,
     "explain": "One table costs Asha 2 chairs of lost output and costs Bela 1 chair. Bela should make tables, and both gain at any price between 1 and 2 chairs. Asha is better at both products, but trade depends on what each one gives up."
+  },
+  {
+    "id": "finance-046",
+    "topic": "Time value of money",
+    "difficulty": "easy",
+    "text": "You put ₹10,000 into a deposit today and another ₹10,000 one year from now. The deposit earns 10% a year, compounded yearly. How much is in it two years from today?",
+    "options": [
+      "₹24,200",
+      "₹23,100",
+      "₹22,000",
+      "₹21,000"
+    ],
+    "answer": 1,
+    "explain": "The first amount grows for two years to 10,000 × 1.21 = ₹12,100, and the second grows for one year to ₹11,000. Letting both grow for two years gives ₹24,200, and letting both grow for only one gives ₹22,000."
+  },
+  {
+    "id": "finance-047",
+    "topic": "Time value of money",
+    "difficulty": "medium",
+    "text": "A laptop costs ₹22,000 if you pay in full today. The shop also offers a plan it calls interest-free: ₹12,000 today and ₹12,000 in one year. What yearly interest rate are you really paying on the plan?",
+    "options": [
+      "9.1%",
+      "20%",
+      "18.2%",
+      "16.7%"
+    ],
+    "answer": 1,
+    "explain": "After paying ₹12,000 today you owe only 22,000 − 12,000 = ₹10,000 of the cash price. You repay ₹12,000 for it a year later, which is 20%. Dividing the extra ₹2,000 by the full price gives 9.1%, but you never borrowed the full price."
+  },
+  {
+    "id": "finance-048",
+    "topic": "Time value of money",
+    "difficulty": "medium",
+    "text": "You take a loan of ₹10,00,000 at 1% interest a month and repay ₹15,000 at the end of every month. How much of the second payment goes towards reducing the loan itself?",
+    "options": [
+      "₹5,000",
+      "₹9,950",
+      "₹5,050",
+      "₹5,150"
+    ],
+    "answer": 2,
+    "explain": "The first month’s interest is ₹10,000, so the first payment cuts the loan by ₹5,000 to ₹9,95,000. The second month’s interest is ₹9,950, which leaves 15,000 − 9,950 = ₹5,050. The part that reduces the loan grows a little each month."
+  },
+  {
+    "id": "finance-049",
+    "topic": "Time value of money",
+    "difficulty": "hard",
+    "text": "An asset pays ₹12,100 at the end of every year forever. The interest rate is 10% a year for the first two years and 5% a year after that. What is the asset worth today?",
+    "options": [
+      "₹2,21,000",
+      "₹2,42,000",
+      "₹1,21,000",
+      "₹2,00,000"
+    ],
+    "answer": 0,
+    "explain": "At the end of year 2, the later payments are worth 12,100 / 0.05 = ₹2,42,000, which is 2,42,000 / 1.21 = ₹2,00,000 today. The first two payments add 12,100 / 1.1 + 12,100 / 1.21 = 11,000 + 10,000. Discount the first two years at 10%, even for money that arrives much later."
+  },
+  {
+    "id": "finance-050",
+    "topic": "Time value of money",
+    "difficulty": "easy",
+    "text": "You can choose one of four prizes, and your money earns 10% a year. Which prize is worth the most today?",
+    "options": [
+      "₹50,000 today",
+      "₹56,000 in 1 year",
+      "₹62,000 in 2 years",
+      "₹66,000 in 3 years"
+    ],
+    "answer": 2,
+    "explain": "Discount each prize at 10%: ₹50,000 today, 56,000 / 1.1 ≈ ₹50,909, 62,000 / 1.21 ≈ ₹51,240 and 66,000 / 1.331 ≈ ₹49,587. The largest amount is not the most valuable, because it arrives last."
+  },
+  {
+    "id": "finance-051",
+    "topic": "NPV and IRR",
+    "difficulty": "easy",
+    "text": "A food truck costs ₹90,000. It brings in ₹20,000 in its first year, ₹40,000 in its second and ₹60,000 in its third, spread evenly within each year. What is its payback period, without discounting?",
+    "options": [
+      "2 years",
+      "3 years",
+      "2.5 years",
+      "2.25 years"
+    ],
+    "answer": 2,
+    "explain": "After two years ₹60,000 has come back and ₹30,000 is still missing. The third year brings ₹60,000, so half of it is enough. Dividing 90,000 by the average inflow of 40,000 gives 2.25, which is wrong because the early years bring less."
+  },
+  {
+    "id": "finance-052",
+    "topic": "NPV and IRR",
+    "difficulty": "medium",
+    "text": "A firm owns a plot that it bought for ₹20 lakh and could sell today for ₹50 lakh. It is thinking of building a plant on it. The plant costs ₹100 lakh today and brings inflows with a present value of ₹140 lakh, and the plot will be worth nothing afterwards. Ignoring tax, what is the NPV of building the plant?",
+    "options": [
+      "₹20 lakh",
+      "−₹10 lakh",
+      "−₹30 lakh",
+      "₹40 lakh"
+    ],
+    "answer": 1,
+    "explain": "Using the plot means giving up the ₹50 lakh it would sell for, so that is a cost of the project: 140 − 100 − 50 = −10. The ₹20 lakh paid in the past does not matter. Leaving the plot out gives +40, as if it were free."
+  },
+  {
+    "id": "finance-053",
+    "topic": "NPV and IRR",
+    "difficulty": "hard",
+    "text": "A factory always needs one pump. Pump A costs ₹55,000 and lasts 2 years. Pump B costs ₹29,500 and lasts 1 year. Each is replaced at the same price when it wears out, and neither has running costs. The cost of capital is 20%. Expressed as an equal cost at the end of every year, which pump is cheaper, and by how much?",
+    "options": [
+      "A, by ₹7,900 a year",
+      "B, by ₹600 a year",
+      "A, by ₹2,000 a year",
+      "B, by ₹6,500 a year"
+    ],
+    "answer": 1,
+    "explain": "For A, find the yearly payment with a present value of 55,000: P/1.2 + P/1.44 = 55,000 gives P = ₹36,000. B costs 29,500 × 1.2 = ₹35,400 at the end of each year. Dividing 55,000 by 2 makes A look cheaper, because it ignores the cost of paying for the second year in advance."
+  },
+  {
+    "id": "finance-054",
+    "topic": "NPV and IRR",
+    "difficulty": "hard",
+    "text": "A firm can run a trial today for ₹20 crore. In one year it will learn whether the product works, and the chance of that is 40%. It can then spend ₹110 crore on a plant. The plant will be worth ₹220 crore at that moment if the product works and ₹55 crore if it does not. The discount rate is 10%. What is the NPV of running the trial?",
+    "options": [
+      "₹40 crore",
+      "₹20 crore",
+      "−₹10 crore",
+      "₹24 crore"
+    ],
+    "answer": 1,
+    "explain": "If the trial fails, the firm does not build, so that branch adds 0 and not 55 − 110. If it works, the gain is 220 − 110 = 110, so the NPV is −20 + 0.4 × 110 / 1.1 = ₹20 crore. Building in both cases would give −₹10 crore, so the right to stop is what makes the trial worthwhile."
+  },
+  {
+    "id": "finance-055",
+    "topic": "Financial statements",
+    "difficulty": "easy",
+    "text": "A machine cost ₹10,00,000. It is depreciated in equal amounts over 5 years, with no value expected at the end. After exactly 3 years it is sold for ₹4,60,000. What does the income statement show for the sale?",
+    "options": [
+      "A loss of ₹5,40,000",
+      "A gain of ₹4,60,000",
+      "A loss of ₹1,40,000",
+      "A gain of ₹60,000"
+    ],
+    "answer": 3,
+    "explain": "Depreciation is ₹2,00,000 a year, so after 3 years the machine is recorded at ₹4,00,000. Selling it for ₹4,60,000 gives a gain of ₹60,000. The comparison is with the value in the books, not with the original cost."
+  },
+  {
+    "id": "finance-056",
+    "topic": "Financial statements",
+    "difficulty": "hard",
+    "text": "A company pays ₹90 lakh for repairs in cash on the first day of the year. The bill should be an expense of this year. Instead, the company records it as an asset and depreciates it evenly over 3 years. Ignoring tax, how do this year’s reported figures compare with the right ones?",
+    "options": [
+      "Profit is ₹60 lakh too high, operating cash flow is ₹90 lakh too high",
+      "Profit is ₹60 lakh too high, operating cash flow is correct",
+      "Profit is ₹60 lakh too high, operating cash flow is ₹60 lakh too high",
+      "Profit is ₹90 lakh too high, operating cash flow is ₹90 lakh too high"
+    ],
+    "answer": 0,
+    "explain": "The company reports ₹30 lakh of depreciation in place of a ₹90 lakh expense, so profit is ₹60 lakh too high. The ₹90 lakh payment moves from operating to investing cash flow, so operating cash flow is ₹90 lakh too high. Total cash is the same, which is why the trick is easy to miss."
+  },
+  {
+    "id": "finance-057",
+    "topic": "Financial statements",
+    "difficulty": "medium",
+    "text": "A shop starts with no stock. It buys 100 lamps at ₹50 each and later 100 more at ₹60 each. It then sells 120 lamps at ₹80 each. It uses the first-in, first-out method for its stock. What is its gross profit?",
+    "options": [
+      "₹3,000",
+      "₹2,400",
+      "₹3,400",
+      "₹2,600"
+    ],
+    "answer": 2,
+    "explain": "First in, first out means that the 120 lamps sold are the 100 older ones and 20 newer ones: 5,000 + 1,200 = ₹6,200. Sales are ₹9,600, so gross profit is ₹3,400. The average cost of ₹55 gives ₹3,000, and using the newest lamps first gives ₹2,600."
+  },
+  {
+    "id": "finance-058",
+    "topic": "Financial statements",
+    "difficulty": "easy",
+    "text": "During a year, a company receives ₹40 lakh from its customers after paying its suppliers and staff. It also buys machines for ₹55 lakh, sells a piece of land for ₹10 lakh, takes a bank loan of ₹30 lakh and pays dividends of ₹12 lakh. What is its cash flow from financing?",
+    "options": [
+      "₹13 lakh",
+      "₹18 lakh",
+      "₹28 lakh",
+      "₹30 lakh"
+    ],
+    "answer": 1,
+    "explain": "Financing covers money from and to lenders and owners: 30 − 12 = ₹18 lakh. Machines and land belong to investing. The figure of ₹13 lakh is the change in total cash."
+  },
+  {
+    "id": "finance-059",
+    "topic": "Financial ratios",
+    "difficulty": "easy",
+    "text": "A shop had sales of ₹100 lakh last year. The goods it sold had cost it ₹73 lakh, and its average stock was worth ₹8 lakh at cost. For how many days, on average, did goods stay in the shop? Use 365 days.",
+    "options": [
+      "About 29",
+      "About 108",
+      "40",
+      "About 9"
+    ],
+    "answer": 2,
+    "explain": "Stock is valued at cost, so compare it with the cost of goods sold: 8 / 73 × 365 = 40 days. Using sales gives about 29 days, which is too low because sales include the shop’s profit. The figure of about 9 is the number of times the stock was replaced in the year."
+  },
+  {
+    "id": "finance-060",
+    "topic": "Financial ratios",
+    "difficulty": "medium",
+    "text": "A company has cash of ₹20 lakh, receivables of ₹40 lakh, stock of ₹60 lakh and current liabilities of ₹80 lakh. It sells stock that cost ₹20 lakh for ₹30 lakh in cash. What happens to its current ratio and its quick ratio, which leaves out stock?",
+    "options": [
+      "The quick ratio rises and the current ratio falls",
+      "Both ratios rise",
+      "Neither ratio changes",
+      "Only the quick ratio rises"
+    ],
+    "answer": 1,
+    "explain": "Cash rises by 30 and stock falls by 20, so current assets go from 120 to 130 and the current ratio from 1.5 to about 1.63. Without stock, assets go from 60 to 90, so the quick ratio goes from 0.75 to about 1.13. The current ratio would stay the same only if the stock were sold at cost."
+  },
+  {
+    "id": "finance-061",
+    "topic": "Financial ratios",
+    "difficulty": "medium",
+    "text": "A company has sales of ₹500 lakh. Its variable costs are 60% of sales, its fixed operating costs are ₹120 lakh and its interest is ₹30 lakh. If sales fall by 10%, by how much does its profit before tax fall?",
+    "options": [
+      "100%",
+      "10%",
+      "40%",
+      "25%"
+    ],
+    "answer": 2,
+    "explain": "Profit before tax is 500 − 300 − 120 − 30 = ₹50 lakh. Losing ₹50 lakh of sales saves ₹30 lakh of variable cost, so profit falls by ₹20 lakh, which is 40%. Profit before interest falls by 25%, and the fixed interest makes the fall in what is left larger."
+  },
+  {
+    "id": "finance-062",
+    "topic": "Financial ratios",
+    "difficulty": "hard",
+    "text": "A company has equity of ₹500 crore and no debt, and it earns a net income of ₹75 crore a year. It borrows ₹200 crore at 10% and uses all of it to buy back shares, which reduces its equity by the same amount. Its operating profit does not change, and it pays tax at 25%. What is its new return on equity?",
+    "options": [
+      "20%",
+      "25%",
+      "18.3%",
+      "12%"
+    ],
+    "answer": 0,
+    "explain": "Interest is ₹20 crore, but it lowers tax by ₹5 crore, so net income falls by 15 to ₹60 crore. Equity is now ₹300 crore, and 60 / 300 = 20%. Leaving out the tax saving gives 18.3%, and leaving out the interest gives 25%."
+  },
+  {
+    "id": "finance-063",
+    "topic": "Bonds",
+    "difficulty": "medium",
+    "text": "A bond with several years left has a face value of ₹1,000, pays a yearly coupon of 8% and costs ₹950. Which order goes from the lowest of its three rates to the highest?",
+    "options": [
+      "Current yield, coupon rate, yield to maturity",
+      "Coupon rate, current yield, yield to maturity",
+      "Yield to maturity, current yield, coupon rate",
+      "Coupon rate, yield to maturity, current yield"
+    ],
+    "answer": 1,
+    "explain": "The current yield is 80 / 950 ≈ 8.4%, above the 8% coupon rate. The yield to maturity is higher still, because it also counts the ₹50 gained when the bond pays back ₹1,000. For a bond above its face value the order is reversed."
+  },
+  {
+    "id": "finance-064",
+    "topic": "Bonds",
+    "difficulty": "easy",
+    "text": "Four government bonds all have a yield of 8%. The yield of each then rises to 9%. Which bond loses the largest percentage of its price?",
+    "options": [
+      "A 10-year zero-coupon bond",
+      "A 5-year zero-coupon bond",
+      "A 10-year bond with a 9% coupon",
+      "A 5-year bond with a 9% coupon"
+    ],
+    "answer": 0,
+    "explain": "The longer you wait for your money, the more a higher yield hurts. A zero-coupon bond pays everything at the end, so its average wait is the full 10 years. The 10-year bond with a coupon returns some of the money earlier and loses less."
+  },
+  {
+    "id": "finance-065",
+    "topic": "Bonds",
+    "difficulty": "hard",
+    "text": "A government bond that pays ₹100 in one year costs ₹95. A company’s bond also promises ₹100 in one year and costs ₹91.20. If the company defaults, the holder gets ₹20 instead. Investors discount the expected payment of both bonds at the same rate, and the government never defaults. What chance of default do these prices imply?",
+    "options": [
+      "8.8%",
+      "4%",
+      "3.8%",
+      "5%"
+    ],
+    "answer": 3,
+    "explain": "The company’s bond is worth 91.20 / 95 = 96% of the safe one, so its expected payment is ₹96 and the expected loss is ₹4. A default loses 100 − 20 = ₹80, so the chance is 4 / 80 = 5%. The 4% figure assumes that a default loses everything."
+  },
+  {
+    "id": "finance-066",
+    "topic": "Bonds",
+    "difficulty": "medium",
+    "text": "A bond pays a coupon of ₹90 once a year. Its last coupon was paid 4 months ago. It is quoted at ₹1,010, and the quote leaves out the interest that has built up since that coupon. Counting in whole months, how much does a buyer pay for it today?",
+    "options": [
+      "₹1,070",
+      "₹1,100",
+      "₹1,010",
+      "₹1,040"
+    ],
+    "answer": 3,
+    "explain": "The seller has held the bond for 4 of the 12 months, so the buyer pays 90 × 4/12 = ₹30 on top of the quote. The buyer will get the whole ₹90 coupon in 8 months. Adding the 8 months still to come gives ₹1,070, which pays the seller for time the buyer will hold the bond."
+  },
+  {
+    "id": "finance-067",
+    "topic": "Equity valuation",
+    "difficulty": "hard",
+    "text": "Company A has 10 crore shares, earns ₹10 a share and trades at ₹200 a share. Company B earns ₹20 crore in total and is valued at 10 times its earnings. A buys all of B at that value and pays with new A shares, issued at ₹200. The merger creates no savings. What happens to A’s earnings per share?",
+    "options": [
+      "They rise by about 9%",
+      "They fall by about 9%",
+      "They rise by about 20%",
+      "They do not change"
+    ],
+    "answer": 0,
+    "explain": "B costs 10 × 20 = ₹200 crore, so A issues 1 crore new shares. Total earnings of 100 + 20 = ₹120 crore over 11 crore shares give ₹10.91, a rise of about 9%. This happens only because B is valued at a lower multiple than A, and it does not show that any value was created."
+  },
+  {
+    "id": "finance-068",
+    "topic": "Equity valuation",
+    "difficulty": "medium",
+    "text": "A company is worth ₹1,000 crore in total, and ₹200 crore of that is spare cash. It has 10 crore shares, which trade at ₹100. It spends the ₹200 crore on buying back its own shares at ₹100 each. Ignoring tax and any signal to investors, what should the share price be afterwards?",
+    "options": [
+      "₹100",
+      "₹125",
+      "₹120",
+      "₹80"
+    ],
+    "answer": 0,
+    "explain": "The company buys back 2 crore shares and is then worth 1,000 − 200 = ₹800 crore. That is shared by 8 crore shares, so each is still worth ₹100. The figure of ₹125 counts the smaller number of shares but forgets that the cash has gone."
+  },
+  {
+    "id": "finance-069",
+    "topic": "Equity valuation",
+    "difficulty": "medium",
+    "text": "A company has an operating profit (EBIT) of ₹200 crore and pays tax at 25% of it. Depreciation is ₹40 crore, spending on new equipment is ₹70 crore, and working capital rises by ₹20 crore. What is its free cash flow to all investors?",
+    "options": [
+      "₹120 crore",
+      "₹150 crore",
+      "₹140 crore",
+      "₹100 crore"
+    ],
+    "answer": 3,
+    "explain": "Take operating profit after tax, add back depreciation, then subtract equipment and the rise in working capital: 150 + 40 − 70 − 20 = ₹100 crore. A rise in working capital uses cash. Adding it gives 140, and leaving out the tax gives 150."
+  },
+  {
+    "id": "finance-070",
+    "topic": "Equity valuation",
+    "difficulty": "easy",
+    "text": "A share costs ₹300 and is expected to pay a dividend of ₹12 in one year. Investors require a return of 11%. If the constant-growth dividend model holds, what yearly dividend growth does the price assume?",
+    "options": [
+      "15%",
+      "4%",
+      "7%",
+      "11%"
+    ],
+    "answer": 2,
+    "explain": "The required return is the dividend yield plus growth. The yield is 12 / 300 = 4%, so growth is 11% − 4% = 7%. The model is 300 = 12 / (0.11 − g), which gives the same answer."
+  },
+  {
+    "id": "finance-071",
+    "topic": "CAPM and portfolio risk",
+    "difficulty": "easy",
+    "text": "The risk-free rate is 5%. Four funds have these average yearly returns and volatilities. P: 13% and 16%. Q: 17% and 20%. R: 25% and 40%. S: 9% and 8%. Which fund has the highest Sharpe ratio?",
+    "options": [
+      "Fund S",
+      "Fund R",
+      "Fund Q",
+      "Fund P"
+    ],
+    "answer": 2,
+    "explain": "The Sharpe ratio is the return above the risk-free rate divided by volatility. It is 12/20 = 0.6 for Q and 0.5 for the other three: 8/16, 20/40 and 4/8. Forgetting to subtract the 5% makes S look best."
+  },
+  {
+    "id": "finance-072",
+    "topic": "CAPM and portfolio risk",
+    "difficulty": "medium",
+    "text": "Over a year in which the risk-free rate was 5% and the market returned 12%, a fund with a beta of 1.6 returned 15%. How did the fund do against the return that the CAPM predicts for its beta?",
+    "options": [
+      "4.2 percentage points worse",
+      "1.2 percentage points worse",
+      "3 percentage points better",
+      "1.2 percentage points better"
+    ],
+    "answer": 1,
+    "explain": "The CAPM return is 5% + 1.6 × (12% − 5%) = 16.2%, and the fund made 15%, so it was 1.2 points behind. It beat the market by 3 points only because it took more market risk."
+  },
+  {
+    "id": "finance-073",
+    "topic": "CAPM and portfolio risk",
+    "difficulty": "medium",
+    "text": "You put half your money in share X, with volatility 30%, and half in share Y, with volatility 40%. Their returns are uncorrelated. What is the volatility of your portfolio?",
+    "options": [
+      "5%",
+      "35%",
+      "50%",
+      "25%"
+    ],
+    "answer": 3,
+    "explain": "With no correlation, variances add: (0.5 × 30)² + (0.5 × 40)² = 225 + 400 = 625, and √625 = 25%. The simple average of 35% would be right only if the shares moved perfectly together. Leaving out the weights gives 50%."
+  },
+  {
+    "id": "finance-074",
+    "topic": "CAPM and portfolio risk",
+    "difficulty": "medium",
+    "text": "A share has a volatility of 30% and the market has a volatility of 20%. The correlation between their returns is 0.6. What is the share’s beta?",
+    "options": [
+      "0.4",
+      "0.6",
+      "1.5",
+      "0.9"
+    ],
+    "answer": 3,
+    "explain": "Beta = correlation × share volatility / market volatility = 0.6 × 30 / 20 = 0.9. The ratio of the two volatilities alone is 1.5, but only the part of the share’s movement that goes with the market counts."
+  },
+  {
+    "id": "finance-075",
+    "topic": "CAPM and portfolio risk",
+    "difficulty": "hard",
+    "text": "A company with no debt has a share beta of 1.2. It borrows and uses the money to buy back shares, until its debt equals half the value of its remaining equity. The debt is risk-free, there is no tax, and the business itself does not change. What is the beta of its shares now?",
+    "options": [
+      "2.4",
+      "0.8",
+      "1.8",
+      "1.2"
+    ],
+    "answer": 2,
+    "explain": "The business still has a beta of 1.2, but all of that risk now falls on the shares. For every ₹2 of equity there is ₹1 of debt and ₹3 of business, so the beta is 1.2 × 3/2 = 1.8. The figure of 2.4 treats debt as half of the whole company."
+  },
+  {
+    "id": "finance-076",
+    "topic": "Options",
+    "difficulty": "easy",
+    "text": "You sell a put option with strike ₹80 and receive a premium of ₹6. At expiry the share is at ₹65. What is your result per share? Ignore interest.",
+    "options": [
+      "A loss of ₹21",
+      "A loss of ₹9",
+      "A gain of ₹6",
+      "A loss of ₹15"
+    ],
+    "answer": 1,
+    "explain": "The buyer of the put uses it, so you pay ₹80 for a share worth ₹65 and lose ₹15. The ₹6 you received earlier reduces that to a loss of ₹9. You would have kept the whole premium only if the share had ended at ₹80 or above."
+  },
+  {
+    "id": "finance-077",
+    "topic": "Options",
+    "difficulty": "easy",
+    "text": "You compare a call and a put on the same share, which pays no dividend. Which one of these changes, on its own, raises the value of both options?",
+    "options": [
+      "The share becomes more volatile",
+      "The strike price is set higher",
+      "The share price goes up",
+      "The interest rate goes up"
+    ],
+    "answer": 0,
+    "explain": "An option gains from big moves in its favour and can lose no more than its premium, so larger swings help both. A higher share price or interest rate helps the call and hurts the put, and a higher strike does the opposite."
+  },
+  {
+    "id": "finance-078",
+    "topic": "Options",
+    "difficulty": "hard",
+    "text": "A share that pays no dividend costs ₹130. An American call on it has strike ₹100 and one year left. The risk-free rate is 25% a year. What is the lowest price this call can have today without allowing a guaranteed profit?",
+    "options": [
+      "₹24",
+      "₹30",
+      "₹26",
+      "₹50"
+    ],
+    "answer": 3,
+    "explain": "Exercising now gives ₹30, but keeping the call lets you pay the ₹100 a year later, and that is worth only 100 / 1.25 = ₹80 today. So the call must cost at least 130 − 80 = ₹50. This is why such a call should be sold rather than exercised early."
+  },
+  {
+    "id": "finance-079",
+    "topic": "Options",
+    "difficulty": "medium",
+    "text": "You buy a share for ₹250 and, at the same time, a put on it with strike ₹240 for ₹9. What is the most you can lose per share if you hold both until the put expires? Ignore interest.",
+    "options": [
+      "₹1",
+      "₹9",
+      "₹10",
+      "₹19"
+    ],
+    "answer": 3,
+    "explain": "However far the share falls, the put lets you sell it for ₹240, so the share loses at most ₹10. The premium of ₹9 is gone as well, which makes ₹19. The put works like insurance: the ₹10 gap is the part you cover yourself."
+  },
+  {
+    "id": "finance-080",
+    "topic": "Options",
+    "difficulty": "hard",
+    "text": "Three European calls on the same share have the same expiry and strikes of ₹100, ₹110 and ₹120. The ₹100 call costs ₹18 and the ₹120 call costs ₹6. Interest rates are zero. What is the highest price the ₹110 call can have without allowing a guaranteed profit?",
+    "options": [
+      "₹12",
+      "₹8",
+      "₹16",
+      "₹18"
+    ],
+    "answer": 0,
+    "explain": "Buy one ₹100 call and one ₹120 call and sell two ₹110 calls. This never pays less than zero at expiry, so if it cost less than zero, you would be sure of a profit. That means 18 + 6 − 2C ≥ 0, so C ≤ 12. The limit of ₹16 uses only the ₹10 gap from the ₹120 call, and ₹8 is the lowest price allowed."
+  },
+  {
+    "id": "finance-081",
+    "topic": "Basic economics",
+    "difficulty": "medium",
+    "text": "In a market, buyers want 100 − 2P units a day and sellers offer 3P units a day, where P is the price in rupees. The government sets a maximum price of ₹15. How large is the shortage, in units a day?",
+    "options": [
+      "5",
+      "10",
+      "15",
+      "25"
+    ],
+    "answer": 3,
+    "explain": "At ₹15, buyers want 100 − 30 = 70 units and sellers offer 45, so 25 are missing. Without the limit the price would be ₹20 and 60 units would be sold. The shortage has two parts: 10 more units wanted and 15 fewer offered."
+  },
+  {
+    "id": "finance-082",
+    "topic": "Basic economics",
+    "difficulty": "medium",
+    "text": "Buyers of a product want 120 − P units, where P is the price they pay in rupees. Sellers offer 3K units, where K is the amount in rupees that they keep on each unit. A new tax of ₹8 a unit is collected from the sellers. By how much does the price that buyers pay go up?",
+    "options": [
+      "₹8",
+      "₹4",
+      "₹2",
+      "₹6"
+    ],
+    "answer": 3,
+    "explain": "Before the tax, sellers keep the whole price, so 120 − P = 3P gives P = ₹30. After it, sellers keep P − 8, so 120 − P = 3(P − 8) gives P = ₹36, a rise of ₹6. Sellers bear the other ₹2, because the side that reacts less to price, here the buyers, bears more of the tax."
+  },
+  {
+    "id": "finance-083",
+    "topic": "Basic economics",
+    "difficulty": "easy",
+    "text": "An Indian firm sells software abroad for $100,000 a year. All its costs are in rupees and come to ₹60 lakh a year. The dollar goes from ₹80 to ₹88, and nothing else changes. By how much does the firm’s profit in rupees rise?",
+    "options": [
+      "40%",
+      "28.6%",
+      "10%",
+      "13.3%"
+    ],
+    "answer": 0,
+    "explain": "Sales go from ₹80 lakh to ₹88 lakh, so profit goes from ₹20 lakh to ₹28 lakh, a rise of 8/20 = 40%. Sales rise by only 10%, but costs stay where they are, so the whole gain is added to a smaller number."
+  },
+  {
+    "id": "finance-084",
+    "topic": "Basic economics",
+    "difficulty": "medium",
+    "text": "A firm is the only seller of a product. At a price of P rupees it sells 100 − P units a day. Each unit costs ₹20 to make, and there are no other costs. Which price gives the highest profit?",
+    "options": [
+      "₹80",
+      "₹50",
+      "₹60",
+      "₹40"
+    ],
+    "answer": 2,
+    "explain": "Profit is (P − 20)(100 − P), which is zero at 20 and at 100 and largest halfway between them, at ₹60. A price of ₹50 gives the highest revenue, but it ignores the cost of making each unit."
+  },
+  {
+    "id": "finance-085",
+    "topic": "Basic economics",
+    "difficulty": "medium",
+    "text": "A small country makes only rice and cloth. Last year it made 100 bags of rice at ₹40 and 50 rolls of cloth at ₹120. This year it made 110 bags at ₹50 and 60 rolls at ₹110. Measured at last year’s prices, by how much did its real GDP grow?",
+    "options": [
+      "16%",
+      "21%",
+      "13.3%",
+      "15%"
+    ],
+    "answer": 0,
+    "explain": "Last year’s output was worth 4,000 + 6,000 = ₹10,000. This year’s output at last year’s prices is 110 × 40 + 60 × 120 = ₹11,600, a rise of 16%. Valuing this year’s output at this year’s prices gives 21%, which mixes in the price changes, and a plain average of 10% and 20% ignores that cloth is the larger part."
   }
 ]

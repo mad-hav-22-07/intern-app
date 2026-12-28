@@ -1141,5 +1141,578 @@
     ],
     "answer": 2,
     "explain": "XOR adds the bits without carrying, and each position where both have a 1 adds a carry worth twice its value. So a + b = (a XOR b) + 2 × (a AND b), which gives 10 / 2. For example, a = 15 and b = 5."
+  },
+  {
+    "id": "cs-081",
+    "topic": "Complexity analysis",
+    "difficulty": "easy",
+    "text": "Four programs do the same job on n items. Their step counts are given below. Which one takes the fewest steps once n is large enough?",
+    "options": [
+      "n² / 1000",
+      "20 × n × √n",
+      "500 × n × log n",
+      "3 × n²"
+    ],
+    "answer": 2,
+    "explain": "Constants stop mattering for large n, so compare log n, √n and n after dividing by n. log n grows slowest. The small constant in n² / 1000 helps only while n is small."
+  },
+  {
+    "id": "cs-082",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "What is the running time of this code, if work() takes constant time?",
+    "code": "for i in range(1, n + 1):\n    for j in range(i, n + 1, i):\n        work()",
+    "options": [
+      "O(n²)",
+      "O(n)",
+      "O(n√n)",
+      "O(n log n)"
+    ],
+    "answer": 3,
+    "explain": "For each i the inner loop runs about n/i times. The sum n/1 + n/2 + ... + n/n is n(1 + 1/2 + ... + 1/n), which is about n ln n. The step of the inner loop grows with i, so this is not n²."
+  },
+  {
+    "id": "cs-083",
+    "topic": "Complexity analysis",
+    "difficulty": "medium",
+    "text": "A function on a list of n items makes three calls to itself, each on a list of n/2 items, and does O(n) other work. What is its running time?",
+    "options": [
+      "O(n³)",
+      "O(n log n)",
+      "O(n²)",
+      "About O(n^1.58)"
+    ],
+    "answer": 3,
+    "explain": "The work per level is multiplied by 3/2 at each step down, so the last level dominates. It has 3^(log₂ n) = n^(log₂ 3) calls, and log₂ 3 is about 1.58. O(n log n) is the answer for two calls on halves, not three."
+  },
+  {
+    "id": "cs-084",
+    "topic": "Complexity analysis",
+    "difficulty": "hard",
+    "text": "The outer loop goes through all 5-bit masks, as n = 5. How many calls to work() are made in total?",
+    "code": "for mask in range(1 << n):\n    s = mask\n    while s > 0:\n        work()\n        s = (s - 1) & mask",
+    "options": [
+      "211",
+      "992",
+      "243",
+      "80"
+    ],
+    "answer": 0,
+    "explain": "For each mask, s goes through every non-empty set of its 1 bits. Counting the empty set too, each bit is absent, in mask only, or in both, which gives 3⁵ = 243 pairs. The loop stops before s = 0, so take away the 32 empty sets."
+  },
+  {
+    "id": "cs-085",
+    "topic": "Arrays and hashing",
+    "difficulty": "easy",
+    "text": "To add v to items l to r of a list, a program only does D[l] += v and D[r + 1] -= v on an array D that starts as all zeros. The amount added to item i is then D[0] + D[1] + ... + D[i]. After some updates D = [0, 5, 0, 2, -5, 0, -2]. How much is added to item 4, counting from 0?",
+    "options": [
+      "-5",
+      "0",
+      "2",
+      "7"
+    ],
+    "answer": 2,
+    "explain": "The running sum up to index 4 is 0 + 5 + 0 + 2 - 5 = 2. Reading D[4] alone gives -5, which is only the change between item 3 and item 4."
+  },
+  {
+    "id": "cs-086",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "A stack starts empty. The numbers 7, 3, 5, 4, 6, 2 arrive in that order. Before each number is pushed, every number at the top of the stack that is smaller than it is popped, one after another. What does the stack hold at the end, from bottom to top?",
+    "options": [
+      "2",
+      "7, 6, 2",
+      "7, 5, 6, 2",
+      "7, 6, 5, 4, 3, 2"
+    ],
+    "answer": 1,
+    "explain": "5 pops 3, then 6 pops both 4 and 5, and 2 pops nothing. The stack always decreases from bottom to top. Popping only one number when 6 arrives would leave the 5 behind."
+  },
+  {
+    "id": "cs-087",
+    "topic": "Arrays and hashing",
+    "difficulty": "medium",
+    "text": "This code tries to find the choice with more than half of the votes, using a single counter. What does it print?",
+    "code": "votes = ['tea', 'tea', 'milk', 'milk', 'juice']\npick, count = None, 0\nfor v in votes:\n    if count == 0:\n        pick = v\n    count += 1 if v == pick else -1\nprint(pick)",
+    "options": [
+      "tea",
+      "milk",
+      "juice",
+      "None"
+    ],
+    "answer": 2,
+    "explain": "Two votes for tea and two for milk bring the count back to 0, so the last vote becomes pick. The method is right only when some choice has more than half of the votes, so the result needs a second pass to check it."
+  },
+  {
+    "id": "cs-088",
+    "topic": "Arrays and hashing",
+    "difficulty": "hard",
+    "text": "How many contiguous subarrays of [1, 2, 1, 3, 3, 1] contain exactly two different values?",
+    "options": [
+      "14",
+      "15",
+      "8",
+      "7"
+    ],
+    "answer": 2,
+    "explain": "A sliding window finds 15 subarrays with at most two different values and 7 with only one value, so 15 - 7 = 8 have exactly two. Counting \"exactly\" as a difference of two \"at most\" counts keeps each pass O(n)."
+  },
+  {
+    "id": "cs-089",
+    "topic": "Trees and graphs",
+    "difficulty": "easy",
+    "text": "A binary heap with 100 items is stored in an array with no gaps. How many of the items have no children?",
+    "options": [
+      "50",
+      "49",
+      "37",
+      "64"
+    ],
+    "answer": 0,
+    "explain": "With indices from 0, the first child of item i is at 2i + 1. This is at most 99 only for i up to 49, so items 0 to 49 have a child and items 50 to 99 do not. The bottom level has room for 64 items, but only 37 are on it."
+  },
+  {
+    "id": "cs-090",
+    "topic": "Trees and graphs",
+    "difficulty": "medium",
+    "text": "Six students A to F must be split into two teams, and rivals cannot share a team. The rival pairs are A–B, B–C, C–D, D–E and E–F. Which extra rival pair would make the split impossible?",
+    "options": [
+      "A and D",
+      "C and F",
+      "B and F",
+      "A and F"
+    ],
+    "answer": 2,
+    "explain": "The pairs form a chain, so the teams must alternate: A, C, E against B, D, F. B and F are forced into the same team, so making them rivals closes a loop of 5, and an odd loop cannot be split into two teams. The other pairs are already on opposite teams."
+  },
+  {
+    "id": "cs-091",
+    "topic": "Trees and graphs",
+    "difficulty": "hard",
+    "text": "Inserting 40, 20, 60, 10, 30, 50 in that order into an empty binary search tree with no balancing gives a certain tree. Counting this order, how many orders of these six keys give the same tree?",
+    "options": [
+      "10",
+      "20",
+      "40",
+      "120"
+    ],
+    "answer": 1,
+    "explain": "40 must come first. The left keys must start with 20, which allows 2 orders, and 60 must come before 50, which allows 1. The two groups can be mixed in C(5, 2) = 10 ways, so the total is 10 × 2 × 1 = 20."
+  },
+  {
+    "id": "cs-092",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "easy",
+    "text": "What does f('abcdefg') return?",
+    "code": "def f(s):\n    if len(s) < 2:\n        return s\n    return f(s[2:]) + s[:2]",
+    "options": [
+      "'fgdebca'",
+      "'gfedcba'",
+      "'efgcdab'",
+      "'gefcdab'"
+    ],
+    "answer": 3,
+    "explain": "Each call moves the first two letters to the end of the result, so the pieces 'ab', 'cd', 'ef' and 'g' come out in reverse order. The letters inside a piece keep their order."
+  },
+  {
+    "id": "cs-093",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "ways = [1] + [0] * 10\nfor coin in [2, 3, 5]:\n    for s in range(coin, 11):\n        ways[s] += ways[s - coin]\nprint(ways[10])",
+    "options": [
+      "14",
+      "4",
+      "1",
+      "2"
+    ],
+    "answer": 1,
+    "explain": "With the coins in the outer loop, each set of coins is counted once, whatever its order: 2+2+2+2+2, 2+2+3+3, 2+3+5 and 5+5. Swapping the two loops would count every order separately and give 14."
+  },
+  {
+    "id": "cs-094",
+    "topic": "Recursion and dynamic programming",
+    "difficulty": "hard",
+    "text": "Multiplying a p × q matrix by a q × r matrix takes p × q × r number multiplications. The matrices A (30 × 10), B (10 × 40), C (40 × 5) and D (5 × 20) must be multiplied in this order, but the brackets can go anywhere. What is the smallest total?",
+    "options": [
+      "6,500",
+      "9,000",
+      "18,000",
+      "21,000"
+    ],
+    "answer": 0,
+    "explain": "The best brackets are (A(BC))D: BC costs 10 × 40 × 5 = 2,000, then A costs 30 × 10 × 5 = 1,500, and D costs 30 × 5 × 20 = 3,000. Going from left to right costs 21,000. Dynamic programming checks every place for the last multiplication."
+  },
+  {
+    "id": "cs-095",
+    "topic": "Reading code",
+    "difficulty": "easy",
+    "text": "What does this Java code print?",
+    "code": "String s = \"note\";\ns.concat(\"s\");\ns.toUpperCase();\ns += \"d\";\nSystem.out.println(s);",
+    "options": [
+      "notesd",
+      "noted",
+      "NOTESd",
+      "NOTEd"
+    ],
+    "answer": 1,
+    "explain": "A Java string never changes. concat and toUpperCase return new strings, and this code throws them away. Only the += line gives s a new value."
+  },
+  {
+    "id": "cs-096",
+    "topic": "Reading code",
+    "difficulty": "easy",
+    "text": "What does this C++ code print?",
+    "code": "int n = 2, s = 1;\nswitch (n) {\n    case 1: s += 1;\n    case 2: s += 10;\n    case 3: s += 100; break;\n    default: s += 1000;\n}\ncout << s;",
+    "options": [
+      "111",
+      "1111",
+      "112",
+      "11"
+    ],
+    "answer": 0,
+    "explain": "Case 2 matches first and adds 10. It has no break, so the code runs on into case 3 and adds 100, and the break there ends the switch. Starting from 1, the total is 111."
+  },
+  {
+    "id": "cs-097",
+    "topic": "Reading code",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "a = [2, 4, 6, 7, 8]\nfor x in a:\n    if x % 2 == 0:\n        a.remove(x)\nprint(a)",
+    "options": [
+      "[2, 4, 6, 7, 8]",
+      "[4, 7, 8]",
+      "[7]",
+      "[4, 7]"
+    ],
+    "answer": 3,
+    "explain": "The loop goes by position. Removing 2 shifts 4 into its place, so the loop moves on to 6 and never looks at 4. Removing 6 skips 7 in the same way, and then 8 is removed. Build a new list instead of removing during the loop."
+  },
+  {
+    "id": "cs-098",
+    "topic": "Reading code",
+    "difficulty": "hard",
+    "text": "Both int and unsigned are 32 bits here. What does this C++ code print?",
+    "code": "int a = -5;\nunsigned b = 3;\ncout << (a < b) << \" \" << (a + b > 0);",
+    "options": [
+      "0 1",
+      "1 0",
+      "0 0",
+      "1 1"
+    ],
+    "answer": 0,
+    "explain": "When an int meets an unsigned, the int is converted to unsigned. So -5 becomes 4294967291, which is not less than 3. The sum is also unsigned, so it is 4294967294 and not -2, which is greater than 0."
+  },
+  {
+    "id": "cs-099",
+    "topic": "Operating systems",
+    "difficulty": "easy",
+    "text": "A server runs more and more programs. At some point the disk becomes very busy with page transfers and CPU use drops sharply, although many programs still have work to do. What helps most right away?",
+    "options": [
+      "Move to a CPU with a higher clock speed",
+      "Run more programs to keep the CPU busy",
+      "Run fewer programs at the same time",
+      "Give each program a shorter time slice"
+    ],
+    "answer": 2,
+    "explain": "The programs together need more memory than there is, so they keep pushing out pages that others need. This is thrashing. Fewer programs means each one can keep its working pages in memory. Adding programs because the CPU looks idle makes it worse."
+  },
+  {
+    "id": "cs-100",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "Processes P, Q and R arrive together, in that order in the queue, and need 5, 3 and 4 ms of CPU time. The scheduler is round robin with a 2 ms time slice, and switching takes no time. When does Q finish?",
+    "options": [
+      "10 ms",
+      "9 ms",
+      "8 ms",
+      "3 ms"
+    ],
+    "answer": 1,
+    "explain": "The CPU runs P, Q, R and P for 2 ms each, which takes 8 ms. Q needs only 1 ms more, so it finishes at 9 ms and does not use its whole slice. First come, first served would give 8 ms."
+  },
+  {
+    "id": "cs-101",
+    "topic": "Operating systems",
+    "difficulty": "medium",
+    "text": "The page table is in main memory and has one level. A memory access takes 80 ns and a TLB lookup takes 2 ns. The TLB is checked first and holds the needed entry 95% of the time. There are no page faults. What is the average time to read one word?",
+    "options": [
+      "84 ns",
+      "82 ns",
+      "10 ns",
+      "86 ns"
+    ],
+    "answer": 3,
+    "explain": "A hit costs 2 + 80 = 82 ns. A miss needs the page table as well, so it costs 2 + 80 + 80 = 162 ns. The average is 0.95 × 82 + 0.05 × 162 = 86 ns. Leaving out the TLB lookup gives 84 ns."
+  },
+  {
+    "id": "cs-102",
+    "topic": "Operating systems",
+    "difficulty": "hard",
+    "text": "A server has 15 GB of memory. Job X holds 6 GB and may need up to 12 in total, job Y holds 3 and may need up to 6, and job Z holds 2 and may need up to 9. Jobs return memory only when they finish. Each job now asks for 2 GB more. Which request can be granted alone and still leave some order in which all three can finish, even if each needs its maximum?",
+    "options": [
+      "None of the three",
+      "Only the one from Y",
+      "Only those from X and Y",
+      "Any one of the three"
+    ],
+    "answer": 1,
+    "explain": "4 GB is free now, and any request leaves 2 GB. If Y gets it, Y needs at most 1 more, so it can finish. Then 7 GB is free, which is enough for X and then Z. If X or Z gets it, every job needs at least 3 more, so none is sure to finish."
+  },
+  {
+    "id": "cs-103",
+    "topic": "Databases and SQL",
+    "difficulty": "easy",
+    "text": "The day shift list has the staff ids 1, 2, 2, 3 in its column id, and the night shift list has 2, 3, 4. What is the number of rows in the result of SELECT id FROM day UNION SELECT id FROM night?",
+    "options": [
+      "7",
+      "2",
+      "4",
+      "5"
+    ],
+    "answer": 2,
+    "explain": "UNION removes all duplicates, including those inside one table, so the result is 1, 2, 3, 4. UNION ALL would keep all 7 rows."
+  },
+  {
+    "id": "cs-104",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "Five students have the marks 91, 85, 85, 85 and 70. What do RANK() and DENSE_RANK(), each with OVER (ORDER BY marks DESC), give for the student with 70?",
+    "options": [
+      "5 and 3",
+      "3 and 3",
+      "5 and 4",
+      "3 and 5"
+    ],
+    "answer": 0,
+    "explain": "RANK counts the rows ahead, so four better rows make it 5. DENSE_RANK counts the different values ahead, 91 and 85, so it is 3. RANK leaves gaps after ties and DENSE_RANK does not."
+  },
+  {
+    "id": "cs-105",
+    "topic": "Databases and SQL",
+    "difficulty": "medium",
+    "text": "A bus has one seat left. Two booking transactions at the read committed level both read \"1 seat left\", and both then book it. Which change prevents this?",
+    "options": [
+      "Read the seat count twice in each transaction and book only if the two values match",
+      "Read the row with SELECT ... FOR UPDATE in the same transaction as the booking",
+      "Commit straight after reading the count, then book in a second transaction",
+      "Add an index on the bus id so that the seat count is read much faster than before"
+    ],
+    "answer": 1,
+    "explain": "FOR UPDATE locks the row, so the second transaction waits and then reads 0 seats. Reading twice does not help, because both can finish their second read before either one writes. A commit after the read gives the lock up too early."
+  },
+  {
+    "id": "cs-106",
+    "topic": "Databases and SQL",
+    "difficulty": "hard",
+    "text": "The table staff has the rows (name, dept, pay): (Anu, Sales, 50), (Bala, Sales, 70), (Cyrus, Sales, 70), (Divya, Tech, 90), (Eshan, Tech, 80) and (Farah, Tech, 60). Which names does this query return?",
+    "code": "SELECT s.name FROM staff s\nWHERE (SELECT COUNT(DISTINCT t.pay)\n       FROM staff t\n       WHERE t.dept = s.dept AND t.pay > s.pay) = 1;",
+    "options": [
+      "Bala, Cyrus and Divya",
+      "Anu and Farah",
+      "Anu and Eshan",
+      "Only Eshan"
+    ],
+    "answer": 2,
+    "explain": "The query keeps people with exactly one different higher pay in their own department, which means the second highest pay. For Anu, the two rows with 70 count once because of DISTINCT. Without DISTINCT the count for Anu is 2, and only Eshan is left."
+  },
+  {
+    "id": "cs-107",
+    "topic": "Computer networks",
+    "difficulty": "easy",
+    "text": "You open an https page on a site your laptop has never contacted. The browser uses HTTP over TCP. In what order do these steps happen?",
+    "options": [
+      "DNS lookup, TLS handshake, TCP handshake, HTTP request",
+      "DNS lookup, TCP handshake, HTTP request, TLS handshake",
+      "TCP handshake, DNS lookup, TLS handshake, HTTP request",
+      "DNS lookup, TCP handshake, TLS handshake, HTTP request"
+    ],
+    "answer": 3,
+    "explain": "TCP needs an IP address, so DNS comes first. TLS messages travel over the TCP connection, so TCP comes before TLS. The request is sent last so that it is encrypted."
+  },
+  {
+    "id": "cs-108",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "A shopping app sends a request and gets no reply, so it cannot tell whether the server acted on it. Which request can it send again without any risk of a wrong cart or a second order?",
+    "options": [
+      "POST /cart/items/7/add with count 1",
+      "PUT /cart/items/7 with quantity 3",
+      "POST /orders with the current cart",
+      "PATCH /cart/items/7 with change +1"
+    ],
+    "answer": 1,
+    "explain": "Setting the quantity to 3 twice leaves it at 3, so a repeat does no harm. This property is called being idempotent. Each of the others adds something again when it is repeated."
+  },
+  {
+    "id": "cs-109",
+    "topic": "Computer networks",
+    "difficulty": "medium",
+    "text": "A laptop sends a packet over Ethernet to a web server in another city, through its local router. No proxy or tunnel is used. When the frame leaves the laptop, which destination addresses does it carry?",
+    "options": [
+      "The router's MAC address and the router's IP address",
+      "The router's MAC address and the server's IP address",
+      "The server's MAC address and the router's IP address",
+      "The server's MAC address and the server's IP address"
+    ],
+    "answer": 1,
+    "explain": "A MAC address is used only on the local link, so the frame goes to the router. The IP address names the final destination. The laptop never learns the MAC address of the server."
+  },
+  {
+    "id": "cs-110",
+    "topic": "Computer networks",
+    "difficulty": "hard",
+    "text": "A page has one HTML file and 9 images. The round trip time is 40 ms, and only round trips take time. A TCP handshake takes one round trip, and so does a request with its reply. Browser A opens a new connection for every file, up to 3 at once. Browser B uses one connection and sends each request after the last reply. The images are known only after the HTML arrives. Which is faster, and by how much?",
+    "options": [
+      "A, by 80 ms",
+      "A, by 240 ms",
+      "B, by 360 ms",
+      "A, by 120 ms"
+    ],
+    "answer": 3,
+    "explain": "A needs 2 round trips for the HTML and then 3 batches of 2 for the images, which is 8 round trips or 320 ms. B needs 1 handshake and 10 requests, which is 11 round trips or 440 ms. So the parallel connections win here by 3 round trips."
+  },
+  {
+    "id": "cs-111",
+    "topic": "Object-oriented design",
+    "difficulty": "easy",
+    "text": "When marks are published, the app must send an email, update a dashboard and write a log. More such actions will come later. The code that publishes marks should not know about any of them. Which design pattern fits best?",
+    "options": [
+      "Observer",
+      "Adapter",
+      "Singleton",
+      "Factory"
+    ],
+    "answer": 0,
+    "explain": "In the observer pattern, each action signs up with the publisher, which only tells its list that marks are out. A new action is one more item on that list. A factory decides which object to make, and an adapter changes the shape of an interface."
+  },
+  {
+    "id": "cs-112",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "The constructor of an OrderService class creates its own EmailSender. As a result, every unit test of OrderService sends a real email. Which change solves this best?",
+    "options": [
+      "Make EmailSender a singleton, so that only one sender ever exists",
+      "Create the sender inside each method that needs it, not in the constructor",
+      "Pass the sender into the constructor, so tests can give a fake one",
+      "Make OrderService a subclass of EmailSender and call its send method"
+    ],
+    "answer": 2,
+    "explain": "If the sender comes from outside, a test can pass an object that only records the calls. This is called dependency injection. In the other three designs OrderService is still tied to the real sender."
+  },
+  {
+    "id": "cs-113",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "What does this C++ program print?",
+    "code": "struct Frame { Frame() { cout << \"F\"; } ~Frame() { cout << \"f\"; } };\nstruct Wheel { Wheel() { cout << \"W\"; } ~Wheel() { cout << \"w\"; } };\n\nstruct Cycle : Frame {\n    Wheel w;\n    Cycle() { cout << \"C\"; }\n    ~Cycle() { cout << \"c\"; }\n};\n\nint main() { Cycle c; }",
+    "options": [
+      "CcWwFf",
+      "FWCfwc",
+      "FWCcwf",
+      "CWFfwc"
+    ],
+    "answer": 2,
+    "explain": "The base class is built first, then the members, and the body of the constructor runs last. Objects are destroyed in exactly the reverse order, so the second half mirrors the first."
+  },
+  {
+    "id": "cs-114",
+    "topic": "Object-oriented design",
+    "difficulty": "medium",
+    "text": "In Java, a class Point overrides equals() to compare x and y, but does not override hashCode(). Two separate objects p and q are both the point (2, 3). After set.add(p) on an empty HashSet, what does set.contains(q) most likely return?",
+    "options": [
+      "true, as the default hash code is made from the fields",
+      "true, as HashSet compares the items with equals()",
+      "false, as HashSet compares the items only with ==",
+      "false, as p and q most likely have different hash codes"
+    ],
+    "answer": 3,
+    "explain": "A HashSet looks at the hash code first and calls equals() only on items whose hash codes match. The default hash code does not depend on x and y, so equal points almost always get different ones. Always override the two methods together."
+  },
+  {
+    "id": "cs-115",
+    "topic": "Object-oriented design",
+    "difficulty": "hard",
+    "text": "What does this Python code print?",
+    "code": "class A:\n    def run(self): return 'A'\n\nclass B(A):\n    def run(self): return 'B' + super().run()\n\nclass C(A):\n    def run(self): return 'C' + super().run()\n\nclass D(B, C):\n    def run(self): return 'D' + super().run()\n\nprint(D().run())",
+    "options": [
+      "DBCA",
+      "DCBA",
+      "DBACA",
+      "DBA"
+    ],
+    "answer": 0,
+    "explain": "super() moves to the next class in the method order of the object, which is D, B, C, A for a D object. So super() inside B calls C, although B itself inherits only from A. Each class runs once."
+  },
+  {
+    "id": "cs-116",
+    "topic": "Bit manipulation",
+    "difficulty": "easy",
+    "text": "A colour is packed into one integer as (red << 16) | (green << 8) | blue, and each part is from 0 to 255. Which expression gives green?",
+    "options": [
+      "(c >> 8) & 255",
+      "(c >> 16) & 255",
+      "(c & 255) >> 8",
+      "c >> 8"
+    ],
+    "answer": 0,
+    "explain": "Shifting right by 8 drops blue and moves green to the lowest 8 bits. The mask 255 then removes red, which is still above it. (c & 255) >> 8 keeps only blue and then shifts it away, so it is always 0."
+  },
+  {
+    "id": "cs-117",
+    "topic": "Bit manipulation",
+    "difficulty": "easy",
+    "text": "What is the value of x & -x when x = 88?",
+    "options": [
+      "64",
+      "3",
+      "80",
+      "8"
+    ],
+    "answer": 3,
+    "explain": "88 is 1011000 in binary, and x & -x keeps only its lowest 1 bit, which is worth 8. The value 80 is what is left after that bit is cleared, and 3 is the position of the bit, not its value."
+  },
+  {
+    "id": "cs-118",
+    "topic": "Bit manipulation",
+    "difficulty": "medium",
+    "text": "A binary counter starts at 0 and is increased by 1 a hundred times. How many bit changes, from 0 to 1 or from 1 to 0, happen in total?",
+    "options": [
+      "350",
+      "197",
+      "100",
+      "700"
+    ],
+    "answer": 1,
+    "explain": "The lowest bit changes every time, the next one every second time, the next every fourth time, and so on. This gives 100 + 50 + 25 + 12 + 6 + 3 + 1 = 197, which is less than 2 per step on average. The value 700 assumes that all 7 bits change every time."
+  },
+  {
+    "id": "cs-119",
+    "topic": "Bit manipulation",
+    "difficulty": "medium",
+    "text": "What does this Python code print?",
+    "code": "print(-13 >> 1, int(-13 / 2))",
+    "options": [
+      "-7 -7",
+      "-6 -6",
+      "-6 -7",
+      "-7 -6"
+    ],
+    "answer": 3,
+    "explain": "A right shift by 1 divides by 2 and rounds down, so -6.5 becomes -7. int() drops the fraction, which rounds towards zero and gives -6. The two differ only for negative odd numbers."
+  },
+  {
+    "id": "cs-120",
+    "topic": "Bit manipulation",
+    "difficulty": "hard",
+    "text": "In a list of positive integers, two different numbers p and q appear once each and all the others appear twice. The XOR of the whole list is 12. Which test on x is sure to put p in one group and q in the other, with both copies of every other number kept together?",
+    "options": [
+      "x & 4 is not 0",
+      "x & 2 is not 0",
+      "x is more than 12",
+      "x & 12 is not 0"
+    ],
+    "answer": 0,
+    "explain": "p XOR q = 12, so p and q differ in the bits worth 8 and 4 and agree in all the others. Testing one of these bits separates them, and XOR in each group then gives p and q. x & 12 looks at both bits at once, so p = 4 and q = 8 would land in the same group."
   }
 ]

@@ -984,5 +984,568 @@
     ],
     "answer": 2,
     "explain": "X[:, None] has shape (3, 1, 2), so subtracting C gives shape (3, 2, 2), and summing the last axis leaves one row per point and one column per centre. The rows are [1, 20], [17, 4] and [5, 10], so the nearest centres are 0, 1 and 0."
+  },
+  {
+    "id": "ml-071",
+    "topic": "Bias and variance",
+    "difficulty": "easy",
+    "text": "A churn model is retrained each week on a fresh random sample of 300 customers from the same large pool. For the same customer, its prediction jumps between 15% and 80% from week to week. What does this show, and what would help?",
+    "options": [
+      "High variance, so average the outputs of many such models",
+      "High variance, so train on 100 customers each week",
+      "High bias, so train each model for many more epochs",
+      "High bias, so add more features and more layers"
+    ],
+    "answer": 0,
+    "explain": "Predictions that change a lot with the training sample are the definition of high variance. Averaging many such models smooths the changes out. Using fewer customers would make the predictions jump even more."
+  },
+  {
+    "id": "ml-072",
+    "topic": "Bias and variance",
+    "difficulty": "medium",
+    "text": "A flexible model is trained on 500 examples, and then again from the start on 5,000 examples of the same kind. What usually happens to its two errors?",
+    "options": [
+      "Training error goes up, validation error goes up",
+      "Training error goes down, validation error goes down",
+      "Training error goes up, validation error goes down",
+      "Training error goes down, validation error goes up"
+    ],
+    "answer": 2,
+    "explain": "More examples are harder to fit exactly, so the training error rises a little. The model has less room to memorise, so it does better on new data. The two errors move towards each other."
+  },
+  {
+    "id": "ml-073",
+    "topic": "Bias and variance",
+    "difficulty": "hard",
+    "text": "For a k-nearest-neighbours regression on some dataset, the squared bias is k²/8 and the variance is 16/k. Which k gives the lowest expected error?",
+    "options": [
+      "5",
+      "2",
+      "4",
+      "1"
+    ],
+    "answer": 2,
+    "explain": "The sum k²/8 + 16/k has derivative k/4 − 16/k², which is zero when k³ = 64, so k = 4 and the sum is 2 + 4 = 6. Making the two parts equal gives k near 5, where the sum is about 6.3. The lowest total need not be where the curves cross."
+  },
+  {
+    "id": "ml-074",
+    "topic": "Regularisation",
+    "difficulty": "medium",
+    "text": "A network is trained with early stopping: it stops after 3 epochs in a row with no new lowest validation loss, and goes back to the best epoch so far. The validation losses, from epoch 1, would be 0.90, 0.71, 0.64, 0.66, 0.62, 0.63, 0.65, 0.64, 0.60. Which epoch's weights are kept?",
+    "options": [
+      "Epoch 9",
+      "Epoch 5",
+      "Epoch 8",
+      "Epoch 3"
+    ],
+    "answer": 1,
+    "explain": "Epoch 5 sets a new low of 0.62, and epochs 6, 7 and 8 do not beat it, so training stops after epoch 8. Epoch 9 would have been better, but it is never run. The rise at epoch 4 is only one bad epoch, so it does not stop the training."
+  },
+  {
+    "id": "ml-075",
+    "topic": "Regularisation",
+    "difficulty": "medium",
+    "text": "During training, each hidden unit is kept with probability 0.8 and otherwise set to 0, and the kept outputs are not rescaled. At prediction time all units are kept. What should be done with their outputs then?",
+    "options": [
+      "Multiply them by 0.8",
+      "Multiply them by 0.2",
+      "Multiply them by 1.25",
+      "Leave them as they are"
+    ],
+    "answer": 0,
+    "explain": "In training, the next layer gets on average 0.8 of the full signal, so the outputs must be scaled by 0.8 to match. Multiplying by 1.25 is right for the kept units during training, which is how many libraries do it, and then nothing is needed at prediction time."
+  },
+  {
+    "id": "ml-076",
+    "topic": "Regularisation",
+    "difficulty": "hard",
+    "text": "In y = Xw + noise, the noise has mean 0 and variance 4. Before seeing any data, each weight is taken to be normal with mean 0 and variance 0.5, and all the weights and noise terms are independent and normal. The most probable w after seeing the data minimises ‖y − Xw‖² + λ‖w‖² for which λ?",
+    "options": [
+      "2",
+      "1/8",
+      "4",
+      "8"
+    ],
+    "answer": 3,
+    "explain": "The negative log of the posterior is ‖y − Xw‖²/(2 × 4) + ‖w‖²/(2 × 0.5) plus a constant. Multiplying by 8 gives λ = 4/0.5 = 8. Noisier data or a tighter prior both mean a stronger ridge penalty."
+  },
+  {
+    "id": "ml-077",
+    "topic": "Linear regression",
+    "difficulty": "easy",
+    "text": "A least-squares line with an intercept is fitted to five points. Four of the residuals are 2, −3, 4 and −1. What is the fifth?",
+    "options": [
+      "0",
+      "2",
+      "−2",
+      "0.5"
+    ],
+    "answer": 2,
+    "explain": "With an intercept, the residuals of a least-squares fit always add up to zero. The four given ones add up to 2, so the last one is −2. If the sum were not zero, moving the line up or down would lower the error."
+  },
+  {
+    "id": "ml-078",
+    "topic": "Linear regression",
+    "difficulty": "medium",
+    "text": "Sales follow y = 2a + 3b + noise, where a is advertising and b is the discount. In the data, b = 0.5a + an error that is independent of a. The noise is independent of both. An analyst has no data on b and fits y on a alone, with an intercept, on a very large sample. What slope does she get for a?",
+    "options": [
+      "3.5",
+      "5",
+      "2",
+      "2.5"
+    ],
+    "answer": 0,
+    "explain": "Putting b = 0.5a + error into the formula gives y = 2a + 1.5a + terms unrelated to a, so the slope is 3.5. The slope for a also picks up the effect of the missing variable that moves with it. She would get 2 only if a and b were uncorrelated."
+  },
+  {
+    "id": "ml-079",
+    "topic": "Linear regression",
+    "difficulty": "hard",
+    "text": "On the same data, the least-squares slope of y on x is 0.5 and the slope of x on y is 0.8. Both fits have an intercept. What is R² for the fit of y on x?",
+    "options": [
+      "0.63",
+      "0.65",
+      "0.25",
+      "0.40"
+    ],
+    "answer": 3,
+    "explain": "The slopes are Cov/Var(x) and Cov/Var(y), so their product is Cov²/(Var(x) Var(y)) = r², which is R² here. That gives 0.5 × 0.8 = 0.40. The value 0.63 is r, and the slope of x on y is not one divided by the other slope."
+  },
+  {
+    "id": "ml-080",
+    "topic": "Logistic regression",
+    "difficulty": "easy",
+    "text": "A logistic regression has weights (2, −1) and intercept −3. It predicts the positive class when the probability is above 0.5. Which point (x₁, x₂) does it label positive?",
+    "options": [
+      "(2, 2)",
+      "(1, −2)",
+      "(0, −2)",
+      "(3, 4)"
+    ],
+    "answer": 1,
+    "explain": "The probability is above 0.5 exactly when 2x₁ − x₂ − 3 is above 0. For (1, −2) this is 2 + 2 − 3 = 1. The other three points all give −1, so they are on the negative side."
+  },
+  {
+    "id": "ml-081",
+    "topic": "Logistic regression",
+    "difficulty": "medium",
+    "text": "A logistic regression with an intercept and no regularisation is trained until the log loss is at its minimum. Of the 400 training rows, 90 are positive. What is the average predicted probability over these rows?",
+    "options": [
+      "Exactly 0.5",
+      "Exactly 0.225",
+      "Above 0.225 if most rows are classified correctly",
+      "Between 0.225 and 0.5, depending on the features"
+    ],
+    "answer": 1,
+    "explain": "At the minimum, the derivative with respect to the intercept, Σ(p − y), is zero. So the probabilities add up to the number of positives, and their average is 90/400 = 0.225. This holds whatever the features are."
+  },
+  {
+    "id": "ml-082",
+    "topic": "Logistic regression",
+    "difficulty": "hard",
+    "text": "A logistic regression has an intercept and one yes/no feature, and is fitted with no regularisation. Among 50 users with the feature at \"no\", 10 bought. Among 50 users with it at \"yes\", 30 bought. What is the fitted weight of the feature, with \"yes\" coded as 1 and \"no\" as 0?",
+    "options": [
+      "ln 1.5",
+      "ln 3",
+      "0.4",
+      "ln 6"
+    ],
+    "answer": 3,
+    "explain": "With one yes/no feature the model fits both group rates exactly. The odds are 30/20 = 1.5 for \"yes\" and 10/40 = 0.25 for \"no\", and the weight is the log of their ratio, ln 6. Using the ratio of the rates, 0.6/0.2, gives ln 3 by mistake."
+  },
+  {
+    "id": "ml-083",
+    "topic": "Trees and ensembles",
+    "difficulty": "easy",
+    "text": "A regression tree is trained on flats from 400 to 1,500 square feet, with area as the only feature. In this data the price rises steadily with area. What does the tree predict for a flat of 3,000 square feet?",
+    "options": [
+      "The average price of all the training flats",
+      "About twice as much as for 1,500 square feet",
+      "The same as for a flat of 1,500 square feet",
+      "The price on the line through the two largest flats"
+    ],
+    "answer": 2,
+    "explain": "A tree predicts the mean of the training rows in the leaf that a point falls into. A flat of 3,000 square feet goes down the same branches as the largest training flat. So trees cannot continue a trend beyond the data they have seen."
+  },
+  {
+    "id": "ml-084",
+    "topic": "Trees and ensembles",
+    "difficulty": "medium",
+    "text": "A decision tree makes one branch for every different value of a feature and picks the feature with the highest information gain. The features are customer ID (different on every row), city, plan and age group. No other feature separates the classes perfectly. Which one is picked first, and how useful is that split?",
+    "options": [
+      "City, since an ID has an information gain of zero",
+      "Plan, since it has the fewest different values",
+      "Customer ID, and it works well for new customers",
+      "Customer ID, and it is useless for new customers"
+    ],
+    "answer": 3,
+    "explain": "Splitting on the ID puts every row in its own pure branch, which gives the highest possible gain. A new customer has an ID the tree has never seen, so nothing was learned. Gain ratio or two-way splits reduce this pull towards features with many values."
+  },
+  {
+    "id": "ml-085",
+    "topic": "Trees and ensembles",
+    "difficulty": "hard",
+    "text": "Standard two-class AdaBoost starts with equal weights on 10 training rows that add up to 1. The first weak learner gets 2 rows wrong. After the update the weights are scaled to add up to 1 again. What is the new weight of each of the 2 wrong rows?",
+    "options": [
+      "0.2",
+      "0.1",
+      "0.25",
+      "0.4"
+    ],
+    "answer": 2,
+    "explain": "The update multiplies the wrong rows by (1 − 0.2)/0.2 = 4 relative to the right ones. The wrong rows then weigh 2 × 0.4 = 0.8 and the right ones 8 × 0.1 = 0.8, so after scaling each wrong row has 0.4/1.6 = 0.25. The wrong rows always end up with half of the total weight."
+  },
+  {
+    "id": "ml-086",
+    "topic": "SVMs and kernels",
+    "difficulty": "easy",
+    "text": "A linear SVM has w = (3, 4). The edges of its margin are the lines w · x + b = 1 and w · x + b = −1. How wide is the margin from edge to edge?",
+    "options": [
+      "0.2",
+      "2",
+      "0.4",
+      "10"
+    ],
+    "answer": 2,
+    "explain": "The distance between the two lines is 2/‖w‖, and ‖w‖ = √(9 + 16) = 5, so the width is 0.4. The value 0.2 is the distance from the middle line to one edge. A smaller ‖w‖ means a wider margin."
+  },
+  {
+    "id": "ml-087",
+    "topic": "SVMs and kernels",
+    "difficulty": "medium",
+    "text": "Points with x₁ and x₂ of the same sign belong to class A, and points with opposite signs belong to class B. No coordinate is zero. Which single extra feature lets a linear SVM separate the classes perfectly?",
+    "options": [
+      "x₁ + x₂",
+      "x₁ × x₂",
+      "x₁² + x₂²",
+      "|x₁| − |x₂|"
+    ],
+    "answer": 1,
+    "explain": "The product is positive for class A and negative for class B, so a threshold at 0 is enough. The sum is already a linear function of the inputs, and the other two do not change when one coordinate changes sign. A degree 2 polynomial kernel includes this product."
+  },
+  {
+    "id": "ml-088",
+    "topic": "SVMs and kernels",
+    "difficulty": "hard",
+    "text": "A student invents a similarity score s and wants to use it as an SVM kernel. For two items a and b, s(a, a) = 1, s(b, b) = 4 and s(a, b) = s(b, a). Which value of s(a, b) proves that s is not a valid kernel?",
+    "options": [
+      "0",
+      "1.5",
+      "−2",
+      "2.5"
+    ],
+    "answer": 3,
+    "explain": "A kernel is a dot product in some space, so s(a, b)² can be at most s(a, a) × s(b, b) = 4. The value 2.5 breaks this limit. A negative value such as −2 is allowed, because a dot product can be negative."
+  },
+  {
+    "id": "ml-089",
+    "topic": "Clustering",
+    "difficulty": "easy",
+    "text": "You run k-means on 200 different points and set k = 200. The total squared distance from the points to their centres comes out as 0. What does this tell you?",
+    "options": [
+      "That all of the points lie very close together",
+      "That the data has 200 natural groups",
+      "That k = 200 is the best choice of k for this data",
+      "Nothing useful, since each point is its own centre"
+    ],
+    "answer": 3,
+    "explain": "With one centre for each point, every distance is zero for any data. The best possible total only falls as k rises, so the lowest total cannot be used to choose k. Look for the k after which the drop becomes small, or use a silhouette score."
+  },
+  {
+    "id": "ml-090",
+    "topic": "Clustering",
+    "difficulty": "medium",
+    "text": "The points 1, 2, 4, 8 and 13 on a number line are merged step by step until 2 clusters are left. What are the clusters with single linkage (closest pair) and with complete linkage (farthest pair)?",
+    "options": [
+      "Single: {1, 2, 4, 8}, {13}. Complete: {1, 2, 4}, {8, 13}",
+      "Single: {1, 2, 4}, {8, 13}. Complete: {1, 2, 4, 8}, {13}",
+      "Single: {1, 2, 4}, {8, 13}. Complete: {1, 2, 4}, {8, 13}",
+      "Single: {1, 2, 4, 8}, {13}. Complete: {1, 2, 4, 8}, {13}"
+    ],
+    "answer": 0,
+    "explain": "Both first build {1, 2, 4}. With single linkage, 8 is 4 away from that cluster and 5 away from 13, so it joins the cluster. With complete linkage, 8 is 7 away from the cluster, measured from the point 1, so it joins 13 instead."
+  },
+  {
+    "id": "ml-091",
+    "topic": "Clustering",
+    "difficulty": "medium",
+    "text": "The points are 0, 1, 3 and 5 on a number line, and k-means++ has picked 0 as the first centre. What is the probability that it picks 5 as the second centre?",
+    "options": [
+      "5/7",
+      "1/3",
+      "5/9",
+      "1"
+    ],
+    "answer": 0,
+    "explain": "k-means++ picks a point with probability proportional to its squared distance from the nearest centre. The squares are 1, 9 and 25, so the probability is 25/35 = 5/7. Using plain distances gives 5/9, and always taking the farthest point is a different method."
+  },
+  {
+    "id": "ml-092",
+    "topic": "Clustering",
+    "difficulty": "hard",
+    "text": "DBSCAN runs on the points 10, 11, 12, 13, 16, 17 and 20 on a number line. The radius is 1, points exactly 1 apart count as neighbours, and a core point needs at least 3 points within the radius, counting itself. How many points are labelled as noise?",
+    "options": [
+      "7",
+      "3",
+      "5",
+      "1"
+    ],
+    "answer": 1,
+    "explain": "Only 11 and 12 are core points. 10 and 13 are within 1 of a core point, so they join the cluster as border points. 16 and 17 have only 2 points each in range, so there is no core point near them, and they are noise together with 20."
+  },
+  {
+    "id": "ml-093",
+    "topic": "PCA",
+    "difficulty": "easy",
+    "text": "Data with two features has its first principal component along (0.8, 0.6). Which direction is the second principal component?",
+    "options": [
+      "(0.8, −0.6)",
+      "(−0.6, 0.8)",
+      "(0.6, 0.8)",
+      "(−0.8, −0.6)"
+    ],
+    "answer": 1,
+    "explain": "Principal components are at right angles, so the dot product must be zero: 0.8 × (−0.6) + 0.6 × 0.8 = 0. In two dimensions this leaves only one line. (−0.8, −0.6) is the first component again, pointing the other way."
+  },
+  {
+    "id": "ml-094",
+    "topic": "PCA",
+    "difficulty": "medium",
+    "text": "You have 50 face images of 10,000 pixels each. You subtract the mean image and run PCA. What is the largest number of components that can have variance above zero?",
+    "options": [
+      "10,000",
+      "50",
+      "49",
+      "9,999"
+    ],
+    "answer": 2,
+    "explain": "50 points span at most 50 directions, and subtracting the mean makes the rows add up to zero, which removes one. Two points always lie on one line, and in the same way 50 points lie in a space of at most 49 dimensions. The number of pixels is not the limit here."
+  },
+  {
+    "id": "ml-095",
+    "topic": "PCA",
+    "difficulty": "hard",
+    "text": "Three features are standardised to variance 1, and every pair of them has correlation 0.4. What share of the total variance does the first principal component explain?",
+    "options": [
+      "About 33%",
+      "About 47%",
+      "40%",
+      "60%"
+    ],
+    "answer": 3,
+    "explain": "The direction (1, 1, 1) is an eigenvector of the correlation matrix with eigenvalue 1 + 0.4 + 0.4 = 1.8. The total variance is 3, so the share is 1.8/3 = 60%. The other two eigenvalues are 0.6 each."
+  },
+  {
+    "id": "ml-096",
+    "topic": "Evaluation metrics",
+    "difficulty": "easy",
+    "text": "A model predicts tomorrow's electricity demand from the last few days. Ordinary 5-fold cross-validation, with the days shuffled, shows 4% error. In real use the error is 12%. Which way of checking the model would have warned you?",
+    "options": [
+      "Keep the ratio of high-demand days equal in all folds",
+      "Repeat the 5 shuffled folds with new seeds",
+      "Use 10 shuffled folds instead of 5",
+      "Train on earlier days and test on later days"
+    ],
+    "answer": 3,
+    "explain": "With shuffled days, the model trains on days just before and just after each test day, which it cannot do in real use. Testing only on later days copies the real situation. More folds or new shuffles keep the same leak."
+  },
+  {
+    "id": "ml-097",
+    "topic": "Evaluation metrics",
+    "difficulty": "medium",
+    "text": "In a test set, 25% of the examples are positive. A model labels every example as positive. What is its F1 score for the positive class?",
+    "options": [
+      "0.4",
+      "0.625",
+      "0.5",
+      "0.25"
+    ],
+    "answer": 0,
+    "explain": "Precision is 0.25 and recall is 1. F1 is the harmonic mean, 2 × 0.25 × 1 / (0.25 + 1) = 0.4. The ordinary average, 0.625, would hide the poor precision."
+  },
+  {
+    "id": "ml-098",
+    "topic": "Neural networks",
+    "difficulty": "easy",
+    "text": "A convolutional layer takes a 64 × 64 image with 3 channels and applies 16 filters of size 5 × 5. Each filter covers all the channels and has one bias. How many trainable parameters does the layer have?",
+    "options": [
+      "1,200",
+      "416",
+      "1,216",
+      "2,944"
+    ],
+    "answer": 2,
+    "explain": "Each filter has 5 × 5 × 3 = 75 weights and 1 bias, so 16 filters have 16 × 76 = 1,216. The image size does not matter, because the same filter is used at every position. Forgetting the 3 channels gives 416."
+  },
+  {
+    "id": "ml-099",
+    "topic": "Neural networks",
+    "difficulty": "medium",
+    "text": "A network with batch normalisation is put into use. Its output for the same photo changes a little depending on which other photos are in the batch. Nothing in the network is random. What is the most likely cause?",
+    "options": [
+      "The network was trained too long, so it remembers the batches",
+      "The network is still in training mode, so it uses batch averages",
+      "The photo is moved to a new place in the batch before each run",
+      "The batch is too large, so its averages have become less exact"
+    ],
+    "answer": 1,
+    "explain": "In training mode, batch normalisation uses the mean and variance of the current batch, so the photos affect each other. At prediction time it should use the running averages saved during training. Switching to evaluation mode fixes this."
+  },
+  {
+    "id": "ml-100",
+    "topic": "Neural networks",
+    "difficulty": "hard",
+    "text": "Adam runs with learning rate 0.01, decay rates 0.9 and 0.999, bias correction and a negligible epsilon. In the very first step, one weight has gradient 0.002 and another has gradient 200. By about how much does each weight change?",
+    "options": [
+      "0.01 and 0.01",
+      "0.00002 and 2",
+      "0.03 and 0.03",
+      "0.00001 and 0.01"
+    ],
+    "answer": 0,
+    "explain": "After bias correction, the first step uses m = g and v = g², so the change is 0.01 × g/|g|, which is 0.01 in size for any gradient. Plain gradient descent would give 0.00002 and 2. Without bias correction both changes would be about 0.03."
+  },
+  {
+    "id": "ml-101",
+    "topic": "Transformers and attention",
+    "difficulty": "easy",
+    "text": "In a self-attention layer, one token has exactly the same score with all three tokens in the input. The value vectors have a single number each: 3, 6 and 12. What is the output for this token?",
+    "options": [
+      "7",
+      "12",
+      "6",
+      "21"
+    ],
+    "answer": 0,
+    "explain": "Equal scores give equal softmax weights of 1/3, whatever the score is. The output is the average (3 + 6 + 12)/3 = 7. The weights always add up to 1, so the output is not the plain sum of 21."
+  },
+  {
+    "id": "ml-102",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "A language model gives the four tokens of a sentence the probabilities 1/2, 1/4, 1/8 and 1/4, each one given the tokens before it. Perplexity is e raised to the average negative natural log of these probabilities. What is the perplexity?",
+    "options": [
+      "2",
+      "256",
+      "4.5",
+      "4"
+    ],
+    "answer": 3,
+    "explain": "The product of the probabilities is 1/256, and perplexity is 1 over its fourth root, which is 4. So the model is as unsure as if it picked among 4 equal choices each time. The value 2 is the average in bits, and 4.5 averages the 1/p values directly."
+  },
+  {
+    "id": "ml-103",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "A multi-head attention layer has model size 512. The size of each head is 512 divided by the number of heads. You go from 8 heads to 16 and change nothing else. What happens to the number of weights in the query, key, value and output matrices?",
+    "options": [
+      "It becomes four times as large",
+      "It doubles",
+      "It halves",
+      "It stays the same"
+    ],
+    "answer": 3,
+    "explain": "All heads together still map 512 numbers to 512 numbers, so each of the four matrices has 512 × 512 weights in total. More heads only cut the same matrices into thinner slices. The count would double only if each head kept its size of 64."
+  },
+  {
+    "id": "ml-104",
+    "topic": "Transformers and attention",
+    "difficulty": "medium",
+    "text": "A model reads a prompt of 100 tokens and then writes 50 more, one at a time. Each new token is chosen from the output at the latest position. Without a cache, all the tokens so far go through the model again at each step. With a cache of keys and values, each token goes through only once. How many token passes are needed in each case?",
+    "options": [
+      "6,225 without and 149 with",
+      "7,500 without and 150 with",
+      "5,000 without and 50 with",
+      "6,225 without and 50 with"
+    ],
+    "answer": 0,
+    "explain": "Without the cache the steps process 100, 101, ..., 149 tokens, which add up to 6,225. With it, the prompt costs 100 passes and gives the first new token, and the other 49 steps cost 1 each. The last token written never has to go through the model."
+  },
+  {
+    "id": "ml-105",
+    "topic": "Statistics and testing",
+    "difficulty": "easy",
+    "text": "A test compares two checkout pages. The 95% confidence interval for the change in the sign-up rate is from −0.4 to +1.8 percentage points. Which reading is right?",
+    "options": [
+      "The data fit both no change and a gain of 1.5 points",
+      "The new page raises the rate by 1.8 points at the most, for certain",
+      "The new page is proved to make no difference",
+      "The new page is better, as most of the interval is positive"
+    ],
+    "answer": 0,
+    "explain": "Zero is inside the interval, so the change is not significant at the 5% level. That is not proof of no change, because a gain of 1.5 points is inside it too. More data would make the interval narrower."
+  },
+  {
+    "id": "ml-106",
+    "topic": "Statistics and testing",
+    "difficulty": "medium",
+    "text": "Courier A is on time for 95 of 100 city parcels and 280 of 400 village parcels. Courier B is on time for 360 of 400 city parcels and 60 of 100 village parcels. How do they compare?",
+    "options": [
+      "B is better for each type, and also overall",
+      "A is better for each type, but B is better overall",
+      "B is better for each type, but A is better overall",
+      "A is better for each type, and also overall"
+    ],
+    "answer": 1,
+    "explain": "A wins in the city (95% against 90%) and in villages (70% against 60%). Overall, A has 375 of 500 = 75% and B has 420 of 500 = 84%, because A carries mostly village parcels, which are harder. This is known as Simpson's paradox."
+  },
+  {
+    "id": "ml-107",
+    "topic": "Statistics and testing",
+    "difficulty": "hard",
+    "text": "16 students take a test before and after a course. The scores have standard deviation 5 both times, and the before and after scores of a student have correlation 0.68. What is the standard error of the average improvement?",
+    "options": [
+      "About 1.77",
+      "4",
+      "1",
+      "1.25"
+    ],
+    "answer": 2,
+    "explain": "The variance of one difference is 25 + 25 − 2 × 0.68 × 25 = 16, so its standard deviation is 4, and the standard error is 4/√16 = 1. Treating the two sets of scores as independent gives √50/4, about 1.77. Measuring the same people twice makes the test sharper."
+  },
+  {
+    "id": "ml-108",
+    "topic": "NumPy and pandas",
+    "difficulty": "easy",
+    "text": "What does this NumPy code print?",
+    "code": "import numpy as np\n\na = np.arange(6).reshape(2, 3)\nprint(a.sum(axis=0))",
+    "options": [
+      "[3 12]",
+      "[3 5 7]",
+      "15",
+      "[0 5 7]"
+    ],
+    "answer": 1,
+    "explain": "The array has rows [0 1 2] and [3 4 5]. axis=0 adds down the rows and leaves one total for each column: 3, 5 and 7. The row totals 3 and 12 come from axis=1."
+  },
+  {
+    "id": "ml-109",
+    "topic": "NumPy and pandas",
+    "difficulty": "medium",
+    "text": "What does this pandas code print?",
+    "code": "import pandas as pd\n\ns = pd.Series([1, 2, 3], index=['a', 'b', 'c'])\nt = pd.Series([10, 20, 30], index=['b', 'c', 'd'])\nprint((s + t).sum())",
+    "options": [
+      "nan",
+      "35.0",
+      "36.0",
+      "66.0"
+    ],
+    "answer": 1,
+    "explain": "pandas adds by label, not by position. b gets 2 + 10 = 12 and c gets 3 + 20 = 23, while a and d are in only one Series and become NaN. sum() skips NaN, so the total is 35.0. Adding by position would give 66."
+  },
+  {
+    "id": "ml-110",
+    "topic": "NumPy and pandas",
+    "difficulty": "medium",
+    "text": "What does this NumPy code print?",
+    "code": "import numpy as np\n\na = np.array([200, 50], dtype=np.uint8)\nb = np.array([100, 40], dtype=np.uint8)\nprint(a + b)",
+    "options": [
+      "[300 90]",
+      "[45 90]",
+      "[44 90]",
+      "[255 90]"
+    ],
+    "answer": 2,
+    "explain": "The type uint8 holds only 0 to 255, and adding two uint8 arrays gives another uint8 array. 300 wraps around to 300 − 256 = 44, without an error. It does not stop at 255. Convert images to a wider type before adding them."
   }
 ]

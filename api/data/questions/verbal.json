@@ -558,5 +558,425 @@
     ],
     "answer": 3,
     "explain": "Suppose the old road once carried 600 vehicles. It now carries 300, and the two routes together carry 800, so the flyover carries 500. The passage does not dispute what the critics say about speed."
+  },
+  {
+    "id": "verbal-041",
+    "topic": "Sentence correction",
+    "difficulty": "easy",
+    "text": "Three students have each written a report. Which sentence uses apostrophes correctly?",
+    "options": [
+      "The three students' reports are on the desk, each with it's own cover.",
+      "The three student's reports are on the desk, each with its own cover.",
+      "The three students' reports are on the desk, each with its own cover.",
+      "The three students reports' are on the desk, each with its own cover."
+    ],
+    "answer": 2,
+    "explain": "For a plural that ends in s, the apostrophe goes after the s: \"students' reports\". \"Its\" already shows belonging, and \"it's\" is short for \"it is\"."
+  },
+  {
+    "id": "verbal-042",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "In which sentence do \"not only\" and \"but also\" join two parts of the same kind?",
+    "options": [
+      "The course teaches not only coding but also writing.",
+      "The course not only teaches coding but also to write.",
+      "The course teaches not only coding but also to write.",
+      "The course not only teaches coding but also writing."
+    ],
+    "answer": 0,
+    "explain": "What follows \"not only\" must match what follows \"but also\": \"coding\" and \"writing\". When \"not only\" comes before \"teaches\", the second part needs a verb of its own, as in \"but also improves your writing\"."
+  },
+  {
+    "id": "verbal-043",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "Which sentence compares two things of the same kind?",
+    "options": [
+      "The climate of Ooty is cooler than Chennai.",
+      "Compared with Chennai, the climate of Ooty is cooler.",
+      "Ooty has a climate that is cooler than Chennai.",
+      "The climate of Ooty is cooler than that of Chennai."
+    ],
+    "answer": 3,
+    "explain": "A climate can be compared only with another climate, not with a city. \"That of Chennai\" means \"the climate of Chennai\". The other three set a climate against a city."
+  },
+  {
+    "id": "verbal-044",
+    "topic": "Sentence correction",
+    "difficulty": "easy",
+    "text": "A train left at 6.00. Your group reached the station at 6.10. Which sentence says this correctly?",
+    "options": [
+      "By the time we reached the station, the train has left.",
+      "By the time we reached the station, the train had left.",
+      "By the time we reach the station, the train had left.",
+      "By the time we had reached the station, the train leaves."
+    ],
+    "answer": 1,
+    "explain": "Both events are in the past, and the train left first. Use \"had left\" for the earlier event and \"reached\" for the later one. \"Has left\" ties the event to the present."
+  },
+  {
+    "id": "verbal-045",
+    "topic": "Sentence correction",
+    "difficulty": "hard",
+    "text": "Which sentence uses \"who\" or \"whom\" correctly in formal English?",
+    "options": [
+      "The caller whom left a message did not give a name.",
+      "The clerk to who I gave the form has gone home.",
+      "The candidate who we believed would win came last.",
+      "The candidate whom we believed would win came last."
+    ],
+    "answer": 2,
+    "explain": "Take out \"we believed\" and read the rest: \"who would win\". The word is the subject of \"would win\", so it must be \"who\". \"Whom\" is for an object, as in \"the clerk to whom I gave the form\"."
+  },
+  {
+    "id": "verbal-046",
+    "topic": "Sentence correction",
+    "difficulty": "medium",
+    "text": "Which sentence is punctuated correctly?",
+    "options": [
+      "The data arrived late however; the team met its deadline.",
+      "The data arrived late; however the team, met its deadline.",
+      "The data arrived late, however, the team met its deadline.",
+      "The data arrived late; however, the team met its deadline."
+    ],
+    "answer": 3,
+    "explain": "\"However\" cannot join two full sentences with only commas, so a semicolon or a full stop must come before it. It introduces the second sentence, so it stands after the semicolon and is followed by a comma."
+  },
+  {
+    "id": "verbal-047",
+    "topic": "Fill in the blank",
+    "difficulty": "easy",
+    "text": "Choose the pair of words that completes the sentence: \"We waited for ___ hour outside ___ university library.\"",
+    "options": [
+      "an … the",
+      "a … the",
+      "an … an",
+      "a … an"
+    ],
+    "answer": 0,
+    "explain": "The choice depends on sound and not on spelling. \"Hour\" begins with a vowel sound, so it takes \"an\". \"University\" begins with a \"y\" sound, so \"an\" is wrong there and \"the\" fits."
+  },
+  {
+    "id": "verbal-048",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the pair of words that completes the sentence: \"The old bridge is capable ___ carrying cars, but it is not suitable ___ heavy lorries.\"",
+    "options": [
+      "of … for",
+      "to … for",
+      "of … with",
+      "for … to"
+    ],
+    "answer": 0,
+    "explain": "These adjectives have fixed partners: \"capable of\" doing something and \"suitable for\" someone or something. \"Able\" is the word that goes with \"to\", as in \"able to carry\"."
+  },
+  {
+    "id": "verbal-049",
+    "topic": "Fill in the blank",
+    "difficulty": "easy",
+    "text": "Choose the word that best completes the sentence: \"Visitors may not enter the workshop ___ they are wearing safety shoes.\"",
+    "options": [
+      "if",
+      "because",
+      "when",
+      "unless"
+    ],
+    "answer": 3,
+    "explain": "\"Unless\" means \"except if\": people with safety shoes may enter and others may not. \"If\", \"when\" and \"because\" would keep out the very people who are wearing them."
+  },
+  {
+    "id": "verbal-050",
+    "topic": "Fill in the blank",
+    "difficulty": "medium",
+    "text": "Choose the pair of words that best completes the sentence: \"The evidence was too ___ to settle the matter, so the panel asked for ___ details.\"",
+    "options": [
+      "scant … further",
+      "ample … further",
+      "ample … fewer",
+      "scant … fewer"
+    ],
+    "answer": 0,
+    "explain": "Evidence that cannot settle a matter is not enough, so it is \"scant\", which means very little. A panel with too little evidence asks for more, so the second word is \"further\". \"Ample\" means more than enough."
+  },
+  {
+    "id": "verbal-051",
+    "topic": "Fill in the blank",
+    "difficulty": "hard",
+    "text": "Choose the pair of words that best completes the sentence: \"Far from ___ the dispute, the minister's remarks ___ it, and both sides walked out of the talks.\"",
+    "options": [
+      "settling … resolved",
+      "worsening … inflamed",
+      "worsening … resolved",
+      "settling … inflamed"
+    ],
+    "answer": 3,
+    "explain": "\"Far from\" tells us that the opposite of the first word happened, so the two words must have opposite meanings. Both sides walked out, so the dispute got worse: the remarks did not settle it but inflamed it."
+  },
+  {
+    "id": "verbal-052",
+    "topic": "Fill in the blank",
+    "difficulty": "hard",
+    "text": "Choose the word that best completes the sentence: \"Ravi was too ___ to be taken in by the offer: he read every clause of the contract and found the hidden fee.\"",
+    "options": [
+      "credulous",
+      "astute",
+      "impetuous",
+      "diffident"
+    ],
+    "answer": 1,
+    "explain": "Someone who reads every clause and finds a hidden fee is hard to fool, and \"astute\" means quick to see how things really are. A credulous person believes too easily, an impetuous one acts without thinking, and a diffident one lacks confidence."
+  },
+  {
+    "id": "verbal-053",
+    "topic": "Vocabulary in context",
+    "difficulty": "easy",
+    "text": "\"Stalls did brisk business on the eve of the festival, and most had sold out by noon.\" What does \"brisk\" mean here?",
+    "options": [
+      "dishonest",
+      "busy and fast",
+      "slow but steady",
+      "much the same as usual"
+    ],
+    "answer": 1,
+    "explain": "Most stalls had nothing left by noon, so goods were selling quickly. That rules out slow or usual business, and nothing suggests that anyone was cheated."
+  },
+  {
+    "id": "verbal-054",
+    "topic": "Vocabulary in context",
+    "difficulty": "easy",
+    "text": "\"Water is scarce in the village in summer, so each family gets only two buckets a day.\" What does \"scarce\" mean here?",
+    "options": [
+      "in short supply",
+      "hard to carry",
+      "free of charge",
+      "unsafe to drink"
+    ],
+    "answer": 0,
+    "explain": "Families are limited to two buckets because there is not enough water. The sentence says nothing about its quality, its price or how it is carried."
+  },
+  {
+    "id": "verbal-055",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"The shortcut works well for small numbers, but it no longer holds when the numbers are large.\" What does \"holds\" mean here?",
+    "options": [
+      "becomes difficult",
+      "remains true",
+      "keeps its grip",
+      "comes to an end"
+    ],
+    "answer": 1,
+    "explain": "\"But\" sets this against \"works well\", so for large numbers the shortcut stops being correct. A rule or a pattern \"holds\" when it is true. The meaning of gripping something fits a hand and not a rule."
+  },
+  {
+    "id": "verbal-056",
+    "topic": "Vocabulary in context",
+    "difficulty": "medium",
+    "text": "\"The row of trees will not remove the noise of the traffic, but it will mitigate it.\" What does \"mitigate\" mean here?",
+    "options": [
+      "bring to an end",
+      "make less severe",
+      "find the cause of",
+      "make more noticeable"
+    ],
+    "answer": 1,
+    "explain": "\"Will not remove\" rules out ending the noise, and \"but\" promises something helpful that falls short of that. To mitigate a problem is to make it less harmful or less unpleasant."
+  },
+  {
+    "id": "verbal-057",
+    "topic": "Vocabulary in context",
+    "difficulty": "hard",
+    "text": "\"The council sanctioned the march, and the police closed two roads to make room for it.\" What does \"sanctioned\" mean here?",
+    "options": [
+      "gave official approval to",
+      "punished the organisers of",
+      "spoke in public against",
+      "put off to a later date"
+    ],
+    "answer": 0,
+    "explain": "The police made room for the march, so it went ahead with official support. \"Sanction\" has two almost opposite meanings, to approve and to penalise, and only the first one fits here."
+  },
+  {
+    "id": "verbal-058",
+    "topic": "Vocabulary in context",
+    "difficulty": "hard",
+    "text": "\"The board gave the plan qualified support: it would pay for the first year, and decide on the rest only after seeing results.\" What does \"qualified\" mean here?",
+    "options": [
+      "given by trained experts",
+      "limited by conditions",
+      "based on past results",
+      "firm and complete"
+    ],
+    "answer": 1,
+    "explain": "The words after the colon show the limits: one year of money and a later decision. A \"qualified\" person has the right training, but \"qualified\" support, praise or approval comes with conditions."
+  },
+  {
+    "id": "verbal-059",
+    "topic": "Sentence ordering",
+    "difficulty": "easy",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. He marked the place where the bubbles were coming out.\nQ. Imran took the tube out of the flat tyre and pumped some air into it.\nR. Once the marked place was dry, he glued a patch over it.\nS. He then held the tube under water and watched for bubbles.",
+    "options": [
+      "SQPR",
+      "QSRP",
+      "QSPR",
+      "QPSR"
+    ],
+    "answer": 2,
+    "explain": "Q names Imran and gets the tube ready, and S puts it under water. \"The bubbles\" in P needs S before it, and \"the marked place\" in R needs P before it."
+  },
+  {
+    "id": "verbal-060",
+    "topic": "Sentence ordering",
+    "difficulty": "easy",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. Within two weeks its leaves had turned yellow.\nQ. Meera was given a small plant and told to water it every day.\nR. Since then she has watered it twice a week, and new leaves have appeared.\nS. A gardener looked at the yellow leaves and told her to use much less water.",
+    "options": [
+      "QRPS",
+      "PQSR",
+      "QPSR",
+      "QSPR"
+    ],
+    "answer": 2,
+    "explain": "\"Its leaves\" in P needs the plant from Q. The gardener in S sees leaves that are already yellow, so S follows P. \"Since then\" in R points back to the gardener's advice."
+  },
+  {
+    "id": "verbal-061",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. Within a month, however, most of the machines stood unused.\nQ. A hospital bought ten machines so that patients could register without queuing.\nR. With this in mind, the hospital placed a volunteer beside each one, and use soon rose.\nS. The reason was simple: many older patients did not know how to start them.",
+    "options": [
+      "QRPS",
+      "QPSR",
+      "QSPR",
+      "PQSR"
+    ],
+    "answer": 1,
+    "explain": "Q introduces the machines, and \"however\" in P reports the disappointment. \"The reason\" in S explains why they stood unused, and \"with this in mind\" in R needs that explanation before it."
+  },
+  {
+    "id": "verbal-062",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. If this water escapes too early, the reaction stops and the concrete stays weak.\nQ. Many people think that concrete hardens by drying out, but it does not.\nR. To prevent this, builders keep new concrete wet for several days.\nS. It hardens because the cement in it reacts with water and forms new solids that lock the mix together.",
+    "options": [
+      "QSPR",
+      "QPSR",
+      "SQPR",
+      "QSRP"
+    ],
+    "answer": 0,
+    "explain": "Q rejects a common idea and S gives the correct one. \"This water\" and \"the reaction\" in P point back to S. \"To prevent this\" in R needs the danger described in P."
+  },
+  {
+    "id": "verbal-063",
+    "topic": "Sentence ordering",
+    "difficulty": "medium",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. Any flat map must therefore stretch some parts of the world more than others.\nQ. The Earth is round, but a sheet of paper is flat.\nR. Greenland lies close to one of these, so it looks about as large as Africa, although Africa is about fourteen times larger.\nS. On many wall maps, the parts that are stretched the most are those near the poles.",
+    "options": [
+      "QPSR",
+      "QSPR",
+      "QPRS",
+      "PQSR"
+    ],
+    "answer": 0,
+    "explain": "\"Therefore\" in P draws a conclusion from Q. S says where the stretching mentioned in P is greatest. \"One of these\" in R means one of the poles in S."
+  },
+  {
+    "id": "verbal-064",
+    "topic": "Sentence ordering",
+    "difficulty": "hard",
+    "text": "Put the sentences in the order that makes a clear paragraph.\nP. Neither claim survives a closer look.\nQ. Some students say that typing notes is better, because it is faster.\nR. Others say that writing by hand is better, because it makes them think.\nS. What matters, then, is not the tool but whether you put each idea in your own words.\nT. Fast typists often copy every word without understanding it, and people with pens can do exactly the same.",
+    "options": [
+      "RQPTS",
+      "QPRTS",
+      "PQRTS",
+      "QRPTS"
+    ],
+    "answer": 3,
+    "explain": "\"Some students\" in Q comes before \"others\" in R, and \"neither claim\" in P needs both. T gives the closer look that P promises. \"Then\" in S marks the conclusion drawn from T."
+  },
+  {
+    "id": "verbal-065",
+    "topic": "Reading and inference",
+    "difficulty": "easy",
+    "text": "Many cooks throw away the leaves of a cauliflower and the peel of a carrot. The leaves can be fried like spinach, and the peel gives flavour to a soup. A family that uses them buys less and wastes less. They do need a good wash first.\nWhat is the main point of the passage?",
+    "options": [
+      "Families spend more money on vegetables than they need to.",
+      "Vegetables should always be washed well before they are cooked.",
+      "Parts of vegetables that are often thrown away are worth using.",
+      "The leaves of a cauliflower taste better than spinach does."
+    ],
+    "answer": 2,
+    "explain": "The first three sentences all support using the parts that people throw away. Washing is a small piece of advice at the end and not the main point. The leaves are cooked like spinach, but the passage does not say that they taste better."
+  },
+  {
+    "id": "verbal-066",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "In May, a hostel replaced all its old bulbs with LED ones. Its electricity use in May was a fifth lower than in April. The warden concluded that the new bulbs had caused the whole saving.\nWhich fact, if true, would most weaken the warden's conclusion?",
+    "options": [
+      "The new bulbs cost the hostel more than the old ones had.",
+      "Another hostel plans to change its bulbs in the coming year.",
+      "The residents say that the new bulbs give a whiter light.",
+      "A third of the residents left for the holidays at the start of May."
+    ],
+    "answer": 3,
+    "explain": "If a third of the residents were away, electricity use would have fallen even with the old bulbs. That gives another cause for the saving. The price and the colour of the bulbs have nothing to do with how much electricity was used."
+  },
+  {
+    "id": "verbal-067",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "A foundation gave grants to twelve student projects this year. Every one of the twelve had an adviser from outside the university. Thirty other projects with an outside adviser also applied, and none of them got a grant.\nWhich statement is best supported by the passage?",
+    "options": [
+      "Outside advisers helped to choose the projects that got grants.",
+      "Most projects with an outside adviser got a grant.",
+      "Having an outside adviser was not enough to get a grant.",
+      "Projects without an outside adviser were not allowed to apply."
+    ],
+    "answer": 2,
+    "explain": "Thirty projects had an outside adviser and still got nothing, so an adviser alone did not bring a grant. Only 12 of the 42 projects with one succeeded, which is not most. The passage does not say who else applied or how the choice was made."
+  },
+  {
+    "id": "verbal-068",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "The new bus app has ended the queue at the ticket window, and I would not go back to paper tickets. Still, it has twice charged me for a journey I did not make, and both times it took a week to get my money back. I now take a screenshot of every ticket.\nWhich phrase best describes the writer's view of the app?",
+    "options": [
+      "Pleasant, but of little use",
+      "Perfect in almost every way",
+      "Harmful, and best avoided",
+      "Useful, but not fully reliable"
+    ],
+    "answer": 3,
+    "explain": "The writer would not go back to paper, so the app is useful. The wrong charges and the habit of saving every ticket show that the writer does not trust it completely."
+  },
+  {
+    "id": "verbal-069",
+    "topic": "Reading and inference",
+    "difficulty": "medium",
+    "text": "A town opened its first cycle lanes two years ago. In the year before that, 20 cyclists were injured in the town. Last year, 40 were. A councillor says this proves that the lanes have made cycling more dangerous.\nWhich information would help the most in judging the councillor's claim?",
+    "options": [
+      "How many people in the town were injured in cars last year",
+      "How much the town spent on building and marking the lanes",
+      "How many people cycled in the town in each of the two years",
+      "How many towns of a similar size have cycle lanes of their own"
+    ],
+    "answer": 2,
+    "explain": "Danger is about injuries per cyclist and not the total. If three times as many people now cycle, twice as many injuries means that each of them is safer than before. The cost of the lanes and the number of towns that have them do not bear on this."
+  },
+  {
+    "id": "verbal-070",
+    "topic": "Reading and inference",
+    "difficulty": "hard",
+    "text": "A report on failed start-ups says that most of them failed because they ran out of money. This is a little like saying that most cars stop because their wheels are no longer turning. The useful question is what happened in the two years before the bank account was empty.\nWhy does the writer mention cars?",
+    "options": [
+      "To show that start-ups need money just as cars need their wheels",
+      "To show that the report describes failure but does not explain it",
+      "To show that start-ups fail as suddenly as cars come to a stop",
+      "To show that the report is wrong about how much money was left"
+    ],
+    "answer": 1,
+    "explain": "Wheels that no longer turn are what stopping looks like, not the cause of it. The writer says the same about running out of money and then asks what came before it. The writer does not deny that the money ran out."
   }
 ]
