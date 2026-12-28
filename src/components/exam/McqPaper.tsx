@@ -11,6 +11,7 @@ import { useApp } from '@/context/AppContext'
 import { phoneToTop, useWide } from '@/hooks/useWide'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { clock } from '@/lib/time'
 import { BackToList } from './BackToList'
 import { Gate } from './Gate'
@@ -111,6 +112,7 @@ export function McqPaper({ paper, challenge }: { paper: ExamPaper; challenge?: C
     const finished = { seed, version, answers, durationSecs, challengeId }
     keepUnsent(profile.rollNo, slot, finished)
     forgetOpen(profile.rollNo, slot)
+    keepFocus()
     setSubmission(finished)
     phoneToTop()
   }
@@ -262,7 +264,7 @@ function Live({
       <div className="grid items-start gap-x-14 max-lg:grid-cols-1 max-lg:gap-y-10 lg:grid-cols-[minmax(0,1fr)_15rem] border-t border-line lg:pt-6">
         <div ref={column} className="max-w-3xl max-lg:min-h-[calc(100dvh-var(--bar))] max-lg:pb-16 low:pb-0">
           <div className="flex items-center justify-between max-lg:sticky max-lg:top-(--bar) max-lg:z-10 max-lg:-mx-(--edge) max-lg:gap-3 max-lg:border-b max-lg:border-line max-lg:bg-bg max-lg:px-(--edge) max-lg:py-1">
-            <h2 className="text-sm font-semibold">
+            <h2 aria-live="polite" className="text-sm font-semibold">
               Question {idx + 1} of {questions.length}
             </h2>
             {!wide && (

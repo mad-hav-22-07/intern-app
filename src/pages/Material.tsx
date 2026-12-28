@@ -86,7 +86,7 @@ export default function Material() {
   return (
     <>
       <PageHeader title="Study material" sub={`What to study for ${role.label}. ${role.tagline}`} />
-      <FilterBar count={loading ? undefined : `${sum('done')} of ${sum('total')} done`}>
+      <FilterBar count={loading ? '\u00a0' : `${sum('done')} of ${sum('total')} done`}>
         <div className="w-44">
           <Select aria-label="Kind" value={kind} onChange={(e) => set({ kind: e.target.value as ResourceKind })}>
             <option value="">Any kind</option>

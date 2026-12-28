@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { PageHeader, SectionTitle } from '@/components/ui/Page'
+import { keepFocus } from '@/lib/keepFocus'
 import { BackToList } from './BackToList'
 
 /** A paper before its clock starts: what is in it, the rules, and the button. */
@@ -35,7 +36,14 @@ export function Gate({
             ))}
           </ul>
         </section>
-        <Button variant="primary" size="lg" onClick={onStart}>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => {
+            keepFocus()
+            onStart()
+          }}
+        >
           {start}
         </Button>
       </div>

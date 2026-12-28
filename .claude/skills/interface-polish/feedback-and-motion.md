@@ -63,6 +63,7 @@ icon and its checkmark the same size so nothing moves.
 | Ticking a box | The tick is drawn, 200ms. `Tick` and `CheckMark` have it. Clearing it is instant |
 | A problem just solved | `anim-draw` on its tick |
 | Progress changing | `Progress` goes from the old value to the new one, 500ms. It doesn't fill up when a page opens |
+| The score of a finished paper | `anim-grow` on its `Progress`, 500ms |
 | A `<details>` in the page | Opens and closes by height, 200ms, from `index.css`. Instant in Safari and Firefox |
 | A number that changes about once a day, such as the streak | `anim-in`, only when it changes while they look |
 | Closing, reordering, filtering, a list loading, the theme | Nothing |

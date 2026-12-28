@@ -468,6 +468,11 @@
     animation: draw 0.26s var(--ease-settle) backwards;
   }
 
+  /* The score of a finished paper. */
+  .anim-grow > * {
+    animation: grow 0.5s var(--ease-settle) backwards;
+  }
+
   .skeleton {
     background: var(--line-soft);
   }
@@ -510,6 +515,12 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: translateX(-100%);
   }
 }
 

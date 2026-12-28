@@ -261,7 +261,7 @@ test('the same challenge sent again after a decline is read out again', async ()
   challenges = [challenge('c2', 'Bala Iyer')]
   await fetchNow()
   await popup()
-  expect(said).toEqual(['', 'Bala Iyer challenged you. Guesstimates, 20 min. Starts when you accept.'])
+  await waitFor(() => expect(said).toEqual(['', 'Bala Iyer challenged you. Guesstimates, 20 min. Starts when you accept.']))
 })
 
 test('Escape closes the popup, and it comes before the page for the keyboard', async () => {

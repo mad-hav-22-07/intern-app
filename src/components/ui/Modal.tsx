@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { useWhyWaiting, WAITING } from '@/lib/waiting'
 
 type Props = {
@@ -47,6 +48,8 @@ function Dialog({ onClose, title, sub, children, footer, wide }: Props) {
     return () => {
       document.body.style.overflow = ''
       if (opener instanceof HTMLElement) opener.focus()
+      // It opened by itself, or what opened it has gone.
+      if (document.activeElement === document.body) keepFocus()
     }
   }, [opener])
 

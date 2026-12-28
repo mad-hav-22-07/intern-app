@@ -188,7 +188,7 @@ export default function Competitions() {
       )}
       {!inCalendar && (
         <FilterBar
-          count={loading && all.length ? 'Loading the rest…' : list.length ? `${list.length} open` : undefined}
+          count={loading ? (all.length ? 'Loading the rest…' : '\u00a0') : list.length ? `${list.length} open` : undefined}
         >
           <SearchField label="Search competitions" className="w-64" value={text} onChange={(q) => set({ q })} />
           <RoleSelect shown={shown?.id} onChange={(id) => set({ profile: addressOf(id) })} />

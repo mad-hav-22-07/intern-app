@@ -98,6 +98,8 @@ export function CodeEditor({
   const ta = useRef<HTMLTextAreaElement>(null)
   const pre = useRef<HTMLPreElement>(null)
   const gutter = useRef<HTMLDivElement>(null)
+  /** After Escape, Tab leaves the editor instead of indenting. */
+  const leaving = useRef(false)
 
   const coloured = useMemo(() => highlight(value, lang), [value, lang])
   const lineCount = useMemo(() => value.split('\n').length, [value])
@@ -134,11 +136,13 @@ export function CodeEditor({
       const before = value.slice(0, s)
       const lineStart = before.lastIndexOf('\n') + 1
 
-      // Tab indents, so Escape is how a keyboard user leaves the editor.
+      // Not `blur()`: then the next Tab would start from the top of the page.
       if (e.key === 'Escape') {
-        el.blur()
+        leaving.current = true
         return
       }
+      if (e.key === 'Tab' && leaving.current) return
+      if (e.key !== 'Shift') leaving.current = false
 
       if (e.key === 'Tab') {
         e.preventDefault()
@@ -270,6 +274,8 @@ export function CodeEditor({
         <pre
           ref={pre}
           aria-hidden
+          // Chrome gives anything that scrolls a Tab stop.
+          tabIndex={-1}
           className="no-scrollbar pointer-events-none absolute inset-0 overflow-auto whitespace-pre px-3 py-3"
           style={{ tabSize: 2 }}
         >
@@ -284,6 +290,9 @@ export function CodeEditor({
           onBeforeInput={straightQuotes}
           onPaste={onPaste}
           onScroll={syncScroll}
+          onBlur={() => {
+            leaving.current = false
+          }}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"

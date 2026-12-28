@@ -30,3 +30,15 @@ test('a contest keeps its own start and length', () => {
   expect(toIcs([contest])).toContain('DTSTART:20270106T143000Z\r\nDTEND:20270106T163000Z\r\nSUMMARY:Starters 272\r\n')
   expect(new URL(googleCalendarUrl(contest)).searchParams.get('dates')).toBe('20270106T143000Z/20270106T163000Z')
 })
+
+test('no line is longer than 75 bytes, and unfolding gives the text back', () => {
+  const title = 'Marketing case with a very long name for ₹1,50,000 and an internship interview, open to every branch and year'
+  const file = toIcs([{ ...base, title }])
+  for (const line of file.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
+  expect(file.replaceAll('\r\n ', '')).toContain(`SUMMARY:${title.replaceAll(',', '\\,')}: registration closes`)
+})
+
+test('the reminder an hour before a deadline counts from the deadline itself', () => {
+  expect(toIcs([base])).toContain('TRIGGER;RELATED=END:-PT1H')
+  expect(toIcs([{ ...base, durationMins: 120 }])).toContain('TRIGGER:-PT1H')
+})

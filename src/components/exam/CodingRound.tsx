@@ -15,6 +15,7 @@ import { useApp } from '@/context/AppContext'
 import type { CodingProblem, CodingRound as Round } from '@/data/coding'
 import { phoneToTop, useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { RUN_HERE } from '@/lib/harness'
 import { useProctor } from '@/lib/proctor'
 import { clock } from '@/lib/time'
@@ -69,6 +70,8 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
     setEnded(next)
   }
 
+  const view = useRef<HTMLDivElement>(null)
+
   const finish = () => {
     proctor.leave()
     phoneToTop()
@@ -110,8 +113,14 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
   useEffect(() => {
     if (phase !== 'live') return
     document.body.style.overflow = 'hidden'
+    // The page behind stays where it is, and Tab would go through all of it.
+    const behind = document.getElementById('root')
+    if (behind) behind.inert = true
+    view.current!.focus()
     return () => {
       document.body.style.overflow = ''
+      if (behind) behind.inert = false
+      keepFocus()
     }
   }, [phase])
 
@@ -220,7 +229,7 @@ export function CodingRound({ round, challenge }: { round: Round; challenge?: Ch
 
   // Into <body>, because a transform on an ancestor would trap `position: fixed` inside it.
   return createPortal(
-    <div className="fixed inset-0 z-40 flex flex-col bg-bg max-lg:pb-(--keyboard)">
+    <div ref={view} tabIndex={-1} className="fixed inset-0 z-40 flex flex-col bg-bg outline-none max-lg:pb-(--keyboard)">
       <LeaveGuard title="Leave this round?" sub="Your code and submissions here will be lost, and you will have to start again." />
 
       {/* On an upright phone, what to look at goes on a second line. */}

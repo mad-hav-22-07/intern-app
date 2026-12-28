@@ -5,6 +5,20 @@ const stamp = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d{3}/g
 
 const escape = (text: string) => text.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n')
 
+/** The format wants lines of at most 75 bytes. A longer one goes on after a line break and a space. */
+function fold(line: string) {
+  let size = 0
+  return [...line]
+    .map((char) => {
+      const bytes = new TextEncoder().encode(char).length
+      size += bytes
+      if (size <= 75) return char
+      size = 1 + bytes
+      return `\r\n ${char}`
+    })
+    .join('')
+}
+
 /** A contest fills its own time. A deadline becomes the half hour that ends at it. */
 function event(c: Competition) {
   const end = endsAt(c)
@@ -18,7 +32,7 @@ function event(c: Competition) {
 
 const reminder = (trigger: string, text: string) => [
   'BEGIN:VALARM',
-  `TRIGGER:${trigger}`,
+  `TRIGGER${trigger}`,
   'ACTION:DISPLAY',
   `DESCRIPTION:${escape(text)}`,
   'END:VALARM',
@@ -27,6 +41,8 @@ const reminder = (trigger: string, text: string) => [
 export function toIcs(comps: Competition[]): string {
   const events = comps.flatMap((c) => {
     const { title, start, end, details } = event(c)
+    // A deadline is at the end of its half hour.
+    const from = c.durationMins ? '' : ';RELATED=END'
     return [
       'BEGIN:VEVENT',
       `UID:${c.id}@internship-prep-drive`,
@@ -36,8 +52,8 @@ export function toIcs(comps: Competition[]): string {
       `SUMMARY:${escape(title)}`,
       `DESCRIPTION:${escape(details)}`,
       `URL:${c.url}`,
-      ...reminder('-PT24H', `Tomorrow: ${title}`),
-      ...reminder('-PT1H', `In an hour: ${title}`),
+      ...reminder(`${from}:-PT24H`, `Tomorrow: ${title}`),
+      ...reminder(`${from}:-PT1H`, `In an hour: ${title}`),
       'END:VEVENT',
     ]
   })
@@ -51,7 +67,9 @@ export function toIcs(comps: Competition[]): string {
     ...events,
     'END:VCALENDAR',
     '',
-  ].join('\r\n')
+  ]
+    .map(fold)
+    .join('\r\n')
 }
 
 export function downloadIcs(comps: Competition[]) {

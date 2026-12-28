@@ -120,7 +120,7 @@ numbered grids, so a student ticks numbers against their own copy.
 **Today's question.** `src/data/daily.ts` has a list per role, and `src/lib/daily.ts` picks from it by
 date alone, so everyone with a role gets the same one. It changes at midnight in India.
 
-**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 921 links to questions
+**Question bank.** `src/data/questionBank.ts` joins the `bank*.ts` files beside it: 1057 links to questions
 on other sites, never the questions themselves. `src/lib/bankTopics.ts` groups a role's
 questions by topic, and puts the ones that are mainly for another role last. `src/pages/QuestionBank.tsx`
 shows one topic at a time and keeps its filters in the address, so Back and shared links work. When a question is also in a tracker,
@@ -172,9 +172,9 @@ disagree, and `useNow()`, which is the server's clock.
 **Competitions.** `src/hooks/useContests.ts` merges our listings from the API with Codeforces and LeetCode,
 which the browser asks directly (`src/lib/contests.ts`) and keeps for 15 minutes. LeetCode has no public
 API, so we use someone else's copy of its list. Later contests are worked out from its usual schedule and
-say "Expected, not announced yet". If either site is down, the rest still shows. Our listings start in
+say "Expected date". If either site is down, the rest still shows and a note says what is missing. Our listings start in
 `api/data/competitions.json`, and `seedCompetitions` in `api/src/modules/competitions/seed.ts` loads them.
-Loading never overwrites one an admin has edited or removed.
+Loading hides one that has left the file, and never changes one an admin has added, edited or removed.
 
 **Pages outside Prepare.** The Blue Book and Competitions open on the current role, and one select widens them.
 `src/hooks/useShownRole.ts` reads it from `?profile=`, where `all` means every role.
@@ -484,6 +484,8 @@ waking the database as soon as it opens (`src/lib/wake.ts`).
 - Only code has other colours, in the `--code-` variables.
 - The last frame of an animation must not set `transform`, not even to `none`. It would trap every
   `position: fixed` box inside that element, including dialogs.
+- The motions the site uses, and where nothing may move, are in
+  `.claude/skills/interface-polish/feedback-and-motion.md`.
 - Dialogs are drawn straight into `<body>` for the same reason. Use `Modal`, which also handles focus and
   Escape.
 - Put `tabular-nums` on numbers that change or line up, never on the whole page.

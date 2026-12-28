@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -38,8 +38,19 @@ export function Button({
   size?: Size
   children?: ReactNode
 }) {
+  const button = useRef<HTMLButtonElement>(null)
+  const hadFocus = useRef(false)
+  // The browser drops the focus of a button that is switched off while it works.
+  useLayoutEffect(() => {
+    if (rest.disabled) hadFocus.current = document.activeElement === button.current
+    else if (hadFocus.current) {
+      hadFocus.current = false
+      if (document.activeElement === document.body) button.current!.focus({ preventScroll: true })
+    }
+  }, [rest.disabled])
+
   return (
-    <button className={buttonClass(variant, size, className)} {...rest}>
+    <button ref={button} className={buttonClass(variant, size, className)} {...rest}>
       {children}
     </button>
   )

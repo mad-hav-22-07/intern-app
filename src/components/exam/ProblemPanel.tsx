@@ -89,6 +89,24 @@ export function score(r: RunReport) {
 const toEditable = (p: CodingProblem) =>
   p.cases.filter((c) => !c.hidden).map((c) => c.args.map((a) => JSON.stringify(a)))
 
+const isBad = (c: CaseOutcome) => c.verdict !== 'accepted' && c.verdict !== 'ran'
+
+function headlineOf(report: RunReport, mode: Panel['mode']) {
+  if (report.judgeDown) return 'Your code was not run'
+  if (report.compileError) return 'Compile error'
+  const bad = report.cases.find(isBad)
+  if (bad) return VERDICT_LABEL[bad.verdict]
+  if (!score(report).total) return 'Finished'
+  return mode === 'submit' ? 'Accepted' : 'All examples passed'
+}
+
+/** For a screen reader: the result is far from the button they pressed. */
+function spoken(report: RunReport, mode: Panel['mode']) {
+  const { passed, total } = score(report)
+  const ran = !report.judgeDown && !report.compileError && total > 0
+  return `${headlineOf(report, mode)}.${ran ? ` ${passed} of ${total} cases passed.` : ''}`
+}
+
 function ResultPanel({
   report,
   mode,
@@ -104,9 +122,8 @@ function ResultPanel({
   onSwitch: () => void
 }) {
   const { passed, total } = score(report)
-  const bad = (c: CaseOutcome) => c.verdict !== 'accepted' && c.verdict !== 'ran'
-  const allGood = !report.cases.some(bad)
-  const firstBad = report.cases.findIndex(bad)
+  const firstBad = report.cases.findIndex(isBad)
+  const allGood = firstBad < 0
   const totalUs = report.cases.reduce((n, c) => n + c.us, 0)
 
   if (report.judgeDown) {
@@ -135,18 +152,10 @@ function ResultPanel({
     )
   }
 
-  const headline = !allGood
-    ? VERDICT_LABEL[report.cases[firstBad].verdict]
-    : total === 0
-      ? 'Finished'
-      : mode === 'submit'
-        ? 'Accepted'
-        : 'All examples passed'
-
   return (
     <div className="space-y-3">
       <div className="flex items-baseline gap-3">
-        <p className={cn('text-base font-semibold', allGood ? 'text-correct' : 'text-danger')}>{headline}</p>
+        <p className={cn('text-base font-semibold', allGood ? 'text-correct' : 'text-danger')}>{headlineOf(report, mode)}</p>
         <p className="text-xs tabular-nums text-muted">
           {total > 0 ? `${passed} of ${total} cases passed` : `${report.cases.length} of your own cases`}
           {' · '}
@@ -494,6 +503,7 @@ export function SolverPane({
       )}
 
       <div ref={below} className="flex h-2/5 min-h-48 shrink-0 flex-col border-t border-line max-lg:h-auto max-lg:scroll-mt-14 low:scroll-mt-0">
+        <p aria-live="polite" className="sr-only">{panel?.report && spoken(panel.report, panel.mode)}</p>
         <div className="shrink-0 px-4 pt-3">
           <Tabs
             size="sm"

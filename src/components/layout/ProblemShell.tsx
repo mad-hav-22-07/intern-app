@@ -7,6 +7,7 @@ import { Tabs } from '@/components/ui/Tabs'
 import { useChallenges } from '@/context/ChallengesContext'
 import { useWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { PhoneMenu } from './Nav'
 
 type Origin = { source: string; title: string; url: string }
@@ -55,6 +56,8 @@ export function ProblemShell({
   const [side, setSide] = useState<'problem' | 'code'>('problem')
   useEffect(() => {
     document.title = `${title} · Internship Prep`
+    // The link that led here has gone, and the keyboard's place with it.
+    if (document.activeElement === document.body) keepFocus()
   }, [title])
 
   const basedOn = origin && <>Based on {origin.title}, {origin.source}</>
@@ -100,7 +103,7 @@ export function ProblemShell({
         </nav>
       </header>
 
-      <main className="grid min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] low:block low:flex-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <main id="content" tabIndex={-1} className="grid outline-none min-h-0 flex-1 max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] low:block low:flex-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {!wide && (
           <div className="flex items-center gap-4 border-b border-line px-(--edge) py-1.5">
             <Tabs
@@ -139,7 +142,10 @@ export function ProblemShell({
           )}
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={() => {
+              keepFocus()
+              onDismiss()
+            }}
             aria-label="Dismiss"
             className="grid size-8 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
           >

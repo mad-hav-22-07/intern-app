@@ -33,7 +33,7 @@ export function Score({
       <p className="text-xs tabular-nums text-muted">
         {unit}, {pct}%
       </p>
-      <Progress value={pct} className="mt-3" />
+      <Progress value={pct} className="anim-grow mt-3" />
       <dl className="mt-3 divide-y divide-line-soft text-xs">
         {facts.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">

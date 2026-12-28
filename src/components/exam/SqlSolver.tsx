@@ -179,6 +179,9 @@ export function SqlSolverPane({
         className="scroll-thin min-h-40 flex-1 max-lg:min-h-56 max-lg:shrink-0 max-lg:leading-6 low:h-44 low:min-h-0 low:flex-none resize-none bg-surface-2 px-4 py-3 font-mono text-xs leading-5 outline-none transition-colors duration-150 focus:bg-surface"
       />
 
+      <p aria-live="polite" className="sr-only">
+        {check && !down && check.visible.verdict !== 'judge-down' && (mode === 'submit' ? (check.solved ? 'Accepted.' : 'Not accepted.') : `Visible rows: ${VERDICT_LABEL[check.visible.verdict]}.`)}
+      </p>
       <div
         ref={below}
         className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto border-t border-line p-4 max-lg:shrink-0 max-lg:scroll-mt-14 low:scroll-mt-0 max-lg:overflow-visible"

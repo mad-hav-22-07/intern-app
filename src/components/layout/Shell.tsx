@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { TourOpener } from '@/components/tour/TourOpener'
 import { useChallenges } from '@/context/ChallengesContext'
 import { phoneToTop, useWide } from '@/hooks/useWide'
+import { keepFocus } from '@/lib/keepFocus'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Loading } from './Loading'
 import { PhoneBar, Sidebar, titleFor, usePlace } from './Nav'
@@ -26,8 +27,11 @@ export default function Shell() {
   const opened = OPENS.map((name) => params.get(name)).join()
   // Going back, the browser finds their place in the list again.
   useEffect(() => {
-    if (!isGoingBack) phoneToTop()
-  }, [opened])
+    if (isGoingBack) return
+    phoneToTop()
+    // The link or button that led here has gone, and the keyboard's place with it.
+    if (document.activeElement === document.body) keepFocus()
+  }, [pathname, opened])
 
   return (
     <div className="min-h-dvh">
