@@ -67,6 +67,16 @@ export const competitions: Feature = {
       const ends = `DTEND:${day.replaceAll('-', '')}T130000Z`
       if (!text.includes(TITLE) || !text.includes(ends)) throw new Mismatch(`"${TITLE}" with ${ends}`, text, page)
     })
+    await check('With Codeforces and LeetCode blocked, ours still show and the page says what is missing', async () => {
+      await page.route(/codeforces\.com/, (route) => route.abort())
+      await page.evaluate(() => sessionStorage.clear())
+      await page.reload()
+      await shows(main, 'Codeforces contests didn’t load')
+      await shows(main, 'LeetCode’s list didn’t load')
+      await main.getByRole('link', { name: TITLE, exact: true }).waitFor()
+      await lacks(main, OUTSIDE_CONTEST)
+      await page.unroute(/codeforces\.com/)
+    })
     await check('Divya renames it, and Asha’s calendar follows', async () => {
       await divya.page.getByRole('button', { name: `Edit ${TITLE}` }).click()
       await divya.page.getByRole('dialog').getByLabel('Name').fill(EDITED)

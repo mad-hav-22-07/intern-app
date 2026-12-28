@@ -6,7 +6,7 @@ import { competitions } from '../../db/schema'
 import { badRequest, notFound } from '../../errors'
 
 // A removed listing keeps its row under this tag, so loading competitions.json can't bring it back.
-const REMOVED = 'removed'
+export const REMOVED = 'removed'
 
 const visible = ne(competitions.tag, REMOVED)
 
@@ -47,7 +47,8 @@ export async function edit(db: Db, id: string, changes: Partial<CompetitionInput
   if (!current) throw notFound('Competition')
 
   const startsAt = changes.startsAt ? new Date(changes.startsAt) : current.startsAt
-  if (changes.startsAt) refuseIfClosed(startsAt, changes.durationMins ?? current.durationMins)
+  const durationMins = changes.durationMins === undefined ? current.durationMins : changes.durationMins
+  if (changes.startsAt || changes.durationMins !== undefined) refuseIfClosed(startsAt, durationMins)
   const [row] = await db
     .update(competitions)
     .set({ ...changes, startsAt, updatedAt: new Date() })

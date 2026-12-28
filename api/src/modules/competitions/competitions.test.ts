@@ -129,3 +129,31 @@ test('loading the file corrects a listing no admin has touched', async () => {
   const [row] = await t.db.select().from(competitions).where(eq(competitions.id, id))
   expect(row.title).toBe(title)
 })
+
+test('loading the file hides a listing that left it, unless an admin has a hand in it', async () => {
+  const old = { ...input(), startsAt: new Date(fromNow(60 * 24)) }
+  await t.db.insert(competitions).values([
+    { ...old, id: 'left-the-file', title: 'Closed early' },
+    { ...old, id: 'left-but-edited', title: 'Edited before it left' },
+    { ...old, id: listings[0].id, tag: 'removed' },
+  ])
+  await admin('PATCH', '/api/competitions/left-but-edited', { prize: '₹5,000' })
+  const { body: added } = await admin('POST', '/api/competitions', input({ title: 'Added on the site' }))
+  await seedCompetitions(t.db)
+
+  const rows = await t.db.select().from(competitions)
+  const tagOf = (id: string) => rows.find((c) => c.id === id)?.tag
+  expect(tagOf('left-the-file')).toBe('removed')
+  expect(tagOf('left-but-edited')).toBe('Case Comp')
+  expect(tagOf(added.id)).toBe('Case Comp')
+  // One that the file dropped once and has again.
+  expect(tagOf(listings[0].id)).toBe(listings[0].tag)
+})
+
+test('refuses to make a running contest a deadline that has passed', async () => {
+  const { body } = await admin('POST', '/api/competitions', input({ startsAt: fromNow(-30), durationMins: 120 }))
+  const url = `/api/competitions/${body.id}`
+  expect((await admin('PATCH', url, { durationMins: null })).status).toBe(400)
+  expect((await admin('PATCH', url, { startsAt: body.startsAt, durationMins: null })).status).toBe(400)
+  expect((await admin('PATCH', url, { durationMins: 90 })).status).toBe(200)
+})

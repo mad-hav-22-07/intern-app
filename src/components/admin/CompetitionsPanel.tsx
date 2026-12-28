@@ -157,8 +157,8 @@ function CompetitionForm({
           <Field label="What the date means" error={errors.timeLabel}>
             <Input {...field('timeLabel')} />
           </Field>
-          <Field label="Length in minutes, if it’s a contest" error={errors.durationMins}>
-            <Input type="number" min={1} {...field('durationMins')} />
+          <Field label="Length in minutes" error={errors.durationMins}>
+            <Input type="number" min={1} placeholder="Contests only" {...field('durationMins')} />
           </Field>
           <Field label="Prize, if stated" error={errors.prize}>
             <Input {...field('prize')} />
@@ -193,6 +193,7 @@ export default function CompetitionsPanel() {
   const [form, setForm] = useState<{ editing: Competition | null } | null>(null)
   const [removing, setRemoving] = useState<Competition | null>(null)
   const [removeError, setRemoveError] = useState('')
+  const [isRemoving, setIsRemoving] = useState(false)
   const leaving = useLeaving()
 
   const load = useCallback(() => {
@@ -215,6 +216,8 @@ export default function CompetitionsPanel() {
   }
 
   const remove = async (item: Competition) => {
+    setRemoveError('')
+    setIsRemoving(true)
     try {
       await api.delete(`/competitions/${item.id}`)
       setList((now) => now && now.filter((c) => c.id !== item.id))
@@ -222,6 +225,7 @@ export default function CompetitionsPanel() {
     } catch (e) {
       setRemoveError((e as ApiError).message)
     }
+    setIsRemoving(false)
   }
 
   let body: ReactNode
@@ -312,8 +316,8 @@ export default function CompetitionsPanel() {
                 </p>
               )}
               <Button onClick={closeRemove}>Keep it</Button>
-              <Button variant="danger" onClick={() => remove(removing)}>
-                Remove
+              <Button variant="danger" disabled={isRemoving} onClick={() => remove(removing)}>
+                {isRemoving ? 'Removing…' : 'Remove'}
               </Button>
             </>
           }
