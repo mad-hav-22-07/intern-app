@@ -11,6 +11,7 @@ import { useRole } from '@/context/useRole'
 import { ROLES } from '@/data/roles'
 import { useLeaving } from '@/hooks/useLeaving'
 import { api } from '@/lib/api'
+import { keepFocus } from '@/lib/keepFocus'
 import { findPaper, ROUNDS } from './papers'
 import { ActionError, LoadError, RowSkeletons } from './Status'
 import { useApi } from './useApi'
@@ -55,6 +56,7 @@ export default function ChallengeModal({
     try {
       const { id } = await api.post<Challenge>('/friends/challenges', input, leaving.current.signal)
       void refresh()
+      keepFocus()
       // Going back leads to Mock exams, and not to this form again.
       await navigate(`/mock-exam?challenge=${id}`, { replace: examId !== undefined })
     } catch (e) {

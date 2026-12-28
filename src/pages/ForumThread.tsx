@@ -16,6 +16,7 @@ import { RichText } from '@/components/forum/RichText'
 import { VoteControl } from '@/components/forum/VoteControl'
 import { flairLabel, TOPIC_LABEL } from '@/data/forum'
 import * as forumApi from '@/lib/forumApi'
+import { keepFocus } from '@/lib/keepFocus'
 import { timeAgo } from '@/lib/time'
 import { useAction, useForumThread } from '@/hooks/useForum'
 import { useWide } from '@/hooks/useWide'
@@ -37,7 +38,7 @@ function CopyLink() {
     )
   return (
     <Button size="sm" onClick={copy} onBlur={() => setLabel('Copy link')}>
-      <Link2 className="size-3.5" /> {label}
+      <Link2 className="size-3.5" /> <span aria-live="polite">{label}</span>
     </Button>
   )
 }
@@ -60,6 +61,8 @@ function Thread({ postId }: { postId: string }) {
   const [reporting, setReporting] = useState<Target | null>(null)
   const { error: postError, run } = useAction()
   const wide = useWide()
+  /** The comment they have just sent. */
+  const [sent, setSent] = useState<string>()
 
   const back = <BackLink to="/forum">Forum</BackLink>
 
@@ -99,12 +102,14 @@ function Thread({ postId }: { postId: string }) {
   const startAnonymous = [post, ...data.comments].some((x) => x.isMine && !x.author)
 
   const addComment = async (input: CommentInput, stop: AbortSignal) => {
-    await thread.addComment(input, stop)
+    const { id } = await thread.addComment(input, stop)
+    setSent(id)
     // As for posts: friends would see this count go up just as an anonymous comment appears.
     if (!input.isAnonymous) logActivity('forum')
   }
   const deletePost = async () => {
     await forumApi.deletePost(postId)
+    keepFocus()
     nav('/forum', { replace: true })
   }
 
@@ -154,8 +159,10 @@ function Thread({ postId }: { postId: string }) {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setReporting({ kind: 'post', id: post.id })}
-                disabled={post.reportedByMe}
+                onClick={() => !post.reportedByMe && setReporting({ kind: 'post', id: post.id })}
+                // Not `disabled`: focus comes back here from the dialog.
+                aria-disabled={post.reportedByMe}
+                className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
               >
                 {post.reportedByMe ? 'You reported this post' : 'Report post'}
               </Button>
@@ -187,7 +194,7 @@ function Thread({ postId }: { postId: string }) {
               )
             }
           >
-            {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+            <span role="status">{post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}</span>
           </SectionTitle>
           <CommentBox
             label={post.flair === 'Question' ? 'Write an answer or a comment' : 'Write a comment'}
@@ -208,6 +215,7 @@ function Thread({ postId }: { postId: string }) {
                   onReport: (id) => setReporting({ kind: 'comment', id }),
                   onAccept: post.isMine && post.flair === 'Question' ? thread.accept : undefined,
                   acceptedId: post.acceptedCommentId,
+                  sentId: sent,
                   canDeleteAny: isAdmin,
                   startAnonymous,
                 }}

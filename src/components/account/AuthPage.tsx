@@ -58,10 +58,12 @@ export function AuthHeading({ title, children }: { title: string; children: Reac
   // With a phone on its side, the button of the step before was so far down that this would be above the screen.
   useEffect(() => {
     if (!isWide()) heading.current!.scrollIntoView({ block: 'nearest' })
+    // The step before took the focus with it. On a laptop the first field has it by now.
+    if (document.activeElement === document.body) heading.current!.focus({ preventScroll: true })
   }, [])
 
   return (
-    <div ref={heading} className="pb-1">
+    <div ref={heading} tabIndex={-1} className="pb-1 outline-none">
       <h1 className="text-2xl font-semibold max-sm:text-xl">{title}</h1>
       <p className="mt-1 min-h-[2lh] text-pretty text-sm text-muted">{children}</p>
     </div>

@@ -14,6 +14,7 @@ import { daily } from './daily'
 import { forum } from './forum'
 import { friends } from './friends'
 import { interviewer } from './interviewer'
+import { keyboard } from './keyboard'
 import { missingFiles } from './missingFiles'
 import { mockExam } from './mockExam'
 import { mockInterview } from './mockInterview'
@@ -63,4 +64,5 @@ export const features: Feature[] = [
   phoneStudy,
   phoneKeyboard,
   phonePeople,
+  keyboard,
 ]

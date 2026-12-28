@@ -9,6 +9,7 @@ import { EmptyState, SectionTitle } from '@/components/ui/Page'
 import { Table, Td, Th } from '@/components/ui/Table'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
+import { keepFocus } from '@/lib/keepFocus'
 import { dayAndTime, stageOf, statusLine, timeLeft, timeLimit } from './challengeState'
 import { findPaper, minutesOf, scoreLine, titleOf } from './papers'
 import { PersonName } from './PersonName'
@@ -44,13 +45,18 @@ export default function Challenges({
     return papers.error ? <LoadError message={papers.error} onRetry={papers.reload} /> : <RowSkeletons />
   }
 
+  const reply = (c: Challenge, verb: 'accept' | 'decline') => {
+    keepFocus()
+    void run(c.id, () => answer(c, verb))
+  }
+
   const actions = (c: Challenge) => {
     const stage = stageOf(c, now)
     if (stage === 'answer') {
       return (
         <>
-          <Button size="sm" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'accept'))}>Accept</Button>
-          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => run(c.id, () => answer(c, 'decline'))}>Decline</Button>
+          <Button size="sm" disabled={busy !== null} onClick={() => reply(c, 'accept')}>Accept</Button>
+          <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => reply(c, 'decline')}>Decline</Button>
         </>
       )
     }

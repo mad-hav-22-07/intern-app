@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Profile, ProfileUpdate } from '@shared/contracts/me'
 import { Button } from '@/components/ui/Button'
 import { Input, Label, Select } from '@/components/ui/Field'
@@ -34,6 +34,11 @@ export function ProfileForm({
 
   const changed = FIELDS.some((f) => draft[f].trim() !== profile[f])
   useUnsaved(changed)
+
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (failure?.field) form.current!.querySelector<HTMLElement>('[aria-invalid="true"]')!.focus()
+  }, [failure])
 
   function edit(field: Field, value: string) {
     setDraft((d) => ({ ...d, [field]: value }))
@@ -76,7 +81,7 @@ export function ProfileForm({
   })
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form ref={form} onSubmit={submit} noValidate>
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
         {field('name', 'Full name', <Input {...input('name', 'Full name')} autoComplete="name" maxLength={80} />)}
         <div>
@@ -114,7 +119,7 @@ export function ProfileForm({
         </div>
       </div>
       <div className="mt-5 flex items-center gap-4">
-        <Button type="submit" variant="primary" className="w-36" disabled={!changed || busy}>
+        <Button type="submit" variant="primary" className="w-36" disabled={busy || !(changed || saved)}>
           {busy ? 'Saving…' : 'Save changes'}
         </Button>
         {failure && !failure.field && (

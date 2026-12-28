@@ -1,11 +1,20 @@
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Page'
+import { keepFocus } from '@/lib/keepFocus'
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-2 px-4 py-3">
       <p className="text-sm">{message}</p>
-      <Button size="sm" onClick={onRetry}>Try again</Button>
+      <Button
+        size="sm"
+        onClick={(e) => {
+          keepFocus(e.currentTarget)
+          onRetry()
+        }}
+      >
+        Try again
+      </Button>
     </div>
   )
 }

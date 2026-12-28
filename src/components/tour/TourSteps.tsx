@@ -6,6 +6,7 @@ import { useRole } from '@/context/useRole'
 import { useHasClaude } from '@/hooks/useHasClaude'
 import { isWide } from '@/hooks/useWide'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { stepsFor, type Step } from './steps'
 
 type Box = { left: number; top: number; right: number; bottom: number }
@@ -106,6 +107,8 @@ function Steps({ steps, onClose }: { steps: Step[]; onClose: () => void }) {
     document.body.style.overflow = 'hidden'
     return () => {
       el.close()
+      // On a first visit the button that led here has gone.
+      if (document.activeElement === document.body) keepFocus()
       document.body.style.overflow = ''
     }
   }, [])

@@ -10,6 +10,7 @@ import { Missing, PageHeader, SectionTitle } from '@/components/ui/Page'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { cn } from '@/lib/cn'
+import { keepFocus } from '@/lib/keepFocus'
 import { OldScore } from './ChallengeOutcome'
 import { countdown, dayAndTime, isSoon, stageOf, statusLine, timeLimit } from './challengeState'
 import { findPaper, scoreLine, titleOf, type Paper } from './papers'
@@ -172,8 +173,7 @@ function Middle({
     )
   }
   const reply = (verb: 'accept' | 'decline') => {
-    // The buttons are about to go, and would take the keyboard's place on the page with them.
-    document.getElementById('content')?.focus({ preventScroll: true })
+    keepFocus()
     void run(verb, () => answer(challenge, verb))
   }
   return (

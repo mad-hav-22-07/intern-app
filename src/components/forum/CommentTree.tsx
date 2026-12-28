@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { COMMENT_MAX, type CommentInput, type ForumComment } from '@shared/contracts/forum'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,7 @@ import { useApp } from '@/context/AppContext'
 import { useAboveKeyboard } from '@/hooks/useAboveKeyboard'
 import { useAction } from '@/hooks/useForum'
 import { useLeaving } from '@/hooks/useLeaving'
+import { useRow } from '@/lib/keepFocus'
 import { timeAgo } from '@/lib/time'
 import { useUnsaved } from '@/lib/unsaved'
 import { cn } from '@/lib/cn'
@@ -29,6 +30,8 @@ export type CommentActions = {
   /** Only when the reader asked the question. */
   onAccept?: (id: string | null) => Promise<unknown>
   acceptedId: string | null
+  /** The one they have just sent, which gets the focus. */
+  sentId?: string
   canDeleteAny: boolean
   startAnonymous: boolean
 }
@@ -82,6 +85,10 @@ export function CommentBox({
   }, [draftKey, body, anonymous])
 
   const box = useAboveKeyboard()
+  // The browser starts at the front, and they go on writing at the end.
+  useEffect(() => {
+    if (onCancel) box.current!.querySelector('textarea')!.setSelectionRange(body.length, body.length)
+  }, [])
 
   // An edit has no draft.
   useUnsaved(!draftKey && body !== initial)
@@ -156,13 +163,35 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
   const [editing, setEditing] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const { error, run } = useAction()
+  const row = useRow()
+  const block = useRef<HTMLDivElement>(null)
+  const replyButton = useRef<HTMLButtonElement>(null)
+
+  const isSent = actions.sentId === comment.id
+  useEffect(() => {
+    if (isSent) block.current!.focus()
+  }, [isSent])
+
+  const stopReplying = () => {
+    setReplying(false)
+    replyButton.current?.focus()
+  }
+  const stopEditing = () => {
+    setEditing(false)
+    block.current!.focus()
+  }
+  const remove = async () => {
+    await actions.onDelete(comment.id)
+    // With replies it stays, but its menu goes.
+    block.current?.focus()
+  }
 
   const accepted = actions.acceptedId === comment.id
   const replyCount = countReplies(comment)
 
   return (
-    <li className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-6 max-sm:ml-0 max-sm:pl-3')}>
-      <div className={cn('py-4', accepted && '-mx-3 my-2 rounded-xl bg-correct-soft px-3')}>
+    <li ref={row} className={cn(depth > 0 && depth <= MAX_INDENT && 'ml-1.5 border-l border-line pl-6 max-sm:ml-0 max-sm:pl-3')}>
+      <div ref={block} tabIndex={-1} className={cn('py-4', accepted && '-mx-3 my-2 rounded-xl bg-correct-soft px-3')}>
         <div className="flex min-h-7 items-center gap-2 text-xs text-muted max-sm:flex-wrap max-sm:gap-y-0">
           {comment.deleted ? (
             <span className="italic">This comment was removed.</span>
@@ -190,7 +219,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
                         }
                       : undefined
                   }
-                  onDelete={() => void run(() => actions.onDelete(comment.id))}
+                  onDelete={() => void run(remove)}
                 />
               )}
             </>
@@ -203,7 +232,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
               initial={comment.body}
               label="Edit your comment"
               submitLabel="Save"
-              onCancel={() => setEditing(false)}
+              onCancel={stopEditing}
               onSubmit={(body) => actions.onEdit(comment.id, body)}
             />
           </div>
@@ -224,7 +253,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
                 </div>
               )}
               {!collapsed && (
-                <button onClick={() => setReplying((r) => !r)} aria-expanded={replying} className={linkButton}>
+                <button ref={replyButton} onClick={() => setReplying((r) => !r)} aria-expanded={replying} className={linkButton}>
                   Reply
                 </button>
               )}
@@ -243,9 +272,9 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
               )}
               {!comment.isMine && !comment.deleted && !collapsed && (
                 <button
-                  onClick={() => actions.onReport(comment.id)}
-                  disabled={comment.reportedByMe}
-                  className={cn(linkButton, 'disabled:pointer-events-none')}
+                  onClick={() => !comment.reportedByMe && actions.onReport(comment.id)}
+                  aria-disabled={comment.reportedByMe}
+                  className={cn(linkButton, 'aria-disabled:pointer-events-none')}
                 >
                   {comment.reportedByMe ? 'Reported' : 'Report'}
                 </button>
@@ -266,7 +295,7 @@ function CommentItem({ comment, actions, depth }: { comment: CommentNode; action
               submitLabel="Reply"
               anonymity={{ start: actions.startAnonymous }}
               draftId={comment.id}
-              onCancel={() => setReplying(false)}
+              onCancel={stopReplying}
               onSubmit={(body, isAnonymous, stop) => actions.onReply({ parentId: comment.id, body, isAnonymous }, stop)}
             />
           </div>

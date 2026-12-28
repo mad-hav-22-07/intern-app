@@ -33,6 +33,7 @@ export default function Friends() {
     if (overview.data && overview.data.incoming.length !== friendRequests) void overview.reload()
   }, [friendRequests])
   const wide = useWide()
+  const [said, setSaid] = useState('')
 
   // `?paper=` comes from the Mock exams page, with the paper already picked.
   const paper = params.get('paper')
@@ -67,7 +68,7 @@ export default function Friends() {
   const add = (
     <>
       {incoming.length > 0 && (
-        <Requests title="Requests for you" requests={incoming} canAccept onChange={() => Promise.all([overview.reload(), refresh()])} />
+        <Requests title="Requests for you" requests={incoming} canAccept onChange={() => Promise.all([overview.reload(), refresh()])} say={setSaid} />
       )}
       <section>
         <SectionTitle>Add a friend</SectionTitle>
@@ -82,13 +83,14 @@ export default function Friends() {
     </>
   )
   const sent = outgoing.length > 0 && (
-    <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} />
+    <Requests title="Requests you sent" requests={outgoing} onChange={overview.reload} say={setSaid} />
   )
   const list = <FriendList friends={friends} onChallenge={(f) => setDraft({ opponentId: f.id })} />
 
   return (
     <>
       {header}
+      <p role="status" className="sr-only">{said}</p>
       {overview.error && (
         <div className="mb-8">
           <LoadError message={overview.error} onRetry={overview.reload} />

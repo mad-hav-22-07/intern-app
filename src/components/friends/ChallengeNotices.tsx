@@ -9,6 +9,7 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { useApp } from '@/context/AppContext'
 import { useChallenges, useNow } from '@/context/ChallengesContext'
 import { browserNotices, notify } from '@/lib/browserNotices'
+import { keepFocus } from '@/lib/keepFocus'
 import { ON_CLOCK, useOnClock } from '@/lib/onClock'
 import { isRaised, raise } from '@/lib/tabs'
 import { hasUnsaved } from '@/lib/unsaved'
@@ -194,9 +195,8 @@ export default function ChallengeNotices({ say }: { say: (text: string) => void 
 
   if (!isShowing) return null
 
-  /** The popup is about to go, and would take the keyboard's place on the page with it. */
   const giveFocusBack = () => {
-    if (popup.current?.contains(document.activeElement)) document.getElementById('content')?.focus({ preventScroll: true })
+    if (popup.current?.contains(document.activeElement)) keepFocus()
   }
   const close = () => {
     giveFocusBack()

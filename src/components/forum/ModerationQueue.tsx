@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ForumComment, ForumPost, ReportedPost } from '@shared/contracts/forum'
+import { Row } from '@/components/friends/Row'
 import { LoadError, RowSkeletons } from '@/components/friends/Status'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Page'
@@ -64,7 +65,7 @@ function QueueRow({
 }) {
   const { error, run } = useAction()
   return (
-    <li className="py-5">
+    <Row className="py-5">
       <div className="stack-row flex items-start gap-6">
         <div className="stack-main min-w-0 flex-1">
           <Link
@@ -86,12 +87,12 @@ function QueueRow({
       {comments.length > 0 && (
         <ul className="mt-4 space-y-4 border-l border-line pl-5">
           {comments.map(({ comment, reasons }) => (
-            <li key={comment.id} className="stack-row flex items-start gap-6">
+            <Row key={comment.id} className="stack-row flex items-start gap-6">
               <div className="stack-main min-w-0 flex-1">
                 <Reported item={comment} reasons={reasons} />
               </div>
               <DeleteButton label="Delete comment" onDelete={() => run(() => onDeleteComment(comment.id))} />
-            </li>
+            </Row>
           ))}
         </ul>
       )}
@@ -100,7 +101,7 @@ function QueueRow({
           {error}
         </p>
       )}
-    </li>
+    </Row>
   )
 }
 

@@ -32,6 +32,7 @@ test('the server’s complaint shows on the field it is about, and goes away on 
   expect(onSave).toHaveBeenCalledWith({ name: 'Asha Rao', branch: '', year: '', cgpa: '87' })
   expect(screen.getByRole('alert').textContent).toBe('Enter a CGPA from 0 to 10, like 8.74.')
   expect(cgpa.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(cgpa)
   await userEvent.type(cgpa, '{Backspace}')
   expect(screen.queryByRole('alert')).toBeNull()
 })
