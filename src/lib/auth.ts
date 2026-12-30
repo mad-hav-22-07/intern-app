@@ -1,36 +1,61 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
-
 /**
- * Real accounts, via Supabase Auth.
+ * Authentication client backed by the Python FastAPI service (`b_end/`).
  *
- * Everything that actually protects an account happens on the server: password
- * hashing, email verification, rate limiting, and the domain and roll-number
- * rules enforced by triggers in `0003_accounts.sql`. The checks in this file are
- * there to give fast feedback in the form, not to be the security boundary. A
- * client-side check is a courtesy; anyone can skip it by calling the API directly.
+ * Supports two login types:
+ *   1. Students: registered in Neon PostgreSQL (`@smail.iitm.ac.in` + bcrypt password).
+ *   2. Admin: hardcoded `admin` / `admin123` login verified by the backend.
  *
- * When Supabase is not configured the app falls back to a single hardcoded demo
- * login so a fresh clone still runs. That fallback is clearly labelled in the UI
- * and is not, and never should be, used with real student data.
+ * Client-side email and password checks give immediate form feedback; the FastAPI
+ * backend enforces every rule before touching PostgreSQL or issuing a JWT.
  */
 
-/** Accounts are restricted to institute addresses. Also enforced by a DB trigger. */
 export const INSTITUTE_DOMAIN = 'smail.iitm.ac.in'
-
 export const MIN_PASSWORD = 10
+export const isAuthEnabled = true
 
-export const isAuthEnabled = isSupabaseConfigured
+const TOKEN_KEY = 'ipd.auth.token.v1'
+export const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '')
+
+export type UserRole = 'student' | 'admin'
 
 export type AuthUser = {
   id: string
+  role: UserRole
   email: string
   name: string
   rollNo: string
-  /** False until the user clicks the link in their inbox. */
-  verified: boolean
+  isAdmin: boolean
+  branch?: string
+  year?: string
+  cgpa?: string
+  targetRoles?: string[]
 }
 
-export type AuthResult = { ok: true } | { ok: false; error: string }
+export type AuthResult = { ok: true; user: AuthUser } | { ok: false; error: string }
+
+type Listener = (user: AuthUser | null) => void
+const listeners = new Set<Listener>()
+
+function notify(user: AuthUser | null): void {
+  for (const fn of listeners) fn(user)
+}
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
+}
 
 /** `me23b042@smail.iitm.ac.in` -> `ME23B042`. */
 export function rollFromEmail(email: string): string {
@@ -48,9 +73,7 @@ export function emailProblem(email: string): string | null {
 }
 
 /**
- * Every rule the password must satisfy, and whether it currently does. Returned
- * as a list rather than a boolean so the form can show progress while typing
- * instead of rejecting the whole thing at submit.
+ * Every rule a student password must satisfy, and whether it currently does.
  */
 export function passwordChecks(password: string): { label: string; met: boolean }[] {
   return [
@@ -64,11 +87,6 @@ export function passwordOk(password: string): boolean {
   return passwordChecks(password).every((c) => c.met)
 }
 
-/**
- * A tiny deny-list. It is not a substitute for the breach-corpus check Supabase
- * can do server-side (enable "leaked password protection" in the dashboard), it
- * just catches the handful that show up most often on campus signups.
- */
 function isCommonPassword(password: string): boolean {
   const value = password.toLowerCase()
   const banned = [
@@ -83,156 +101,131 @@ function isCommonPassword(password: string): boolean {
   return banned.some((b) => value.includes(b))
 }
 
-const NO_BACKEND =
-  'Accounts need a database. This build is running in demo mode, so sign in with the demo credentials instead.'
-
-function client() {
-  if (!supabase) throw new Error(NO_BACKEND)
-  return supabase
+async function parseError(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as { detail?: unknown; error?: unknown }
+    if (typeof data.detail === 'string') return data.detail
+    if (typeof data.error === 'string') return data.error
+  } catch {
+    // Non-JSON error response.
+  }
+  if (res.status >= 500) return 'Backend error. Check the FastAPI server logs and DATABASE_URL.'
+  return `Request failed (${res.status}).`
 }
 
-/** Supabase error text is written for developers; this rewrites the common ones. */
-function readable(message: string): string {
-  const m = message.toLowerCase()
-  if (m.includes('invalid login credentials')) return 'That email and password do not match.'
-  if (m.includes('email not confirmed')) {
-    return 'Confirm your email first. Check your inbox for the link we sent.'
+async function postAuth(path: string, body: Record<string, unknown>): Promise<AuthResult> {
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not reach the backend server. Start FastAPI with `npm run dev:api`.',
+    }
   }
-  if (m.includes('already registered') || m.includes('already been registered')) {
-    return 'An account already exists for this email. Sign in, or reset your password.'
+
+  if (!res.ok) {
+    return { ok: false, error: await parseError(res) }
   }
-  if (m.includes('rate limit') || m.includes('too many')) {
-    return 'Too many attempts. Wait a minute and try again.'
-  }
-  if (m.includes('weak password')) return 'That password is too easy to guess. Pick another.'
-  return message
+
+  const data = (await res.json()) as { token: string; user: AuthUser }
+  setToken(data.token)
+  notify(data.user)
+  return { ok: true, user: data.user }
 }
 
-function toUser(user: {
-  id: string
-  email?: string
-  email_confirmed_at?: string | null
-  user_metadata?: Record<string, unknown>
-}): AuthUser {
-  const email = user.email ?? ''
-  return {
-    id: user.id,
-    email,
-    name: (user.user_metadata?.full_name as string) || rollFromEmail(email),
-    rollNo: (user.user_metadata?.roll_no as string) || rollFromEmail(email),
-    verified: Boolean(user.email_confirmed_at),
-  }
-}
-
-/**
- * Creates the account and sends a confirmation email.
- *
- * Supabase enforces one account per email address, so a second signup with the
- * same address fails rather than creating a duplicate. Whether that failure is
- * *visible* depends on the project's email-enumeration setting: with protection
- * on, this returns success either way so an attacker cannot use the form to
- * discover which addresses are registered. The real signal is the email itself.
- */
-export async function signUp(input: {
+export async function signUpStudent(input: {
   email: string
   password: string
   name: string
 }): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
   const email = input.email.trim().toLowerCase()
   const problem = emailProblem(email)
   if (problem) return { ok: false, error: problem }
-  if (!passwordOk(input.password)) return { ok: false, error: 'That password does not meet the rules below.' }
+  if (!passwordOk(input.password)) {
+    return { ok: false, error: 'That password does not meet the rules below.' }
+  }
   if (input.name.trim().length < 2) return { ok: false, error: 'Enter your full name.' }
 
-  const { error } = await client().auth.signUp({
+  return postAuth('/api/auth/student/signup', {
+    name: input.name.trim(),
     email,
     password: input.password,
-    options: {
-      emailRedirectTo: `${window.location.origin}/login`,
-      data: { full_name: input.name.trim(), roll_no: rollFromEmail(email) },
-    },
   })
-
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
 }
 
-export async function signIn(email: string, password: string): Promise<AuthResult> {
-  const { error } = await client().auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
+export async function signInStudent(email: string, password: string): Promise<AuthResult> {
+  const cleanEmail = email.trim().toLowerCase()
+  const problem = emailProblem(cleanEmail)
+  if (problem) return { ok: false, error: problem }
+  if (!password) return { ok: false, error: 'Enter your password.' }
+
+  return postAuth('/api/auth/student/login', {
+    email: cleanEmail,
     password,
   })
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
 }
 
-/**
- * Sends a reset link to the address on the account.
- *
- * Deliberately returns success even when no such account exists. Reporting "no
- * account with that email" would turn this form into a way to test which
- * students are registered.
- */
-export async function requestPasswordReset(email: string): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
-  const value = email.trim().toLowerCase()
-  const problem = emailProblem(value)
-  if (problem) return { ok: false, error: problem }
+export async function signInAdmin(username: string, password: string): Promise<AuthResult> {
+  const cleanUser = username.trim()
+  if (!cleanUser) return { ok: false, error: 'Enter the admin username.' }
+  if (!password) return { ok: false, error: 'Enter the admin password.' }
 
-  const { error } = await client().auth.resetPasswordForEmail(value, {
-    redirectTo: `${window.location.origin}/reset-password`,
+  return postAuth('/api/auth/admin/login', {
+    username: cleanUser,
+    password,
   })
-  // Rate limiting is the one failure worth surfacing; the rest stay silent.
-  if (error && /rate limit|too many/i.test(error.message)) {
-    return { ok: false, error: readable(error.message) }
+}
+
+export async function requestPasswordReset(_email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  return {
+    ok: false,
+    error: 'Password reset emails are not enabled yet. Contact an admin if you are locked out.',
   }
-  return { ok: true }
 }
 
-/** Called from the recovery link, where Supabase has already created a session. */
-export async function updatePassword(password: string): Promise<AuthResult> {
-  if (!isAuthEnabled) return { ok: false, error: NO_BACKEND }
-  if (!passwordOk(password)) return { ok: false, error: 'That password does not meet the rules below.' }
-  const { error } = await client().auth.updateUser({ password })
-  if (error) return { ok: false, error: readable(error.message) }
-  return { ok: true }
-}
-
-/**
- * Whether this account is an admin. Read from `profiles`, which the user can
- * select but not update (`freeze_profile_identity` restores `is_admin`), so a
- * client cannot promote itself by editing its own row.
- */
-export async function isAdminUser(userId: string): Promise<boolean> {
-  if (!isAuthEnabled) return false
-  const { data, error } = await client()
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', userId)
-    .maybeSingle()
-  if (error) return false
-  return Boolean(data?.is_admin)
+export async function updatePassword(_password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  return {
+    ok: false,
+    error: 'Password reset via email link is not enabled.',
+  }
 }
 
 export async function signOut(): Promise<void> {
-  await client().auth.signOut()
+  setToken(null)
+  notify(null)
 }
 
 export async function currentUser(): Promise<AuthUser | null> {
-  if (!isAuthEnabled) return null
-  const { data } = await client().auth.getSession()
-  return data.session?.user ? toUser(data.session.user) : null
+  const token = getAuthToken()
+  if (!token) return null
+
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) {
+      if (res.status === 401) setToken(null)
+      return null
+    }
+    return (await res.json()) as AuthUser
+  } catch {
+    return null
+  }
 }
 
-/**
- * Fires on sign in, sign out, token refresh and password recovery. Returns an
- * unsubscribe function.
- */
-export function onAuthChange(handler: (user: AuthUser | null) => void): () => void {
-  if (!isAuthEnabled) return () => {}
-  const { data } = client().auth.onAuthStateChange((_event, session) => {
-    handler(session?.user ? toUser(session.user) : null)
-  })
-  return () => data.subscription.unsubscribe()
+export function onAuthChange(handler: Listener): () => void {
+  listeners.add(handler)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === TOKEN_KEY) void currentUser().then(handler)
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(handler)
+    window.removeEventListener('storage', onStorage)
+  }
 }

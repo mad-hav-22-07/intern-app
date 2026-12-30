@@ -1,13 +1,8 @@
 /**
- * Sign in, sign up and password reset.
- *
- * With Supabase configured this is real: passwords are hashed server-side, email
- * addresses are confirmed before the account works, one account exists per
- * address and per roll number, and reset links go to the registered inbox. See
- * `lib/auth.ts` and `supabase/migrations/0003_accounts.sql`.
- *
- * Without it, the page falls back to a single hardcoded demo login and says so,
- * so a fresh clone still runs.
+ * Two-type login page:
+ *   - Student: sign in or create an account with an @smail.iitm.ac.in email & password
+ *     (stored hashed in Neon PostgreSQL via the FastAPI backend).
+ *   - Admin: sign in with username `admin` and password `admin123` to unlock `/admin`.
  */
 
 import { useState, type FormEvent } from 'react'
@@ -18,27 +13,24 @@ import {
   EyeOff,
   AlertCircle,
   ArrowRight,
-  ArrowLeft,
   BookMarked,
   Mic,
   Trophy,
   FileCheck2,
   MessagesSquare,
   Sparkles,
-  MailCheck,
   Check,
   ShieldCheck,
+  GraduationCap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input, Label } from '@/components/ui/Field'
 import { Badge } from '@/components/ui/Badge'
-import { DEMO_PASS, DEMO_USER, hasRealAuth, useApp } from '@/context/AppContext'
+import { DEMO_PASS, DEMO_USER, useApp } from '@/context/AppContext'
 import {
   INSTITUTE_DOMAIN,
   emailProblem,
   passwordChecks,
-  requestPasswordReset,
-  signUp,
 } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 
@@ -51,7 +43,8 @@ const HIGHLIGHTS = [
   { icon: MessagesSquare, title: 'Peer forum', body: 'Interview experiences from the batch above you, moderated and searchable.' },
 ]
 
-type Mode = 'signin' | 'signup' | 'forgot'
+type LoginType = 'student' | 'admin'
+type StudentMode = 'signin' | 'signup'
 
 /** Live checklist under the password field, so rules are visible while typing. */
 function PasswordRules({ password }: { password: string }) {
@@ -82,23 +75,29 @@ function PasswordRules({ password }: { password: string }) {
 }
 
 export default function Login() {
-  const { signIn } = useApp()
+  const { signInStudent, signUpStudent, signInAdmin } = useApp()
   const nav = useNavigate()
 
-  const [mode, setMode] = useState<Mode>('signin')
+  const [loginType, setLoginType] = useState<LoginType>('student')
+  const [studentMode, setStudentMode] = useState<StudentMode>('signin')
+
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
   const [pass, setPass] = useState('')
   const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  /** Set after signup or a reset request: the next step is in their inbox. */
-  const [sent, setSent] = useState<null | 'signup' | 'reset'>(null)
 
-  const switchTo = (next: Mode) => {
-    setMode(next)
+  const switchType = (next: LoginType) => {
+    setLoginType(next)
     setErr('')
-    setSent(null)
+    setPass('')
+  }
+
+  const switchStudentMode = (next: StudentMode) => {
+    setStudentMode(next)
+    setErr('')
     setPass('')
   }
 
@@ -107,71 +106,36 @@ export default function Login() {
     setErr('')
     setBusy(true)
     try {
-      if (mode === 'signin') {
-        const res = await signIn(email, pass)
+      if (loginType === 'admin') {
+        const res = await signInAdmin(username, pass)
+        if (!res.ok) setErr(res.error ?? 'Could not sign in as admin.')
+        else nav('/')
+        return
+      }
+
+      if (studentMode === 'signin') {
+        const res = await signInStudent(email, pass)
         if (!res.ok) setErr(res.error ?? 'Could not sign in.')
         else nav('/')
         return
       }
 
-      if (mode === 'signup') {
-        const res = await signUp({ email, password: pass, name })
-        if (!res.ok) setErr(res.error)
-        else setSent('signup')
-        return
-      }
-
-      const res = await requestPasswordReset(email)
-      if (!res.ok) setErr(res.error)
-      else setSent('reset')
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+      const res = await signUpStudent({ email, password: pass, name })
+      if (!res.ok) setErr(res.error ?? 'Could not create account.')
+      else nav('/')
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Something went wrong. Try again.')
     } finally {
       setBusy(false)
     }
   }
 
-  // ------------------------------------------------------------ inbox step
-  if (sent) {
-    return (
-      <div className="grid min-h-dvh place-items-center p-6">
-        <div className="anim-in w-full max-w-sm text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-xl bg-accent-soft text-accent">
-            <MailCheck className="size-6" />
-          </span>
-          <h1 className="mt-4 text-xl font-semibold tracking-tight">Check your inbox</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            {sent === 'signup' ? (
-              <>
-                If <b className="text-ink">{email}</b> can hold an account, a confirmation link is on
-                its way. The account does not work until you click it.
-              </>
-            ) : (
-              <>
-                If <b className="text-ink">{email}</b> has an account, a reset link is on its way. The
-                link expires in an hour.
-              </>
-            )}
-          </p>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted">
-            We say "if" on purpose. Confirming whether an address is registered would let anyone use
-            this form to find out who has an account.
-          </p>
-          <Button variant="secondary" className="mt-6" onClick={() => switchTo('signin')}>
-            <ArrowLeft className="size-4" /> Back to sign in
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  const demoField = mode === 'signin' && !hasRealAuth
-
-  const headings: Record<Mode, { title: string; sub: string }> = {
-    signin: { title: 'Sign in', sub: 'Use your institute account to continue.' },
-    signup: { title: 'Create your account', sub: `Open to @${INSTITUTE_DOMAIN} addresses.` },
-    forgot: { title: 'Reset your password', sub: 'We will email a link to your institute address.' },
-  }
+  const heading =
+    loginType === 'admin'
+      ? { title: 'Admin sign in', sub: 'Access the Admin portal, question bank and moderation tools.' }
+      : studentMode === 'signin'
+        ? { title: 'Student sign in', sub: `Sign in with your @${INSTITUTE_DOMAIN} email.` }
+        : { title: 'Create student account', sub: `Open to @${INSTITUTE_DOMAIN} addresses.` }
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -233,83 +197,126 @@ export default function Login() {
           </div>
 
           <div className="hidden lg:block">
-            <h2 className="text-2xl font-semibold tracking-tight">{headings[mode].title}</h2>
-            <p className="mt-1 text-sm text-muted">{headings[mode].sub}</p>
+            <h2 className="text-2xl font-semibold tracking-tight">{heading.title}</h2>
+            <p className="mt-1 text-sm text-muted">{heading.sub}</p>
           </div>
 
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            {mode === 'signup' && (
+          {/* Account type selector */}
+          <div
+            role="tablist"
+            aria-label="Account type"
+            className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface-2 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginType === 'student'}
+              onClick={() => switchType('student')}
+              className={cn(
+                'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200',
+                loginType === 'student'
+                  ? 'bg-surface text-ink shadow-sm'
+                  : 'text-muted hover:text-ink',
+              )}
+            >
+              <GraduationCap className="size-3.5" />
+              Student
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginType === 'admin'}
+              onClick={() => switchType('admin')}
+              className={cn(
+                'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200',
+                loginType === 'admin'
+                  ? 'bg-surface text-ink shadow-sm'
+                  : 'text-muted hover:text-ink',
+              )}
+            >
+              <ShieldCheck className="size-3.5" />
+              Admin
+            </button>
+          </div>
+
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {loginType === 'student' ? (
+              <>
+                {studentMode === 'signup' && (
+                  <div>
+                    <Label>Full name</Label>
+                    <Input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      autoComplete="name"
+                      required
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <Label>Institute email</Label>
+                  <Input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={`me23b042@${INSTITUTE_DOMAIN}`}
+                    autoComplete={studentMode === 'signup' ? 'email' : 'username'}
+                    aria-invalid={Boolean(err)}
+                    autoFocus
+                    required
+                  />
+                  {studentMode === 'signup' && email && emailProblem(email) && (
+                    <p className="mt-1.5 text-[11px] text-danger">{emailProblem(email)}</p>
+                  )}
+                </div>
+              </>
+            ) : (
               <div>
-                <Label>Full name</Label>
+                <Label>Admin username</Label>
                 <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  autoComplete="name"
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="admin"
+                  autoComplete="username"
+                  aria-invalid={Boolean(err)}
+                  autoFocus
                   required
                 />
               </div>
             )}
 
-            {/* Only the demo sign-in accepts a bare username; everything else is an email. */}
             <div>
-              <Label hint={demoField ? 'or the demo username' : undefined}>
-                {demoField ? 'Username or roll number' : 'Institute email'}
-              </Label>
-              <Input
-                type={demoField ? 'text' : 'email'}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={demoField ? 'admin' : `me23b042@${INSTITUTE_DOMAIN}`}
-                autoComplete={mode === 'signup' ? 'email' : 'username'}
-                aria-invalid={Boolean(err)}
-                autoFocus
-                required
-              />
-              {mode === 'signup' && email && emailProblem(email) && (
-                <p className="mt-1.5 text-[11px] text-danger">{emailProblem(email)}</p>
+              <Label>Password</Label>
+              <div className="relative">
+                <Input
+                  type={show ? 'text' : 'password'}
+                  value={pass}
+                  onChange={(e) => setPass(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete={
+                    loginType === 'student' && studentMode === 'signup'
+                      ? 'new-password'
+                      : 'current-password'
+                  }
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow((s) => !s)}
+                  className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted hover:text-ink"
+                  aria-label={show ? 'Hide password' : 'Show password'}
+                >
+                  {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+              {loginType === 'student' && studentMode === 'signup' && (
+                <PasswordRules password={pass} />
               )}
             </div>
-
-            {mode !== 'forgot' && (
-              <div>
-                <Label
-                  hint={
-                    mode === 'signin' ? (
-                      <button
-                        type="button"
-                        onClick={() => switchTo('forgot')}
-                        className="text-accent hover:underline"
-                      >
-                        Forgot password?
-                      </button>
-                    ) : undefined
-                  }
-                >
-                  Password
-                </Label>
-                <div className="relative">
-                  <Input
-                    type={show ? 'text' : 'password'}
-                    value={pass}
-                    onChange={(e) => setPass(e.target.value)}
-                    placeholder="••••••••"
-                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                    className="pr-10"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShow((s) => !s)}
-                    className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted hover:text-ink"
-                    aria-label={show ? 'Hide password' : 'Show password'}
-                  >
-                    {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
-                </div>
-                {mode === 'signup' && <PasswordRules password={pass} />}
-              </div>
-            )}
 
             {err && (
               <div className="anim-in flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger">
@@ -321,68 +328,73 @@ export default function Login() {
             <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
               {busy
                 ? 'Working…'
-                : mode === 'signin'
-                  ? 'Sign in'
-                  : mode === 'signup'
-                    ? 'Create account'
-                    : 'Send reset link'}
+                : loginType === 'admin'
+                  ? 'Sign in as admin'
+                  : studentMode === 'signin'
+                    ? 'Sign in'
+                    : 'Create account'}
               {!busy && <ArrowRight className="size-4" />}
             </Button>
           </form>
 
-          {mode === 'signin' && !hasRealAuth && (
+          {loginType === 'admin' ? (
             <button
               type="button"
               onClick={() => {
-                setEmail(DEMO_USER)
+                setUsername(DEMO_USER)
                 setPass(DEMO_PASS)
                 setErr('')
               }}
               className="mt-4 flex w-full items-center justify-between rounded-xl border border-dashed border-accent/35 bg-accent-soft px-3.5 py-3 text-left transition-colors hover:border-accent/60"
             >
               <div>
-                <p className="text-xs font-medium text-accent">Demo credentials</p>
+                <p className="text-xs font-medium text-accent">Admin credentials</p>
                 <p className="mt-0.5 font-mono text-[11px] text-muted">
                   {DEMO_USER} / {DEMO_PASS}
                 </p>
               </div>
               <Badge tone="accent">Tap to fill</Badge>
             </button>
+          ) : (
+            <div className="mt-6 text-center text-xs text-muted">
+              {studentMode === 'signin' ? (
+                <>
+                  New here?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchStudentMode('signup')}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    Create a student account
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchStudentMode('signin')}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </div>
           )}
-
-          <div className="mt-6 text-center text-xs text-muted">
-            {mode === 'signin' ? (
-              <>
-                New here?{' '}
-                <button
-                  onClick={() => switchTo('signup')}
-                  className="font-medium text-accent hover:underline"
-                >
-                  Create an account
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => switchTo('signin')}
-                className="font-medium text-accent hover:underline"
-              >
-                Back to sign in
-              </button>
-            )}
-          </div>
 
           <p className="mt-6 flex items-start gap-2 rounded-xl border border-line px-3.5 py-2.5 text-[11px] leading-relaxed text-muted">
             <ShieldCheck className="mt-px size-3.5 shrink-0 text-accent" />
-            {hasRealAuth ? (
+            {loginType === 'student' ? (
               <>
-                One account per institute email and per roll number. Passwords are hashed on the
-                server and never stored here. Email confirmation is required before an account works.
+                One account per <span className="font-mono">@{INSTITUTE_DOMAIN}</span> email and
+                roll number. Passwords are hashed on the FastAPI backend and stored in Neon
+                PostgreSQL.
               </>
             ) : (
               <>
-                <b className="text-warn">Demo mode.</b> No database is connected, so this is a
-                hardcoded login with no real accounts behind it. Connect Supabase to switch on real
-                sign-up, verification and password reset.
+                Admin sign-in grants access to the <span className="font-mono">/admin</span>{' '}
+                question bank and moderation portal.
               </>
             )}
           </p>

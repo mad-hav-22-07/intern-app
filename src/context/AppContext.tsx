@@ -1,12 +1,10 @@
 /**
  * The only cross-page state in the app.
  *
- * Everything here is mirrored to `localStorage` on change, so a refresh loses
- * nothing, and read back through a lazy `useState` initialiser on boot. There is no
- * server-side user record: this browser *is* the account.
- *
- * Page-local state (filters, open modals, drafts) deliberately stays in the page.
- * Only values two pages both need are promoted to here.
+ * Authentication and profile persistence are backed by the FastAPI service (`b_end/`):
+ * - Students register and sign in with `@smail.iitm.ac.in` + password in Neon PostgreSQL.
+ * - Admins sign in with the hardcoded `admin` / `admin123` account to unlock `/admin`.
+ * - Profile edits (`PATCH /api/profile`) and exam submissions persist in Neon PostgreSQL.
  */
 import {
   createContext,
@@ -19,8 +17,9 @@ import {
 } from 'react'
 import { DEFAULT_PROFILE, type Profile } from '@/data/user'
 import * as auth from '@/lib/auth'
+import { updateProfile } from '@/lib/examsApi'
 import { setIdentityKey } from '@/lib/identity'
-import type { RoleId } from '@/data/roles'
+import { ROLE_MAP, type RoleId } from '@/data/roles'
 import {
   seedActivity,
   streakStats,
@@ -29,7 +28,6 @@ import {
   type StreakStats,
 } from '@/lib/streak'
 
-const KEY = 'ipd.session.v1'
 const PROFILE_KEY = 'ipd.profile.v1'
 const DONE_KEY = 'ipd.done.v1'
 const CAL_KEY = 'ipd.calendar.v1'
@@ -37,14 +35,10 @@ const ACTIVITY_KEY = 'ipd.activity.v1'
 const GOAL_KEY = 'ipd.goal.v1'
 const DAILY_KEY = 'ipd.daily.v1'
 
-/**
- * Demo credentials, used only when Supabase is not configured. With it
- * configured, `auth.ts` takes over and these stop working.
- */
+/** Hardcoded admin credentials for the Admin login tab. */
 export const DEMO_USER = 'admin'
 export const DEMO_PASS = 'admin123'
 
-/** True when real accounts are available; false in demo mode. */
 export const hasRealAuth = auth.isAuthEnabled
 
 /** What can put a day on the streak. Used as the label in the activity log. */
@@ -57,27 +51,27 @@ export type ActivityKind =
   | 'daily'
   | 'manual'
 
+type AuthActionResult = { ok: boolean; error?: string }
+
 type Ctx = {
   signedIn: boolean
   /** Resolves once the session has been restored, so pages never flash the login screen. */
   authLoading: boolean
-  /** Gates the admin portal. Demo mode is always admin; real accounts read profiles.is_admin. */
+  /** Gates the admin portal. True only when signed in as the admin account. */
   isAdmin: boolean
-  signIn: (u: string, p: string) => Promise<{ ok: boolean; error?: string }>
+  signInStudent: (email: string, password: string) => Promise<AuthActionResult>
+  signUpStudent: (input: { email: string; password: string; name: string }) => Promise<AuthActionResult>
+  signInAdmin: (username: string, password: string) => Promise<AuthActionResult>
   signOut: () => void
 
   profile: Profile
   setProfile: (p: Profile) => void
+  saveProfile: (next: Profile) => Promise<AuthActionResult>
   toggleRole: (r: RoleId) => void
 
   /** resource ids the user has ticked off */
   done: string[]
   toggleDone: (id: string) => void
-  /**
-   * Tick or clear a whole batch at once — a chapter of a book, a difficulty band
-   * of puzzles. Deliberately does *not* touch the activity log: see the note on
-   * the implementation.
-   */
   setManyDone: (ids: string[], value: boolean) => void
 
   /** competition ids the user has committed to; the only things on the calendar */
@@ -107,13 +101,29 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+function validRoles(raw?: string[]): RoleId[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw.filter((r): r is RoleId => r in ROLE_MAP)
+}
+
+function applyAuthUserToProfile(prev: Profile, user: auth.AuthUser): Profile {
+  const roles = validRoles(user.targetRoles)
+  return {
+    ...prev,
+    name: user.name || prev.name,
+    email: user.email,
+    rollNo: user.rollNo,
+    branch: user.branch || prev.branch,
+    year: user.year || prev.year,
+    cgpa: user.cgpa ?? prev.cgpa,
+    targetRoles: roles ?? prev.targetRoles,
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  // In demo mode the flag is the whole session. With real auth, Supabase owns the
-  // session and this is just a mirror of it.
-  const [signedIn, setSignedIn] = useState(() => (auth.isAuthEnabled ? false : read(KEY, false)))
-  const [authLoading, setAuthLoading] = useState(auth.isAuthEnabled)
-  // The demo login is the single hardcoded account, so it stands in for the admin.
-  const [isAdmin, setIsAdmin] = useState(!auth.isAuthEnabled)
+  const [signedIn, setSignedIn] = useState(false)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [profile, setProfileState] = useState<Profile>(() => read(PROFILE_KEY, DEFAULT_PROFILE))
   const [done, setDone] = useState<string[]>(() => read(DONE_KEY, ['r-blind75', 'r-os', 'x-guide']))
   const [registered, setRegistered] = useState<string[]>(() => read(CAL_KEY, ['c2', 'c4']))
@@ -122,31 +132,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [solvedDaily, setSolvedDaily] = useState<string[]>(() => read(DAILY_KEY, []))
 
   useEffect(() => {
-    if (!auth.isAuthEnabled) localStorage.setItem(KEY, JSON.stringify(signedIn))
-  }, [signedIn])
-
-  /**
-   * Adopt the Supabase session, and keep following it. The listener also fires on
-   * token refresh and on sign-out from another tab, so this stays in sync without
-   * polling.
-   */
-  useEffect(() => {
-    if (!auth.isAuthEnabled) return
-
     const adopt = (user: auth.AuthUser | null) => {
       setIdentityKey(user?.id ?? null)
       setSignedIn(Boolean(user))
-      if (!user) setIsAdmin(false)
+      setIsAdmin(Boolean(user?.isAdmin))
       if (user) {
-        void auth.isAdminUser(user.id).then(setIsAdmin)
-        // The account is the source of truth for identity; everything else the
-        // user edits on the profile page stays local.
-        setProfileState((prev) => ({
-          ...prev,
-          name: user.name || prev.name,
-          email: user.email,
-          rollNo: user.rollNo,
-        }))
+        setProfileState((prev) => applyAuthUserToProfile(prev, user))
       }
       setAuthLoading(false)
     }
@@ -154,6 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void auth.currentUser().then(adopt)
     return auth.onAuthChange(adopt)
   }, [])
+
   useEffect(() => localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)), [profile])
   useEffect(() => localStorage.setItem(DONE_KEY, JSON.stringify(done)), [done])
   useEffect(() => localStorage.setItem(CAL_KEY, JSON.stringify(registered)), [registered])
@@ -161,14 +153,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => localStorage.setItem(GOAL_KEY, JSON.stringify(dailyGoal)), [dailyGoal])
   useEffect(() => localStorage.setItem(DAILY_KEY, JSON.stringify(solvedDaily)), [solvedDaily])
 
-  const signIn = useCallback(async (u: string, p: string) => {
-    if (auth.isAuthEnabled) return auth.signIn(u, p)
+  const signInStudent = useCallback(async (email: string, password: string) => {
+    return auth.signInStudent(email, password)
+  }, [])
 
-    if (u.trim() !== DEMO_USER) return { ok: false, error: 'Unknown user. Try the demo account below.' }
-    if (p !== DEMO_PASS) return { ok: false, error: 'Incorrect password.' }
-    setSignedIn(true)
+  const signUpStudent = useCallback(
+    async (input: { email: string; password: string; name: string }) => {
+      return auth.signUpStudent(input)
+    },
+    [],
+  )
+
+  const signInAdmin = useCallback(async (username: string, password: string) => {
+    return auth.signInAdmin(username, password)
+  }, [])
+
+  const saveProfile = useCallback(async (next: Profile): Promise<AuthActionResult> => {
+    const res = await updateProfile({
+      name: next.name,
+      rollNo: next.rollNo,
+      branch: next.branch,
+      year: next.year,
+      cgpa: next.cgpa,
+      targetRoles: next.targetRoles,
+    })
+    if (!res.ok) return { ok: false, error: res.error }
+    setProfileState((prev) => applyAuthUserToProfile({ ...prev, ...next }, res.user))
     return { ok: true }
   }, [])
+
+  const toggleRole = useCallback(
+    (r: RoleId) => {
+      const nextRoles = profile.targetRoles.includes(r)
+        ? profile.targetRoles.filter((x) => x !== r)
+        : [...profile.targetRoles, r]
+      setProfileState((prev) => ({ ...prev, targetRoles: nextRoles }))
+      if (signedIn) {
+        void updateProfile({ targetRoles: nextRoles })
+      }
+    },
+    [profile.targetRoles, signedIn],
+  )
 
   const logActivity = useCallback((_kind: ActivityKind, amount = 1) => {
     setActivity((prev) => {
@@ -185,36 +210,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signedIn,
       authLoading,
       isAdmin,
-      signIn,
+      signInStudent,
+      signUpStudent,
+      signInAdmin,
       signOut: () => {
-        if (auth.isAuthEnabled) void auth.signOut()
-        setSignedIn(false)
+        void auth.signOut()
       },
       profile,
       setProfile: setProfileState,
-      toggleRole: (r) =>
-        setProfileState((prev) => ({
-          ...prev,
-          targetRoles: prev.targetRoles.includes(r)
-            ? prev.targetRoles.filter((x) => x !== r)
-            : [...prev.targetRoles, r],
-        })),
+      saveProfile,
+      toggleRole,
       done,
-      // Ticking something off counts toward today. Un-ticking takes it back, so
-      // the log can't be farmed by toggling the same checkbox.
-      //
-      // The activity call sits outside the state updater on purpose: StrictMode
-      // invokes updaters twice in development, which would log every tick twice.
       toggleDone: (id) => {
         const had = done.includes(id)
         logActivity('resource', had ? -1 : 1)
         setDone((prev) => (had ? prev.filter((x) => x !== id) : [...prev, id]))
       },
-      // Bulk marking is bookkeeping, not studying. Someone hitting "mark all" on
-      // a chapter is almost always recording work they did before they started
-      // using this, and crediting 50 items to *today* would both misdate that
-      // work and turn the daily goal into a one-click formality. Individual
-      // ticks are the honest signal, and those still log.
       setManyDone: (ids, value) => {
         setDone((prev) => {
           if (!value) return prev.filter((x) => !ids.includes(x))
@@ -230,8 +241,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setRegistered((prev) => (had ? prev.filter((x) => x !== id) : [...prev, id]))
       },
       solvedDaily,
-      // Solving is one-way: there is no un-solving a challenge, so unlike the
-      // resource checkboxes this can never take activity back off the log.
       markDailySolved: (key) => {
         if (solvedDaily.includes(key)) return
         logActivity('daily')
@@ -247,7 +256,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signedIn,
       authLoading,
       isAdmin,
-      signIn,
+      signInStudent,
+      signUpStudent,
+      signInAdmin,
+      saveProfile,
+      toggleRole,
       profile,
       done,
       registered,
