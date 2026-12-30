@@ -1,12 +1,10 @@
 /**
  * The only cross-page state in the app.
  *
- * Authentication is backed by the FastAPI service (`b_end/`):
+ * Authentication and profile persistence are backed by the FastAPI service (`b_end/`):
  * - Students register and sign in with `@smail.iitm.ac.in` + password in Neon PostgreSQL.
  * - Admins sign in with the hardcoded `admin` / `admin123` account to unlock `/admin`.
- *
- * Prep progress (check-offs, streak, calendar, profile tweaks) stays mirrored to
- * `localStorage` so refreshes preserve state.
+ * - Profile edits (`PATCH /api/profile`) and exam submissions persist in Neon PostgreSQL.
  */
 import {
   createContext,
@@ -19,8 +17,9 @@ import {
 } from 'react'
 import { DEFAULT_PROFILE, type Profile } from '@/data/user'
 import * as auth from '@/lib/auth'
+import { updateProfile } from '@/lib/examsApi'
 import { setIdentityKey } from '@/lib/identity'
-import type { RoleId } from '@/data/roles'
+import { ROLE_MAP, type RoleId } from '@/data/roles'
 import {
   seedActivity,
   streakStats,
@@ -67,6 +66,7 @@ type Ctx = {
 
   profile: Profile
   setProfile: (p: Profile) => void
+  saveProfile: (next: Profile) => Promise<AuthActionResult>
   toggleRole: (r: RoleId) => void
 
   /** resource ids the user has ticked off */
@@ -101,6 +101,25 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
+function validRoles(raw?: string[]): RoleId[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  return raw.filter((r): r is RoleId => r in ROLE_MAP)
+}
+
+function applyAuthUserToProfile(prev: Profile, user: auth.AuthUser): Profile {
+  const roles = validRoles(user.targetRoles)
+  return {
+    ...prev,
+    name: user.name || prev.name,
+    email: user.email,
+    rollNo: user.rollNo,
+    branch: user.branch || prev.branch,
+    year: user.year || prev.year,
+    cgpa: user.cgpa ?? prev.cgpa,
+    targetRoles: roles ?? prev.targetRoles,
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false)
   const [authLoading, setAuthLoading] = useState(true)
@@ -118,12 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSignedIn(Boolean(user))
       setIsAdmin(Boolean(user?.isAdmin))
       if (user) {
-        setProfileState((prev) => ({
-          ...prev,
-          name: user.name || prev.name,
-          email: user.email,
-          rollNo: user.rollNo,
-        }))
+        setProfileState((prev) => applyAuthUserToProfile(prev, user))
       }
       setAuthLoading(false)
     }
@@ -154,6 +168,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return auth.signInAdmin(username, password)
   }, [])
 
+  const saveProfile = useCallback(async (next: Profile): Promise<AuthActionResult> => {
+    const res = await updateProfile({
+      name: next.name,
+      rollNo: next.rollNo,
+      branch: next.branch,
+      year: next.year,
+      cgpa: next.cgpa,
+      targetRoles: next.targetRoles,
+    })
+    if (!res.ok) return { ok: false, error: res.error }
+    setProfileState((prev) => applyAuthUserToProfile({ ...prev, ...next }, res.user))
+    return { ok: true }
+  }, [])
+
+  const toggleRole = useCallback(
+    (r: RoleId) => {
+      const nextRoles = profile.targetRoles.includes(r)
+        ? profile.targetRoles.filter((x) => x !== r)
+        : [...profile.targetRoles, r]
+      setProfileState((prev) => ({ ...prev, targetRoles: nextRoles }))
+      if (signedIn) {
+        void updateProfile({ targetRoles: nextRoles })
+      }
+    },
+    [profile.targetRoles, signedIn],
+  )
+
   const logActivity = useCallback((_kind: ActivityKind, amount = 1) => {
     setActivity((prev) => {
       const key = todayKey()
@@ -177,13 +218,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       profile,
       setProfile: setProfileState,
-      toggleRole: (r) =>
-        setProfileState((prev) => ({
-          ...prev,
-          targetRoles: prev.targetRoles.includes(r)
-            ? prev.targetRoles.filter((x) => x !== r)
-            : [...prev.targetRoles, r],
-        })),
+      saveProfile,
+      toggleRole,
       done,
       toggleDone: (id) => {
         const had = done.includes(id)
@@ -223,6 +259,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signInStudent,
       signUpStudent,
       signInAdmin,
+      saveProfile,
+      toggleRole,
       profile,
       done,
       registered,

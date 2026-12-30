@@ -31,6 +31,7 @@ import { LANGS, PROBLEM_MAP, type CodingProblem, type CodingRound as Round } fro
 import { fmtMicros } from '@/lib/harness'
 import { useProctor } from '@/lib/proctor'
 import { useApp } from '@/context/AppContext'
+import { submitExam } from '@/lib/examsApi'
 import { cn } from '@/lib/cn'
 
 /**
@@ -55,6 +56,8 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
   const [mobileTab, setMobileTab] = useState<'problem' | 'code'>('problem')
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [subs, setSubs] = useState<Record<string, Submission>>({})
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const submittedOnce = useRef(false)
   /*
    * Whether fullscreen was actually granted when the round started — not the
    * same question as whether the browser claims to support it. A browser that
@@ -115,8 +118,39 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
   }, [phase, seconds, finish])
 
   useEffect(() => {
-    if (phase === 'done') logActivity('mock-exam')
-  }, [phase, logActivity])
+    if (phase !== 'done') return
+    logActivity('mock-exam')
+    if (submittedOnce.current) return
+    submittedOnce.current = true
+
+    const solvedCount = problems.filter((p) => subs[p.id]?.solved).length
+    const passedTests = problems.reduce((n, p) => n + (subs[p.id]?.passed ?? 0), 0)
+    const totalTests = Math.max(1, problems.reduce((n, p) => n + p.cases.length, 0))
+    const pct = Math.round((passedTests / totalTests) * 100)
+    const flags = proctor.tabSwitches + proctor.fullscreenExits + proctor.blockedPastes
+
+    setSaveState('saving')
+    void submitExam({
+      examId: round.id,
+      examTitle: round.title,
+      examKind: 'coding',
+      roleId: round.role,
+      difficulty: round.difficulty,
+      mode: 'solo',
+      score: passedTests,
+      total: totalTests,
+      pct,
+      durationSeconds: elapsed,
+      flags,
+      details: {
+        solvedCount,
+        problemCount: problems.length,
+        tabSwitches: proctor.tabSwitches,
+        fullscreenExits: proctor.fullscreenExits,
+        blockedPastes: proctor.blockedPastes,
+      },
+    }).then((res) => setSaveState(res.ok ? 'saved' : 'error'))
+  }, [phase, logActivity, problems, subs, proctor, round, elapsed])
 
   // A round in progress should cost something to walk away from. The scroll lock
   // is part of the same idea: the page behind the round must not move.
@@ -239,7 +273,18 @@ export function CodingRound({ round, onExit }: { round: Round; onExit: () => voi
         </Button>
 
         <Card>
-          <CardHead title="Round report" sub={round.title} icon={<Trophy className="size-4" />} />
+          <CardHead
+            title="Round report"
+            sub={round.title}
+            icon={<Trophy className="size-4" />}
+            action={
+              saveState === 'saved' ? (
+                <Badge tone="accent">Saved to history</Badge>
+              ) : saveState === 'error' ? (
+                <Badge tone="warn">Not saved to DB</Badge>
+              ) : undefined
+            }
+          />
           <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
             <div className="flex flex-col items-center gap-2">
               <Ring value={pct} label={`${solvedCount}/${problems.length}`} sub={`${pct}%`} />

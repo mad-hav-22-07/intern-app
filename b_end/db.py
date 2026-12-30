@@ -33,7 +33,50 @@ CREATE TABLE IF NOT EXISTS students (
     roll_no       TEXT NOT NULL UNIQUE,
     full_name     TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    branch        TEXT NOT NULL DEFAULT 'Mechanical Engineering',
+    year          TEXT NOT NULL DEFAULT '3rd year',
+    cgpa          TEXT NOT NULL DEFAULT '',
+    target_roles  JSONB NOT NULL DEFAULT '["sde","quant","consult"]'::jsonb,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE students ADD COLUMN IF NOT EXISTS branch TEXT NOT NULL DEFAULT 'Mechanical Engineering';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS year TEXT NOT NULL DEFAULT '3rd year';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS cgpa TEXT NOT NULL DEFAULT '';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS target_roles JSONB NOT NULL DEFAULT '["sde","quant","consult"]'::jsonb;
+
+CREATE TABLE IF NOT EXISTS app_exam_submissions (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_key    TEXT NOT NULL,
+    user_role   TEXT NOT NULL,
+    exam_id     TEXT NOT NULL,
+    exam_title  TEXT NOT NULL,
+    exam_kind   TEXT NOT NULL CHECK (exam_kind IN ('mcq', 'coding')),
+    role_id     TEXT NOT NULL DEFAULT '',
+    difficulty  TEXT NOT NULL DEFAULT '',
+    mode        TEXT NOT NULL DEFAULT 'solo',
+    score       INTEGER NOT NULL,
+    total       INTEGER NOT NULL,
+    pct         INTEGER NOT NULL,
+    duration_s  INTEGER NOT NULL DEFAULT 0,
+    flags       INTEGER NOT NULL DEFAULT 0,
+    details     JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_submissions_user_created
+    ON app_exam_submissions (user_key, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_profiles (
+    user_key      TEXT PRIMARY KEY,
+    email         TEXT NOT NULL DEFAULT 'admin@iitm.ac.in',
+    roll_no       TEXT NOT NULL DEFAULT 'ADMIN',
+    full_name     TEXT NOT NULL DEFAULT 'Admin',
+    branch        TEXT NOT NULL DEFAULT 'Mechanical Engineering',
+    year          TEXT NOT NULL DEFAULT '3rd year',
+    cgpa          TEXT NOT NULL DEFAULT '',
+    target_roles  JSONB NOT NULL DEFAULT '["sde","quant","consult"]'::jsonb,
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 """
@@ -81,7 +124,7 @@ def is_database_configured() -> bool:
 
 
 def init_db() -> None:
-    """Create the students table if it does not already exist."""
+    """Create and migrate application tables if they do not already exist."""
     global _schema_ready
     url = get_database_url()
     with psycopg.connect(url, autocommit=True) as conn:

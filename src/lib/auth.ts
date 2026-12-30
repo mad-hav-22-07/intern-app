@@ -14,7 +14,7 @@ export const MIN_PASSWORD = 10
 export const isAuthEnabled = true
 
 const TOKEN_KEY = 'ipd.auth.token.v1'
-const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '')
+export const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '')
 
 export type UserRole = 'student' | 'admin'
 
@@ -25,6 +25,10 @@ export type AuthUser = {
   name: string
   rollNo: string
   isAdmin: boolean
+  branch?: string
+  year?: string
+  cgpa?: string
+  targetRoles?: string[]
 }
 
 export type AuthResult = { ok: true; user: AuthUser } | { ok: false; error: string }
@@ -36,7 +40,7 @@ function notify(user: AuthUser | null): void {
   for (const fn of listeners) fn(user)
 }
 
-function getToken(): string | null {
+export function getAuthToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY)
   } catch {
@@ -197,7 +201,7 @@ export async function signOut(): Promise<void> {
 }
 
 export async function currentUser(): Promise<AuthUser | null> {
-  const token = getToken()
+  const token = getAuthToken()
   if (!token) return null
 
   try {

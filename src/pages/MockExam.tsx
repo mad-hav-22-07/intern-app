@@ -4,7 +4,7 @@
  * The timer, question palette, flagging and scoring are all real; only the question
  * bank is sample content. Finishing a paper counts toward the day's streak.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FileCheck2,
   Clock,
@@ -24,6 +24,8 @@ import {
   Code2,
   Terminal,
   Maximize2,
+  History,
+  RefreshCw,
 } from 'lucide-react'
 import { Card, CardHead } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -38,6 +40,8 @@ import { EXAM_TEMPLATES, toRound } from '@/data/examTemplates'
 import { CodingRound } from '@/components/exam/CodingRound'
 import { ROLE_MAP } from '@/data/roles'
 import { useApp } from '@/context/AppContext'
+import { listExamHistory, submitExam, type ExamSubmission } from '@/lib/examsApi'
+import { timeAgo } from '@/lib/time'
 import { cn } from '@/lib/cn'
 import { Link } from 'react-router-dom'
 import { comingSoon } from '@/lib/comingSoon'
@@ -56,6 +60,8 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
   const [seconds, setSeconds] = useState(exam.minutes * 60)
   const [submitted, setSubmitted] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const submittedOnce = useRef(false)
 
   useEffect(() => {
     if (submitted) return
@@ -73,8 +79,34 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
 
   // Sitting a paper counts toward today, whether it was submitted or timed out.
   useEffect(() => {
-    if (submitted) logActivity('mock-exam')
-  }, [submitted, logActivity])
+    if (!submitted) return
+    logActivity('mock-exam')
+    if (submittedOnce.current) return
+    submittedOnce.current = true
+
+    const score = qs.filter((x) => picked[x.id] === x.answer).length
+    const pct = Math.round((score / Math.max(1, qs.length)) * 100)
+    const durationSeconds = Math.max(0, exam.minutes * 60 - seconds)
+
+    setSaveState('saving')
+    void submitExam({
+      examId: exam.id,
+      examTitle: exam.title,
+      examKind: 'mcq',
+      roleId: exam.role,
+      difficulty: exam.difficulty,
+      mode,
+      score,
+      total: qs.length,
+      pct,
+      durationSeconds,
+      flags: 0,
+      details: {
+        answered: Object.keys(picked).length,
+        flagged: flagged.length,
+      },
+    }).then((res) => setSaveState(res.ok ? 'saved' : 'error'))
+  }, [submitted, logActivity, qs, picked, flagged, exam, mode, seconds])
 
   const q = qs[idx]
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
@@ -88,7 +120,18 @@ function Live({ exam, mode, onExit }: { exam: Exam; mode: 'solo' | 'vs'; onExit:
         <Button variant="ghost" size="sm" onClick={onExit}><ArrowLeft className="size-4" /> Back to exams</Button>
 
         <Card>
-          <CardHead title="Results" sub={exam.title} icon={<Trophy className="size-4" />} />
+          <CardHead
+            title="Results"
+            sub={exam.title}
+            icon={<Trophy className="size-4" />}
+            action={
+              saveState === 'saved' ? (
+                <Badge tone="accent">Saved to history</Badge>
+              ) : saveState === 'error' ? (
+                <Badge tone="warn">Not saved to DB</Badge>
+              ) : undefined
+            }
+          />
           <div className="grid gap-6 p-5 pt-4 lg:grid-cols-[auto_1fr]">
             <div className="flex flex-col items-center gap-2">
               <Ring value={pct} label={`${score}/${qs.length}`} sub={`${pct}%`} />
@@ -306,6 +349,37 @@ export default function MockExam() {
   const [coding, setCoding] = useState<Round | null>(null)
   const [tier, setTier] = useState<Round['difficulty'] | null>(null)
   const [challenge, setChallenge] = useState<Exam | null>(null)
+  const [history, setHistory] = useState<ExamSubmission[]>([])
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [historyError, setHistoryError] = useState('')
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true)
+    setHistoryError('')
+    try {
+      const items = await listExamHistory()
+      setHistory(items)
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : 'Could not load exam history.')
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!active && !coding) {
+      void loadHistory()
+    }
+  }, [active, coding, loadHistory])
+
+  const bestByExam = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const h of history) {
+      const prev = map.get(h.examId)
+      if (prev === undefined || h.pct > prev) map.set(h.examId, h.pct)
+    }
+    return map
+  }, [history])
 
   const list = useMemo(
     () => (scope === 'mine' ? EXAMS.filter((e) => profile.targetRoles.includes(e.role)) : EXAMS),
@@ -323,6 +397,73 @@ export default function MockExam() {
         preview
         sub="Timed, proctored problem sets. Take them alone, or put one up against your friends and see who folds under the clock."
       />
+
+      <Card>
+        <CardHead
+          title="Exam history"
+          sub="Completed MCQ papers and coding rounds saved to your account"
+          icon={<History className="size-4" />}
+          action={
+            <Button variant="ghost" size="sm" onClick={() => void loadHistory()} disabled={historyLoading}>
+              <RefreshCw className={cn('size-3.5', historyLoading && 'animate-spin')} />
+              Refresh
+            </Button>
+          }
+        />
+        <div className="p-5 pt-3.5">
+          {historyLoading ? (
+            <p className="text-xs text-muted">Loading past submissions…</p>
+          ) : historyError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/8 px-3.5 py-2.5 text-xs text-danger">
+              <span>{historyError}</span>
+              <Button size="sm" variant="secondary" onClick={() => void loadHistory()}>
+                Retry
+              </Button>
+            </div>
+          ) : history.length ? (
+            <ul className="divide-y divide-[var(--line)] rounded-xl border border-line">
+              {history.map((item) => {
+                const roleLabel = item.roleId && item.roleId in ROLE_MAP
+                  ? ROLE_MAP[item.roleId as keyof typeof ROLE_MAP].label
+                  : item.roleId
+                const mins = Math.floor(item.durationSeconds / 60)
+                const secs = item.durationSeconds % 60
+                return (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-medium">{item.examTitle}</span>
+                        <Badge tone={item.examKind === 'coding' ? 'accent' : 'neutral'}>
+                          {item.examKind === 'coding' ? 'Coding' : 'MCQ'}
+                        </Badge>
+                        {roleLabel && <Badge tone="outline">{roleLabel}</Badge>}
+                        {item.difficulty && <Badge tone="outline">{item.difficulty}</Badge>}
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted">
+                        {mins}m {secs}s · {timeAgo(item.createdAt)}
+                        {item.flags > 0 && ` · ${item.flags} proctoring flag${item.flags === 1 ? '' : 's'}`}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="tabular-nums text-sm font-semibold text-accent">{item.pct}%</p>
+                      <p className="tabular-nums text-[11px] text-muted">
+                        {item.score}/{item.total} {item.examKind === 'coding' ? 'cases' : 'correct'}
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted">
+              No completed exams yet. Finish any MCQ paper or coding round above to save your scorecard here.
+            </p>
+          )}
+        </div>
+      </Card>
 
       <Card className="border-accent/25">
         <div className="flex flex-wrap items-center justify-between gap-4 p-5">
@@ -407,8 +548,10 @@ export default function MockExam() {
                   <span className="tabular-nums">{r.avgScore}%</span>
                 </div>
                 <Progress value={r.avgScore} />
-                {r.yourBest !== undefined && (
-                  <p className="mt-2 text-[11px] text-accent">Your best · {r.yourBest}%</p>
+                {(bestByExam.get(r.id) ?? r.yourBest) !== undefined && (
+                  <p className="mt-2 text-[11px] text-accent">
+                    Your best · {bestByExam.get(r.id) ?? r.yourBest}%
+                  </p>
                 )}
               </div>
 
@@ -494,8 +637,10 @@ export default function MockExam() {
                   <span className="tabular-nums">{e.avgScore}%</span>
                 </div>
                 <Progress value={e.avgScore} />
-                {e.yourBest !== undefined && (
-                  <p className="mt-2 text-[11px] text-accent">Your best · {e.yourBest}%</p>
+                {(bestByExam.get(e.id) ?? e.yourBest) !== undefined && (
+                  <p className="mt-2 text-[11px] text-accent">
+                    Your best · {bestByExam.get(e.id) ?? e.yourBest}%
+                  </p>
                 )}
               </div>
 
@@ -523,6 +668,73 @@ export default function MockExam() {
           action={<Button variant="secondary" onClick={() => setScope('all')}>Show all exams</Button>}
         />
       )}
+
+      <Card>
+        <CardHead
+          title="Exam history"
+          sub="Completed MCQ papers and coding rounds saved to your account"
+          icon={<History className="size-4" />}
+          action={
+            <Button variant="ghost" size="sm" onClick={() => void loadHistory()} disabled={historyLoading}>
+              <RefreshCw className={cn('size-3.5', historyLoading && 'animate-spin')} />
+              Refresh
+            </Button>
+          }
+        />
+        <div className="p-5 pt-3.5">
+          {historyLoading ? (
+            <p className="text-xs text-muted">Loading past submissions…</p>
+          ) : historyError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/8 px-3.5 py-2.5 text-xs text-danger">
+              <span>{historyError}</span>
+              <Button size="sm" variant="secondary" onClick={() => void loadHistory()}>
+                Retry
+              </Button>
+            </div>
+          ) : history.length ? (
+            <ul className="divide-y divide-[var(--line)] rounded-xl border border-line">
+              {history.map((item) => {
+                const roleLabel = item.roleId && item.roleId in ROLE_MAP
+                  ? ROLE_MAP[item.roleId as keyof typeof ROLE_MAP].label
+                  : item.roleId
+                const mins = Math.floor(item.durationSeconds / 60)
+                const secs = item.durationSeconds % 60
+                return (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-medium">{item.examTitle}</span>
+                        <Badge tone={item.examKind === 'coding' ? 'accent' : 'neutral'}>
+                          {item.examKind === 'coding' ? 'Coding' : 'MCQ'}
+                        </Badge>
+                        {roleLabel && <Badge tone="outline">{roleLabel}</Badge>}
+                        {item.difficulty && <Badge tone="outline">{item.difficulty}</Badge>}
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted">
+                        {mins}m {secs}s · {timeAgo(item.createdAt)}
+                        {item.flags > 0 && ` · ${item.flags} proctoring flag${item.flags === 1 ? '' : 's'}`}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="tabular-nums text-sm font-semibold text-accent">{item.pct}%</p>
+                      <p className="tabular-nums text-[11px] text-muted">
+                        {item.score}/{item.total} {item.examKind === 'coding' ? 'cases' : 'correct'}
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-xs text-muted">
+              No completed exams yet. Finish any MCQ paper or coding round above to save your scorecard here.
+            </p>
+          )}
+        </div>
+      </Card>
 
       <Card className="border-accent/25">
         <CardHead title="Open weekly exam" sub="Anyone can attend, no shortlist needed" icon={<CalendarClock className="size-4" />} />

@@ -5,7 +5,7 @@
  * All of it is derived from real logged activity rather than stored figures. The
  * only scripted part is the resume review, which says so on screen.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   UserRound,
   Save,
@@ -143,14 +143,33 @@ function ActivityWall({ goal }: { goal: number }) {
 }
 
 export default function ProfilePage() {
-  const { profile, setProfile, toggleRole, done, registered, streak, dailyGoal, setDailyGoal, logActivity } =
+  const { profile, saveProfile, toggleRole, done, registered, streak, dailyGoal, setDailyGoal, logActivity } =
     useApp()
 
   const [draft, setDraft] = useState(profile)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveErr, setSaveErr] = useState('')
   const [scoring, setScoring] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [forumStats, setForumStats] = useState({ posts: 0, comments: 0, karma: 0 })
+
+  const dirty =
+    draft.name !== profile.name ||
+    draft.rollNo !== profile.rollNo ||
+    draft.branch !== profile.branch ||
+    draft.year !== profile.year ||
+    draft.cgpa !== profile.cgpa
+
+  const draftSync = useRef({ email: profile.email, dirty: false })
+  draftSync.current.dirty = dirty
+
+  useEffect(() => {
+    if (!draftSync.current.dirty || draftSync.current.email !== profile.email) {
+      setDraft(profile)
+      draftSync.current.email = profile.email
+    }
+  }, [profile])
 
   useEffect(() => {
     let live = true
@@ -163,17 +182,22 @@ export default function ProfilePage() {
     }
   }, [])
 
-  const dirty =
-    draft.name !== profile.name ||
-    draft.rollNo !== profile.rollNo ||
-    draft.branch !== profile.branch ||
-    draft.year !== profile.year ||
-    draft.cgpa !== profile.cgpa
-
-  function save() {
-    setProfile({ ...profile, ...draft, targetRoles: profile.targetRoles })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1800)
+  async function save() {
+    setSaving(true)
+    setSaveErr('')
+    try {
+      const next = { ...profile, ...draft, targetRoles: profile.targetRoles }
+      const res = await saveProfile(next)
+      if (!res.ok) {
+        setSaveErr(res.error ?? 'Could not save profile.')
+        return
+      }
+      setDraft(next)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2200)
+    } finally {
+      setSaving(false)
+    }
   }
 
   function rescore() {
@@ -506,7 +530,7 @@ export default function ProfilePage() {
             <div>
               <Label>Year</Label>
               <Select value={draft.year} onChange={(e) => setDraft({ ...draft, year: e.target.value })}>
-                {['2nd year', '3rd year', '4th year', '5th year'].map((y) => (
+                {['1st year', '2nd year', '3rd year', '4th year', '5th year'].map((y) => (
                   <option key={y}>{y}</option>
                 ))}
               </Select>
@@ -520,12 +544,18 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-line p-4">
-            <p className="text-[11px] text-muted">
-              {saved ? 'Saved to this browser.' : dirty ? 'Unsaved changes' : 'Everything up to date'}
+            <p className={cn('text-[11px]', saveErr ? 'text-danger' : 'text-muted')}>
+              {saveErr
+                ? saveErr
+                : saved
+                  ? 'Saved to database.'
+                  : dirty
+                    ? 'Unsaved changes'
+                    : 'Everything up to date'}
             </p>
-            <Button variant="primary" onClick={save} disabled={!dirty}>
+            <Button variant="primary" onClick={() => void save()} disabled={!dirty || saving}>
               {saved ? <Check className="size-4" /> : <Save className="size-4" />}
-              {saved ? 'Saved' : 'Save changes'}
+              {saving ? 'Saving…' : saved ? 'Saved' : 'Save changes'}
             </Button>
           </div>
         </Card>
