@@ -11,7 +11,7 @@ export function StorageNotice() {
     return (
       <p className="flex items-center gap-1.5 text-[11px] text-muted">
         <Database className="size-3.5 text-accent" />
-        Live. Posts are shared with the batch in real time.
+        Live. Posts are shared across the batch in Neon PostgreSQL and filtered automatically.
       </p>
     )
   }

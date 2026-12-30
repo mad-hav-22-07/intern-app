@@ -1,6 +1,4 @@
-import { isSupabaseConfigured } from '@/lib/supabase'
-import * as local from '@/lib/forumLocal'
-import * as remote from '@/lib/forumRemote'
+import { API_BASE, getAuthToken } from '@/lib/auth'
 import type {
   EditPostInput,
   ForumComment,
@@ -13,105 +11,196 @@ import type {
 } from '@/lib/forumTypes'
 
 /**
- * One async surface over two backends.
+ * Forum client backed by the FastAPI + Neon PostgreSQL API (`/api/forum/*`).
  *
- * With `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set, everything goes to
- * Postgres and updates stream in over Realtime. Without them the same calls hit
- * localStorage, so a fresh clone is still a working forum, just a private one.
+ * Every post and comment is checked by the backend's automated moderation filter
+ * before being saved. Mutations notify local listeners immediately; a periodic
+ * background check surfaces new posts from other students.
  */
 
 export type Author = { name: string; roll: string }
 export type MyStats = { posts: number; comments: number; karma: number }
 
-export const isShared = isSupabaseConfigured
+export const isShared = true
+
+type Listener = (info: { self: boolean }) => void
+const listeners = new Set<Listener>()
+const reportedCache = new Set<string>()
+
+function emit(self: boolean): void {
+  for (const fn of listeners) fn({ self })
+}
+
+function authHeaders(json = false): HeadersInit {
+  const token = getAuthToken()
+  return {
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+async function readError(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as { detail?: unknown; error?: unknown }
+    if (typeof data.detail === 'string') return data.detail
+    if (typeof data.error === 'string') return data.error
+  } catch {
+    // Non-JSON response.
+  }
+  return `Forum request failed (${res.status}).`
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, init)
+  if (!res.ok) {
+    throw new Error(await readError(res))
+  }
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}
 
 export async function listPosts(opts: ListOptions): Promise<ForumPost[]> {
-  return isShared ? remote.listPostsRemote(opts) : local.listPostsLocal(opts)
+  const qs = new URLSearchParams({
+    topic: opts.topic,
+    range: opts.range,
+    sort: opts.sort,
+    query: opts.query,
+  })
+  const data = await request<{ items: ForumPost[] }>(`/api/forum/posts?${qs.toString()}`, {
+    headers: authHeaders(),
+  })
+  return data.items
 }
 
 export async function topicCounts(): Promise<Record<string, number>> {
-  return isShared ? remote.topicCountsRemote() : local.topicCountsLocal()
+  const data = await request<{ counts: Record<string, number> }>('/api/forum/topics', {
+    headers: authHeaders(),
+  })
+  return data.counts
 }
 
 export async function getPost(
   id: string,
 ): Promise<{ post: ForumPost; comments: ForumComment[] } | null> {
-  return isShared ? remote.getPostRemote(id) : local.getPostLocal(id)
+  const res = await fetch(`${API_BASE}/api/forum/posts/${encodeURIComponent(id)}`, {
+    headers: authHeaders(),
+  })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(await readError(res))
+  return (await res.json()) as { post: ForumPost; comments: ForumComment[] }
 }
 
-export async function createPost(input: NewPostInput, author: Author): Promise<ForumPost> {
-  return isShared ? remote.createPostRemote(input, author) : local.createPostLocal(input, author)
+export async function createPost(input: NewPostInput, _author: Author): Promise<ForumPost> {
+  const post = await request<ForumPost>('/api/forum/posts', {
+    method: 'POST',
+    headers: authHeaders(true),
+    body: JSON.stringify(input),
+  })
+  emit(true)
+  return post
 }
 
-/** Author-only; ownership is enforced by the backend, not by the caller. */
 export async function updatePost(id: string, input: EditPostInput): Promise<void> {
-  if (isShared) await remote.updatePostRemote(id, input)
-  else local.updatePostLocal(id, input)
+  await request<ForumPost>(`/api/forum/posts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: authHeaders(true),
+    body: JSON.stringify(input),
+  })
+  emit(true)
 }
 
 export async function deletePost(id: string): Promise<void> {
-  if (isShared) await remote.deletePostRemote(id)
-  else local.deletePostLocal(id)
+  await request<void>(`/api/forum/posts/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  emit(true)
 }
 
 export async function createComment(
   input: NewCommentInput,
-  author: Author,
+  _author: Author,
 ): Promise<ForumComment> {
-  return isShared
-    ? remote.createCommentRemote(input, author)
-    : local.createCommentLocal(input, author)
+  const comment = await request<ForumComment>('/api/forum/comments', {
+    method: 'POST',
+    headers: authHeaders(true),
+    body: JSON.stringify(input),
+  })
+  emit(true)
+  return comment
 }
 
 export async function updateComment(id: string, body: string): Promise<void> {
-  if (isShared) await remote.updateCommentRemote(id, body)
-  else local.updateCommentLocal(id, body)
+  await request<ForumComment>(`/api/forum/comments/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: authHeaders(true),
+    body: JSON.stringify({ body }),
+  })
+  emit(true)
 }
 
-/** Comments with replies become tombstones so the subthread survives. */
 export async function deleteComment(id: string): Promise<void> {
-  if (isShared) await remote.deleteCommentRemote(id)
-  else local.deleteCommentLocal(id)
+  await request<void>(`/api/forum/comments/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  emit(true)
 }
 
 export async function myVotes(): Promise<VoteMap> {
-  return isShared ? remote.myVotesRemote() : local.myVotesLocal()
+  if (!getAuthToken()) return {}
+  const data = await request<{ votes: VoteMap }>('/api/forum/votes', {
+    headers: authHeaders(),
+  })
+  return data.votes
 }
 
 export async function vote(target: VoteTarget, value: 1 | -1): Promise<void> {
-  if (isShared) await remote.voteRemote(target, value)
-  else local.voteLocal(target, value)
+  await request<{ score: number; value: number }>('/api/forum/votes', {
+    method: 'POST',
+    headers: authHeaders(true),
+    body: JSON.stringify({ kind: target.kind, id: target.id, value }),
+  })
 }
 
-/** Only the post's author can accept; pass null to clear the accepted answer. */
 export async function acceptAnswer(postId: string, commentId: string | null): Promise<void> {
-  if (isShared) await remote.acceptAnswerRemote(postId, commentId)
-  else local.acceptAnswerLocal(postId, commentId)
+  await request<{ acceptedCommentId: string | null }>(
+    `/api/forum/posts/${encodeURIComponent(postId)}/accept`,
+    {
+      method: 'POST',
+      headers: authHeaders(true),
+      body: JSON.stringify({ commentId }),
+    },
+  )
+  emit(true)
 }
 
-export async function report(target: VoteTarget, reason?: string): Promise<void> {
-  if (isShared) await remote.reportRemote(target, reason)
-  else local.reportLocal(target.id)
+export async function report(target: VoteTarget, reason = 'other'): Promise<void> {
+  reportedCache.add(target.id)
+  await request<{ reported: boolean }>('/api/forum/reports', {
+    method: 'POST',
+    headers: authHeaders(true),
+    body: JSON.stringify({ kind: target.kind, id: target.id, reason }),
+  })
+  emit(true)
 }
 
-/**
- * Ids this browser has already reported. Local mode keeps its own list; the
- * remote table is insert-only for `anon`, so duplicates are swallowed there and
- * the UI only needs to remember the current session.
- */
 export function myReports(): string[] {
-  return isShared ? [] : local.myReportsLocal()
+  return [...reportedCache]
 }
 
 export async function myStats(): Promise<MyStats> {
-  return isShared ? remote.myStatsRemote() : local.myStatsLocal()
+  if (!getAuthToken()) return { posts: 0, comments: 0, karma: 0 }
+  return request<MyStats>('/api/forum/stats', {
+    headers: authHeaders(),
+  })
 }
 
-/**
- * Calls `onChange` whenever forum content changes, from any browser. `info.self`
- * marks changes this browser caused, so callers can apply those immediately
- * rather than nagging the reader to refresh their own post.
- */
 export function subscribe(onChange: (info: { self: boolean }) => void): () => void {
-  return isShared ? remote.subscribeRemote(onChange) : local.subscribeLocal(onChange)
+  listeners.add(onChange)
+  const timer = window.setInterval(() => onChange({ self: false }), 25_000)
+  return () => {
+    listeners.delete(onChange)
+    window.clearInterval(timer)
+  }
 }

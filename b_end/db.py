@@ -79,6 +79,76 @@ CREATE TABLE IF NOT EXISTS app_profiles (
     target_roles  JSONB NOT NULL DEFAULT '["sde","quant","consult"]'::jsonb,
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS forum_posts (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title               TEXT NOT NULL,
+    body                TEXT NOT NULL,
+    topic               TEXT NOT NULL,
+    flair               TEXT NOT NULL,
+    author_name         TEXT NOT NULL,
+    author_roll         TEXT NOT NULL,
+    author_key          TEXT NOT NULL,
+    is_anonymous        BOOLEAN NOT NULL DEFAULT FALSE,
+    pinned              BOOLEAN NOT NULL DEFAULT FALSE,
+    score               INTEGER NOT NULL DEFAULT 0,
+    comment_count       INTEGER NOT NULL DEFAULT 0,
+    report_count        INTEGER NOT NULL DEFAULT 0,
+    accepted_comment_id UUID NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    edited_at           TIMESTAMPTZ NULL
+);
+
+ALTER TABLE forum_posts ALTER COLUMN score SET DEFAULT 0;
+
+CREATE INDEX IF NOT EXISTS idx_forum_posts_topic_created
+    ON forum_posts (topic, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS forum_comments (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id      UUID NOT NULL REFERENCES forum_posts(id) ON DELETE CASCADE,
+    parent_id    UUID NULL REFERENCES forum_comments(id) ON DELETE CASCADE,
+    body         TEXT NOT NULL,
+    author_name  TEXT NOT NULL,
+    author_roll  TEXT NOT NULL,
+    author_key   TEXT NOT NULL,
+    is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+    score        INTEGER NOT NULL DEFAULT 1,
+    deleted      BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    edited_at    TIMESTAMPTZ NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_forum_comments_post_created
+    ON forum_comments (post_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS forum_votes (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    voter_key   TEXT NOT NULL,
+    post_id     UUID NULL REFERENCES forum_posts(id) ON DELETE CASCADE,
+    comment_id  UUID NULL REFERENCES forum_comments(id) ON DELETE CASCADE,
+    value       SMALLINT NOT NULL CHECK (value IN (-1, 1)),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_forum_votes_post
+    ON forum_votes (voter_key, post_id) WHERE post_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_forum_votes_comment
+    ON forum_votes (voter_key, comment_id) WHERE comment_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS forum_reports (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    reporter_key TEXT NOT NULL,
+    post_id      UUID NULL REFERENCES forum_posts(id) ON DELETE CASCADE,
+    comment_id   UUID NULL REFERENCES forum_comments(id) ON DELETE CASCADE,
+    reason       TEXT NOT NULL DEFAULT 'other',
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_forum_reports_post
+    ON forum_reports (reporter_key, post_id) WHERE post_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_forum_reports_comment
+    ON forum_reports (reporter_key, comment_id) WHERE comment_id IS NOT NULL;
 """
 
 _schema_ready = False

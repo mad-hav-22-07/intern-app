@@ -12,14 +12,18 @@ from typing import Any, Literal
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from b_end.db import DatabaseConfigError, get_connection, init_db, is_database_configured
+from b_end.forum_routes import router as forum_router
 from b_end.security import (
+    AuthUser,
+    admin_user_from_row,
     create_access_token,
-    decode_access_token,
+    get_current_user,
     hash_password,
+    load_admin_user,
+    student_to_user,
     verify_password,
 )
 
@@ -72,8 +76,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-_bearer = HTTPBearer(auto_error=False)
+app.include_router(forum_router)
 
 
 class StudentSignupRequest(BaseModel):
@@ -116,22 +119,9 @@ class ExamSubmitRequest(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
-class AuthUserResponse(BaseModel):
-    id: str
-    role: Literal["student", "admin"]
-    email: str
-    name: str
-    rollNo: str
-    isAdmin: bool
-    branch: str = "Mechanical Engineering"
-    year: str = "3rd year"
-    cgpa: str = ""
-    targetRoles: list[str] = Field(default_factory=lambda: list(DEFAULT_TARGET_ROLES))
-
-
 class AuthResponse(BaseModel):
     token: str
-    user: AuthUserResponse
+    user: AuthUser
 
 
 class ExamSubmissionResponse(BaseModel):
@@ -190,77 +180,6 @@ def _validate_password(password: str) -> None:
             status_code=400,
             detail="That password is too easy to guess. Pick another.",
         )
-
-
-def _parse_roles(raw: Any) -> list[str]:
-    if isinstance(raw, list):
-        return [str(x) for x in raw]
-    if isinstance(raw, str):
-        try:
-            parsed = json.loads(raw)
-            if isinstance(parsed, list):
-                return [str(x) for x in parsed]
-        except ValueError:
-            pass
-    return list(DEFAULT_TARGET_ROLES)
-
-
-def _student_to_user(row: dict) -> AuthUserResponse:
-    return AuthUserResponse(
-        id=str(row["id"]),
-        role="student",
-        email=row["email"],
-        name=row["full_name"] or row["roll_no"],
-        rollNo=row["roll_no"],
-        isAdmin=False,
-        branch=row.get("branch") or "Mechanical Engineering",
-        year=row.get("year") or "3rd year",
-        cgpa=row.get("cgpa") or "",
-        targetRoles=_parse_roles(row.get("target_roles")),
-    )
-
-
-def _admin_user(row: dict | None = None) -> AuthUserResponse:
-    if row:
-        return AuthUserResponse(
-            id="admin",
-            role="admin",
-            email=row.get("email") or "admin@iitm.ac.in",
-            name=row.get("full_name") or "Admin",
-            rollNo=row.get("roll_no") or "ADMIN",
-            isAdmin=True,
-            branch=row.get("branch") or "Mechanical Engineering",
-            year=row.get("year") or "3rd year",
-            cgpa=row.get("cgpa") or "",
-            targetRoles=_parse_roles(row.get("target_roles")),
-        )
-    return AuthUserResponse(
-        id="admin",
-        role="admin",
-        email="admin@iitm.ac.in",
-        name="Admin",
-        rollNo="ADMIN",
-        isAdmin=True,
-    )
-
-
-def _load_admin_user() -> AuthUserResponse:
-    if not is_database_configured():
-        return _admin_user()
-    try:
-        with get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT email, roll_no, full_name, branch, year, cgpa, target_roles
-                    FROM app_profiles
-                    WHERE user_key = 'admin'
-                    """,
-                )
-                row = cur.fetchone()
-        return _admin_user(row)
-    except Exception:
-        return _admin_user()
 
 
 def _row_to_exam_submission(row: dict) -> ExamSubmissionResponse:
@@ -356,7 +275,7 @@ def student_signup(body: StudentSignupRequest):
     except Exception as exc:
         raise _db_error_to_http(exc) from exc
 
-    user = _student_to_user(row)
+    user = student_to_user(row)
     token = create_access_token(user.model_dump())
     return AuthResponse(token=token, user=user)
 
@@ -386,7 +305,7 @@ def student_login(body: StudentLoginRequest):
             detail="That email and password do not match.",
         )
 
-    user = _student_to_user(row)
+    user = student_to_user(row)
     token = create_access_token(user.model_dump())
     return AuthResponse(token=token, user=user)
 
@@ -400,64 +319,20 @@ def admin_login(body: AdminLoginRequest):
             detail="Invalid admin username or password.",
         )
 
-    user = _load_admin_user()
+    user = load_admin_user()
     token = create_access_token(user.model_dump())
     return AuthResponse(token=token, user=user)
 
 
-def get_current_user(
-    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
-) -> AuthUserResponse:
-    if not creds or creds.scheme.lower() != "bearer":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
-        )
-    claims = decode_access_token(creds.credentials)
-    role = claims.get("role")
-
-    if role == "admin" and claims.get("sub") == "admin":
-        return _load_admin_user()
-
-    if role == "student":
-        student_id = claims.get("sub")
-        try:
-            with get_connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        """
-                        SELECT id, email, roll_no, full_name, branch, year, cgpa, target_roles
-                        FROM students
-                        WHERE id = %s
-                        """,
-                        (student_id,),
-                    )
-                    row = cur.fetchone()
-        except Exception as exc:
-            raise _db_error_to_http(exc) from exc
-
-        if not row:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Account no longer exists. Please sign in again.",
-            )
-        return _student_to_user(row)
-
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid session.",
-    )
-
-
-@app.get("/api/auth/me", response_model=AuthUserResponse)
-def auth_me(user: AuthUserResponse = Depends(get_current_user)):
+@app.get("/api/auth/me", response_model=AuthUser)
+def auth_me(user: AuthUser = Depends(get_current_user)):
     return user
 
 
-@app.patch("/api/profile", response_model=AuthUserResponse)
+@app.patch("/api/profile", response_model=AuthUser)
 def update_profile(
     body: ProfileUpdateRequest,
-    user: AuthUserResponse = Depends(get_current_user),
+    user: AuthUser = Depends(get_current_user),
 ):
     next_name = body.name.strip() if body.name is not None else user.name
     if len(next_name) < 2:
@@ -504,7 +379,7 @@ def update_profile(
                     )
                     row = cur.fetchone()
                 conn.commit()
-            return _admin_user(row)
+            return admin_user_from_row(row)
         except Exception as exc:
             raise _db_error_to_http(exc) from exc
 
@@ -546,13 +421,13 @@ def update_profile(
 
     if not row:
         raise HTTPException(status_code=404, detail="Student profile not found.")
-    return _student_to_user(row)
+    return student_to_user(row)
 
 
 @app.post("/api/exams/submit", response_model=ExamSubmissionResponse, status_code=201)
 def submit_exam(
     body: ExamSubmitRequest,
-    user: AuthUserResponse = Depends(get_current_user),
+    user: AuthUser = Depends(get_current_user),
 ):
     try:
         with get_connection() as conn:
@@ -594,7 +469,7 @@ def submit_exam(
 
 
 @app.get("/api/exams/history", response_model=ExamHistoryResponse)
-def list_exam_history(user: AuthUserResponse = Depends(get_current_user)):
+def list_exam_history(user: AuthUser = Depends(get_current_user)):
     try:
         with get_connection() as conn:
             with conn.cursor() as cur:

@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import psycopg
 
-from b_end import main
+from b_end import main, security
 
 
 class _FakeCursor:
@@ -214,6 +214,12 @@ class AuthApiTests(unittest.TestCase):
     def _fake_get_connection(self):
         yield _FakeConn(self.rows, self.exam_rows, self.admin_rows)
 
+    def _patch_db(self):
+        return patch.multiple(
+            main,
+            get_connection=self._fake_get_connection,
+        )
+
     def test_health_reports_unconfigured_by_default(self):
         with patch.dict(os.environ, {"DATABASE_URL": ""}, clear=False):
             status_code, data = _request("GET", "/api/health")
@@ -223,7 +229,9 @@ class AuthApiTests(unittest.TestCase):
             self.assertFalse(data["db_connected"])
 
     def test_admin_login_and_me(self):
-        with patch.object(main, "get_connection", self._fake_get_connection):
+        with patch.object(main, "get_connection", self._fake_get_connection), patch.object(
+            security, "get_connection", self._fake_get_connection
+        ):
             status_code, _ = _request(
                 "POST",
                 "/api/auth/admin/login",
@@ -286,7 +294,9 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(weak_status, 400)
 
     def test_student_signup_login_profile_and_exam_history_flow(self):
-        with patch.object(main, "get_connection", self._fake_get_connection):
+        with patch.object(main, "get_connection", self._fake_get_connection), patch.object(
+            security, "get_connection", self._fake_get_connection
+        ):
             status_code, data = _request(
                 "POST",
                 "/api/auth/student/signup",
