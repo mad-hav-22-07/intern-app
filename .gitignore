@@ -9,6 +9,11 @@ dist
 .env.*
 !.env.example
 
+# python backend
+.venv/
+__pycache__/
+*.pyc
+
 # typescript build artifact
 tsconfig.tsbuildinfo
 
