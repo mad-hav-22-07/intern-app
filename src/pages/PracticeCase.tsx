@@ -4,6 +4,7 @@ import { Check } from 'lucide-react'
 import { useDrafts } from '@/components/exam/useDrafts'
 import { useTimeLeft } from '@/components/exam/useTimeLeft'
 import { useAnswerCheck } from '@/components/feedback/useAnswerCheck'
+import { MarkAnswer } from '@/components/marking/MarkAnswer'
 import { NoProblem } from '@/components/study/NoProblem'
 import { Badge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
@@ -135,6 +136,7 @@ function CasePage({ item }: { item: Case }) {
 
         <div className="space-y-10">
           {feedback}
+          <MarkAnswer caseId={id} answer={drafts.read(id) ?? ''} />
           <section>
             <h2 className="text-base font-semibold">Follow-up questions</h2>
             <p className="mt-1 text-xs text-muted">

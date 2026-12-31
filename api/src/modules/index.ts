@@ -9,6 +9,7 @@ import { feedback } from './feedback/routes'
 import { forum } from './forum/routes'
 import { friends } from './friends/routes'
 import { interviews } from './interviews/routes'
+import { marking } from './marking/routes'
 import { me } from './me/routes'
 
 export const modules: Record<string, Module> = {
@@ -20,6 +21,7 @@ export const modules: Record<string, Module> = {
   '/assistant': assistant,
   '/feedback': feedback,
   '/interviews': interviews,
+  '/marking': marking,
   '/exams': exams,
   '/attempts': attempts,
   '/admin': admin,
