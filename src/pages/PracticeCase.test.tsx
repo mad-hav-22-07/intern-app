@@ -100,6 +100,26 @@ test('an answer survives a reload, belongs to one case, and another student neve
   expect((await box()).value).toBe('')
 })
 
+test('the box for marking an answer shows only once marking is on, and only on a case that can be marked', async () => {
+  const marking = { on: false, caseIds: ['pc-chai-on-campus'], marksLeftToday: 10 }
+  vi.stubGlobal('fetch', async (url: string) => reply(200, url.endsWith('/marking') ? marking : status))
+  const canMark = () => screen.queryByRole('button', { name: 'Mark my answer' }) !== null
+
+  await open('/practice/case/pc-chai-on-campus')
+  await box()
+  expect(canMark()).toBe(false)
+  cleanup()
+
+  marking.on = true
+  await open('/practice/case/pc-chai-on-campus')
+  await screen.findByRole('button', { name: 'Mark my answer' })
+  cleanup()
+
+  await open()
+  await box()
+  expect(canMark()).toBe(false)
+})
+
 test('a finished case can be unticked without going through it again', async () => {
   app.done = [ID]
   await open()

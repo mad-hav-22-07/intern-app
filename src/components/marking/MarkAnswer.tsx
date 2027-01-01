@@ -33,11 +33,11 @@ export function MarkAnswer({ caseId, answer }: { caseId: string; answer: string 
     return () => leaving.abort()
   }, [])
 
-  // Only cases with marking details get the panel.
-  if (!status?.caseIds.includes(caseId)) return null
+  // Nothing to show until there is a Gemini key, or on a case without marking details.
+  if (!status?.on || !status.caseIds.includes(caseId)) return null
 
   const upToDate = marked?.answer.trim() === answer.trim()
-  const canMark = status.on && status.marksLeftToday > 0 && answer.trim().length > 0 && !marking && !upToDate
+  const canMark = status.marksLeftToday > 0 && answer.trim().length > 0 && !marking && !upToDate
 
   async function mark() {
     setMarking(true)
@@ -58,9 +58,8 @@ export function MarkAnswer({ caseId, answer }: { caseId: string; answer: string 
       <div>
         <h2 id="marking" className="text-base font-semibold">Mark my answer like an interviewer</h2>
         <p className="mt-1 text-xs text-muted">
-          {status.on
-            ? `Marks your thinking, not how close your number is. ${status.marksLeftToday} left today. Gemini can misread an answer, so treat it as a second opinion.`
-            : 'Marking isn’t switched on yet.'}
+          Marks your thinking, not how close your number is. {status.marksLeftToday} left today. Gemini can misread an
+          answer, so treat it as a second opinion.
         </p>
       </div>
       <Button variant="secondary" disabled={!canMark} onClick={mark} aria-describedby="marking">

@@ -207,6 +207,19 @@ A student gets 10 checks a day, and one that fails isn't counted. Each error's `
 
 The API keeps neither the answer nor the feedback, only the count.
 
+## `/marking` (contract: `marking.ts`)
+
+**Off for now.** Without `GEMINI_API_KEY` in the server's settings, `on` is false, the page shows no box for it and
+`POST` answers 503 `marking_off`.
+
+| Route | Does | In → out |
+| --- | --- | --- |
+| `GET /marking` | Whether there is a Gemini key, which cases can be marked, and how many marks are left today | → `markingStatus` |
+| `POST /marking` | Points out of 100, a label and feedback for a written guesstimate | `markingInput` → `markingReply` |
+
+A student gets 10 marks a day, and one that fails isn't counted. The count is only in the server's memory, so it
+starts again with the server and each copy of the function counts on its own. Move it to `ai_usage` before there is a key.
+
 ## `/interviews` (contract: `interviews.ts`)
 
 **Closed for now.** While `INTERVIEWS_OPEN` in `shared/interviewsOpen.ts` is false, every route here answers 403
